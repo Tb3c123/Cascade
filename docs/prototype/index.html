@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17171A">
+  <title>OmniChat — Prototype</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' text-anchor='middle' fill='white' font-size='18' font-family='sans-serif'>O</text></svg>">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/>
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24">
+    <path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/>
+    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+</svg>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Danh sách cuộc trò chuyện">
+    <div class="sb-head">
+      <span class="brand"><span class="brand-mark">O</span>OmniChat</span>
+      <button class="btn ghost icon" id="new-thread" type="button" aria-label="Cuộc trò chuyện mới">
+        <span data-icon="plus"></span>
+      </button>
+    </div>
+    <label class="search">
+      <span data-icon="search"></span>
+      <span class="sr-only">Tìm kiếm</span>
+      <input id="thread-search" type="search" placeholder="Tìm cuộc trò chuyện…" autocomplete="off">
+    </label>
+    <div class="ws-chips" id="ws-chips" role="tablist" aria-label="Lọc theo Workspace"></div>
+    <nav class="thread-list" id="thread-list"></nav>
+    <div class="sb-foot">
+      <span class="avatar">K</span>
+      <span class="who"><strong>PO</strong><small>Phiên an toàn · 2FA bật</small></span>
+      <button class="btn ghost icon" id="open-auth-preview" type="button" aria-label="Xem trước Đăng nhập 2FA">
+        <span data-icon="shield"></span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost icon" id="mobile-menu-btn" type="button" aria-label="Mở menu" aria-expanded="false"
+        aria-controls="sidebar"><span data-icon="menu"></span></button>
+      <div class="tb-title">
+        <h1 id="thread-title">Cuộc trò chuyện</h1>
+        <span class="perm" id="ws-badge"></span>
+      </div>
+      <div class="quota-bar" id="quota-bar" aria-label="Hạn mức 3 CLI"></div>
+      <button class="btn ghost icon" id="theme-toggle" type="button" aria-label="Chuyển giao diện Sáng/Tối">
+        <span data-icon="moon"></span>
+      </button>
+      <div class="popover" id="quota-pop" role="dialog" aria-label="Chi tiết hạn mức" hidden></div>
+    </header>
+
+    <main class="chat" id="chat">
+      <div class="chat-col" id="messages" aria-live="polite"></div>
+    </main>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="attach-list" id="attach-list"></div>
+      <label class="sr-only" for="prompt">Nội dung tin nhắn</label>
+      <textarea id="prompt" rows="1" placeholder="Nhắn cho agy… (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+      <div class="controls">
+        <div class="ctl-scroll">
+        <label class="ctl">
+          <span data-icon="folder"></span>
+          <span class="sr-only">Workspace</span>
+          <select id="ws-select"></select>
+        </label>
+        <div class="seg mode" id="mode-toggle" role="radiogroup" aria-label="Quyền truy cập Workspace">
+          <button type="button" role="radio" data-mode="rw" aria-checked="true">
+            <span data-icon="pencil"></span>Ghi được</button>
+          <button type="button" role="radio" data-mode="ro" aria-checked="false">
+            <span data-icon="lock"></span>Chỉ đọc</button>
+        </div>
+        <label class="ctl">
+          <span class="dot" id="cli-dot"></span>
+          <span class="sr-only">CLI</span>
+          <select id="cli-select"></select>
+        </label>
+        <label class="ctl">
+          <span class="sr-only">Model</span>
+          <select id="model-select"></select>
+        </label>
+        <div class="seg effort" id="effort" role="radiogroup" aria-label="Effort">
+          <button type="button" role="radio" data-effort="low" aria-checked="false">Thấp</button>
+          <button type="button" role="radio" data-effort="medium" aria-checked="true">Vừa</button>
+          <button type="button" role="radio" data-effort="high" aria-checked="false">Cao</button>
+        </div>
+        <button type="button" class="switch-wrap" id="failover" role="switch" aria-checked="true">
+          <span class="switch"></span>Tự chuyển CLI
+        </button>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost icon" id="attach-btn" aria-label="Đính kèm tệp hoặc ảnh"><span data-icon="clip"></span></button>
+        <input type="file" id="file-input" multiple accept="image/*,.rs,.ts,.md,.txt,.json,.pdf" hidden>
+        <button type="submit" class="btn primary round" id="send-btn" aria-label="Gửi" disabled><span data-icon="send"></span></button>
+        <button type="button" class="btn danger round" id="stop-btn" aria-label="Dừng" hidden><span data-icon="stop"></span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="auth-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <button class="btn ghost icon modal-x" type="button" data-close aria-label="Đóng">
+      <span data-icon="x"></span>
+    </button>
+    <div id="auth-body"></div>
+  </div>
+</div>
+
+<script src="scripts/mock_data.js"></script>
+<script src="scripts/render.js"></script>
+<script src="scripts/stream.js"></script>
+<script src="scripts/app.js"></script>
+</body>
+</html>

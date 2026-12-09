@@ -1,0 +1,7 @@
+# Tier 2 Memory: OmniChat (Max 100 Lines)
+
+## Pinned Facts
+- [PINNED] Standalone project (Kanboard Project #0). Max 150 lines/file.
+
+## Learned Observations
+- [2026-12-09] Stack chốt: Full Rust (Axum+Tokio+SQLite WAL) + React/Vite TS trên 1 container CasaOS cổng 8098; Argon2id + TOTP 2FA offline; mỗi CLI worker pin 1 session tại .state/runs/worker_sessions.json, tác vụ phụ luôn --no-session-persistence / --ephemeral; lưu ý codex --sandbox gặp lỗi bwrap trong container không có userns.
