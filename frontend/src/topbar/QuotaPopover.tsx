@@ -13,8 +13,9 @@ export interface QuotaPopoverProps {
 
 function resetText(iso: string | null): string | null {
   if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return vi.quota.resetAt(iso);
+  const raw = iso.trim();
+  const d = /^\d{9,13}$/.test(raw) ? new Date(raw.length <= 10 ? Number(raw) * 1000 : Number(raw)) : new Date(raw);
+  if (Number.isNaN(d.getTime())) return vi.quota.resetAt(raw);
   const p = (n: number) => String(n).padStart(2, "0");
   return vi.quota.resetAt(`${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`);
 }

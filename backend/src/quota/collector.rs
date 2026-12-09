@@ -4,7 +4,7 @@ use crate::auth::unix_now;
 use crate::config::AppConfig;
 use crate::db::{usage_repo, Db};
 use crate::error::AppError;
-use crate::quota::{agy_usage, local_logs, CliQuotaView};
+use crate::quota::{agy_usage, cli_probes, local_logs, CliQuotaView};
 use std::collections::HashMap;
 use tokio::sync::{Mutex, RwLock};
 
@@ -21,26 +21,14 @@ pub struct QuotaCollector {
     refresh_lock: Mutex<()>,
 }
 
-impl Default for QuotaCollector {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+impl Default for QuotaCollector { fn default() -> Self { Self::new() } }
 
 impl QuotaCollector {
     pub fn new() -> Self {
-        Self {
-            cache: RwLock::new(CachedQuotas::default()),
-            refresh_lock: Mutex::new(()),
-        }
+        Self { cache: RwLock::new(CachedQuotas::default()), refresh_lock: Mutex::new(()) }
     }
 
-    pub async fn get_all(
-        &self,
-        db: &Db,
-        config: &AppConfig,
-        force: bool,
-    ) -> Result<Vec<CliQuotaView>, AppError> {
+    pub async fn get_all(&self, db: &Db, config: &AppConfig, force: bool) -> Result<Vec<CliQuotaView>, AppError> {
         let now = unix_now();
         if !force {
             let guard = self.cache.read().await;
@@ -59,12 +47,7 @@ impl QuotaCollector {
         self.refresh_inner(db, config, now2).await
     }
 
-    pub async fn record_cooldown(
-        &self,
-        db: &Db,
-        cli: &str,
-        until: Option<i64>,
-    ) -> Result<(), AppError> {
+    pub async fn record_cooldown(&self, db: &Db, cli: &str, until: Option<i64>) -> Result<(), AppError> {
         let c = cli.to_string();
         db.run(move |conn| usage_repo::set_cli_cooldown(conn, &c, until)).await?;
         let mut guard = self.cache.write().await;
@@ -74,44 +57,36 @@ impl QuotaCollector {
         Ok(())
     }
 
-    async fn refresh_inner(
-        &self,
-        db: &Db,
-        config: &AppConfig,
-        now: i64,
-    ) -> Result<Vec<CliQuotaView>, AppError> {
+    async fn refresh_inner(&self, db: &Db, config: &AppConfig, now: i64) -> Result<Vec<CliQuotaView>, AppError> {
         let db_rows = db.run(usage_repo::get_quota_snapshots).await?;
         let mut saved: HashMap<String, usage_repo::QuotaSnapshotRow> =
             db_rows.into_iter().map(|r| (r.cli.clone(), r)).collect();
-        let agy = agy_usage::probe_agy_quota(&config.agy_bin).await;
-        let codex = local_logs::read_codex_quota(&config.codex_home, now);
-        let claude = local_logs::read_claude_usage(&config.claude_home, now);
+        let (agy, claude_live, codex_live) = tokio::join!(
+            agy_usage::probe_agy_quota(&config.agy_bin),
+            cli_probes::probe_claude_quota(&config.claude_bin, now),
+            cli_probes::probe_codex_quota(&config.codex_bin, now),
+        );
+        let claude = merge_local(claude_live, local_logs::read_claude_usage(&config.claude_home, now));
+        let codex = merge_local(codex_live, local_logs::read_codex_quota(&config.codex_home, now));
 
         let mut merged = HashMap::new();
         for (cli, live) in [("agy", agy), ("claude", claude), ("codex", codex)] {
             let prev = saved.remove(cli);
             let cooldown = prev.as_ref().and_then(|p| p.cooldown_until).filter(|&u| u > now);
-            let mut view = match live {
-                Some(v) => v,
-                None => fallback_from_db(cli, prev),
-            };
+            let mut view = live.unwrap_or_else(|| fallback_from_db(cli, prev));
             view.cooldown_until = cooldown;
             if view.source != "unknown" && !view.stale {
-                let c_name = cli.to_string();
-                let src = view.source.clone();
+                let (c_name, src) = (cli.to_string(), view.source.clone());
                 if let Ok(json) = serde_json::to_string(&view) {
-                    let _ = db
-                        .run(move |conn| usage_repo::upsert_quota_snapshot(conn, &c_name, now, &src, &json))
-                        .await;
+                    let _ = db.run(move |conn| usage_repo::upsert_quota_snapshot(conn, &c_name, now, &src, &json)).await;
                 }
-            } else {
+            } else if let Ok((_, _, micro)) = db.run({
                 let c_name = cli.to_string();
-                let day_cut = now - 86_400;
-                if let Ok((_, _, micro)) = db.run(move |conn| usage_repo::sum_usage_since(conn, &c_name, day_cut)).await {
-                    if micro > 0 && view.cost_day_usd.is_none() {
-                        view.cost_day_usd = Some((micro as f64) / 1_000_000.0);
-                        view.source = "omnichat local usage".into();
-                    }
+                move |conn| usage_repo::sum_usage_since(conn, &c_name, now - 86_400)
+            }).await {
+                if micro > 0 && view.cost_day_usd.is_none() {
+                    view.cost_day_usd = Some((micro as f64) / 1_000_000.0);
+                    view.source = "omnichat local usage".into();
                 }
             }
             merged.insert(cli.to_string(), view);
@@ -134,6 +109,18 @@ fn fallback_from_db(cli: &str, prev: Option<usage_repo::QuotaSnapshotRow>) -> Cl
         }
     }
     CliQuotaView::unknown(cli)
+}
+
+fn merge_local(live: Option<CliQuotaView>, local: Option<CliQuotaView>) -> Option<CliQuotaView> {
+    match (live, local) {
+        (Some(mut v), Some(loc)) => {
+            v.cost_day_usd = v.cost_day_usd.or(loc.cost_day_usd);
+            v.cost_week_usd = v.cost_week_usd.or(loc.cost_week_usd);
+            v.tokens_5h = v.tokens_5h.or(loc.tokens_5h);
+            Some(v)
+        }
+        (a, b) => a.or(b),
+    }
 }
 
 fn ordered_views(map: &HashMap<String, CliQuotaView>, now: i64) -> Vec<CliQuotaView> {
