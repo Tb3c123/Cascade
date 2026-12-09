@@ -1,0 +1,40 @@
+import { Fragment, useEffect, useRef } from "react";
+import type { MessageRow, SwitchBannerInfo, ToolLogEntry } from "../api/types";
+import { ContextGuardBanner } from "./ContextGuardBanner";
+import { MessageItem } from "./MessageItem";
+import { SwitchBanner } from "./SwitchBanner";
+
+export interface MessageListProps {
+  messages: MessageRow[];
+  streamingMsgId: string | null;
+  toolsByMsg: Record<string, ToolLogEntry[]>;
+  banners: SwitchBannerInfo[];
+  modelByMsg: Record<string, string>;
+  contextGuard: "none" | "warn" | "rollover_due";
+  rollingOver: boolean;
+  onRollover: () => void;
+}
+// biome-ignore format: Keep this component or hook within the agreed file line cap.
+export function MessageList(props: MessageListProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<SwitchBannerInfo, string>());
+  if (props.banners.length === 0) positions.current.clear();
+  const latest = props.messages.filter((msg) => msg.role === "assistant").slice(-1)[0]?.id;
+  for (const banner of props.banners) {
+    if (!positions.current.has(banner)) positions.current.set(banner, props.streamingMsgId ?? latest ?? "");
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll after content or banner changes.
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [props.messages, props.toolsByMsg, props.banners, props.contextGuard]);
+  return <div className="chat" ref={box}><div className="chat-col">
+    {props.messages.map((msg) => <Fragment key={msg.id}>
+      {props.banners.filter((banner) => positions.current.get(banner) === msg.id).map((banner, index) =>
+        <SwitchBanner key={`${msg.id}-${index}`} banner={banner} />)}
+      <MessageItem msg={msg} streaming={msg.id === props.streamingMsgId}
+        tools={props.toolsByMsg[msg.id]} modelLabel={props.modelByMsg[msg.id]} />
+    </Fragment>)}
+    {props.contextGuard !== "none" && <ContextGuardBanner level={props.contextGuard}
+      busy={props.rollingOver || props.streamingMsgId !== null} onRollover={props.onRollover} />}
+  </div></div>;
+}

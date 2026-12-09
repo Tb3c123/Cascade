@@ -4,6 +4,8 @@ use crate::auth::{random_hex, sha256_hex, unix_now};
 use crate::db::{attempt_repo, auth_repo};
 use crate::error::AppError;
 use axum::http::{header, HeaderMap, Method};
+use hmac::{Hmac, Mac};
+use sha2::Sha256;
 use rusqlite::Connection;
 use subtle::ConstantTimeEq;
 
@@ -18,13 +20,21 @@ pub struct IssuedSession {
     pub raw_csrf: String,
 }
 
-pub fn issue_session(conn: &Connection, stage: &str, ttl: i64) -> Result<IssuedSession, AppError> {
+pub fn derive_csrf(master_key: &[u8; 32], token_hash: &str) -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(master_key).expect("HMAC accepts any key length");
+    mac.update(b"omnichat-csrf:");
+    mac.update(token_hash.as_bytes());
+    hex::encode(mac.finalize().into_bytes())
+}
+
+pub fn issue_session(conn: &Connection, master_key: &[u8; 32], stage: &str, ttl: i64) -> Result<IssuedSession, AppError> {
     let raw_token = random_hex::<32>()?;
-    let raw_csrf = random_hex::<24>()?;
+    let token_hash = sha256_hex(&raw_token);
+    let raw_csrf = derive_csrf(master_key, &token_hash);
     let now = unix_now();
     auth_repo::insert_session(
         conn,
-        &sha256_hex(&raw_token),
+        &token_hash,
         &sha256_hex(&raw_csrf),
         stage,
         now,
@@ -125,4 +135,11 @@ pub fn record_failed_attempt(conn: &Connection, scope: &str) -> Result<Option<u6
     };
     attempt_repo::upsert_attempt(conn, scope, failures, window_start, locked_until)?;
     Ok(locked_until.map(|u| (u - now).max(1) as u64))
+}
+#[test]
+fn csrf_is_stable_and_bound_to_key_and_session() {
+    let token = derive_csrf(&[1; 32], "session");
+    assert_eq!(token, derive_csrf(&[1; 32], "session"));
+    assert_ne!(token, derive_csrf(&[2; 32], "session"));
+    assert_ne!(token, derive_csrf(&[1; 32], "another"));
 }

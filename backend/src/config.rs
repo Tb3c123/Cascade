@@ -20,6 +20,7 @@ pub struct AppConfig {
     pub codex_bin: String,
     pub cookie_secure: bool,
     pub master_key: [u8; 32],
+    pub static_dir: Option<PathBuf>,
 }
 
 impl AppConfig {
@@ -43,6 +44,9 @@ impl AppConfig {
         );
         fs::create_dir_all(&data_dir).map_err(|e| AppError::Internal(format!("create data_dir: {e}")))?;
         let master_key = load_or_create_master_key(&data_dir)?;
+        let static_dir = env::var("OMNICHAT_STATIC_DIR").ok()
+            .map(|v| PathBuf::from(v.trim()))
+            .filter(|p| !p.as_os_str().is_empty() && p.is_dir());
         Ok(Self {
             port,
             db_path,
@@ -56,6 +60,7 @@ impl AppConfig {
             codex_bin,
             cookie_secure,
             master_key,
+            static_dir,
         })
     }
 

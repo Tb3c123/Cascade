@@ -1,7 +1,7 @@
 //! SQLite repository for per-thread native CLI session mappings and run state.
 
 use crate::error::AppError;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
@@ -21,15 +21,15 @@ fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
 }
 
 pub fn has_active_run(conn: &Connection, thread_id: &str) -> Result<bool, AppError> {
-    let count: i64 = conn
-        .query_row(
-            "SELECT COUNT(1) FROM messages
-             WHERE thread_id = ?1 AND role = 'assistant' AND status IN ('pending','streaming')",
-            params![thread_id],
-            |r| r.get(0),
-        )
-        .map_err(|e| map_err("has_active_run", e))?;
-    Ok(count > 0)
+    Ok(active_run_id(conn, thread_id)?.is_some())
+}
+
+pub fn active_run_id(conn: &Connection, thread_id: &str) -> Result<Option<String>, AppError> {
+    conn.query_row(
+        "SELECT run_id FROM messages WHERE thread_id = ?1 AND role = 'assistant'
+         AND status IN ('pending','streaming') ORDER BY seq DESC LIMIT 1",
+        params![thread_id], |r| r.get(0),
+    ).optional().map_err(|e| map_err("active_run_id", e))
 }
 
 pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSessionRow>, AppError> {

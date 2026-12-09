@@ -1,0 +1,100 @@
+import { useState } from "react";
+import type { ThreadRow, WorkspaceInfo } from "../api";
+import { IconChevron, IconFolder, IconPlus } from "../shared/icons";
+import { vi } from "../shared/vi";
+import { ThreadItem } from "./ThreadRow";
+
+export interface ProjectTreeProps {
+  workspaces: WorkspaceInfo[];
+  threads: ThreadRow[];
+  query: string;
+  activeThreadId: string | null;
+  activeRunThreadId: string | null;
+  onSelectThread: (id: string) => void;
+  onCreateThread: (workspaceId: string | null) => void;
+  onRenameThread: (id: string, title: string) => Promise<void>;
+  onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
+}
+
+export function ProjectTree(p: ProjectTreeProps) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const q = p.query.trim().toLowerCase();
+  const hit = (t: ThreadRow) => t.title.toLowerCase().includes(q);
+  const row = (t: ThreadRow) => (
+    <ThreadItem
+      key={t.id}
+      thread={t}
+      active={t.id === p.activeThreadId}
+      isRunning={t.id === p.activeRunThreadId}
+      onSelect={p.onSelectThread}
+      onRename={p.onRenameThread}
+      onDelete={p.onDeleteThread}
+    />
+  );
+  const free = p.threads.filter((t) => t.workspace_id === null && hit(t));
+  const groups = p.workspaces
+    .map((ws) => {
+      const all = p.threads.filter((t) => t.workspace_id === ws.id);
+      const nameHit = ws.name.toLowerCase().includes(q);
+      return { ws, items: nameHit ? all : all.filter(hit), nameHit };
+    })
+    .filter((g) => !q || g.nameHit || g.items.length > 0);
+  const allCollapsed = groups.length > 0 && groups.every((g) => collapsed[g.ws.id]);
+  const toggleAll = () => setCollapsed(Object.fromEntries(p.workspaces.map((w) => [w.id, !allCollapsed])));
+  const toggleLabel = allCollapsed ? vi.sidebar.expandAll : vi.sidebar.collapseAll;
+
+  return (
+    <div className="thread-list">
+      {free.length > 0 && (
+        <section>
+          <div className="sec-head">
+            <span>{vi.sidebar.freeGroup}</span>
+          </div>
+          {free.map(row)}
+        </section>
+      )}
+      <div className="sec-head">
+        <span>{vi.sidebar.projects}</span>
+        <button
+          type="button"
+          className="btn icon ghost"
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          onClick={toggleAll}
+        >
+          <IconChevron style={{ transform: allCollapsed ? undefined : "rotate(90deg)" }} />
+        </button>
+      </div>
+      {groups.map(({ ws, items }) => {
+        const open = !!q || !collapsed[ws.id];
+        return (
+          <div className="proj-group" key={ws.id}>
+            <div className="proj-row">
+              <button
+                type="button"
+                className="proj-toggle"
+                aria-expanded={open}
+                onClick={() => setCollapsed((c) => ({ ...c, [ws.id]: open }))}
+              >
+                <IconFolder />
+                <span>{ws.name}</span>
+              </button>
+              <button
+                type="button"
+                className="btn icon ghost proj-add"
+                aria-label={`${vi.sidebar.newInProject}: ${ws.name}`}
+                title={vi.sidebar.newInProject}
+                onClick={() => p.onCreateThread(ws.id)}
+              >
+                <IconPlus />
+              </button>
+            </div>
+            {open && <div className="proj-items">{items.map(row)}</div>}
+          </div>
+        );
+      })}
+      {q && free.length === 0 && groups.length === 0 && <div className="empty">{vi.sidebar.emptySearch}</div>}
+      {!q && p.threads.length === 0 && <div className="empty">{vi.sidebar.emptyThreads}</div>}
+    </div>
+  );
+}

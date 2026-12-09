@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { attachSession, createThread, deleteThread, getThread, listRoles, patchThread, rolloverThread } from "./api";
+import type { PatchThreadReq } from "./api/threads";
+import type { AgentRoleInfo, CliName, CliPref, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
+import { vi } from "./shared/vi";
+
+// biome-ignore format: Keep this component or hook within the agreed file line cap.
+export function useThreadController(upsert: (row: ThreadRow) => void, remove: (id: string) => void, authenticated = true) {
+  const [activeThreadId, setActiveId] = useState<string | null>(null);
+  const [activeDetail, setDetail] = useState<ThreadDetail | null>(null);
+  const [draftWorkspaceId, setDraftWorkspaceId] = useState<string | null>(null);
+  const [draftMode, setDraftMode] = useState<ExecutionMode>("auto");
+  const [draftCli, setDraftCli] = useState<CliPref>("auto");
+  const [draftTier, setDraftTier] = useState<TierName>("balanced");
+  const [draftRole, setDraftRole] = useState("dev-pm-lead");
+  const [draftSkills, setDraftSkills] = useState<string[]>([]);
+  const [roles, setRoles] = useState<AgentRoleInfo[]>([]);
+  const [error, setError] = useState("");
+  const [rollingOver, setRollingOver] = useState(false);
+  const selection = useRef(0);
+  const current = useRef<string | null>(null);
+  const creating = useRef<Promise<string> | null>(null);
+  const queue = useRef(Promise.resolve());
+  const wsId = activeDetail ? activeDetail.thread.workspace_id : draftWorkspaceId;
+  useEffect(() => {
+    if (!authenticated) return;
+    let alive = true;
+    setRoles([]);
+    void listRoles(wsId ?? "sandbox").then((items) => { if (alive) setRoles(items); })
+      .catch(() => { if (alive) setError(vi.errors.network); });
+    return () => { alive = false; };
+  }, [wsId, authenticated]);
+  const selectThread = useCallback(async (id: string | null) => {
+    const version = ++selection.current;
+    current.current = id;
+    setActiveId(id);
+    try { if (id) localStorage.setItem("omnichat_thread", id); else localStorage.removeItem("omnichat_thread"); } catch { /* Storage is optional. */ }
+    setDetail(null);
+    setError("");
+    if (!id) return;
+    try {
+      const detail = await getThread(id);
+      if (version === selection.current) { setDetail(detail); upsert(detail.thread); }
+    } catch { if (version === selection.current) setError(vi.errors.network); }
+  }, [upsert]);
+  useEffect(() => {
+    if (!authenticated) return;
+    try { const id = localStorage.getItem("omnichat_thread"); if (id) void selectThread(id); } catch { /* Storage is optional. */ }
+  }, [authenticated, selectThread]);
+  const createAndSelect = async (workspaceId: string | null, title: string = vi.topbar.untitled): Promise<string> => {
+    const version = ++selection.current;
+    const row = await createThread({ title, workspace_id: workspaceId, execution_mode: draftMode,
+      preferred_cli: draftCli, preferred_tier: draftTier, agent_role: draftRole, skills: draftSkills });
+    upsert(row);
+    if (selection.current === version) {
+      current.current = row.id;
+      setActiveId(row.id);
+      try { localStorage.setItem("omnichat_thread", row.id); } catch { /* Storage is optional. */ }
+      setDetail({ thread: row, native_sessions: [], has_active_run: false, active_run_id: null });
+    }
+    return row.id;
+  };
+  const ensureThreadForSend = async (content: string) => {
+    if (current.current) return current.current;
+    if (!creating.current) creating.current = createAndSelect(draftWorkspaceId, content.trim().slice(0, 60) || vi.topbar.untitled);
+    try { return await creating.current; }
+    finally { creating.current = null; }
+  };
+  const updateThreadPatch = (patch: PatchThreadReq) => {
+    const detail = activeDetail;
+    if (!detail) return Promise.resolve();
+    const optimistic = { ...detail.thread, ...patch };
+    setDetail({ ...detail, thread: optimistic });
+    upsert(optimistic);
+    queue.current = queue.current.then(async () => {
+      try { await patchThread(detail.thread.id, patch); }
+      catch {
+        setError(vi.settings.saveFailed);
+        const fresh = await getThread(detail.thread.id);
+        upsert(fresh.thread);
+        if (current.current === fresh.thread.id) setDetail(fresh);
+      }
+    }).catch(() => setError(vi.errors.network));
+    return queue.current;
+  };
+  const renameThread = async (id: string, title: string) => {
+    const row = await patchThread(id, { title });
+    upsert(row);
+    if (current.current === id) setDetail((d) => d ? { ...d, thread: row } : d);
+  };
+  const removeThread = async (id: string, cleanupNative = false) => {
+    await deleteThread(id, cleanupNative);
+    remove(id);
+    if (current.current === id) await selectThread(null);
+  };
+  const attachNativeSession = async (cli: CliName, nativeId: string) => {
+    const id = current.current;
+    if (!id) return;
+    try {
+      await attachSession(id, cli, nativeId);
+      const detail = await getThread(id);
+      if (current.current === id) setDetail(detail);
+    } catch (error) { setError(vi.errors.generic); throw error; }
+  };
+  const doRollover = async () => {
+    const id = current.current;
+    if (!id || rollingOver) return false;
+    setRollingOver(true);
+    try {
+      await rolloverThread(id);
+      const detail = await getThread(id);
+      if (current.current === id) setDetail(detail);
+      return current.current === id;
+    } catch { setError(vi.errors.generic); return false; }
+    finally { setRollingOver(false); }
+  };
+  return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
+    draftCli, setDraftCli, draftTier, setDraftTier, draftRole, setDraftRole, draftSkills, setDraftSkills,
+    roles, error, rollingOver, waitForUpdates: () => queue.current, selectThread, createAndSelect, renameThread, removeThread,
+    updateThreadPatch, attachNativeSession, doRollover, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
+}

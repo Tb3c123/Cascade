@@ -1,8 +1,6 @@
 //! Chat turn dispatch, SSE streaming, Stop signal, and ephemeral Rollover routes.
-
-use crate::auth::middleware::AuthSession;
-use crate::auth::{random_hex, unix_now};
-use crate::db::{run_repo, thread_repo};
+use crate::auth::{middleware::AuthSession, random_hex, unix_now};
+use crate::db::{run_repo, settings_repo, thread_repo};
 use crate::error::AppError;
 use crate::orchestrator::failover::{spawn_turn, TurnJob};
 use crate::orchestrator::rollover::execute_rollover;
@@ -17,10 +15,8 @@ use axum::Json;
 use futures_util::stream::Stream;
 use serde::Deserialize;
 use serde_json::json;
-use std::convert::Infallible;
-use std::time::Duration;
+use std::{convert::Infallible, time::Duration};
 use tokio::sync::broadcast::error::RecvError;
-
 #[derive(Deserialize)]
 pub struct SendMessageReq {
     pub content: String,
@@ -29,15 +25,14 @@ pub struct SendMessageReq {
     pub effort: Option<String>,
     pub tier: Option<String>,
     pub auto_failover: Option<bool>,
+    pub attachment_ids: Option<Vec<String>>,
 }
-
 #[derive(Deserialize)]
 pub struct StreamQuery { pub run_id: String }
 #[derive(Deserialize)]
 pub struct StopReq { pub run_id: String }
 #[derive(Deserialize)]
 pub struct RolloverReq { pub cli: Option<String> }
-
 pub async fn send_message(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
@@ -74,19 +69,24 @@ pub async fn send_message(
     })?;
     let run_id = format!("run_{}", random_hex::<8>()?);
     let (tid2, rid2, c_save, cli_first) = (id.clone(), run_id.clone(), content.clone(), first.cli.clone());
-    let (_, msg_id, asst_seq) = st.db.run(move |conn| {
-        run_repo::begin_turn(conn, &tid2, &rid2, &c_save, &cli_first, unix_now())
+    let att_ids = req.attachment_ids.unwrap_or_default();
+    let (msg_id, asst_seq, atts) = st.db.run(move |conn| {
+        let (user_seq, msg_id, asst_seq) = run_repo::begin_turn(conn, &tid2, &rid2, &c_save, &cli_first, unix_now())?;
+        let atts = if att_ids.is_empty() { Vec::new() } else {
+            settings_repo::link_attachments(conn, &tid2, user_seq, &att_ids)?
+        };
+        Ok((msg_id, asst_seq, atts))
     }).await?;
+    let user_prompt = content + &settings_repo::format_attachment_prompt(&st.config.attachments_dir(), &atts);
     let ch = st.runs.create(&run_id, &id);
     spawn_turn(st, TurnJob {
         thread, run_id: run_id.clone(), msg_id: msg_id.clone(), asst_seq,
-        user_prompt: content, candidates, guard_cfg: settings.context_guard, ch,
+        user_prompt, candidates, guard_cfg: settings.context_guard, ch,
     });
     Ok((StatusCode::ACCEPTED, Json(json!({
         "run_id": run_id, "message_id": msg_id, "cli": first.cli, "model": first.model, "effort": first.effort
     }))))
 }
-
 pub async fn stream_events(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
@@ -98,7 +98,6 @@ pub async fn stream_events(
     let (replay, mut rx, done) = st.runs.subscribe(&id, &q.run_id, last_id)?;
     Ok(Sse::new(async_stream(replay, &mut rx, done)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }
-
 fn async_stream(
     replay: Vec<crate::runner::stream::SseEnvelope>,
     rx: &mut tokio::sync::broadcast::Receiver<crate::runner::stream::SseEnvelope>,
@@ -127,7 +126,6 @@ fn async_stream(
         }
     })
 }
-
 pub async fn stop_run(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<StopReq>,
 ) -> Result<StatusCode, AppError> {
@@ -137,7 +135,6 @@ pub async fn stop_run(
         StopStatus::NotFound => Err(AppError::NotFound("Không tìm thấy lượt chạy.".into())),
     }
 }
-
 pub async fn rollover_thread(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<RolloverReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {

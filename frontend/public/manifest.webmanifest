@@ -1,0 +1,9 @@
+{
+  "name": "OmniChat",
+  "short_name": "OmniChat",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111113",
+  "theme_color": "#17171A",
+  "description": "Web Chat hợp nhất 3 CLI AI (agy, claude, codex)"
+}

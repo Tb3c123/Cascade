@@ -1,0 +1,68 @@
+import { useState } from "react";
+import type { ThreadRow, WorkspaceInfo } from "../api";
+import { IconPlus, IconSearch } from "../shared/icons";
+import { vi } from "../shared/vi";
+import { ProjectTree } from "./ProjectTree";
+import { SidebarFooter } from "./SidebarFooter";
+
+export interface SidebarProps {
+  open: boolean;
+  onClose: () => void;
+  workspaces: WorkspaceInfo[];
+  threads: ThreadRow[];
+  activeThreadId: string | null;
+  activeRunThreadId: string | null;
+  onSelectThread: (id: string) => void;
+  onCreateThread: (workspaceId: string | null) => void;
+  onRenameThread: (id: string, title: string) => Promise<void>;
+  onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
+  onOpenSettings: () => void;
+  onLoggedOut: () => void;
+}
+
+export function Sidebar(p: SidebarProps) {
+  const [query, setQuery] = useState("");
+  const select = (id: string) => {
+    p.onSelectThread(id);
+    p.onClose();
+  };
+  return (
+    <>
+      <aside className={p.open ? "sidebar open" : "sidebar"}>
+        <div className="sb-head">
+          <div className="brand">
+            <span className="brand-mark">O</span>
+            {vi.app.name}
+          </div>
+        </div>
+        <button type="button" id="new-thread" className="btn new-conv" onClick={() => p.onCreateThread(null)}>
+          <IconPlus />
+          {vi.sidebar.newThread}
+        </button>
+        <label className="search">
+          <IconSearch />
+          <input
+            type="search"
+            value={query}
+            placeholder={vi.sidebar.search}
+            aria-label={vi.sidebar.search}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <ProjectTree
+          workspaces={p.workspaces}
+          threads={p.threads}
+          query={query}
+          activeThreadId={p.activeThreadId}
+          activeRunThreadId={p.activeRunThreadId}
+          onSelectThread={select}
+          onCreateThread={p.onCreateThread}
+          onRenameThread={p.onRenameThread}
+          onDeleteThread={p.onDeleteThread}
+        />
+        <SidebarFooter onOpenSettings={p.onOpenSettings} onLoggedOut={p.onLoggedOut} />
+      </aside>
+      <button type="button" className="scrim" aria-label={vi.sidebar.closeMenu} hidden={!p.open} onClick={p.onClose} />
+    </>
+  );
+}

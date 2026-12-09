@@ -5,6 +5,7 @@ pub mod auth_routes;
 pub mod chat_routes;
 pub mod quota_routes;
 pub mod settings_routes;
+pub mod static_files;
 pub mod thread_actions;
 pub mod thread_routes;
 pub mod workspace_routes;
@@ -55,6 +56,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/attachments", post(attachment_routes::upload))
         .route("/api/attachments/:id", get(attachment_routes::download))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
+        .fallback(static_files::serve_spa)
         .with_state(state)
 }
 

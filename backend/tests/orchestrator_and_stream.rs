@@ -47,6 +47,7 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
         claude_bin: claude_sh.to_string_lossy().to_string(),
         codex_bin: codex_sh.to_string_lossy().to_string(),
         cookie_secure: false,
+        static_dir: None,
         master_key: [7u8; 32],
     };
     let router = build_router(AppState::new(cfg, Db::open(&base.root.join("data/omnichat.db")).unwrap()));

@@ -1,0 +1,84 @@
+import { apiFetch, jsonBody } from "./client";
+import type {
+  AttachmentRow,
+  CliName,
+  CliPref,
+  ExecutionMode,
+  MessageRow,
+  SendMessageReq,
+  SendMessageResp,
+  ThreadDetail,
+  ThreadRow,
+  TierName,
+} from "./types";
+
+export interface Page<T> {
+  items: T[];
+  next_cursor: number | null;
+}
+export interface CreateThreadReq {
+  title: string;
+  workspace_id: string | null;
+  execution_mode?: ExecutionMode;
+  agent_role?: string;
+  skills?: string[];
+  preferred_cli?: CliPref;
+  preferred_tier?: TierName;
+}
+export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id">>;
+
+function qs(params: Record<string, string | number | boolean | null | undefined>): string {
+  const u = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "") u.set(k, String(v));
+  }
+  const s = u.toString();
+  return s ? `?${s}` : "";
+}
+
+const tp = (id: string) => `/api/threads/${encodeURIComponent(id)}`;
+const post = (body?: unknown): RequestInit => ({
+  method: "POST",
+  ...(body === undefined ? {} : { body: jsonBody(body) }),
+});
+
+export function listThreads(q?: string, cursor?: number | null, limit = 50): Promise<Page<ThreadRow>> {
+  return apiFetch<Page<ThreadRow>>(`/api/threads${qs({ q, cursor, limit })}`);
+}
+export function createThread(req: CreateThreadReq): Promise<ThreadRow> {
+  return apiFetch<ThreadRow>("/api/threads", post(req));
+}
+export function getThread(id: string): Promise<ThreadDetail> {
+  return apiFetch<ThreadDetail>(tp(id));
+}
+export function patchThread(id: string, req: PatchThreadReq): Promise<ThreadRow> {
+  return apiFetch<ThreadRow>(tp(id), { method: "PATCH", body: jsonBody(req) });
+}
+export function deleteThread(id: string, cleanupNative = false) {
+  const path = `${tp(id)}${qs({ cleanup_native: cleanupNative })}`;
+  return apiFetch<{ deleted: boolean; cleanup_candidates: string[] }>(path, { method: "DELETE" });
+}
+export function listMessages(id: string, cursor?: number | null, limit = 100): Promise<Page<MessageRow>> {
+  return apiFetch<Page<MessageRow>>(`${tp(id)}/messages${qs({ cursor, limit })}`);
+}
+export function sendMessage(id: string, req: SendMessageReq): Promise<SendMessageResp> {
+  return apiFetch<SendMessageResp>(`${tp(id)}/messages`, post(req));
+}
+export function stopRun(id: string, runId: string): Promise<void> {
+  return apiFetch<void>(`${tp(id)}/stop`, post({ run_id: runId }));
+}
+export function rolloverThread(id: string, cli?: CliName) {
+  return apiFetch<{ cli_reset: string[]; checkpoint_text: string }>(`${tp(id)}/rollover`, post({ cli }));
+}
+export function attachSession(id: string, cli: CliName, nativeId: string) {
+  return apiFetch<{ attached: boolean; created_by_app: boolean }>(
+    `${tp(id)}/attach-session`,
+    post({ cli, native_id: nativeId }),
+  );
+}
+export function uploadAttachment(threadId: string, file: File): Promise<AttachmentRow> {
+  const fd = new FormData();
+  fd.append("thread_id", threadId);
+  fd.append("file", file);
+  return apiFetch<AttachmentRow>("/api/attachments", { method: "POST", body: fd });
+}

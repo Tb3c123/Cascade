@@ -4,6 +4,7 @@ use crate::db::thread_repo::MessageRow;
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
+use std::path::Path;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct AttachmentRow {
@@ -106,4 +107,34 @@ pub fn get_attachment(conn: &Connection, id: &str) -> Result<Option<AttachmentRo
     )
     .optional()
     .map_err(|e| map_err("get_attachment", e))
+}
+
+pub fn link_attachments(
+    conn: &Connection, thread_id: &str, msg_seq: i64, ids: &[String],
+) -> Result<Vec<AttachmentRow>, AppError> {
+    let mut rows = Vec::new();
+    for id in ids {
+        let updated = conn.execute(
+            "UPDATE attachments SET message_seq = ?1 WHERE id = ?2 AND thread_id = ?3",
+            params![msg_seq, id, thread_id],
+        ).map_err(|e| map_err("link_attachments", e))?;
+        if updated > 0 {
+            if let Some(row) = get_attachment(conn, id)? {
+                rows.push(row);
+            }
+        }
+    }
+    Ok(rows)
+}
+
+pub fn format_attachment_prompt(att_dir: &Path, rows: &[AttachmentRow]) -> String {
+    if rows.is_empty() {
+        return String::new();
+    }
+    let mut prompt = "\n\n[Tệp đính kèm]".to_string();
+    for row in rows {
+        prompt.push_str(&format!("\n- {} ({}): {}", row.filename, row.media_type,
+            att_dir.join(&row.storage_key).display()));
+    }
+    prompt
 }

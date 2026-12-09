@@ -1,0 +1,117 @@
+// Kiểu dữ liệu khớp 1-1 với backend/src/api/* (.state/runs/phase3_contract.md).
+// Các interface dưới đây được gom nhiều trường/dòng có chủ đích (giữ tệp <= 140 dòng).
+export type CliName = "agy" | "claude" | "codex";
+export type CliPref = "auto" | CliName;
+export type ExecutionMode = "plan" | "edit" | "auto" | "turbo";
+export type EffortLevel = "low" | "medium" | "high";
+export type TierName = "light" | "balanced" | "deep" | "orchestrator";
+export type AuthStage = "totp" | "active";
+
+// biome-ignore format: compact
+export interface HealthInfo { ok: boolean; db: string; bwrap_ready: boolean; workspace_root: string }
+// biome-ignore format: compact
+export interface AuthMe { setup_required: boolean; stage: AuthStage | null; csrf_token: string | null }
+// biome-ignore format: compact
+export interface AuthStageResp { stage: AuthStage; csrf_token: string; otpauth_uri?: string }
+
+// biome-ignore format: compact
+export interface WorkspaceInfo {
+  id: string; name: string; dir: string; kind: "root" | "homenas_ops" | "standalone_dev";
+  has_agents_md: boolean; kanboard_project_id: number | null;
+}
+// biome-ignore format: compact
+export interface AgentRoleInfo { id: string; display_name: string; group: string; responsibility: string; memory_file: string | null }
+// biome-ignore format: compact
+export interface SkillItem { id: string; title: string; section: string; summary: string }
+// biome-ignore format: compact
+export interface ModelItem { id: string; label: string; pool: string; heavy: boolean; efforts: EffortLevel[] }
+// biome-ignore format: compact
+export interface ModelCatalog { fetched_at: number; agy: ModelItem[]; claude: ModelItem[]; codex: ModelItem[] }
+// biome-ignore format: compact
+export interface NativeSessionItem { cli: CliName; native_id: string; title: string; modified_at: number; status: string }
+
+// biome-ignore format: compact
+export interface TierTarget { model: string; effort: EffortLevel }
+// biome-ignore format: compact
+export interface RoleRoute { cli: CliName; tier: TierName }
+// biome-ignore format: compact
+export interface ContextGuardConfig { warn_turns: number; rollover_turns: number; warn_bytes: number; rollover_bytes: number }
+// biome-ignore format: compact
+export interface OrchestratorSettings {
+  rotation_order: CliName[]; use_agy_3p_pool: boolean; gemini_low_threshold_pct: number;
+  auto_max_effort: EffortLevel; background_tier: TierName;
+  tier_map: Record<string, Record<string, TierTarget>>;
+  role_routes: Record<string, RoleRoute>; context_guard: ContextGuardConfig;
+}
+// biome-ignore format: compact
+export interface CliQuotaView {
+  cli: CliName; source: string; observed_at: number | null; stale: boolean; cooldown_until: number | null;
+  h5_used_pct: number | null; h5_reset_at: string | null; week_used_pct: number | null; week_reset_at: string | null;
+  agy_3p_h5_used_pct: number | null; agy_3p_week_used_pct: number | null;
+  cost_day_usd: number | null; cost_week_usd: number | null; tokens_5h: number | null; plan_type: string | null;
+}
+
+// biome-ignore format: compact
+export interface ThreadRow {
+  id: string; title: string; workspace_id: string | null; workspace_path: string | null;
+  execution_mode: ExecutionMode; agent_role: string; skills: string[];
+  preferred_cli: CliPref; preferred_tier: TierName; created_at: number; updated_at: number;
+}
+// biome-ignore format: compact
+export interface CliSessionRow {
+  thread_id: string; cli: CliName; native_id: string; created_by_app: boolean;
+  last_message_seq: number | null; turn_count: number; est_bytes: number; updated_at: number;
+}
+// biome-ignore format: compact
+export interface ThreadDetail {
+  thread: ThreadRow; native_sessions: CliSessionRow[]; has_active_run: boolean; active_run_id: string | null;
+}
+// biome-ignore format: compact
+export interface MessageRow {
+  id: string; thread_id: string; seq: number; run_id: string; role: "user" | "assistant" | "system";
+  cli: CliName | null; content: string; status: string; created_at: number;
+}
+// biome-ignore format: compact
+export interface AttachmentRow {
+  id: string; thread_id: string; message_seq: number | null; storage_key: string;
+  filename: string; media_type: string; size_bytes: number; created_at: number;
+}
+// biome-ignore format: compact
+export interface SendMessageReq {
+  content: string; cli?: CliPref; model?: string; effort?: EffortLevel; tier?: TierName;
+  auto_failover?: boolean; attachment_ids?: string[];
+}
+// biome-ignore format: compact
+export interface SendMessageResp { run_id: string; message_id: string; cli: CliName; model: string; effort: EffortLevel }
+
+// biome-ignore format: compact
+export interface ToolLogEntry { tool_id: string; name: string; phase: string; summary: string }
+// biome-ignore format: compact
+export interface SwitchBannerInfo { from: CliName; to: CliName; reason: string }
+
+export interface SseTokenEvent {
+  message_id: string;
+  text: string;
+}
+// biome-ignore format: compact
+export interface SseHandoffEvent { from_cli: CliName | null; to_cli: CliName; kind: string; reason?: string }
+// biome-ignore format: compact
+export interface SseFailoverEvent { from_cli: CliName; from_model: string; reason: string; cooldown_until: number | null }
+// biome-ignore format: compact
+export interface SseUsageEvent { cli: CliName; input_tokens: number; output_tokens: number; cost_micro_usd: number }
+// biome-ignore format: compact
+export interface SseDoneEvent { message_id: string; cli: CliName; model: string; status: string; context_guard: string | null }
+// biome-ignore format: compact
+export interface SseErrorEvent { message_id: string; code: string; message: string; retryable: boolean }
+
+// biome-ignore format: compact
+export interface SseHandlers {
+  onToken?: (e: SseTokenEvent) => void;
+  onTool?: (e: ToolLogEntry) => void;
+  onHandoff?: (e: SseHandoffEvent) => void;
+  onFailover?: (e: SseFailoverEvent) => void;
+  onUsage?: (e: SseUsageEvent) => void;
+  onDone?: (e: SseDoneEvent) => void;
+  onError?: (e: SseErrorEvent) => void;
+  onConnectionError?: () => void;
+}

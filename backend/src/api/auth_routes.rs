@@ -4,7 +4,7 @@ use crate::auth::middleware::{AuthSession, ChallengeSession};
 use crate::auth::password::{hash_password, verify_password};
 use crate::auth::session::{
     build_cookie, check_attempt_lock, check_origin, clear_cookie, extract_cookie, issue_session,
-    record_failed_attempt, ACTIVE_STAGE_TTL, TOTP_STAGE_TTL,
+    derive_csrf, record_failed_attempt, ACTIVE_STAGE_TTL, TOTP_STAGE_TTL,
 };
 use crate::auth::totp::{decrypt_secret, encrypt_secret, otpauth_uri, verify_totp_code};
 use crate::auth::{random_bytes, sha256_hex, unix_now};
@@ -43,8 +43,10 @@ pub async fn me(State(st): State<AppState>, headers: HeaderMap) -> Result<Json<s
         };
         Ok((cfg.is_some(), row))
     }).await?;
-    let stage = sess.filter(|s| s.expires_at > now).map(|s| s.stage);
-    Ok(Json(json!({ "setup_required": !configured, "stage": stage })))
+    let (stage, csrf) = sess.filter(|s| s.expires_at > now).map(|s| {
+        (Some(s.stage), Some(derive_csrf(&st.config.master_key, &s.token_hash)))
+    }).unwrap_or((None, None));
+    Ok(Json(json!({ "setup_required": !configured, "stage": stage, "csrf_token": csrf })))
 }
 
 pub async fn setup(
@@ -60,7 +62,7 @@ pub async fn setup(
     let secure = st.config.cookie_secure;
     let issued = st.db.run(move |conn| {
         auth_repo::insert_auth_config(conn, &pw_hash, &enc, unix_now())?;
-        issue_session(conn, "totp", TOTP_STAGE_TTL)
+        issue_session(conn, &st.config.master_key, "totp", TOTP_STAGE_TTL)
     }).await?;
     let cookie = build_cookie(&issued.raw_token, TOTP_STAGE_TTL, secure);
     Ok(with_cookie(
@@ -92,7 +94,7 @@ pub async fn login(
             return Err(AppError::Unauthorized("Mật khẩu không đúng.".into()));
         }
         attempt_repo::clear_attempt(conn, "login")?;
-        issue_session(conn, "totp", TOTP_STAGE_TTL)
+        issue_session(conn, &st.config.master_key, "totp", TOTP_STAGE_TTL)
     }).await?;
     let cookie = build_cookie(&issued.raw_token, TOTP_STAGE_TTL, secure);
     Ok(with_cookie(StatusCode::OK, cookie, json!({ "stage": "totp", "csrf_token": issued.raw_csrf })))
@@ -124,7 +126,7 @@ pub async fn verify_totp(
         attempt_repo::clear_attempt(conn, "totp")?;
         auth_repo::update_totp_step(conn, step, true)?;
         auth_repo::delete_session(conn, &chal.token_hash)?;
-        issue_session(conn, "active", ACTIVE_STAGE_TTL)
+        issue_session(conn, &key, "active", ACTIVE_STAGE_TTL)
     }).await?;
     let cookie = build_cookie(&issued.raw_token, ACTIVE_STAGE_TTL, secure);
     Ok(with_cookie(StatusCode::OK, cookie, json!({ "stage": "active", "csrf_token": issued.raw_csrf })))

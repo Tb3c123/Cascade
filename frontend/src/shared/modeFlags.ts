@@ -1,0 +1,53 @@
+import type { CliName, CliPref, ExecutionMode } from "../api/types";
+import { vi } from "./vi";
+
+export interface ModeInfo {
+  id: ExecutionMode;
+  className: string;
+  label: string;
+  description: string;
+  icon: "lock" | "edit" | "bolt" | "alert";
+}
+
+// Nhãn Plan/Edit/Auto/Turbo là tên riêng (DESIGN.md §1) nên giữ nguyên tiếng Anh.
+export const MODES: readonly ModeInfo[] = [
+  { id: "plan", className: "m-plan", label: "Plan", description: vi.modes.plan, icon: "lock" },
+  { id: "edit", className: "m-edit", label: "Edit", description: vi.modes.edit, icon: "edit" },
+  { id: "auto", className: "m-auto", label: "Auto", description: vi.modes.auto, icon: "bolt" },
+  { id: "turbo", className: "m-turbo", label: "Turbo", description: vi.modes.turbo, icon: "alert" },
+];
+
+// Cờ CLI thực tế mà backend/src/runner/* truyền theo từng chế độ.
+const FLAGS: Record<CliName, Record<ExecutionMode, string>> = {
+  agy: {
+    plan: "agy --mode plan",
+    edit: "agy --mode accept-edits",
+    auto: "agy --mode auto",
+    turbo: "agy --dangerously-skip-permissions",
+  },
+  claude: {
+    plan: "claude --permission-mode plan",
+    edit: "claude --permission-mode acceptEdits",
+    auto: "claude --permission-mode auto",
+    turbo: "claude --dangerously-skip-permissions",
+  },
+  codex: {
+    plan: "codex --sandbox read-only",
+    edit: "codex --sandbox workspace-write",
+    auto: "codex --sandbox workspace-write",
+    turbo: "codex --dangerously-bypass-approvals-and-sandbox",
+  },
+};
+
+export function getMode(mode: ExecutionMode): ModeInfo {
+  return MODES.find((m) => m.id === mode) ?? MODES[2];
+}
+
+export function modeFlag(mode: ExecutionMode, cli: CliName): string {
+  return FLAGS[cli][mode];
+}
+
+export function formatModeTooltip(mode: ExecutionMode, cli: CliPref): string {
+  const flag = cli === "auto" ? `Auto · ${modeFlag(mode, "agy")}` : modeFlag(mode, cli);
+  return `${getMode(mode).description} · ${flag}`;
+}

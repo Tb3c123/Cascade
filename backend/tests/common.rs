@@ -77,12 +77,11 @@ pub fn new_test_app() -> TestApp {
         claude_bin: "nonexistent-claude-bin".to_string(),
         codex_bin: "nonexistent-codex-bin".to_string(),
         cookie_secure: false,
+        static_dir: std::env::var("OMNICHAT_STATIC_DIR").ok().map(PathBuf::from).filter(|p| p.is_dir()),
         master_key: [7u8; 32],
     };
     let db = Db::open(&cfg.db_path).unwrap();
-    TestApp {
-        router: build_router(AppState::new(cfg, db)),
-        root,
+    TestApp { router: build_router(AppState::new(cfg, db)), root,
     }
 }
 

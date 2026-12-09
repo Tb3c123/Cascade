@@ -116,15 +116,15 @@ pub async fn get_thread(
     AuthSession(_): AuthSession,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, AppError> {
-    let (thread, sessions, active) = st
+    let (thread, sessions, run_id) = st
         .db
         .run(move |conn| {
             let t = thread_repo::get_thread(conn, &id)?
                 .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
             let s = cli_session_repo::list_cli_sessions(conn, &t.id)?;
-            let act = cli_session_repo::has_active_run(conn, &t.id)?;
+            let act = cli_session_repo::active_run_id(conn, &t.id)?;
             Ok((t, s, act))
         })
         .await?;
-    Ok(Json(json!({ "thread": thread, "native_sessions": sessions, "has_active_run": active })))
+    Ok(Json(json!({ "thread": thread, "native_sessions": sessions, "has_active_run": run_id.is_some(), "active_run_id": run_id })))
 }

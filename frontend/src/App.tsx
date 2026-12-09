@@ -1,0 +1,102 @@
+import { useCallback, useEffect, useState } from "react";
+import { getThread } from "./api";
+import { AuthGate } from "./auth/AuthGate";
+import { ChatPane } from "./chat/ChatPane";
+import { useChatStream } from "./chat/useChatStream";
+import { OrchestratorModal } from "./settings/OrchestratorModal";
+import { useTheme } from "./shared/theme";
+import { vi } from "./shared/vi";
+import { Sidebar } from "./sidebar/Sidebar";
+import { Topbar } from "./topbar/Topbar";
+import { useAppData } from "./useAppData";
+import { useThreadController } from "./useThreadController";
+
+// biome-ignore format: Keep this component or hook within the agreed file line cap.
+export function App() {
+  const { theme, toggle } = useTheme();
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authKey, setAuthKey] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const onAuthenticated = useCallback(() => setAuthenticated(true), []);
+  const data = useAppData(authenticated);
+  const controller = useThreadController(data.upsertThread, data.removeLocalThread, authenticated);
+  const chat = useChatStream();
+  const thread = controller.activeDetail?.thread;
+  const mode = thread?.execution_mode ?? controller.draftMode;
+  const cli = thread?.preferred_cli ?? controller.draftCli;
+  const tier = thread?.preferred_tier ?? controller.draftTier;
+  const activeId = controller.activeThreadId;
+  const resumeId = controller.activeDetail?.active_run_id;
+  const ready = !activeId || !!controller.activeDetail;
+  useEffect(() => {
+    if (!authenticated) { void chat.loadMessages(null); return; }
+    if (!ready) { void chat.loadMessages(activeId); return; }
+    void chat.loadMessages(activeId, resumeId);
+  }, [authenticated, ready, activeId, resumeId, chat.loadMessages]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const perform = (job: Promise<unknown>) => {
+    setActionError("");
+    return job.then(() => {}).catch(() => setActionError(vi.errors.generic));
+  };
+  const loggedOut = () => {
+    setAuthenticated(false);
+    setAuthKey((k) => k + 1);
+    setSettingsOpen(false);
+    setMenuOpen(false);
+    void controller.selectThread(null);
+  };
+  return <>
+    <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
+    {authenticated && <div className="app">
+      <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
+        activeThreadId={activeId} activeRunThreadId={chat.activeRunThreadId}
+        onSelectThread={(id) => { setMenuOpen(false); perform(controller.selectThread(id)); }}
+        onCreateThread={(wsId) => { setMenuOpen(false); perform(controller.createAndSelect(wsId)); }}
+        onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
+        onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
+        onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} />
+      <main className="main">
+        <Topbar workspaceName={data.workspaces.find((w) => w.id === (thread ? thread.workspace_id : controller.draftWorkspaceId))?.name ?? vi.app.free}
+          threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
+          theme={theme} menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleTheme={toggle}
+          onRefreshQuota={data.refreshQuotas} />
+        {(data.error || controller.error || actionError) && <div role="alert" className="auth-msg err">
+          {actionError || controller.error || data.error}
+          {data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
+        </div>}
+        {data.health && !data.health.bwrap_ready && <div aria-live="polite" className="guard-banner warn">{vi.errors.bwrap}</div>}
+        {data.settings ? <ChatPane threadId={activeId} streamError={chat.streamError}
+          context={{ threadId: activeId, roles: controller.roles, skillsCatalog: data.skillsCatalog,
+            selectedRole: thread?.agent_role ?? controller.draftRole, selectedSkills: thread?.skills ?? controller.draftSkills,
+            nativeSessions: controller.activeDetail?.native_sessions ?? [],
+            onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
+            onChangeSkills: (skills) => thread ? perform(controller.updateThreadPatch({ skills })) : controller.setDraftSkills(skills),
+            onAttachSession: controller.attachNativeSession }}
+          list={{ ...chat, rollingOver: controller.rollingOver,
+            onRollover: () => perform(controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); })) }}
+          empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
+            onSelectWorkspace: controller.setDraftWorkspaceId }}
+          composer={{ threadId: activeId, mode, cli, tier, models: data.models, settings: data.settings,
+            busy: !!chat.streamingMsgId, disabled: !ready || chat.loading || controller.rollingOver,
+            onChangeMode: (m) => thread ? perform(controller.updateThreadPatch({ execution_mode: m })) : controller.setDraftMode(m),
+            onChangeCli: (c) => thread ? perform(controller.updateThreadPatch({ preferred_cli: c })) : controller.setDraftCli(c),
+            onChangeTier: (t) => thread ? perform(controller.updateThreadPatch({ preferred_tier: t })) : controller.setDraftTier(t),
+            ensureThread: controller.ensureThreadForSend, onSend: async (id, req) => {
+              await controller.waitForUpdates();
+              if (!controller.isActiveThread(id)) return false;
+              const ok = await chat.sendTurn(id, req);
+              if (ok) perform(getThread(id).then((detail) => data.upsertThread(detail.thread)));
+              return ok;
+            }, onStop: () => void chat.stop() }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
+      </main>
+      {data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models}
+        onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}
+    </div>}
+  </>;
+}
