@@ -1,0 +1,102 @@
+//! OpenAI Codex (`codex exec`) non-interactive CLI builder & JSONL parser.
+
+use crate::config::AppConfig;
+use crate::error::AppError;
+use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
+use serde_json::Value;
+
+pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, AppError> {
+    let uses_sandbox = matches!(spec.execution_mode.as_str(), "plan" | "edit" | "auto");
+    if !spec.ephemeral && uses_sandbox && spec.execution_mode != "plan" && !spec.bwrap_ready {
+        return Err(AppError::Conflict(
+            "Codex sandbox ghi file cần bwrap; hãy chọn chế độ Turbo hoặc đổi CLI khác.".into(),
+        ));
+    }
+    let mut args = vec!["exec".into()];
+    let is_resume = !spec.ephemeral && spec.native_session_id.as_ref().is_some_and(|s| !s.trim().is_empty());
+    if is_resume {
+        args.push("resume".into());
+    }
+    args.extend(["--json".into(), "--skip-git-repo-check".into()]);
+    if spec.ephemeral {
+        args.push("--ephemeral".into());
+    }
+    match spec.execution_mode.as_str() {
+        "plan" => args.extend(["--sandbox".into(), "read-only".into()]),
+        "edit" => args.extend(["--sandbox".into(), "workspace-write".into(), "--approve-for-me".into()]),
+        "turbo" => args.push("--dangerously-bypass-approvals-and-sandbox".into()),
+        _ => args.extend([
+            "--sandbox".into(), "workspace-write".into(),
+            "-c".into(), "approval_policy=\"never\"".into(),
+        ]),
+    }
+    if !is_resume && spec.attach_shared_dir && config.shared_dir.exists() {
+        args.extend(["--add-dir".into(), config.shared_dir.to_string_lossy().to_string()]);
+    }
+    if !spec.model.is_empty() {
+        args.extend(["-m".into(), spec.model.clone()]);
+    }
+    if !spec.effort.is_empty() {
+        args.extend(["-c".into(), format!("model_reasoning_effort=\"{}\"", spec.effort)]);
+    }
+    if is_resume {
+        if let Some(tid) = &spec.native_session_id {
+            args.push(tid.clone());
+        }
+    }
+    args.push(spec.prompt.clone());
+    Ok(args)
+}
+
+pub fn parse_line(line: &str) -> Vec<CliEvent> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return vec![];
+    }
+    let Ok(v) = serde_json::from_str::<Value>(trimmed) else {
+        return if looks_rate_limited(trimmed) {
+            vec![CliEvent::RateLimited { retry_after: 60, detail: trimmed.into() }]
+        } else {
+            vec![]
+        };
+    };
+    let mut out = Vec::new();
+    match v.get("type").and_then(Value::as_str).unwrap_or("") {
+        "thread.started" => {
+            if let Some(tid) = v.get("thread_id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                out.push(CliEvent::SessionId(tid.to_string()));
+            }
+        }
+        "item.started" | "item.completed" => {
+            let phase = if v["type"] == "item.started" { "started" } else { "completed" };
+            let Some(item) = v.get("item") else { return out; };
+            let itype = item.get("type").and_then(Value::as_str).unwrap_or("");
+            let tid = item.get("id").and_then(Value::as_str).unwrap_or("i0").to_string();
+            if itype == "agent_message" && phase == "completed" {
+                if let Some(txt) = item.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                    out.push(CliEvent::DeltaText(txt.to_string()));
+                }
+            } else if matches!(itype, "command_execution" | "file_change") {
+                let sum = item.get("command").and_then(Value::as_str).unwrap_or(itype).chars().take(120).collect();
+                out.push(CliEvent::Tool { tool_id: tid, name: itype.into(), phase: phase.into(), summary: sum });
+            }
+        }
+        "turn.completed" => {
+            let in_t = v.pointer("/usage/input_tokens").and_then(Value::as_i64).unwrap_or(0);
+            let out_t = v.pointer("/usage/output_tokens").and_then(Value::as_i64).unwrap_or(0);
+            if in_t > 0 || out_t > 0 {
+                out.push(CliEvent::Usage { in_tok: in_t, out_tok: out_t, cost_micro_usd: 0 });
+            }
+        }
+        "error" | "turn.failed" => {
+            if looks_rate_limited(trimmed) {
+                out.push(CliEvent::RateLimited { retry_after: 60, detail: "codex 429 rate limit".into() });
+            } else {
+                let msg = v.pointer("/error/message").and_then(Value::as_str).unwrap_or("codex error");
+                out.push(CliEvent::ErrorText(msg.to_string()));
+            }
+        }
+        _ => {}
+    }
+    out
+}

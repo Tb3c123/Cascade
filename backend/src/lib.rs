@@ -6,5 +6,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod orchestrator;
+pub mod quota;
+pub mod runner;
 pub mod state;
 pub mod workspace;

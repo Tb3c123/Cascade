@@ -1,7 +1,9 @@
-//! Shared Axum application state holding config, SQLite pool, model cache, and probes.
+//! Shared Axum application state holding config, SQLite pool, caches, and hubs.
 
 use crate::config::AppConfig;
 use crate::db::Db;
+use crate::quota::collector::QuotaCollector;
+use crate::runner::stream::RunHub;
 use crate::workspace::models::ModelCache;
 use std::process::Command;
 use std::sync::Arc;
@@ -12,6 +14,8 @@ pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: Db,
     pub models: Arc<RwLock<ModelCache>>,
+    pub runs: Arc<RunHub>,
+    pub quota: Arc<QuotaCollector>,
     pub bwrap_ready: bool,
 }
 
@@ -22,6 +26,8 @@ impl AppState {
             config: Arc::new(config),
             db,
             models: Arc::new(RwLock::new(ModelCache::default())),
+            runs: Arc::new(RunHub::default()),
+            quota: Arc::new(QuotaCollector::new()),
             bwrap_ready,
         }
     }

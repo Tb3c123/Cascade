@@ -2,6 +2,8 @@
 
 pub mod attachment_routes;
 pub mod auth_routes;
+pub mod chat_routes;
+pub mod quota_routes;
 pub mod settings_routes;
 pub mod thread_actions;
 pub mod thread_routes;
@@ -43,8 +45,13 @@ pub fn build_router(state: AppState) -> Router {
                 .patch(thread_actions::patch_thread)
                 .delete(thread_actions::delete_thread),
         )
-        .route("/api/threads/:id/messages", get(thread_actions::list_messages))
+        .route("/api/threads/:id/messages", get(thread_actions::list_messages).post(chat_routes::send_message))
+        .route("/api/threads/:id/stream", get(chat_routes::stream_events))
+        .route("/api/threads/:id/stop", post(chat_routes::stop_run))
+        .route("/api/threads/:id/rollover", post(chat_routes::rollover_thread))
         .route("/api/threads/:id/attach-session", post(thread_actions::attach_session))
+        .route("/api/quota", get(quota_routes::get_quota))
+        .route("/api/quota/refresh", post(quota_routes::refresh_quota))
         .route("/api/attachments", post(attachment_routes::upload))
         .route("/api/attachments/:id", get(attachment_routes::download))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))

@@ -1,0 +1,71 @@
+//! Multi-CLI non-interactive runner adapters (agy, claude, codex) & SSE hub.
+
+pub mod agy;
+pub mod claude;
+pub mod codex;
+pub mod process;
+pub mod stream;
+
+use crate::config::AppConfig;
+use crate::error::AppError;
+use std::path::PathBuf;
+
+#[derive(Clone, Debug)]
+pub struct RunSpec {
+    pub cli: String,
+    pub model: String,
+    pub effort: String,
+    pub execution_mode: String,
+    pub cwd: PathBuf,
+    pub attach_shared_dir: bool,
+    pub native_session_id: Option<String>,
+    pub thread_title: String,
+    pub prompt: String,
+    pub ephemeral: bool,
+    pub bwrap_ready: bool,
+    pub dispatch_depth: u32,
+}
+
+#[derive(Clone, Debug)]
+pub enum CliEvent {
+    SessionId(String),
+    DeltaText(String),
+    FallbackText(String),
+    Tool { tool_id: String, name: String, phase: String, summary: String },
+    Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
+    RateLimited { retry_after: u64, detail: String },
+    ErrorText(String),
+}
+
+pub fn build_command(config: &AppConfig, spec: &RunSpec) -> Result<(String, Vec<String>), AppError> {
+    match spec.cli.as_str() {
+        "agy" => Ok((config.agy_bin.clone(), agy::build_args(config, spec))),
+        "claude" => Ok((config.claude_bin.clone(), claude::build_args(config, spec))),
+        "codex" => Ok((config.codex_bin.clone(), codex::build_args(config, spec)?)),
+        other => Err(AppError::BadRequest(format!("CLI không hợp lệ: {other}"))),
+    }
+}
+
+pub fn parse_line(cli: &str, line: &str) -> Vec<CliEvent> {
+    match cli {
+        "agy" => agy::parse_line(line),
+        "claude" => claude::parse_line(line),
+        "codex" => codex::parse_line(line),
+        _ => vec![],
+    }
+}
+
+pub fn is_side_effect_tool(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    matches!(
+        lower.as_str(),
+        "edit" | "write" | "bash" | "notebookedit" | "file_change" | "command_execution"
+            | "write_to_file" | "replace_file_content" | "multi_replace_file_content" | "run_command"
+    )
+}
+
+pub fn looks_rate_limited(text: &str) -> bool {
+    let low = text.to_lowercase();
+    low.contains("429") || low.contains("rate limit") || low.contains("rate_limit")
+        || low.contains("resource_exhausted") || low.contains("too many requests")
+}

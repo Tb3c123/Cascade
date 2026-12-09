@@ -1,0 +1,147 @@
+//! Process-group runner spawning CLI binary with live NDJSON parsing & Stop kill.
+
+use crate::config::AppConfig;
+use crate::error::AppError;
+use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, CliEvent, RunSpec};
+use std::process::Stdio;
+use std::time::Duration;
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Command;
+use tokio::sync::{mpsc, watch};
+
+#[derive(Default, Debug)]
+pub struct ProcessOutcome {
+    pub cancelled: bool,
+    pub exit_code: Option<i32>,
+    pub full_text: String,
+    pub session_id: Option<String>,
+    pub usage: Option<(i64, i64, i64)>,
+    pub rate_limited: Option<(u64, String)>,
+    pub fatal: Option<String>,
+    pub had_visible_output: bool,
+    pub had_side_effect: bool,
+}
+
+#[derive(Clone, Debug)]
+pub enum StreamSignal {
+    Token(String),
+    Tool { tool_id: String, name: String, phase: String, summary: String },
+    Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
+}
+
+pub async fn run_cli_process(
+    config: &AppConfig,
+    spec: &RunSpec,
+    mut cancel_rx: watch::Receiver<bool>,
+    out_tx: mpsc::UnboundedSender<StreamSignal>,
+) -> Result<ProcessOutcome, AppError> {
+    let (bin, args) = build_command(config, spec)?;
+    let mut cmd = Command::new(&bin);
+    cmd.args(&args)
+        .current_dir(&spec.cwd)
+        .env("AGY_DISPATCH_DEPTH", (spec.dispatch_depth + 1).to_string())
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(unix)]
+    unsafe {
+        cmd.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    let mut child = cmd.spawn().map_err(|e| AppError::Internal(format!("spawn {bin}: {e}")))?;
+    let pid = child.id();
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let (line_tx, mut line_rx) = mpsc::unbounded_channel::<(bool, String)>();
+    if let Some(so) = stdout {
+        let tx = line_tx.clone();
+        tokio::spawn(async move {
+            let mut lines = BufReader::new(so).lines();
+            while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((false, l)); }
+        });
+    }
+    if let Some(se) = stderr {
+        let tx = line_tx.clone();
+        tokio::spawn(async move {
+            let mut lines = BufReader::new(se).lines();
+            while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((true, l)); }
+        });
+    }
+    drop(line_tx);
+
+    let mut res = ProcessOutcome::default();
+    let mut saw_delta = false;
+    let mut stderr_tail = String::new();
+    let mut kill_started = false;
+
+    loop {
+        tokio::select! {
+            maybe = line_rx.recv() => match maybe {
+                Some((is_err, line)) => {
+                    if is_err {
+                        if looks_rate_limited(&line) && res.rate_limited.is_none() {
+                            res.rate_limited = Some((60, line.clone()));
+                        }
+                        if stderr_tail.len() < 512 { stderr_tail.push_str(&line); stderr_tail.push('\n'); }
+                        continue;
+                    }
+                    for ev in parse_line(&spec.cli, &line) {
+                        match ev {
+                            CliEvent::SessionId(sid) => res.session_id = Some(sid),
+                            CliEvent::DeltaText(t) => {
+                                saw_delta = true;
+                                res.had_visible_output = true;
+                                res.full_text.push_str(&t);
+                                let _ = out_tx.send(StreamSignal::Token(t));
+                            }
+                            CliEvent::FallbackText(t) if !saw_delta => {
+                                res.had_visible_output = true;
+                                res.full_text.push_str(&t);
+                                let _ = out_tx.send(StreamSignal::Token(t));
+                            }
+                            CliEvent::FallbackText(_) => {}
+                            CliEvent::Tool { tool_id, name, phase, summary } => {
+                                if is_side_effect_tool(&name) { res.had_side_effect = true; }
+                                res.had_visible_output = true;
+                                let _ = out_tx.send(StreamSignal::Tool { tool_id, name, phase, summary });
+                            }
+                            CliEvent::Usage { in_tok, out_tok, cost_micro_usd } => {
+                                res.usage = Some((in_tok, out_tok, cost_micro_usd));
+                                let _ = out_tx.send(StreamSignal::Usage { in_tok, out_tok, cost_micro_usd });
+                            }
+                            CliEvent::RateLimited { retry_after, detail } => res.rate_limited = Some((retry_after, detail)),
+                            CliEvent::ErrorText(e) => res.fatal = Some(e),
+                        }
+                    }
+                }
+                None => break,
+            },
+            res_ch = cancel_rx.changed(), if !kill_started => {
+                if res_ch.is_ok() && *cancel_rx.borrow() {
+                    kill_started = true;
+                    res.cancelled = true;
+                    if let Some(p) = pid { spawn_kill_group(p); }
+                }
+            }
+        }
+    }
+    let status = child.wait().await.map_err(|e| AppError::Internal(format!("wait {bin}: {e}")))?;
+    res.exit_code = status.code();
+    if !res.cancelled && !status.success() && res.rate_limited.is_none() && res.fatal.is_none() {
+        let msg = stderr_tail.trim();
+        res.fatal = Some(if msg.is_empty() { format!("CLI thoát với mã {}", res.exit_code.unwrap_or(-1)) } else { msg.to_string() });
+    }
+    Ok(res)
+}
+
+fn spawn_kill_group(pid: u32) {
+    #[cfg(unix)]
+    tokio::spawn(async move {
+        let pgid = -(pid as libc::pid_t);
+        unsafe { libc::kill(pgid, libc::SIGTERM); }
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        unsafe { libc::kill(pgid, libc::SIGKILL); }
+    });
+}

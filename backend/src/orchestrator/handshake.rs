@@ -1,0 +1,131 @@
+//! Cross-CLI Structured Handshake & Delta-Sync prompt builder (token-budget safe).
+
+use crate::db::cli_session_repo::CliSessionRow;
+use crate::db::thread_repo::{MessageRow, ThreadRow};
+use serde::Serialize;
+use std::path::Path;
+use std::process::Command;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct HandoffInfo {
+    pub from_cli: Option<String>,
+    pub to_cli: String,
+    pub context_messages: usize,
+    pub kind: String,
+}
+
+pub fn build_turn_prompt(
+    thread: &ThreadRow,
+    target_cli: &str,
+    sessions: &[CliSessionRow],
+    recent_msgs: &[MessageRow],
+    user_prompt: &str,
+) -> (String, Option<HandoffInfo>) {
+    let target_sess = sessions.iter().find(|s| s.cli == target_cli);
+    let last_other = recent_msgs.iter().rev().find_map(|m| m.cli.clone());
+    let mut blocks: Vec<String> = Vec::new();
+    let mut handoff: Option<HandoffInfo> = None;
+
+    if target_sess.is_none() && thread.workspace_id.is_some() {
+        blocks.push(compact_role_header(thread));
+    }
+
+    if let Some(sess) = target_sess {
+        let last_seq = sess.last_message_seq.unwrap_or(0);
+        let delta: Vec<&MessageRow> = recent_msgs
+            .iter()
+            .filter(|m| m.seq > last_seq && !m.content.trim().is_empty())
+            .collect();
+        if !delta.is_empty() {
+            let mut txt = String::from("[Delta Handshake — lượt mới từ CLI khác]\n");
+            for m in &delta {
+                txt.push_str(&format_msg(m, 350));
+            }
+            if let Some(gs) = git_short_status(thread.workspace_path.as_deref()) {
+                txt.push_str(&gs);
+            }
+            blocks.push(txt);
+            handoff = Some(HandoffInfo {
+                from_cli: last_other,
+                to_cli: target_cli.to_string(),
+                context_messages: delta.len(),
+                kind: "delta".into(),
+            });
+        }
+    } else {
+        let non_empty: Vec<&MessageRow> = recent_msgs
+            .iter()
+            .filter(|m| !m.content.trim().is_empty())
+            .collect();
+        let take_n = non_empty.len().min(4);
+        if take_n > 0 {
+            let slice = &non_empty[non_empty.len() - take_n..];
+            let mut txt = format!("[Cross-CLI Handoff → {target_cli}]\n");
+            for m in slice {
+                txt.push_str(&format_msg(m, 350));
+            }
+            if let Some(gs) = git_short_status(thread.workspace_path.as_deref()) {
+                txt.push_str(&gs);
+            }
+            blocks.push(txt);
+            handoff = Some(HandoffInfo {
+                from_cli: last_other,
+                to_cli: target_cli.to_string(),
+                context_messages: take_n,
+                kind: "envelope".into(),
+            });
+        }
+    }
+
+    if blocks.is_empty() {
+        return (user_prompt.to_string(), None);
+    }
+    blocks.push(format!("[Yêu cầu hiện tại]\n{user_prompt}"));
+    (blocks.join("\n\n"), handoff)
+}
+
+fn compact_role_header(thread: &ThreadRow) -> String {
+    let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
+    let skills = if thread.skills.is_empty() {
+        "none".to_string()
+    } else {
+        thread
+            .skills
+            .iter()
+            .map(|s| format!("skills/dept-dev/{s}/SKILL.md"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    format!(
+        "[OmniChat Context]\nWorkspace: {ws} | Role: {} | Mode: {}\n\
+         Tuân thủ AGENTS.md trong workspace. Skills (lazy-load nếu cần): {skills}",
+        thread.agent_role, thread.execution_mode
+    )
+}
+
+fn format_msg(m: &MessageRow, max_chars: usize) -> String {
+    let who = m.cli.as_deref().unwrap_or(&m.role);
+    let snippet: String = m.content.trim().chars().take(max_chars).collect();
+    format!("- [{who}]: {snippet}\n")
+}
+
+fn git_short_status(cwd: Option<&str>) -> Option<String> {
+    let p = cwd.map(Path::new)?;
+    if !p.join(".git").exists() {
+        return None;
+    }
+    let out = Command::new("git")
+        .args(["status", "--short"])
+        .current_dir(p)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let lines: Vec<&str> = std::str::from_utf8(&out.stdout).ok()?.lines().take(12).collect();
+    if lines.is_empty() {
+        None
+    } else {
+        Some(format!("Git status:\n{}\n", lines.join("\n")))
+    }
+}

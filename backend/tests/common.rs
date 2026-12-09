@@ -16,6 +16,7 @@ use tower::ServiceExt;
 
 static SEQ: AtomicU64 = AtomicU64::new(1);
 
+#[allow(dead_code)]
 pub struct TestApp {
     pub router: Router,
     pub root: PathBuf,
@@ -73,6 +74,8 @@ pub fn new_test_app() -> TestApp {
         claude_home,
         codex_home,
         agy_bin: "nonexistent-agy-bin".to_string(),
+        claude_bin: "nonexistent-claude-bin".to_string(),
+        codex_bin: "nonexistent-codex-bin".to_string(),
         cookie_secure: false,
         master_key: [7u8; 32],
     };

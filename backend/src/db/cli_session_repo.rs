@@ -80,3 +80,24 @@ pub fn attach_cli_session(
     .map_err(|e| map_err("attach_cli_session", e))?;
     Ok(())
 }
+
+pub fn reset_app_cli_sessions(
+    conn: &Connection,
+    thread_id: &str,
+    cli_filter: Option<&str>,
+) -> Result<Vec<String>, AppError> {
+    let sessions = list_cli_sessions(conn, thread_id)?;
+    let mut reset = Vec::new();
+    for s in sessions {
+        if !s.created_by_app || cli_filter.is_some_and(|t| t != s.cli) {
+            continue;
+        }
+        conn.execute(
+            "DELETE FROM thread_cli_sessions WHERE thread_id = ?1 AND cli = ?2 AND created_by_app = 1",
+            params![thread_id, s.cli],
+        )
+        .map_err(|e| map_err("reset_app_cli_sessions", e))?;
+        reset.push(s.cli);
+    }
+    Ok(reset)
+}

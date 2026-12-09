@@ -16,6 +16,8 @@ pub struct AppConfig {
     pub claude_home: PathBuf,
     pub codex_home: PathBuf,
     pub agy_bin: String,
+    pub claude_bin: String,
+    pub codex_bin: String,
     pub cookie_secure: bool,
     pub master_key: [u8; 32],
 }
@@ -33,6 +35,8 @@ impl AppConfig {
             .and_then(|v| v.parse::<u16>().ok())
             .unwrap_or(8098);
         let agy_bin = env::var("OMNICHAT_AGY_BIN").unwrap_or_else(|_| "agy".to_string());
+        let claude_bin = env::var("OMNICHAT_CLAUDE_BIN").unwrap_or_else(|_| "claude".to_string());
+        let codex_bin = env::var("OMNICHAT_CODEX_BIN").unwrap_or_else(|_| "codex".to_string());
         let cookie_secure = matches!(
             env::var("OMNICHAT_COOKIE_SECURE").ok().as_deref(),
             Some("1" | "true" | "TRUE")
@@ -48,6 +52,8 @@ impl AppConfig {
             claude_home,
             codex_home,
             agy_bin,
+            claude_bin,
+            codex_bin,
             cookie_secure,
             master_key,
         })

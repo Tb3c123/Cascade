@@ -1,0 +1,141 @@
+//! SQLite persistence for active chat turns, session turn counters, and rollover.
+
+use crate::auth::random_hex;
+use crate::db::cli_session_repo;
+use crate::db::thread_repo::MessageRow;
+use crate::error::AppError;
+use rusqlite::{params, Connection, OptionalExtension};
+
+fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
+    AppError::Internal(format!("{ctx}: {e}"))
+}
+
+pub fn begin_turn(
+    conn: &Connection,
+    thread_id: &str,
+    run_id: &str,
+    user_content: &str,
+    cli: &str,
+    now: i64,
+) -> Result<(i64, String, i64), AppError> {
+    if cli_session_repo::has_active_run(conn, thread_id)? {
+        return Err(AppError::Conflict("Thread đang có lượt chạy, hãy đợi hoặc bấm Stop.".into()));
+    }
+    let user_id = format!("msg_{}", random_hex::<8>()?);
+    let asst_id = format!("msg_{}", random_hex::<8>()?);
+    let max_seq: i64 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(seq), 0) FROM messages WHERE thread_id = ?1",
+            params![thread_id],
+            |r| r.get(0),
+        )
+        .map_err(|e| map_err("max_seq", e))?;
+    let user_seq = max_seq + 1;
+    let asst_seq = max_seq + 2;
+    conn.execute(
+        "INSERT INTO messages (id, thread_id, seq, run_id, role, cli, content, status, created_at)
+         VALUES (?1, ?2, ?3, ?4, 'user', NULL, ?5, 'complete', ?6)",
+        params![user_id, thread_id, user_seq, run_id, user_content, now],
+    )
+    .map_err(|e| map_err("insert user msg", e))?;
+    conn.execute(
+        "INSERT INTO messages (id, thread_id, seq, run_id, role, cli, content, status, created_at)
+         VALUES (?1, ?2, ?3, ?4, 'assistant', ?5, '', 'streaming', ?6)",
+        params![asst_id, thread_id, asst_seq, run_id, cli, now],
+    )
+    .map_err(|e| map_err("insert assistant msg", e))?;
+    conn.execute("UPDATE threads SET updated_at = ?2 WHERE id = ?1", params![thread_id, now])
+        .map_err(|e| map_err("touch thread", e))?;
+    Ok((user_seq, asst_id, asst_seq))
+}
+
+pub fn finish_assistant_message(
+    conn: &Connection,
+    msg_id: &str,
+    cli: &str,
+    content: &str,
+    status: &str,
+    now: i64,
+) -> Result<(), AppError> {
+    conn.execute(
+        "UPDATE messages SET cli = ?2, content = ?3, status = ?4 WHERE id = ?1",
+        params![msg_id, cli, content, status],
+    )
+    .map_err(|e| map_err("finish_assistant_message", e))?;
+    conn.execute(
+        "UPDATE threads SET updated_at = ?2
+         WHERE id = (SELECT thread_id FROM messages WHERE id = ?1)",
+        params![msg_id, now],
+    )
+    .map_err(|e| map_err("touch thread on finish", e))?;
+    Ok(())
+}
+
+pub fn upsert_session_progress(
+    conn: &Connection,
+    thread_id: &str,
+    cli: &str,
+    native_id: &str,
+    last_seq: i64,
+    add_bytes: i64,
+    now: i64,
+) -> Result<(i64, i64), AppError> {
+    conn.execute(
+        "INSERT INTO thread_cli_sessions
+         (thread_id, cli, native_id, created_by_app, last_message_seq, turn_count, est_bytes, updated_at)
+         VALUES (?1, ?2, ?3, 1, ?4, 1, ?5, ?6)
+         ON CONFLICT(thread_id, cli) DO UPDATE SET
+           native_id = excluded.native_id,
+           last_message_seq = excluded.last_message_seq,
+           turn_count = thread_cli_sessions.turn_count + 1,
+           est_bytes = thread_cli_sessions.est_bytes + excluded.est_bytes,
+           updated_at = excluded.updated_at",
+        params![thread_id, cli, native_id, last_seq, add_bytes.max(0), now],
+    )
+    .map_err(|e| map_err("upsert_session_progress", e))?;
+    conn.query_row(
+        "SELECT turn_count, est_bytes FROM thread_cli_sessions WHERE thread_id = ?1 AND cli = ?2",
+        params![thread_id, cli],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+    .map_err(|e| map_err("read session counters", e))?
+    .ok_or_else(|| AppError::Internal("session counters missing".into()))
+}
+
+pub fn recent_messages(
+    conn: &Connection,
+    thread_id: &str,
+    after_seq: Option<i64>,
+    limit: usize,
+) -> Result<Vec<MessageRow>, AppError> {
+    let min_seq = after_seq.unwrap_or(0);
+    let cap = limit.clamp(1, 50) as i64;
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, thread_id, seq, run_id, role, cli, content, status, created_at
+             FROM messages
+             WHERE thread_id = ?1 AND seq > ?2 AND status IN ('complete','cancelled')
+             ORDER BY seq DESC LIMIT ?3",
+        )
+        .map_err(|e| map_err("prepare recent_messages", e))?;
+    let mut rows = stmt
+        .query_map(params![thread_id, min_seq, cap], |r| {
+            Ok(MessageRow {
+                id: r.get(0)?,
+                thread_id: r.get(1)?,
+                seq: r.get(2)?,
+                run_id: r.get(3)?,
+                role: r.get(4)?,
+                cli: r.get(5)?,
+                content: r.get(6)?,
+                status: r.get(7)?,
+                created_at: r.get(8)?,
+            })
+        })
+        .map_err(|e| map_err("query recent_messages", e))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| map_err("collect recent_messages", e))?;
+    rows.reverse();
+    Ok(rows)
+}
