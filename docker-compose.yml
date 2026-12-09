@@ -1,0 +1,28 @@
+name: omnichat
+
+services:
+  omnichat:
+    image: omnichat-app:latest
+    build: .
+    container_name: omnichat
+    restart: unless-stopped
+    ports: ["8098:8098"]
+    cap_add: [SYS_ADMIN]
+    security_opt: [apparmor=unconfined, seccomp=unconfined, systempaths=unconfined]
+    environment:
+      HOME: /root
+      OMNICHAT_PORT: "8098"
+      OMNICHAT_DATA_DIR: /DATA/AppData/omnichat
+      OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
+      OMNICHAT_STATIC_DIR: /app/static
+      OMNICHAT_COOKIE_SECURE: "false"
+      CLAUDE_HOME: /root/.claude
+      CODEX_HOME: /root/.codex
+      PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    volumes:
+      - /DATA/AppData/antigravity-cli/gemini:/root/.gemini
+      - /DATA/AppData/antigravity-cli/local-bin:/root/.local/bin:ro
+      - /DATA/AppData/claude-cli:/root/.claude
+      - /DATA/AppData/codex-cli:/root/.codex
+      - /DATA/AppData/omnichat:/DATA/AppData/omnichat
+      - /mnt/disk1/Workspace:/mnt/disk1/Workspace

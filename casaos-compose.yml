@@ -1,0 +1,86 @@
+name: omnichat
+
+services:
+  omnichat:
+    image: omnichat-app:latest
+    container_name: omnichat
+    restart: unless-stopped
+    ports:
+      - target: 8098
+        published: "8098"
+        protocol: tcp
+    cap_add: [SYS_ADMIN]
+    security_opt: [apparmor=unconfined, seccomp=unconfined, systempaths=unconfined]
+    environment:
+      HOME: /root
+      OMNICHAT_PORT: "8098"
+      OMNICHAT_DATA_DIR: /DATA/AppData/omnichat
+      OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
+      OMNICHAT_STATIC_DIR: /app/static
+      OMNICHAT_COOKIE_SECURE: "false"
+      CLAUDE_HOME: /root/.claude
+      CODEX_HOME: /root/.codex
+      PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    volumes:
+      - /DATA/AppData/antigravity-cli/gemini:/root/.gemini
+      - /DATA/AppData/antigravity-cli/local-bin:/root/.local/bin:ro
+      - /DATA/AppData/claude-cli:/root/.claude
+      - /DATA/AppData/codex-cli:/root/.codex
+      - /DATA/AppData/omnichat:/DATA/AppData/omnichat
+      - /mnt/disk1/Workspace:/mnt/disk1/Workspace
+    labels:
+      icon: "http://localhost:8098/icon.svg"
+    x-casaos:
+      envs:
+        - container: HOME
+          description: { en_us: CLI user home }
+        - container: OMNICHAT_PORT
+          description: { en_us: Web UI listen port }
+        - container: OMNICHAT_DATA_DIR
+          description: { en_us: Persistent SQLite and master key directory }
+        - container: OMNICHAT_WORKSPACE_ROOT
+          description: { en_us: Shared workspace root }
+        - container: OMNICHAT_STATIC_DIR
+          description: { en_us: Bundled frontend directory }
+        - container: OMNICHAT_COOKIE_SECURE
+          description: { en_us: Set true when accessing over HTTPS }
+        - container: CLAUDE_HOME
+          description: { en_us: Persistent Claude configuration }
+        - container: CODEX_HOME
+          description: { en_us: Persistent Codex configuration }
+        - container: PATH
+          description: { en_us: Official CLI executable search path }
+      ports:
+        - container: "8098"
+          description: { en_us: OmniChat Web UI and API }
+      volumes:
+        - container: /root/.gemini
+          description: { en_us: Antigravity CLI authentication and configuration }
+        - container: /root/.local/bin
+          description: { en_us: Read-only host Antigravity CLI binaries }
+        - container: /root/.claude
+          description: { en_us: Claude CLI authentication and configuration }
+        - container: /root/.codex
+          description: { en_us: Codex CLI authentication and configuration }
+        - container: /DATA/AppData/omnichat
+          description: { en_us: SQLite database master key and attachments }
+        - container: /mnt/disk1/Workspace
+          description: { en_us: Project workspaces }
+
+x-casaos:
+  architectures: [amd64]
+  author: HomeNas
+  category: Developer
+  description:
+    en_us: Unified workspace for official Antigravity Claude and Codex CLIs
+  tagline:
+    en_us: Multi-CLI chat workspace
+  hostname: ""
+  icon: http://localhost:8098/icon.svg
+  index: /
+  is_uncontrolled: false
+  main: omnichat
+  port_map: "8098"
+  scheme: http
+  store_app_id: omnichat
+  title: { en_us: OmniChat, custom: OmniChat }

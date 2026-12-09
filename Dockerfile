@@ -1,0 +1,38 @@
+FROM node:20-bookworm-slim AS frontend-builder
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN OMNICHAT_DIST_DIR=/app/static npm run build
+
+FROM rust:1.85-slim-bookworm AS backend-builder
+WORKDIR /src/backend
+COPY backend/Cargo.toml ./
+COPY backend/src ./src
+RUN mkdir -p /app && \
+    CARGO_TARGET_DIR=/tmp/cargo-target cargo build --release --bin omnichat-server && \
+    cp /tmp/cargo-target/release/omnichat-server /app/omnichat-server
+
+FROM node:20-bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bubblewrap ca-certificates curl git python3 && \
+    rm -rf /var/lib/apt/lists/*
+RUN npm install -g @anthropic-ai/claude-code @openai/codex && \
+    npm cache clean --force
+RUN ln -sf /root/.local/bin/agy /usr/local/bin/agy
+COPY --from=backend-builder /app/omnichat-server /usr/local/bin/omnichat-server
+COPY --from=frontend-builder /app/static /app/static
+ENV HOME=/root \
+    OMNICHAT_PORT=8098 \
+    OMNICHAT_DATA_DIR=/DATA/AppData/omnichat \
+    OMNICHAT_WORKSPACE_ROOT=/mnt/disk1/Workspace \
+    OMNICHAT_STATIC_DIR=/app/static \
+    OMNICHAT_COOKIE_SECURE=false \
+    CLAUDE_HOME=/root/.claude \
+    CODEX_HOME=/root/.codex \
+    PATH="/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+WORKDIR /mnt/disk1/Workspace
+EXPOSE 8098
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8098/api/health >/dev/null || exit 1
+CMD ["omnichat-server"]

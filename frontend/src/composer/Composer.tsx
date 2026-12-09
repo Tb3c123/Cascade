@@ -86,8 +86,8 @@ export function Composer(p: ComposerProps) {
   };
   return <div className="composer">
     <AttachmentBar items={items} uploading={uploading} error={error} onRemove={(id) => setItems(items.filter((i) => i.id !== id))} />
-    <textarea ref={area} rows={1} disabled={sending} value={text} aria-label={vi.composer.placeholder(p.cli)}
-      placeholder={vi.composer.placeholder(p.cli)} onChange={(e) => setText(e.target.value)}
+    <textarea ref={area} rows={1} disabled={sending} value={text} aria-label={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)}
+      placeholder={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} onChange={(e) => setText(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
       }} />

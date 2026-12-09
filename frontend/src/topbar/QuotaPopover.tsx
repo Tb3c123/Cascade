@@ -29,7 +29,13 @@ function Row({
   return (
     <div className="pop-row">
       <span>{label}</span>
-      <b className={`num s-${level} q-pct`}>{pct === null ? vi.quota.unknown : `${Math.round(pct)}%`}</b>
+      {pct === null ? (
+        <b className="num" style={{ color: "var(--text-3)" }}>
+          {vi.quota.unknown}
+        </b>
+      ) : (
+        <b className={`num s-${level} q-pct`}>{`${Math.round(pct)}%`}</b>
+      )}
       <Meter pct={pct} level={level} />
       {reset && <small>{reset}</small>}
     </div>

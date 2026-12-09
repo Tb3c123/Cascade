@@ -1,0 +1,122 @@
+# Triển khai OmniChat và vận hành Cloudflare
+
+## 1. Chuẩn bị trên HomeNas
+
+Chạy các lệnh dưới đây trên host có Docker và CasaOS khi đến lịch triển khai.
+Track này chỉ tạo và kiểm tra tệp; không build hoặc khởi động container.
+Kiểm tra cổng 8098 còn trống bằng `ss -ltn 'sport = :8098'` trên host.
+Tạo `/DATA/AppData/omnichat` và kiểm tra các đường dẫn mount trong hai Compose.
+Không mount `/DATA/AppData/claude-cli/claude.json` vào `/root/.claude.json` nếu trên host
+đường dẫn đó là thư mục rỗng; `claude` lưu OAuth chính tại `/root/.claude/.credentials.json`.
+
+Các thư mục xác thực được giữ trên host: `antigravity-cli/gemini`, `claude-cli`,
+`codex-cli` dưới `/DATA/AppData`. `antigravity-cli/local-bin` được mount chỉ đọc.
+`agy` phải có sẵn ở đó, chạy được cùng các phụ thuộc trong Debian Bookworm.
+Container dùng `SYS_ADMIN` cùng `apparmor/seccomp/systempaths=unconfined` cho `bwrap`; không mount Docker socket.
+
+## 2. Build và đăng ký CasaOS Native
+
+`docker-compose.yml` dùng để build image; `casaos-compose.yml` đăng ký ứng dụng Native.
+Không chạy `docker compose up -d`: thao tác này tạo CasaOS Legacy App.
+
+```bash
+cd /mnt/disk1/Workspace/OmniChat
+docker compose config --quiet
+docker compose -f casaos-compose.yml config --quiet
+docker compose build
+python3 /mnt/disk1/Workspace/shared/tools/project_loader/casaos_apply.py \
+  --app omnichat \
+  --file /mnt/disk1/Workspace/OmniChat/casaos-compose.yml --wait 10
+```
+
+Host Keeper xử lý yêu cầu; helper thử apply và chuyển sang install nếu gặp 404.
+Nếu nhận `QUEUED_FOR_HOST_KEEPER`, chờ kết quả trước khi coi là triển khai thành công.
+Nếu Keeper không hoạt động, nhập `casaos-compose.yml` bằng CasaOS Web UI →
+“Install a customized app” → Import. Giữ nguyên metadata và image local đã build.
+
+Kiểm tra tile OmniChat là Native App, icon `/icon.svg`, cổng 8098 và health:
+
+```bash
+curl -fsS http://127.0.0.1:8098/api/health
+docker inspect --format '{{.State.Health.Status}}' omnichat
+docker logs --tail 50 omnichat
+```
+
+Mở `http://<IP-HomeNas>:8098`, hoàn tất tài khoản/2FA và kiểm tra cả ba CLI.
+Nếu sandbox lỗi, kiểm tra user namespaces/AppArmor trên host; không tắt sandbox Codex.
+
+## 3. Sao lưu và khôi phục SQLite
+
+Sao lưu toàn bộ `/DATA/AppData/omnichat`, gồm `omnichat.db`, `.master_key`,
+attachments và các tệp WAL/SHM còn tồn tại. Khóa phải đi cùng đúng bản dữ liệu:
+mất hoặc thay `.master_key` sẽ khiến bí mật TOTP đã mã hóa không giải mã được.
+Nếu tự cấu hình `OMNICHAT_MASTER_KEY`, bảo quản riêng đúng giá trị đó.
+
+Đợi hết lượt CLI, dừng **chỉ OmniChat** trong CasaOS và xác nhận đã dừng.
+Không sao chép riêng DB đang chạy: các giao dịch mới có thể còn trong WAL.
+Với ứng dụng đã dừng, chạy trên host bằng quyền đọc được dữ liệu:
+
+```bash
+umask 077
+mkdir -p /mnt/disk2/Backups/omnichat
+backup_file="/mnt/disk2/Backups/omnichat/omnichat-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+tar -czf "$backup_file" -C /DATA/AppData omnichat
+tar -tzf "$backup_file"
+sha256sum "$backup_file"
+```
+
+Khởi động lại OmniChat qua CasaOS sau khi sao lưu thành công.
+Giữ bản sao ở nơi hạn chế truy cập và mã hóa bản sao khi chuyển ra ngoài máy.
+Sao lưu riêng các thư mục CLI nếu cần phục hồi đăng nhập; không đưa token vào Git/log.
+
+Khôi phục: kiểm tra checksum, dừng OmniChat, rồi đổi tên thư mục dữ liệu hiện tại
+thành một bản dự phòng có timestamp. Không trộn DB/WAL/SHM cũ với bản phục hồi.
+Giải nén archive tin cậy vào `/DATA/AppData` bằng `tar -xzpf <archive> -C /DATA/AppData`.
+Giữ quyền sở hữu, đặt `.master_key` quyền 600 và kiểm tra SQLite bằng
+`sqlite3 /DATA/AppData/omnichat/omnichat.db 'PRAGMA integrity_check;'` trên host có sqlite3.
+Khởi động qua CasaOS, kiểm tra health, đăng nhập/2FA và attachments trước khi xóa bản dự phòng.
+
+## 4. Cloudflare Tunnel và Zero Trust Access
+
+Dùng domain đã quản lý trên Cloudflare. Trước khi công bố hostname, tạo Access
+application loại Self-hosted cho toàn bộ `chat.example.com` (mọi đường dẫn).
+Bật phương thức đăng nhập One-time PIN (Email OTP), chọn cho application;
+tạo policy Allow với Include → Emails là danh sách email cụ thể được phép.
+Không dùng Everyone hoặc Bypass; giữ đăng nhập/2FA OmniChat sau lớp Access.
+Xem [hướng dẫn Email OTP](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/).
+
+Tạo named Cloudflare Tunnel và cài connector `cloudflared` trên host HomeNas.
+Thêm published application route: hostname `chat.example.com`, service HTTP,
+URL `http://127.0.0.1:8098`. Cloudflare nhận HTTPS và chuyển đến origin HTTP.
+Địa chỉ loopback này yêu cầu connector chạy trên host hoặc dùng host network;
+connector trong container bridge riêng không truy cập OmniChat bằng loopback đó.
+Xem [cấu hình Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/).
+
+Đổi `OMNICHAT_COOKIE_SECURE: "true"` trong **cả hai** Compose rồi apply lại Native
+bằng helper ở mục 2. Cấu hình tương đương biến môi trường `OMNICHAT_COOKIE_SECURE="true"`.
+Sau đó dùng HTTPS để đăng nhập; truy cập HTTP qua IP LAN không gửi cookie Secure.
+Không mở cổng router 8098 ra Internet. Lưu ý mapping mặc định lắng nghe mọi interface;
+giới hạn LAN bằng firewall host nếu cần tránh đường truy cập bỏ qua Access.
+Không cache HTML/API/SSE của OmniChat; đặt Cache Rule bypass cho hostname ứng dụng.
+Thử cửa sổ riêng tư: yêu cầu OTP trước khi thấy OmniChat, email ngoài danh sách bị chặn,
+cookie có Secure và lượt chat SSE chạy liên tục. Giữ token Tunnel ngoài Git và log.
+
+## 5. Nâng cấp CLI và quay lui
+
+Claude/Codex được cài từ gói chính chủ khi build image. Để nâng cấp, sao lưu dữ liệu,
+đợi hết lượt CLI, lưu image đang dùng rồi build lại runtime với cache mới:
+
+```bash
+docker image tag omnichat-app:latest omnichat-app:rollback
+docker compose build --no-cache
+```
+
+Apply lại bằng helper mục 2 và kiểm tra `claude --version`, `codex --version`,
+`agy --version` qua terminal ứng dụng CasaOS; thử một lượt chat cho từng CLI.
+Không dùng `npm update` trong container đang chạy vì thay đổi mất khi tạo lại container.
+Nâng cấp `agy` bằng quy trình chính chủ trên host quản lý `antigravity-cli/local-bin`;
+OmniChat chỉ đọc mount đó. Giữ bản binary cũ để có thể quay lui riêng `agy`.
+Không xóa hoặc ghi đè `/DATA/AppData/*`; các mount giữ nguyên xác thực và dữ liệu.
+Các gói npm không ghim phiên bản nên ghi lại phiên bản sau mỗi lần build.
+Nếu lỗi, đổi image trong cả hai Compose sang `omnichat-app:rollback`, apply lại.
+Nếu có đổi schema DB, khôi phục cả dữ liệu và khóa tương ứng trước khi chạy image cũ.
