@@ -1,0 +1,68 @@
+//! SQLite connection pool wrapper running blocking queries off Tokio threads.
+
+pub mod attempt_repo;
+pub mod auth_repo;
+pub mod cli_session_repo;
+pub mod schema;
+pub mod settings_repo;
+pub mod thread_repo;
+
+use crate::error::AppError;
+use rusqlite::Connection;
+use std::fs;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+#[derive(Clone)]
+pub struct Db {
+    conn: Arc<Mutex<Connection>>,
+}
+
+impl Db {
+    pub fn open(path: &Path) -> Result<Self, AppError> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| AppError::Internal(format!("create db dir: {e}")))?;
+        }
+        let conn = Connection::open(path)
+            .map_err(|e| AppError::Internal(format!("open sqlite: {e}")))?;
+        conn.execute_batch(
+            "PRAGMA journal_mode = WAL;
+             PRAGMA foreign_keys = ON;
+             PRAGMA busy_timeout = 5000;
+             PRAGMA synchronous = NORMAL;",
+        )
+        .map_err(|e| AppError::Internal(format!("sqlite pragmas: {e}")))?;
+        schema::init_schema(&conn)?;
+        Ok(Self {
+            conn: Arc::new(Mutex::new(conn)),
+        })
+    }
+
+    pub async fn run<F, T>(&self, f: F) -> Result<T, AppError>
+    where
+        F: FnOnce(&Connection) -> Result<T, AppError> + Send + 'static,
+        T: Send + 'static,
+    {
+        let conn = Arc::clone(&self.conn);
+        tokio::task::spawn_blocking(move || {
+            let guard = conn
+                .lock()
+                .map_err(|_| AppError::Internal("db mutex poisoned".to_string()))?;
+            f(&guard)
+        })
+        .await
+        .map_err(|e| AppError::Internal(format!("db task join: {e}")))?
+    }
+
+    pub fn ping_sync(&self) -> Result<(), AppError> {
+        let guard = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Internal("db mutex poisoned".to_string()))?;
+        guard
+            .query_row("SELECT 1", [], |row| row.get::<_, i64>(0))
+            .map_err(|e| AppError::Internal(format!("db ping: {e}")))?;
+        Ok(())
+    }
+}

@@ -1,0 +1,36 @@
+//! Shared Axum application state holding config, SQLite pool, model cache, and probes.
+
+use crate::config::AppConfig;
+use crate::db::Db;
+use crate::workspace::models::ModelCache;
+use std::process::Command;
+use std::sync::Arc;
+use tokio::sync::RwLock;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub config: Arc<AppConfig>,
+    pub db: Db,
+    pub models: Arc<RwLock<ModelCache>>,
+    pub bwrap_ready: bool,
+}
+
+impl AppState {
+    pub fn new(config: AppConfig, db: Db) -> Self {
+        let bwrap_ready = probe_bwrap();
+        Self {
+            config: Arc::new(config),
+            db,
+            models: Arc::new(RwLock::new(ModelCache::default())),
+            bwrap_ready,
+        }
+    }
+}
+
+pub fn probe_bwrap() -> bool {
+    Command::new("bwrap")
+        .args(["--ro-bind", "/", "/", "true"])
+        .output()
+        .map(|out| out.status.success())
+        .unwrap_or(false)
+}

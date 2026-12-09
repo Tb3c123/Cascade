@@ -1,0 +1,88 @@
+mod common;
+
+use axum::body::Body;
+use axum::http::{header, Request, StatusCode};
+use common::{cookie_val, new_test_app, send, setup_active_session};
+use omnichat_server::auth::totp::totp_at_step;
+use omnichat_server::auth::unix_now;
+use serde_json::json;
+
+#[tokio::test]
+async fn full_auth_setup_totp_replay_csrf_lockout_and_logout_all() {
+    let app = new_test_app();
+    let (st, _, me) = send(&app.router, Request::get("/api/auth/me").body(Body::empty()).unwrap()).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(me["setup_required"], true);
+
+    let (cookie, csrf, secret) = setup_active_session(&app.router).await;
+
+    // Duplicate setup must return 409 Conflict
+    let dup = Request::post("/api/auth/setup")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "password": "AnotherPassword#123" }).to_string()))
+        .unwrap();
+    assert_eq!(send(&app.router, dup).await.0, StatusCode::CONFLICT);
+
+    // Missing X-CSRF-Token on mutating request returns 403
+    let no_csrf = Request::post("/api/threads")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::COOKIE, &cookie)
+        .body(Body::from(json!({ "title": "Fail" }).to_string()))
+        .unwrap();
+    assert_eq!(send(&app.router, no_csrf).await.0, StatusCode::FORBIDDEN);
+
+    // Mismatched Origin returns 403
+    let bad_origin = Request::post("/api/threads")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::HOST, "localhost:8098")
+        .header(header::ORIGIN, "https://evil.example")
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .body(Body::from(json!({ "title": "Fail" }).to_string()))
+        .unwrap();
+    assert_eq!(send(&app.router, bad_origin).await.0, StatusCode::FORBIDDEN);
+
+    // Replaying the same TOTP step after login must be rejected
+    let login_req = Request::post("/api/auth/login")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "password": "StrongPassword#2026" }).to_string()))
+        .unwrap();
+    let (lst, lhdr, lbody) = send(&app.router, login_req).await;
+    assert_eq!(lst, StatusCode::OK);
+    let same_code = totp_at_step(&secret, (unix_now() as u64) / 30).unwrap();
+    let replay_req = Request::post("/api/auth/verify-totp")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::COOKIE, cookie_val(&lhdr))
+        .header("x-csrf-token", lbody["csrf_token"].as_str().unwrap())
+        .body(Body::from(json!({ "code": same_code }).to_string()))
+        .unwrap();
+    assert_eq!(send(&app.router, replay_req).await.0, StatusCode::UNAUTHORIZED);
+
+    // Logout-all revokes existing active session
+    let lout = Request::post("/api/auth/logout-all")
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app.router, lout).await.0, StatusCode::NO_CONTENT);
+    let denied = Request::get("/api/workspaces")
+        .header(header::COOKIE, &cookie)
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app.router, denied).await.0, StatusCode::UNAUTHORIZED);
+
+    // 5 failed password attempts trigger 429 with Retry-After
+    for i in 0..5 {
+        let req = Request::post("/api/auth/login")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(json!({ "password": "WrongPassword!" }).to_string()))
+            .unwrap();
+        let (code, hdrs, _) = send(&app.router, req).await;
+        if i < 4 {
+            assert_eq!(code, StatusCode::UNAUTHORIZED);
+        } else {
+            assert_eq!(code, StatusCode::TOO_MANY_REQUESTS);
+            assert!(hdrs.contains_key(header::RETRY_AFTER));
+        }
+    }
+}

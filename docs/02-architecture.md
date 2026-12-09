@@ -61,7 +61,8 @@ Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứn
 
 ## Promote-to-Package
 
-- `backend/src/{auth,db,threads,runner,quota,api}/`
+- `backend/src/{auth,db,workspace,threads,runner,orchestrator,quota,api}/`
+- Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/OmniChat/docs/04-orchestrator-and-models.md).
 - `frontend/src/{auth,threads,chat,quota,shared}/`
 - Mỗi tệp tối đa 150 dòng và mỗi thư mục tối đa 10 tệp.
 - Khi mô-đun vượt giới hạn, tách theo trách nhiệm thành thư mục con và giữ điểm vào công khai hiện có.

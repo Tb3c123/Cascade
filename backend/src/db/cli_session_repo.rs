@@ -1,0 +1,82 @@
+//! SQLite repository for per-thread native CLI session mappings and run state.
+
+use crate::error::AppError;
+use rusqlite::{params, Connection};
+use serde::Serialize;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct CliSessionRow {
+    pub thread_id: String,
+    pub cli: String,
+    pub native_id: String,
+    pub created_by_app: bool,
+    pub last_message_seq: Option<i64>,
+    pub turn_count: i64,
+    pub est_bytes: i64,
+    pub updated_at: i64,
+}
+
+fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
+    AppError::Internal(format!("{ctx}: {e}"))
+}
+
+pub fn has_active_run(conn: &Connection, thread_id: &str) -> Result<bool, AppError> {
+    let count: i64 = conn
+        .query_row(
+            "SELECT COUNT(1) FROM messages
+             WHERE thread_id = ?1 AND role = 'assistant' AND status IN ('pending','streaming')",
+            params![thread_id],
+            |r| r.get(0),
+        )
+        .map_err(|e| map_err("has_active_run", e))?;
+    Ok(count > 0)
+}
+
+pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSessionRow>, AppError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT thread_id, cli, native_id, created_by_app, last_message_seq,
+                    turn_count, est_bytes, updated_at
+             FROM thread_cli_sessions WHERE thread_id = ?1 ORDER BY cli",
+        )
+        .map_err(|e| map_err("prepare list_cli_sessions", e))?;
+    let rows = stmt
+        .query_map(params![thread_id], |r| {
+            Ok(CliSessionRow {
+                thread_id: r.get(0)?,
+                cli: r.get(1)?,
+                native_id: r.get(2)?,
+                created_by_app: r.get::<_, i64>(3)? == 1,
+                last_message_seq: r.get(4)?,
+                turn_count: r.get(5)?,
+                est_bytes: r.get(6)?,
+                updated_at: r.get(7)?,
+            })
+        })
+        .map_err(|e| map_err("query list_cli_sessions", e))?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| map_err("collect list_cli_sessions", e))
+}
+
+pub fn attach_cli_session(
+    conn: &Connection,
+    thread_id: &str,
+    cli: &str,
+    native_id: &str,
+    created_by_app: bool,
+    now: i64,
+) -> Result<(), AppError> {
+    let flag = if created_by_app { 1 } else { 0 };
+    conn.execute(
+        "INSERT INTO thread_cli_sessions
+         (thread_id, cli, native_id, created_by_app, turn_count, est_bytes, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)
+         ON CONFLICT(thread_id, cli) DO UPDATE SET
+           native_id = excluded.native_id,
+           created_by_app = excluded.created_by_app,
+           updated_at = excluded.updated_at",
+        params![thread_id, cli, native_id, flag, now],
+    )
+    .map_err(|e| map_err("attach_cli_session", e))?;
+    Ok(())
+}

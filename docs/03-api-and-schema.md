@@ -104,7 +104,8 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 | `GET /api/attachments/:id` | Tải tệp sau khi kiểm tra quyền vào Thread. Dùng `Content-Disposition: attachment`. |
 | `GET /api/quota` | Trả ba snapshot có `source`, `observed_at`, `stale`, `cooldown_until` và số liệu nếu có. |
 | `POST /api/quota/refresh` | Làm mới có giới hạn tần suất, trả `200` với snapshot sau thu thập và trạng thái từng nguồn. |
-| `GET /api/health` | Trả `200` khi ứng dụng sẵn sàng hoặc `503` khi lỗi thành phần bắt buộc. Probe CLI phải ephemeral. |
+- Chi tiết mở rộng cho `orchestrator_settings`, `threads` (`agent_role`, `skills_json`), `/api/models`, `/api/settings/orchestrator` và `/api/native-sessions` xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/OmniChat/docs/04-orchestrator-and-models.md).
+- `GET /api/health` | Trả `200` khi ứng dụng sẵn sàng (kèm `bwrap_ready`) hoặc `503` khi lỗi thành phần bắt buộc. Probe CLI phải ephemeral. |
 
 ## SSE
 

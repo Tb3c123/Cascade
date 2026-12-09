@@ -1,0 +1,70 @@
+//! Axum HTTP router and health endpoint for OmniChat.
+
+pub mod attachment_routes;
+pub mod auth_routes;
+pub mod settings_routes;
+pub mod thread_actions;
+pub mod thread_routes;
+pub mod workspace_routes;
+
+use crate::state::AppState;
+use axum::extract::{DefaultBodyLimit, State};
+use axum::http::StatusCode;
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde_json::{json, Value};
+
+pub fn build_router(state: AppState) -> Router {
+    Router::new()
+        .route("/api/health", get(health))
+        .route("/api/auth/me", get(auth_routes::me))
+        .route("/api/auth/setup", post(auth_routes::setup))
+        .route("/api/auth/login", post(auth_routes::login))
+        .route("/api/auth/verify-totp", post(auth_routes::verify_totp))
+        .route("/api/auth/logout", post(auth_routes::logout))
+        .route("/api/auth/logout-all", post(auth_routes::logout_all))
+        .route("/api/workspaces", get(workspace_routes::list_workspaces))
+        .route("/api/workspaces/:id/roles", get(workspace_routes::list_workspace_roles))
+        .route("/api/skills", get(workspace_routes::list_skills))
+        .route("/api/models", get(workspace_routes::get_models))
+        .route("/api/models/refresh", post(workspace_routes::refresh_models))
+        .route("/api/native-sessions", get(workspace_routes::list_native_sessions))
+        .route(
+            "/api/settings/orchestrator",
+            get(settings_routes::get_orchestrator).put(settings_routes::put_orchestrator),
+        )
+        .route(
+            "/api/threads",
+            get(thread_routes::list_threads).post(thread_routes::create_thread),
+        )
+        .route(
+            "/api/threads/:id",
+            get(thread_routes::get_thread)
+                .patch(thread_actions::patch_thread)
+                .delete(thread_actions::delete_thread),
+        )
+        .route("/api/threads/:id/messages", get(thread_actions::list_messages))
+        .route("/api/threads/:id/attach-session", post(thread_actions::attach_session))
+        .route("/api/attachments", post(attachment_routes::upload))
+        .route("/api/attachments/:id", get(attachment_routes::download))
+        .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
+        .with_state(state)
+}
+
+async fn health(State(st): State<AppState>) -> (StatusCode, Json<Value>) {
+    let db_ok = st.db.ping_sync().is_ok();
+    let status = if db_ok {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+    (
+        status,
+        Json(json!({
+            "ok": db_ok,
+            "db": if db_ok { "ready" } else { "error" },
+            "bwrap_ready": st.bwrap_ready,
+            "workspace_root": st.config.workspace_root,
+        })),
+    )
+}

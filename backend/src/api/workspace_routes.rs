@@ -1,0 +1,58 @@
+//! Endpoints for HomeNas 1:1 workspace discovery, roles, skills, models, native sessions.
+
+use crate::auth::middleware::AuthSession;
+use crate::error::AppError;
+use crate::state::AppState;
+use crate::workspace::{catalog, discovery, models, native_sessions, roles};
+use axum::extract::{Path, State};
+use axum::Json;
+use serde_json::{json, Value};
+
+pub async fn list_workspaces(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+) -> Result<Json<Value>, AppError> {
+    let items = discovery::discover_projects(&st.config.workspace_root)?;
+    Ok(Json(json!({ "items": items })))
+}
+
+pub async fn list_workspace_roles(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, AppError> {
+    let items = roles::list_roles_for_workspace(&st.config, Some(&id))?;
+    Ok(Json(json!({ "items": items })))
+}
+
+pub async fn list_skills(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+) -> Result<Json<Value>, AppError> {
+    let items = catalog::load_skill_catalog(&st.config)?;
+    Ok(Json(json!({ "items": items })))
+}
+
+pub async fn get_models(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+) -> Result<Json<Value>, AppError> {
+    let cat = models::get_models(&st.models, &st.config, false).await;
+    Ok(Json(json!(cat)))
+}
+
+pub async fn refresh_models(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+) -> Result<Json<Value>, AppError> {
+    let cat = models::get_models(&st.models, &st.config, true).await;
+    Ok(Json(json!(cat)))
+}
+
+pub async fn list_native_sessions(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+) -> Result<Json<Value>, AppError> {
+    let items = native_sessions::list_native_sessions(&st.config).await;
+    Ok(Json(json!({ "items": items })))
+}

@@ -1,0 +1,138 @@
+//! Thread updates, safe deletion, message pagination, and native session attach.
+
+use crate::api::thread_routes::{validate_cli_pref, validate_mode};
+use crate::auth::middleware::AuthSession;
+use crate::auth::unix_now;
+use crate::db::{cli_session_repo, settings_repo, thread_repo::{self, ThreadRow}};
+use crate::error::AppError;
+use crate::state::AppState;
+use crate::workspace::catalog;
+use axum::extract::{Path, Query, State};
+use axum::Json;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+#[derive(Deserialize)]
+pub struct PatchThreadReq {
+    pub title: Option<String>,
+    pub execution_mode: Option<String>,
+    pub agent_role: Option<String>,
+    pub skills: Option<Vec<String>>,
+    pub preferred_cli: Option<String>,
+    pub preferred_tier: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct DeleteQuery { pub cleanup_native: Option<bool> }
+
+#[derive(Deserialize)]
+pub struct AttachSessionReq { pub cli: String, pub native_id: String }
+
+#[derive(Deserialize)]
+pub struct MessagesQuery { pub cursor: Option<i64>, pub limit: Option<usize> }
+
+pub async fn patch_thread(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Path(id): Path<String>,
+    Json(req): Json<PatchThreadReq>,
+) -> Result<Json<ThreadRow>, AppError> {
+    if let Some(m) = &req.execution_mode {
+        validate_mode(m)?;
+    }
+    let cat = if req.skills.is_some() {
+        Some(catalog::load_skill_catalog(&st.config)?)
+    } else {
+        None
+    };
+    let updated = st
+        .db
+        .run(move |conn| {
+            let mut t = thread_repo::get_thread(conn, &id)?
+                .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
+            if let Some(title) = req.title {
+                if title.trim().is_empty() {
+                    return Err(AppError::BadRequest("Tiêu đề không được rỗng.".into()));
+                }
+                t.title = title.trim().to_string();
+            }
+            if let Some(m) = req.execution_mode { t.execution_mode = m; }
+            if let Some(r) = req.agent_role { t.agent_role = r; }
+            if let Some(s) = req.skills {
+                t.skills = catalog::validate_skills(&s, &cat.unwrap_or_default())?;
+            }
+            if let Some(cli) = req.preferred_cli { t.preferred_cli = cli; }
+            if let Some(tier) = req.preferred_tier { t.preferred_tier = tier; }
+            validate_cli_pref(&t.preferred_cli, &t.preferred_tier)?;
+            t.updated_at = unix_now();
+            thread_repo::update_thread(conn, &t)?;
+            Ok(t)
+        })
+        .await?;
+    Ok(Json(updated))
+}
+
+pub async fn delete_thread(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Path(id): Path<String>,
+    Query(q): Query<DeleteQuery>,
+) -> Result<Json<Value>, AppError> {
+    let cleanup = q.cleanup_native.unwrap_or(false);
+    let owned = st.db.run(move |conn| {
+        let _ = thread_repo::get_thread(conn, &id)?
+            .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
+        if cli_session_repo::has_active_run(conn, &id)? {
+            return Err(AppError::Conflict("Thread đang chạy, hãy Stop trước khi xóa.".into()));
+        }
+        let sessions = cli_session_repo::list_cli_sessions(conn, &id)?;
+        thread_repo::delete_thread(conn, &id)?;
+        Ok(sessions)
+    }).await?;
+    let cleanup_candidates: Vec<String> = if cleanup {
+        owned.into_iter().filter(|s| s.created_by_app).map(|s| format!("{}:{}", s.cli, s.native_id)).collect()
+    } else {
+        vec![]
+    };
+    Ok(Json(json!({ "deleted": true, "cleanup_candidates": cleanup_candidates })))
+}
+
+pub async fn list_messages(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Path(id): Path<String>,
+    Query(q): Query<MessagesQuery>,
+) -> Result<Json<Value>, AppError> {
+    let limit = q.limit.unwrap_or(50).clamp(1, 100);
+    let mut items = st.db.run(move |conn| {
+        let _ = thread_repo::get_thread(conn, &id)?
+            .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
+        settings_repo::list_messages(conn, &id, q.cursor, limit)
+    }).await?;
+    let next_cursor = if items.len() > limit {
+        items.truncate(limit);
+        items.last().map(|m| m.seq)
+    } else {
+        None
+    };
+    Ok(Json(json!({ "items": items, "next_cursor": next_cursor })))
+}
+
+pub async fn attach_session(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Path(id): Path<String>,
+    Json(req): Json<AttachSessionReq>,
+) -> Result<Json<Value>, AppError> {
+    if !matches!(req.cli.as_str(), "agy" | "claude" | "codex") || req.native_id.trim().is_empty() {
+        return Err(AppError::BadRequest("cli hoặc native_id không hợp lệ.".into()));
+    }
+    let cli = req.cli;
+    let nid = req.native_id.trim().to_string();
+    st.db.run(move |conn| {
+        let _ = thread_repo::get_thread(conn, &id)?
+            .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
+        cli_session_repo::attach_cli_session(conn, &id, &cli, &nid, false, unix_now())
+    }).await?;
+    Ok(Json(json!({ "attached": true, "created_by_app": false })))
+}
