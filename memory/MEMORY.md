@@ -5,3 +5,4 @@
 
 ## Learned Observations
 - [2026-12-09] Stack chốt: Full Rust (Axum+Tokio+SQLite WAL) + React/Vite TS trên 1 container CasaOS cổng 8098; Argon2id + TOTP 2FA offline; mỗi CLI worker pin 1 session tại .state/runs/worker_sessions.json, tác vụ phụ luôn --no-session-persistence / --ephemeral; lưu ý codex --sandbox gặp lỗi bwrap trong container không có userns.
+- [2026-12-09] Chế độ thực thi đồng bộ 4 nấc (execution_mode): plan / edit / auto (mặc định) / turbo ánh xạ chuẩn cờ agy/claude/codex; chừa sẵn enum request cho giao thức 2 chiều sau MVP.

@@ -25,7 +25,7 @@ CREATE TABLE login_attempts (
 );
 CREATE TABLE threads (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, workspace_path TEXT,
-  access_mode TEXT NOT NULL CHECK (access_mode IN ('rw','ro')),
+  execution_mode TEXT NOT NULL DEFAULT 'auto' CHECK (execution_mode IN ('plan','edit','auto','turbo','request')),
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
 );
 CREATE TABLE thread_cli_sessions (
@@ -92,9 +92,9 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 | Phương thức và đường dẫn | Hợp đồng |
 | --- | --- |
 | `GET /api/threads` | Danh sách Thread theo lần cập nhật gần nhất. `q` tìm theo tiêu đề và nội dung hội thoại. |
-| `POST /api/threads` | `{title, workspace_id?, access_mode?}` → `201` với Thread mới. Bỏ `workspace_id` để dùng Chat tự do. Project mặc định `rw`. |
+| `POST /api/threads` | `{title, workspace_id?, execution_mode?}` → `201` với Thread mới. Bỏ `workspace_id` để dùng Chat tự do. Mặc định `auto` (`request` trả `501` ở MVP). |
 | `GET /api/threads/:id` | Trả thông tin Thread và lượt đang chạy nếu có. |
-| `PATCH /api/threads/:id` | `{title?, access_mode?}` → `200` với Thread cập nhật. Mode mới có hiệu lực từ lượt kế tiếp. |
+| `PATCH /api/threads/:id` | `{title?, execution_mode?}` → `200` với Thread cập nhật (`request` trả `501` ở MVP). Mode mới có hiệu lực từ lượt kế tiếp. |
 | `DELETE /api/threads/:id` | `?cleanup_native=true` bật dọn session do app tạo. Trả `200` với kết quả xóa Thread và trạng thái dọn theo CLI. |
 | `GET /api/threads/:id/messages` | Trả hội thoại phân trang theo `seq` cùng metadata đính kèm. |
 | `POST /api/threads/:id/messages` | `{content, cli, attachment_ids?}` → `202` với `run_id`. Tối đa 5 tệp thuộc Thread. Ghi lượt và giữ slot chạy trong cùng giao dịch. |

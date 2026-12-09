@@ -28,14 +28,15 @@
 | claude | `claude -p --output-format stream-json -n "[OmniChat] <Title>"` | Thêm `-r <session_id>` khi resume. Tác vụ nền dùng `--no-session-persistence`. |
 | codex | `codex exec --json --skip-git-repo-check` | Dùng `codex exec resume <thread_id>` với các tùy chọn phù hợp lệnh resume. Tác vụ nền dùng `codex exec --ephemeral`. |
 
-| CLI | Read-Write | Read-Only |
-| --- | --- | --- |
-| agy | `cwd` khóa trong Project hoặc vùng Chat tự do | Chính sách tool chỉ đọc + chặn tool ghi/shell |
-| claude | `--permission-mode acceptEdits` | `--permission-mode plan --disallowedTools Edit,Write,Bash` |
-| codex | `--sandbox workspace-write -c 'approval_policy="never"'` | `--sandbox read-only -c 'approval_policy="never"'` |
+| Mức thực thi | `agy` | `claude` | `codex` |
+| --- | --- | --- | --- |
+| `plan` (Chỉ đọc) | `--mode plan` | `--permission-mode plan --disallowedTools Edit,Write,Bash` | `--sandbox read-only -c 'approval_policy="never"'` |
+| `edit` (Sửa tệp) | `--mode accept-edits` | `--permission-mode acceptEdits --permission-prompts none` | `--sandbox workspace-write --approve-for-me` |
+| `auto` *(Mặc định)* | `--mode auto` | `--permission-mode auto` | `--sandbox workspace-write -c 'approval_policy="never"'` |
+| `turbo` (Toàn quyền) | `--dangerously-skip-permissions` | `--permission-mode bypassPermissions --dangerously-skip-permissions` | `--dangerously-bypass-approvals-and-sandbox` |
 
 Runner dùng chế độ không tương tác, đóng stdin sau khi truyền prompt và chuẩn hóa `cwd` theo allowlist `/mnt/disk1/Workspace/*` trong Rust.
-Trong container CasaOS tiêu chuẩn không có user namespace (`bwrap` không khả dụng), chế độ Read-Only được thực thi qua cờ giới hạn tool chính chủ kết hợp sandbox khả dụng và kiểm soát đường dẫn ở tầng Rust (không phụ thuộc cứng vào `bwrap`).
+Trong container CasaOS chuẩn không có user namespace (`bwrap` không khả dụng), `plan` chặn ghi qua cờ CLI và `codex` ghi file có thể chọn `turbo` trong `cwd` đã khóa allowlist; chừa sẵn luồng 2 chiều `request` (`agy acp` / `--permission-prompts host` / `codex app-server`) cho bản sau MVP.
 Mỗi lượt chỉ thấy vùng làm việc đã chọn, tệp đính kèm được cấp và trạng thái của CLI đang chạy.
 Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứng dụng. Chat tự do có thư mục riêng theo Thread.
 

@@ -28,10 +28,10 @@
       + `<button type="button" class="att-x" aria-label="Bỏ tệp">${icon("x")}</button></span>`);
     $("#attach-list").insertAdjacentHTML("beforeend", chips.join(""));
   }
-  function permBadge(mode) {
-    return mode === "rw"
-      ? `<span class="perm rw">${icon("pencil")}Ghi được</span>`
-      : `<span class="perm ro">${icon("lock")}Chỉ đọc</span>`;
+  function permBadge(mode, cli) {
+    const m = D.modes[mode] || D.modes.auto;
+    const flag = `${cli} ${m.flags[cli] || ""}`.trim();
+    return `<span class="perm m-${mode}" title="${esc(flag)}">${icon(m.icon)}${m.label}</span>`;
   }
   function wsChips(active) {
     const all = [{ id: "all", name: "Tất cả" }].concat(D.workspaces);

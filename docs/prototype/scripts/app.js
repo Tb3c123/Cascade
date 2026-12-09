@@ -5,7 +5,7 @@
   const ST = OC.stream;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
-  const S = { thread: "t1", wsFilter: "all", query: "", ws: "omnichat", cli: "codex", effort: "medium", pop: "" };
+  const S = { thread: "t1", wsFilter: "all", query: "", ws: "omnichat", cli: "codex", mode: "auto", effort: "medium", pop: "" };
 
   function flip(el, attr) {
     const on = el.getAttribute(attr) !== "true";
@@ -20,9 +20,17 @@
     const match = (t) => (S.wsFilter === "all" || t.ws === S.wsFilter) && t.title.toLowerCase().includes(q);
     R.threads(D.threads.filter(match), S.thread);
   }
+  function syncModeTips() {
+    $$("#mode-toggle [data-mode]").forEach((b) => {
+      const m = D.modes[b.dataset.mode];
+      b.title = `${S.cli} ${m.flags[S.cli]}`;
+    });
+  }
   function setMode(mode) {
+    S.mode = mode;
     radio("#mode-toggle", $(`[data-mode="${mode}"]`));
-    $("#ws-badge").innerHTML = `${R.esc(R.wsName(S.ws))} · ${R.permBadge(mode)}`;
+    $("#ws-badge").innerHTML = `${R.esc(R.wsName(S.ws))} · ${R.permBadge(mode, S.cli)}`;
+    syncModeTips();
   }
   function setWs(id) {
     S.ws = id;
@@ -33,6 +41,8 @@
     S.cli = k;
     $("#cli-select").value = k;
     R.cliControls(k);
+    $("#ws-badge").innerHTML = `${R.esc(R.wsName(S.ws))} · ${R.permBadge(S.mode, k)}`;
+    syncModeTips();
   }
   function toggleDrawer(open) {
     $("#sidebar").classList.toggle("open", open);

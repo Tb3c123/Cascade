@@ -3,11 +3,30 @@ window.OC = window.OC || {};
 
 OC.data = {
   workspaces: [
-    { id: "sandbox", name: "Tự do (Sandbox)", path: "~/sandbox", mode: "rw" },
-    { id: "omnichat", name: "OmniChat", path: "/mnt/disk1/Workspace/OmniChat", mode: "rw" },
-    { id: "homenas", name: "HomeNas", path: "/mnt/disk1/Workspace/HomeNas", mode: "ro" },
-    { id: "careerflow", name: "CareerFlow", path: "/mnt/disk1/Workspace/CareerFlow", mode: "ro" }
+    { id: "sandbox", name: "Tự do (Sandbox)", path: "~/sandbox", mode: "auto" },
+    { id: "omnichat", name: "OmniChat", path: "/mnt/disk1/Workspace/OmniChat", mode: "auto" },
+    { id: "homenas", name: "HomeNas", path: "/mnt/disk1/Workspace/HomeNas", mode: "plan" },
+    { id: "careerflow", name: "CareerFlow", path: "/mnt/disk1/Workspace/CareerFlow", mode: "edit" }
   ],
+
+  modes: {
+    plan: {
+      label: "Plan", icon: "lock",
+      flags: { agy: "--mode plan", claude: "--permission-mode plan --disallowedTools Edit,Write,Bash", codex: "--sandbox read-only" }
+    },
+    edit: {
+      label: "Edit", icon: "pencil",
+      flags: { agy: "--mode accept-edits", claude: "--permission-mode acceptEdits --permission-prompts none", codex: "--sandbox workspace-write --approve-for-me" }
+    },
+    auto: {
+      label: "Auto", icon: "bolt",
+      flags: { agy: "--mode auto", claude: "--permission-mode auto", codex: "--sandbox workspace-write -c approval_policy=never" }
+    },
+    turbo: {
+      label: "Turbo", icon: "alert",
+      flags: { agy: "--dangerously-skip-permissions", claude: "--permission-mode bypassPermissions --dangerously-skip-permissions", codex: "--dangerously-bypass-approvals-and-sandbox" }
+    }
+  },
 
   clis: {
     agy: { name: "agy", letter: "A", models: ["gemini-3-pro", "gemini-3-flash"] },

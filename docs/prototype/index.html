@@ -90,11 +90,11 @@
           <span class="sr-only">Workspace</span>
           <select id="ws-select"></select>
         </label>
-        <div class="seg mode" id="mode-toggle" role="radiogroup" aria-label="Quyền truy cập Workspace">
-          <button type="button" role="radio" data-mode="rw" aria-checked="true">
-            <span data-icon="pencil"></span>Ghi được</button>
-          <button type="button" role="radio" data-mode="ro" aria-checked="false">
-            <span data-icon="lock"></span>Chỉ đọc</button>
+        <div class="seg mode" id="mode-toggle" role="radiogroup" aria-label="Chế độ thực thi CLI">
+          <button type="button" class="m-plan" role="radio" data-mode="plan" aria-checked="false"><span data-icon="lock"></span>Plan</button>
+          <button type="button" class="m-edit" role="radio" data-mode="edit" aria-checked="false"><span data-icon="pencil"></span>Edit</button>
+          <button type="button" class="m-auto" role="radio" data-mode="auto" aria-checked="true"><span data-icon="bolt"></span>Auto</button>
+          <button type="button" class="m-turbo" role="radio" data-mode="turbo" aria-checked="false"><span data-icon="alert"></span>Turbo</button>
         </div>
         <label class="ctl">
           <span class="dot" id="cli-dot"></span>

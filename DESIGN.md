@@ -15,7 +15,7 @@ sắc nét chuẩn developer-grade (mono rõ, số liệu thẳng cột, trạng
   không phải bản "đảo màu": bề mặt ngà ấm, chữ than chì, viền mềm.
 - **Ngôn ngữ:** 100% tiếng Việt tự nhiên, xưng hô trung tính ("Bạn"), động từ ngắn ("Gửi", "Dừng",
   "Sao chép"). Thuật ngữ kỹ thuật giữ nguyên tiếng Anh khi đó là tên riêng: CLI, Model, Effort,
-  Read-Write, Read-Only, Auto-Failover, TOTP, Workspace.
+  Plan, Edit, Auto, Turbo, Auto-Failover, TOTP, Workspace.
 - **Cảm giác:** yên tĩnh, tập trung vào nội dung hội thoại; màu chỉ xuất hiện để *mang nghĩa*
   (CLI nào đang trả lời, hạn mức còn bao nhiêu, quyền ghi hay chỉ đọc).
 - **Mật độ:** vừa phải — 1 hàng sidebar 36px, nút 32px, khoảng thở 12–16px. Không nhồi chữ.
@@ -67,14 +67,16 @@ Mỗi CLI có 3 sắc độ: `fg` (chữ/icon, đạt AA trên `--bg`), `bg` (n�
 Quy tắc: avatar tròn 24px chữ cái đầu (`A`, `C`, `X`) màu `fg` trên nền `bg`; viền trái 2px của
 thẻ tin nhắn AI dùng `line`. **Không** tô cả bong bóng bằng màu CLI.
 
-### 2.4 Quyền Workspace (Read-Write / Read-Only)
+### 2.4 Chế độ thực thi (Plan / Edit / Auto / Turbo)
 
 | Token | Ý nghĩa | Dark | Light | Icon |
 |---|---|---|---|---|
-| `--rw` | **Read-Write** — CLI được sửa tệp (cần chú ý) | `oklch(0.80 0.14 80)` `#E5B53E` | `oklch(0.52 0.11 70)` `#8E5F00` | bút chì |
-| `--ro` | **Read-Only** — chỉ đọc, an toàn | `oklch(0.72 0.12 245)` `#5FA8F5` | `oklch(0.50 0.15 255)` `#1F63C9` | ổ khóa |
+| `--mode-plan` | **Plan** — Chỉ đọc, phân tích, lập kế hoạch | `oklch(0.74 0.12 245)` `#6AAEF7` | `oklch(0.45 0.16 255)` `#1B5BC0` | ổ khóa |
+| `--mode-edit` | **Edit** — Tự sửa tệp Workspace, hạn chế shell | `oklch(0.75 0.13 168)` `#3FC6A0` | `oklch(0.45 0.11 172)` `#0A6C56` | bút chì |
+| `--mode-auto` | **Auto** *(Mặc định)* — Tự duyệt an toàn | `oklch(0.82 0.14 82)` `#E8B931` | `oklch(0.47 0.12 75)` `#885709` | tia sét |
+| `--mode-turbo` | **Turbo** — Bỏ qua hỏi duyệt & sandbox ⚠️ | `oklch(0.74 0.17 25)` `#F57B75` | `oklch(0.48 0.20 25)` `#BA1C28` | cảnh báo |
 
-Badge luôn có **icon + chữ** ("Ghi được" / "Chỉ đọc"), không chỉ dựa vào màu.
+Badge luôn có **icon + nhãn** ("Plan" / "Edit" / "Auto" / "Turbo"), không chỉ dựa vào màu. Tooltip hiển thị đúng cờ CLI đang chạy (ví dụ `agy --mode auto`).
 
 ### 2.5 Trạng thái Quota
 
@@ -179,7 +181,7 @@ dấu chồng (ặ, ữ, ỗ). Bật `font-feature-settings: "cv11", "ss01"` cho
 - Textarea tự giãn 1–8 dòng, placeholder "Nhắn cho agy… (Enter để gửi, Shift+Enter xuống dòng)".
 - Hàng điều khiển (wrap trên mobile), thứ tự:
   1. **Chọn Workspace** (select có icon thư mục).
-  2. **Nút gạt Read-Write / Read-Only** — segmented 2 ô, ô đang chọn có màu `--rw`/`--ro` + icon.
+  2. **Chế độ thực thi 4 nấc** — segmented 4 ô (`Plan` · `Edit` · `Auto` · `Turbo`), ô đang chọn dùng token màu + icon tương ứng và tooltip báo rõ cờ của CLI đang chọn.
   3. **Chọn CLI** (chấm màu) → **Model** (phụ thuộc CLI) → **Effort** (Thấp / Vừa / Cao).
   4. **Công tắc Auto-Failover** (switch 28×16, `role="switch"`, nhãn "Tự chuyển CLI").
   5. **Đính kèm** tệp/ảnh (icon kẹp giấy; chip tệp hiện trên textarea, có nút ×).
