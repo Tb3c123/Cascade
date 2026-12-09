@@ -6,7 +6,10 @@ OC.data = {
     { id: "sandbox", name: "Tự do (Sandbox)", path: "~/sandbox", mode: "auto" },
     { id: "omnichat", name: "OmniChat", path: "/mnt/disk1/Workspace/OmniChat", mode: "auto" },
     { id: "homenas", name: "HomeNas", path: "/mnt/disk1/Workspace/HomeNas", mode: "plan" },
-    { id: "careerflow", name: "CareerFlow", path: "/mnt/disk1/Workspace/CareerFlow", mode: "edit" }
+    { id: "homenas-manager", name: "HomeManager", path: "/mnt/disk1/Workspace/HomeNas-Manager", mode: "auto" },
+    { id: "careerflow", name: "CareerFlow", path: "/mnt/disk1/Workspace/CareerFlow", mode: "edit" },
+    { id: "oracleagent", name: "OracleAgent", path: "/mnt/disk1/Workspace/OracleAgent", mode: "auto" },
+    { id: "stochastic-matrix-lab", name: "stochastic-matrix-lab", path: "/mnt/disk1/Workspace/stochastic-matrix-lab", mode: "plan" }
   ],
 
   modes: {
@@ -43,12 +46,16 @@ OC.data = {
   },
 
   threads: [
-    { id: "t1", title: "Tối ưu parser log HomeNas bằng Rust", ws: "omnichat", cli: "codex", time: "10:42" },
-    { id: "t2", title: "Kiểm tra cấu hình Docker watchdog", ws: "homenas", cli: "claude", time: "09:15" },
-    { id: "t3", title: "Viết lại CV theo mẫu ATS", ws: "careerflow", cli: "agy", time: "Hôm qua" },
-    { id: "t4", title: "Thử regex tách ngày tháng tiếng Việt", ws: "sandbox", cli: "agy", time: "Hôm qua" },
-    { id: "t5", title: "Thiết kế schema SSE cho OmniChat", ws: "omnichat", cli: "claude", time: "T2" },
-    { id: "t6", title: "Dọn ổ đĩa /mnt/disk1 còn 12% trống", ws: "homenas", cli: "codex", time: "07/12" }
+    { id: "t4", title: "Thử regex tách ngày tháng tiếng Việt", ws: null, cli: "agy", time: "3h" },
+    { id: "t1", title: "Tối ưu parser log HomeNas bằng Rust", ws: "omnichat", cli: "codex", time: "1m" },
+    { id: "t7", title: "[OmniChat] Lead", ws: "omnichat", cli: "agy", time: "2h" },
+    { id: "t2", title: "[HomeNas] Dept-NasOps", ws: "homenas", cli: "agy", time: "now" },
+    { id: "t6", title: "[HomeNas] Main", ws: "homenas", cli: "claude", time: "2h" },
+    { id: "t8", title: "[HomeNas] Dept-Media", ws: "homenas", cli: "agy", time: "2d" },
+    { id: "t9", title: "[HomeManager] Lead", ws: "homenas-manager", cli: "codex", time: "20h" },
+    { id: "t3", title: "[CareerFlow] Lead", ws: "careerflow", cli: "claude", time: "1d" },
+    { id: "t10", title: "[OracleAgent] Lead", ws: "oracleagent", cli: "agy", time: "2d" },
+    { id: "t11", title: "[stochastic-matrix-lab] Lead", ws: "stochastic-matrix-lab", cli: "codex", time: "20h" }
   ],
 
   messages: {

@@ -37,7 +37,8 @@ Người dùng có thể đổi CLI trong cùng một Thread và tiếp tục c�
 - Stop hủy lượt đang chạy ngay, giữ phần trả lời đã nhận và chấm dứt nhóm tiến trình CLI.
 - Render Markdown an toàn, có nút Copy cho khối code và khung Tool/Activity Log thu gọn.
 - Cho phép đính kèm ảnh và file nhỏ. Giới hạn MVP là 10 MiB mỗi tệp, tối đa 5 tệp mỗi lượt.
-- Tìm theo tiêu đề và nội dung Thread. Hỗ trợ đổi tên và xóa Thread.
+- Tìm theo tên dự án, tiêu đề và nội dung Thread; đổi tên và xóa Thread.
+- Thanh bên trái bố trí dạng cây Dự án / Hội thoại kiểu Antigravity: nút `+ Cuộc trò chuyện mới` tạo hội thoại tự do (`ws = null`) tách riêng ở mục **Tự do**; mục **Dự án** gom theo từng thư mục Workspace với nút `+` tạo nhanh hội thoại trong dự án và đóng/mở từng thư mục.
 
 ## Bảo mật tự lưu trữ
 

@@ -132,18 +132,20 @@ dấu chồng (ặ, ữ, ỗ). Bật `font-feature-settings: "cv11", "ss01"` cho
 
 ## 4. Component Stylings
 
-### 4.1 Sidebar (Thread / Project)
+### 4.1 Sidebar (Cây Dự án / Hội thoại kiểu Antigravity)
 - Rộng 260px, nền `--surface`, viền phải hairline.
-- Trên cùng: logo chữ "OmniChat" (16/600) + nút "Cuộc trò chuyện mới" (ghost, icon `+`, phím `N`).
-- Ô **Tìm kiếm** 32px: icon kính lúp, placeholder "Tìm cuộc trò chuyện…", lọc tức thì (không cần Enter).
-- **Chip Workspace** cuộn ngang: "Tất cả", "Tự do (Sandbox)", "OmniChat", "HomeNas", "CareerFlow".
-- Hàng thread 36–44px: tiêu đề 1 dòng (ellipsis) + dòng meta `--text-3` (workspace · giờ) +
-  chấm màu CLI cuối cùng đã trả lời. Đang chọn: nền `--hover`, `aria-current="true"`.
+- Trên cùng: logo chữ "OmniChat" (16/600).
+- Nút toàn chiều ngang **"+ Cuộc trò chuyện mới"** (`#new-thread`, cao 34px, viền `--border`): tạo hội thoại **tự do** (`ws = null`) không gắn với bất kỳ dự án nào.
+- Ô **Tìm kiếm** 32px: icon kính lúp, placeholder "Tìm dự án hoặc hội thoại…", lọc tức thì cả tên dự án lẫn tiêu đề.
+- **Nhóm "Tự do"**: hiển thị các hội thoại độc lập ở phía trên mục Dự án khi có hội thoại tự do.
+- **Mục "Dự án"** (có nút thu gọn/mở rộng toàn bộ ở bên phải): gom từng Project thật trong `/mnt/disk1/Workspace/`:
+  - Hàng Project: icon thư mục + tên Project (bấm để đóng/mở) + nút **`+`** bên phải tạo nhanh hội thoại ngay trong Project đó.
+  - Hàng hội thoại thụt lề 1 dòng (30px): chấm màu CLI + tiêu đề (ellipsis) + mốc thời gian ngắn bên phải (`tabular-nums`: `now`, `1m`, `2h`, `2d`). Đang chọn: nền `--hover`, `aria-current="true"`.
 - Chân sidebar: avatar người dùng, tên, nút "Xem trước Đăng nhập 2FA".
 
 ### 4.2 Topbar + Thanh Quota 3 CLI
 - Cao **52px**, cố định (sticky), nền `--surface` + viền dưới hairline.
-- Trái: nút menu (chỉ mobile), tiêu đề thread, badge Workspace + quyền RW/RO.
+- Trái: nút menu (chỉ mobile), breadcrumb `Project / Tiêu đề` (hoặc `Tự do / Tiêu đề`), badge chế độ thực thi (`Plan` / `Edit` / `Auto` / `Turbo`).
 - Giữa/phải: **3 chip quota** liền nhau: chấm CLI · tên · mini-bar 36×4px · `81%` (tabular).
   Màu mini-bar theo ngưỡng §2.5. CLI đang Cooldown: icon đồng hồ + đếm ngược thay cho %.
 - Click/Enter (mọi thiết bị) mở **popover chi tiết** 280px (click lần nữa, click ra ngoài hoặc Esc để đóng;

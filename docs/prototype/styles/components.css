@@ -8,24 +8,25 @@
 .btn.primary:disabled { opacity: 0.35; cursor: not-allowed; }
 .btn.danger { background: var(--danger); color: var(--text-inv); }
 .btn.round { width: 32px; padding: 0; border-radius: 999px; flex: none; }
-.chip { flex: none; height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; }
-.chip { background: none; color: var(--text-2); font-size: var(--fs-xs); white-space: nowrap; }
-.chip[aria-selected="true"] { background: var(--hover); color: var(--text); border-color: var(--border-strong); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c, var(--text-3)); }
 .avatar { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; flex: none; }
 .avatar { background: var(--cbg, var(--hover)); color: var(--c, var(--text)); font: 600 12px/1 var(--font-sans); }
 .c-agy { --c: var(--agy); --cbg: var(--agy-bg); --cl: var(--agy-line); }
 .c-claude { --c: var(--claude); --cbg: var(--claude-bg); --cl: var(--claude-line); }
 .c-codex { --c: var(--codex); --cbg: var(--codex-bg); --cl: var(--codex-line); }
-/* ---- Sidebar thread ---- */
-.thread { display: flex; gap: 10px; align-items: center; width: 100%; padding: 7px 8px; border: 0; }
+/* ---- Sidebar cây Dự án / Hội thoại ---- */
+.proj-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 6px; border: 0; }
+.proj-toggle { background: none; color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; text-align: left; }
+.proj-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-add { width: 26px; height: 26px; opacity: 0.72; }
+.proj-row:hover .proj-add, .proj-add:focus-visible { opacity: 1; color: var(--text); }
+.thread { display: flex; gap: 8px; align-items: center; width: 100%; height: 30px; padding: 0 8px; border: 0; }
 .thread { border-radius: var(--r-sm); background: none; text-align: left; color: var(--text-2); }
 .thread:hover { background: var(--hover); }
 .thread[aria-current="true"] { background: var(--hover); color: var(--text); }
-.thread[aria-current="true"] .thread-txt small { color: var(--text-2); }
-.thread-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.4; }
-.thread-txt b { font-weight: 500; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.thread-txt small { color: var(--text-3); font-size: var(--fs-xs); }
+.thread-name { min-width: 0; flex: 1; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thread-time { color: var(--text-3); font-size: var(--fs-xs); flex: none; }
+.thread[aria-current="true"] .thread-time { color: var(--text-2); }
 .empty { padding: 16px 8px; color: var(--text-3); font-size: var(--fs-sm); }
 /* ---- Badge chế độ thực thi ---- */
 .m-plan { --m: var(--mode-plan); --mbg: var(--mode-plan-bg); }

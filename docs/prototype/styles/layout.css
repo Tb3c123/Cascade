@@ -25,6 +25,9 @@
   border-right: 1px solid var(--border);
 }
 .sb-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; }
+.new-conv { justify-content: flex-start; width: 100%; height: 34px; border: 1px solid var(--border); }
+.new-conv { background: var(--card); color: var(--text); font-weight: 500; flex: none; }
+.new-conv:hover { background: var(--hover); border-color: var(--border-strong); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--fs-md); }
 .brand-mark {
   display: grid;
@@ -49,8 +52,14 @@
 }
 .search:focus-within { border-color: var(--border-strong); }
 .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: var(--fs-sm); }
-.ws-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
 .thread-list { flex: 1; overflow-y: auto; min-height: 0; margin: 0 -4px; padding: 0 4px; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 6px 4px; }
+.sec-head span { font-size: var(--fs-xs); font-weight: 500; color: var(--text-3); }
+.sec-head .btn.icon { width: 24px; height: 24px; }
+.proj-group { margin-bottom: 2px; }
+.proj-row { display: flex; align-items: center; gap: 2px; border-radius: var(--r-sm); }
+.proj-row:hover { background: var(--hover); }
+.proj-items { padding-left: 10px; display: flex; flex-direction: column; gap: 1px; }
 .sb-foot {
   display: flex;
   align-items: center;
@@ -75,7 +84,8 @@
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
-.tb-title { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.tb-title { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.tb-title .crumb { color: var(--text-3); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; flex: none; }
 .tb-title h1 {
   margin: 0;
   font-size: var(--fs-md);
@@ -112,7 +122,8 @@
   .scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); }
   #mobile-menu-btn { display: inline-flex; }
   .topbar { padding: 0 8px; gap: 6px; }
-  .tb-title .perm { display: none; }
+  .tb-title .crumb { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+  .tb-title #ws-badge { display: none; }
   .chat { padding: 16px 12px 8px; }
   .composer { width: calc(100% - 16px); margin-bottom: max(8px, env(safe-area-inset-bottom)); }
   .controls { flex-wrap: nowrap; }

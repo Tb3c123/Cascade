@@ -85,7 +85,7 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 | `POST /api/auth/logout` | Thu hồi phiên hiện tại, xóa cookie, trả `204`. |
 | `POST /api/auth/logout-all` | Thu hồi mọi phiên, xóa cookie hiện tại, trả `204`. |
 | `GET /api/auth/me` | Trả trạng thái setup, giai đoạn phiên và CSRF token khi có phiên hợp lệ. |
-| `GET /api/workspaces` | Trả các Project cho phép với `id` và `name`. Server tự ánh xạ `id` sang cwd đã xác thực. |
+| `GET /api/workspaces` | Trả các Project cho phép phát hiện trong `/mnt/disk1/Workspace/` với `id` và `name` để gom nhóm cây Sidebar. |
 
 ## Thread, tệp và quota
 

@@ -39,17 +39,16 @@
   <aside class="sidebar" id="sidebar" aria-label="Danh sách cuộc trò chuyện">
     <div class="sb-head">
       <span class="brand"><span class="brand-mark">O</span>OmniChat</span>
-      <button class="btn ghost icon" id="new-thread" type="button" aria-label="Cuộc trò chuyện mới">
-        <span data-icon="plus"></span>
-      </button>
     </div>
+    <button class="btn new-conv" id="new-thread" type="button">
+      <span data-icon="plus"></span>Cuộc trò chuyện mới
+    </button>
     <label class="search">
       <span data-icon="search"></span>
       <span class="sr-only">Tìm kiếm</span>
-      <input id="thread-search" type="search" placeholder="Tìm cuộc trò chuyện…" autocomplete="off">
+      <input id="thread-search" type="search" placeholder="Tìm dự án hoặc hội thoại…" autocomplete="off">
     </label>
-    <div class="ws-chips" id="ws-chips" role="tablist" aria-label="Lọc theo Workspace"></div>
-    <nav class="thread-list" id="thread-list"></nav>
+    <nav class="thread-list" id="thread-list" aria-label="Cây dự án và hội thoại"></nav>
     <div class="sb-foot">
       <span class="avatar">K</span>
       <span class="who"><strong>PO</strong><small>Phiên an toàn · 2FA bật</small></span>
@@ -65,8 +64,9 @@
       <button class="btn ghost icon" id="mobile-menu-btn" type="button" aria-label="Mở menu" aria-expanded="false"
         aria-controls="sidebar"><span data-icon="menu"></span></button>
       <div class="tb-title">
+        <span class="crumb" id="ws-crumb"></span>
         <h1 id="thread-title">Cuộc trò chuyện</h1>
-        <span class="perm" id="ws-badge"></span>
+        <span id="ws-badge"></span>
       </div>
       <div class="quota-bar" id="quota-bar" aria-label="Hạn mức 3 CLI"></div>
       <button class="btn ghost icon" id="theme-toggle" type="button" aria-label="Chuyển giao diện Sáng/Tối">
@@ -135,6 +135,7 @@
 
 <script src="scripts/mock_data.js"></script>
 <script src="scripts/render.js"></script>
+<script src="scripts/auth.js"></script>
 <script src="scripts/stream.js"></script>
 <script src="scripts/app.js"></script>
 </body>

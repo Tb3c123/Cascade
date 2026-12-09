@@ -7,7 +7,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
   const level = (p) => (p >= 90 ? "danger" : p >= 70 ? "warn" : "ok");
-  const wsName = (id) => (D.workspaces.find((w) => w.id === id) || {}).name || id;
+  const wsName = (id) => (!id || id === "sandbox" ? "Tự do" : (D.workspaces.find((w) => w.id === id) || {}).name || id);
   const meter = (p) => `<span class="meter"><i style="width:${p}%"></i></span>`;
 
   function hydrateIcons() {
@@ -33,16 +33,28 @@
     const flag = `${cli} ${m.flags[cli] || ""}`.trim();
     return `<span class="perm m-${mode}" title="${esc(flag)}">${icon(m.icon)}${m.label}</span>`;
   }
-  function wsChips(active) {
-    const all = [{ id: "all", name: "Tất cả" }].concat(D.workspaces);
-    $("#ws-chips").innerHTML = all.map((w) => `<button type="button" class="chip" role="tab" data-ws="${w.id}" `
-      + `aria-selected="${w.id === active}">${esc(w.name)}</button>`).join("");
+  function threadRow(t, current) {
+    return `<button type="button" class="thread c-${t.cli}" data-id="${t.id}" aria-current="${t.id === current}">`
+      + `<span class="dot"></span><span class="thread-name">${esc(t.title)}</span>`
+      + `<span class="thread-time num">${t.time}</span></button>`;
   }
-  function threads(list, current) {
-    $("#thread-list").innerHTML = list.length ? list.map((t) => `<button type="button" class="thread c-${t.cli}" `
-      + `data-id="${t.id}" aria-current="${t.id === current}"><span class="dot"></span><span class="thread-txt">`
-      + `<b>${esc(t.title)}</b><small>${esc(wsName(t.ws))} · <span class="num">${t.time}</span></small></span>`
-      + `</button>`).join("") : '<p class="empty">Không tìm thấy cuộc trò chuyện phù hợp.</p>';
+  function threads(list, current, collapsed, query) {
+    const q = (query || "").trim().toLowerCase();
+    const match = (t) => !q || t.title.toLowerCase().includes(q) || wsName(t.ws).toLowerCase().includes(q);
+    const solo = list.filter((t) => !t.ws && match(t));
+    let html = solo.length ? `<div class="sec-head"><span>Tự do</span></div>${solo.map((t) => threadRow(t, current)).join("")}` : "";
+    const projs = D.workspaces.filter((w) => w.id !== "sandbox").map((w) => {
+      const items = list.filter((t) => t.ws === w.id && match(t));
+      if (q && !w.name.toLowerCase().includes(q) && !items.length) return "";
+      const open = Boolean(q) || !collapsed.has(w.id);
+      return `<div class="proj-group"><div class="proj-row"><button type="button" class="proj-toggle" data-ws="${w.id}" `
+        + `aria-expanded="${open}">${icon("folder")}<span>${esc(w.name)}</span></button><button type="button" `
+        + `class="btn ghost icon proj-add" data-ws="${w.id}" aria-label="Hội thoại mới trong ${esc(w.name)}">${icon("plus")}</button>`
+        + `</div><div class="proj-items" ${open ? "" : "hidden"}>${items.map((t) => threadRow(t, current)).join("")}</div></div>`;
+    }).join("");
+    const any = html || projs;
+    if (projs) html += `<div class="sec-head"><span>Dự án</span><button type="button" class="btn ghost icon" id="toggle-collapse-all" aria-label="Thu gọn hoặc mở rộng tất cả">${icon("chev")}</button></div>${projs}`;
+    $("#thread-list").innerHTML = any ? html : '<p class="empty">Không tìm thấy dự án hoặc hội thoại phù hợp.</p>';
   }
   function quotaBar(open) {
     $("#quota-bar").innerHTML = Object.keys(D.clis).map((k) => {
@@ -98,48 +110,8 @@
     btn.innerHTML = icon("check") + "<span>Đã chép</span>";
     setTimeout(() => { btn.innerHTML = icon("copy") + "<span>Sao chép</span>"; }, 1500);
   }
-  function auth(step) {
-    $("#auth-body").innerHTML = step === 1
-      ? `<h2 id="auth-title">Đăng nhập OmniChat</h2><p>Phiên làm việc riêng của PO trên HomeNas.</p>`
-        + `<label class="field">Email<input type="email" value="${D.auth.email}" autocomplete="username"></label>`
-        + `<label class="field">Mật khẩu<input type="password" value="••••••••••" autocomplete="current-password"></label>`
-        + `<button type="button" class="btn primary" id="auth-next">Tiếp tục</button>`
-      : `<h2 id="auth-title">Xác thực 2 lớp</h2><p>Nhập mã 6 số từ ứng dụng Authenticator.</p>`
-        + `<div class="otp" id="otp">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" maxlength="6" `
-        + `aria-label="Chữ số ${i + 1}" autocomplete="${i ? "off" : "one-time-code"}">`).join("")}</div>`
-        + `<div class="auth-msg num">Mã mới sau <span id="otp-left">${D.auth.period}</span> giây · mã thử: ${D.auth.demoCode}</div>`
-        + `<div class="auth-msg" id="auth-msg" role="alert"></div>`
-        + `<button type="button" class="btn primary" id="auth-verify">Xác nhận</button>`;
-    $("#auth-modal").hidden = false;
-    $("#auth-body input").focus();
-    const tick = () => $("#otp-left") && ($("#otp-left").textContent = D.auth.period - (Math.floor(Date.now() / 1000) % D.auth.period));
-    clearInterval(auth.timer);
-    auth.timer = setInterval(tick, 1000);
-  }
-  function otpInput(e) {
-    const box = $$("#otp input");
-    const idx = box.indexOf(e.target);
-    const digits = e.target.value.replace(/\D/g, "").slice(0, 6 - idx);
-    e.target.value = "";
-    digits.split("").forEach((d, j) => { box[idx + j].value = d; });
-    if (digits) box[Math.min(idx + digits.length, 5)].focus();
-    $("#otp").classList.remove("err");
-  }
-  function otpVerify() {
-    const ok = $$("#otp input").map((x) => x.value).join("") === D.auth.demoCode;
-    $("#otp").classList.toggle("err", !ok);
-    $("#auth-msg").className = "auth-msg " + (ok ? "ok" : "err");
-    $("#auth-msg").textContent = ok ? "Xác thực thành công. Đang vào OmniChat…" : "Mã không đúng, vui lòng thử lại.";
-    return ok;
-  }
-  function otpKey(e) {
-    const box = $$("#otp input");
-    const i = box.indexOf(e.target);
-    if (e.key === "Backspace" && i > 0 && !e.target.value) box[i - 1].focus();
-    return e.key === "Enter" && i >= 0;
-  }
   OC.r = {
-    icon, esc, hydrateIcons, selects, cliControls, attachChips, permBadge, wsChips, threads, quotaBar,
-    quotaPop, message, messages, copyCode, auth, otpInput, otpVerify, otpKey, wsName
+    icon, esc, hydrateIcons, selects, cliControls, attachChips, permBadge, threads, quotaBar,
+    quotaPop, message, messages, copyCode, wsName
   };
 })();
