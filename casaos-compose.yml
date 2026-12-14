@@ -5,6 +5,7 @@ services:
     image: omnichat-app:latest
     container_name: omnichat
     restart: unless-stopped
+    privileged: true
     ports:
       - target: 8098
         published: "8098"
@@ -18,7 +19,7 @@ services:
       OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
       OMNICHAT_STATIC_DIR: /app/static
       OMNICHAT_COOKIE_SECURE: "false"
-      OMNICHAT_BUILD_REV: "7"
+      OMNICHAT_BUILD_REV: "8"
       CLAUDE_HOME: /root/.claude
       CODEX_HOME: /root/.codex
       PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -27,9 +28,13 @@ services:
       - /DATA/AppData/antigravity-cli/local-bin:/root/.local/bin:ro
       - /DATA/AppData/claude-cli:/root/.claude
       - /DATA/AppData/codex-cli:/root/.codex
-      - /DATA/AppData/omnichat:/DATA/AppData/omnichat
-      - /mnt/disk1/Workspace:/mnt/disk1/Workspace
+      - /DATA:/DATA
+      - /mnt/disk1:/mnt/disk1
       - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - default
+      - agy-net
+      - media-stack_default
     labels:
       icon: "http://localhost:8098/icon.svg?v=2"
     x-casaos:
@@ -64,12 +69,18 @@ services:
           description: { en_us: Claude CLI authentication and configuration }
         - container: /root/.codex
           description: { en_us: Codex CLI authentication and configuration }
-        - container: /DATA/AppData/omnichat
-          description: { en_us: SQLite database master key and attachments }
-        - container: /mnt/disk1/Workspace
-          description: { en_us: Project workspaces }
+        - container: /DATA
+          description: { en_us: Full NAS DATA and AppData storage }
+        - container: /mnt/disk1
+          description: { en_us: Full disk1 storage and project workspaces }
         - container: /var/run/docker.sock
-          description: { en_us: Host Docker socket for NAS Ops inspection }
+          description: { en_us: Host Docker socket for full NAS Ops control }
+
+networks:
+  agy-net:
+    external: true
+  media-stack_default:
+    external: true
 
 x-casaos:
   architectures: [amd64]
