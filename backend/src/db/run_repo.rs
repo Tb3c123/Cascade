@@ -99,10 +99,16 @@ pub fn upsert_session_progress(
 }
 
 /// Deletes messages at/after `seq`, resyncing `thread_cli_sessions` counters to what remains.
-pub fn revert_from_seq(conn: &Connection, thread_id: &str, seq: i64) -> Result<usize, AppError> {
+pub fn revert_from_seq(conn: &Connection, thread_id: &str, seq: i64, reset_sessions: bool) -> Result<(usize, usize), AppError> {
     let deleted = conn
         .execute("DELETE FROM messages WHERE thread_id = ?1 AND seq >= ?2", params![thread_id, seq])
         .map_err(|e| map_err("revert_from_seq delete", e))?;
+    if reset_sessions {
+        let reset = conn
+            .execute("DELETE FROM thread_cli_sessions WHERE thread_id = ?1", params![thread_id])
+            .map_err(|e| map_err("revert_from_seq reset sessions", e))?;
+        return Ok((deleted, reset));
+    }
     let (max_seq, asst_count): (Option<i64>, i64) = conn
         .query_row(
             "SELECT MAX(seq), COUNT(*) FILTER (WHERE role='assistant') FROM messages WHERE thread_id = ?1",
@@ -115,7 +121,7 @@ pub fn revert_from_seq(conn: &Connection, thread_id: &str, seq: i64) -> Result<u
         params![thread_id, max_seq, asst_count],
     )
     .map_err(|e| map_err("revert_from_seq update sessions", e))?;
-    Ok(deleted)
+    Ok((deleted, 0))
 }
 
 pub fn recent_messages(conn: &Connection, thread_id: &str, after_seq: Option<i64>, limit: usize) -> Result<Vec<MessageRow>, AppError> {

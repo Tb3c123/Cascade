@@ -13,6 +13,7 @@ use std::process::Command;
 pub struct RevertReq {
     pub seq: i64,
     pub restore_git: Option<bool>,
+    pub reset_cli_sessions: Option<bool>,
 }
 
 pub async fn revert_thread(
@@ -22,14 +23,15 @@ pub async fn revert_thread(
     Json(req): Json<RevertReq>,
 ) -> Result<Json<Value>, AppError> {
     let thread_id = id.clone();
-    let (deleted, workspace_path) = st.db.run(move |conn| {
+    let reset_cli = req.reset_cli_sessions.unwrap_or(true);
+    let (deleted, cli_sessions_reset, workspace_path) = st.db.run(move |conn| {
         let t = thread_repo::get_thread(conn, &thread_id)?
             .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
         if cli_session_repo::has_active_run(conn, &thread_id)? {
             return Err(AppError::Conflict("Thread đang chạy, hãy Stop trước khi revert.".into()));
         }
-        let deleted = run_repo::revert_from_seq(conn, &thread_id, req.seq)?;
-        Ok((deleted, t.workspace_path))
+        let (deleted, reset) = run_repo::revert_from_seq(conn, &thread_id, req.seq, reset_cli)?;
+        Ok((deleted, reset, t.workspace_path))
     }).await?;
     let mut git_restored = false;
     if req.restore_git.unwrap_or(false) {
@@ -42,5 +44,5 @@ pub async fn revert_thread(
             }
         }
     }
-    Ok(Json(json!({ "deleted": deleted, "git_restored": git_restored })))
+    Ok(Json(json!({ "deleted": deleted, "cli_sessions_reset": cli_sessions_reset, "git_restored": git_restored })))
 }
