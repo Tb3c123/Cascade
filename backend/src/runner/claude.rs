@@ -120,9 +120,10 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
                     None => CliEvent::FallbackText(t.into()),
                 });
             }
-            if v.get("api_error_status").and_then(Value::as_u64) == Some(429) || looks_rate_limited(trimmed) {
+            let is_err = v.get("is_error").and_then(Value::as_bool) == Some(true);
+            if v.get("api_error_status").and_then(Value::as_u64) == Some(429) || (is_err && looks_rate_limited(trimmed)) {
                 out.push(CliEvent::RateLimited { retry_after: 60, detail: "claude 429 rate limit".into() });
-            } else if v.get("is_error").and_then(Value::as_bool) == Some(true) {
+            } else if is_err {
                 out.push(CliEvent::ErrorText(v.get("result").and_then(Value::as_str).unwrap_or("claude error").into()));
             }
             if let Some(mu) = v.get("modelUsage").and_then(Value::as_object) {

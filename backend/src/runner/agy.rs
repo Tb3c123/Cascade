@@ -94,7 +94,12 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
             out.push(CliEvent::Usage { in_tok: in_t, out_tok: out_t, cost_micro_usd: 0 });
         }
     }
-    if looks_rate_limited(trimmed) || v.get("status").and_then(Value::as_str) == Some("RESOURCE_EXHAUSTED") {
+    let is_err = v.get("type").and_then(Value::as_str) == Some("error")
+        || v.get("is_error").and_then(Value::as_bool) == Some(true)
+        || v.get("error").filter(|e| !e.is_null()).is_some();
+    if v.get("status").and_then(Value::as_str) == Some("RESOURCE_EXHAUSTED")
+        || (is_err && looks_rate_limited(trimmed))
+    {
         out.push(CliEvent::RateLimited { retry_after: 60, detail: "agy 429 rate limit".into() });
     }
     out
@@ -124,8 +129,8 @@ mod tests {
         assert!(matches!(question.as_slice(), [CliEvent::Question(q)] if q.questions[0].question == "Continue?"));
 
         let result = parse_line(r#"{"type":"result","result":{"conversation_id":"c1",
-            "response":"Hello","usage":{"input_tokens":3,"output_tokens":5}}}"#);
+            "response":"test_429_failover","usage":{"input_tokens":4290,"output_tokens":5}}}"#);
         assert!(matches!(result.as_slice(), [CliEvent::SessionId(id), CliEvent::FallbackText(text),
-            CliEvent::Usage { in_tok: 3, out_tok: 5, cost_micro_usd: 0 }] if id == "c1" && text == "Hello"));
+            CliEvent::Usage { in_tok: 4290, out_tok: 5, cost_micro_usd: 0 }] if id == "c1" && text == "test_429_failover"));
     }
 }

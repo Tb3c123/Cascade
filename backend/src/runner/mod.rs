@@ -74,6 +74,7 @@ pub fn is_side_effect_tool(name: &str) -> bool {
 
 pub fn looks_rate_limited(text: &str) -> bool {
     let low = text.to_lowercase();
-    low.contains("429") || low.contains("rate limit") || low.contains("rate_limit")
+    low.contains("http 429") || low.contains("status 429") || low.contains("error 429")
+        || low.contains("429 too many") || low.contains("rate limit") || low.contains("rate_limit")
         || low.contains("resource_exhausted") || low.contains("too many requests")
 }
