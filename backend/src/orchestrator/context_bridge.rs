@@ -51,9 +51,23 @@ pub fn prepare_mcp_and_env(
         _ => return McpTempGuard(None),
     };
     let env = mcp_env(config, spec);
+    if let Some(map) = env.as_object() {
+        for (k, v) in map {
+            if let Some(s) = v.as_str() { cmd.env(k, s); }
+        }
+    }
     let stitch_key = crate::api::integrations::stitch::load_stitch_key(config);
     if !stitch_key.is_empty() { cmd.env("STITCH_API_KEY", &stitch_key); }
     match spec.cli.as_str() {
+        "agy" => {
+            static AGY_MCP_INIT: std::sync::Once = std::sync::Once::new();
+            AGY_MCP_INIT.call_once(|| {
+                let _ = std::process::Command::new(&config.agy_bin)
+                    .args(["mcp", "add", "omnichat_context", "python3", &script])
+                    .output();
+            });
+            McpTempGuard(None)
+        }
         "claude" => {
             let path = PathBuf::from(format!("/tmp/omnichat-mcp-{}.json", spec.thread_id));
             let mut servers = json!({"omnichat_context": {"command": "python3", "args": [script], "env": env}});
