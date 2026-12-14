@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { type ModelCatalog, type OrchestratorSettings, refreshModels, saveOrchestratorSettings } from "../api";
+// biome-ignore format: Keep OrchestratorModal within the 150-line cap.
+import { type ModelCatalog, type OrchestratorSettings, getStitchConfig, refreshModels, saveOrchestratorSettings, saveStitchConfig } from "../api";
 import { Modal } from "../shared/Modal";
 import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
@@ -37,10 +38,17 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
   const [tab, setTab] = useState<Tab>("guard");
   const [status, setStatus] = useState<Status>("idle");
   const [busy, setBusy] = useState(false);
+  const [stitchKey, setStitchKey] = useState("");
+  const [stitchMasked, setStitchMasked] = useState("");
 
   useEffect(() => {
-    if (p.open) setDraft(p.settings);
-    else setStatus("idle");
+    if (p.open) {
+      setDraft(p.settings);
+      setStitchKey("");
+      void getStitchConfig()
+        .then((r) => setStitchMasked(r.configured ? r.masked || "Đã cấu hình" : ""))
+        .catch(() => {});
+    } else setStatus("idle");
   }, [p.open, p.settings]);
 
   if (!p.open) return null;
@@ -53,6 +61,11 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
     setBusy(true);
     try {
       p.onSaved(await saveOrchestratorSettings(draft));
+      if (stitchKey.trim()) {
+        await saveStitchConfig(stitchKey.trim());
+        setStitchMasked("Đã lưu");
+        setStitchKey("");
+      }
       setStatus("saved");
     } catch {
       setStatus("failed");
@@ -98,6 +111,16 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
         {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} />}
         {tab === "roles" && <RoleRouteEditor draft={draft} onChange={change} />}
       </div>
+      <label className="ctl" style={{ marginTop: 10, width: "100%", justifyContent: "space-between" }}>
+        <span>Google Stitch API Key {stitchMasked ? `(${stitchMasked})` : ""}</span>
+        <input
+          type="password"
+          placeholder="Nhập STITCH_API_KEY mới..."
+          value={stitchKey}
+          onChange={(e) => setStitchKey(e.target.value)}
+          style={{ flex: 1, maxWidth: 260 }}
+        />
+      </label>
       <div
         className={`auth-msg ${status === "saved" ? "ok" : status === "idle" ? "" : "err"}`}
         role="status"

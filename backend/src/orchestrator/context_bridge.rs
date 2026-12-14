@@ -43,7 +43,7 @@ fn mcp_env(config: &AppConfig, spec: &RunSpec) -> Value {
 pub fn prepare_mcp_and_env(
     config: &AppConfig,
     spec: &RunSpec,
-    _cmd: &mut Command,
+    cmd: &mut Command,
     args: &mut Vec<String>,
 ) -> McpTempGuard {
     let script = match find_script() {
@@ -51,10 +51,16 @@ pub fn prepare_mcp_and_env(
         _ => return McpTempGuard(None),
     };
     let env = mcp_env(config, spec);
+    let stitch_key = crate::api::integrations::stitch::load_stitch_key(config);
+    if !stitch_key.is_empty() { cmd.env("STITCH_API_KEY", &stitch_key); }
     match spec.cli.as_str() {
         "claude" => {
             let path = PathBuf::from(format!("/tmp/omnichat-mcp-{}.json", spec.thread_id));
-            let cfg = json!({"mcpServers": {"omnichat_context": {"command": "python3", "args": [script], "env": env}}});
+            let mut servers = json!({"omnichat_context": {"command": "python3", "args": [script], "env": env}});
+            if !stitch_key.is_empty() {
+                servers["mcp-stitch"] = json!({"type": "http", "url": "https://stitch.googleapis.com/mcp", "headers": {"X-Goog-Api-Key": stitch_key}});
+            }
+            let cfg = json!({"mcpServers": servers});
             if std::fs::write(&path, cfg.to_string()).is_err() {
                 return McpTempGuard(None);
             }
@@ -67,11 +73,14 @@ pub fn prepare_mcp_and_env(
                 m.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(",")
             });
             let at = args.len().saturating_sub(1);
-            let overrides = [
+            let mut overrides = vec![
                 "mcp_servers.omnichat_context.command=\"python3\"".to_string(),
                 format!("mcp_servers.omnichat_context.args=[{}]", json!(script)),
                 format!("mcp_servers.omnichat_context.env={{{toml_env}}}"),
             ];
+            if !stitch_key.is_empty() {
+                overrides.push("mcp_servers.mcp-stitch.url=\"https://stitch.googleapis.com/mcp\"".to_string());
+            }
             for (i, o) in overrides.into_iter().enumerate() {
                 args.insert(at + i * 2, "-c".into());
                 args.insert(at + i * 2 + 1, o);

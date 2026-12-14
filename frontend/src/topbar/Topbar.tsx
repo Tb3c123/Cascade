@@ -14,7 +14,9 @@ export interface TopbarProps {
   quotas: CliQuotaView[];
   theme: "dark" | "light";
   menuOpen: boolean;
+  overviewOpen: boolean;
   onToggleMenu: () => void;
+  onToggleOverview: () => void;
   onToggleTheme: () => void;
   onRefreshQuota: () => Promise<void>;
 }
@@ -63,6 +65,20 @@ export function Topbar(p: TopbarProps) {
         ))}
       </div>
       {active && <QuotaPopover quota={active} onClose={close} onRefreshQuota={p.onRefreshQuota} />}
+      <button
+        type="button"
+        id="overview-toggle"
+        className={`btn icon ghost${p.overviewOpen ? " active" : ""}`}
+        aria-label="Mở Overview & Design"
+        aria-pressed={p.overviewOpen}
+        title="Overview & Design / Stitch"
+        onClick={p.onToggleOverview}
+      >
+        <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M15 4v16" />
+        </svg>
+      </button>
       <button
         type="button"
         id="theme-toggle"

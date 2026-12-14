@@ -4,6 +4,7 @@ import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
 import { FileViewerModal } from "./chat/widgets";
+import { OverviewHost } from "./overview";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
 import { useTheme } from "./shared/theme";
 import { vi } from "./shared/vi";
@@ -18,6 +19,7 @@ export function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [authKey, setAuthKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openFile, setOpenFile] = useState<string | null>(null);
   const [draftInject, setDraftInject] = useState<{ key: number; text: string } | null>(null);
@@ -44,7 +46,7 @@ export function App() {
   }, [authenticated, ready, activeId, resumeId, chat.loadMessages]);
   const sessions = controller.activeDetail?.native_sessions ?? [];
   const turnCount = chat.turnCount ?? (sessions.length ? Math.max(...sessions.map((s) => s.turn_count)) : 0);
-  const rolloverTurns = chat.rolloverTurns ?? data.settings?.context_guard.rollover_turns;
+  const rolloverTurns = data.settings?.context_guard.rollover_turns ?? chat.rolloverTurns ?? undefined;
   const wrapUp = () => perform(controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); }));
   const autoFired = useRef<string | null>(null);
   const autoWrap = data.settings?.auto_wrap_up !== false;
@@ -85,8 +87,8 @@ export function App() {
       <main className="main">
         <Topbar workspaceName={data.workspaces.find((w) => w.id === (thread ? thread.workspace_id : controller.draftWorkspaceId))?.name ?? vi.app.free}
           threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
-          theme={theme} menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleTheme={toggle}
-          onRefreshQuota={data.refreshQuotas} />
+          theme={theme} menuOpen={menuOpen} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)}
+          onToggleOverview={() => setOverviewOpen((o) => !o)} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
         {(data.error || controller.error || actionError) && <div role="alert" className="auth-msg err">
           {actionError || controller.error || data.error}
           {data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
@@ -128,6 +130,10 @@ export function App() {
               return ok;
             }, onStop: () => void chat.stop() }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
       </main>
+      <OverviewHost open={overviewOpen} workspaceId={activeWsId} workspaces={data.workspaces}
+        kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()}
+        onClose={() => setOverviewOpen(false)} onOpenFile={setOpenFile}
+        onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />
       {data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models}
         onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}
       <FileViewerModal filePath={openFile} workspaceId={activeWsId} onClose={() => setOpenFile(null)} />
