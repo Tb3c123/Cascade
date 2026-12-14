@@ -40,8 +40,12 @@ async fn run_turn_loop(
     }).await.unwrap_or_default();
     let cwd = PathBuf::from(thread.workspace_path.as_deref().unwrap_or("/tmp"));
     let total = candidates.len();
+    let mut carry_text = String::new();
     for (idx, cand) in candidates.into_iter().enumerate() {
-        let (prompt, handoff) = build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt);
+        let (mut prompt, handoff) = build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt);
+        if !carry_text.is_empty() {
+            prompt.push_str(&format!("\n\n[Phần đã trả lời trước khi chuyển CLI — hãy tiếp tục hoàn thành phần còn lại, không lặp lại]\n{carry_text}"));
+        }
         if let Some(h) = handoff { ch.emit("handoff", json!(h), &run_id); }
         let native_id = sessions.iter().find(|s| s.cli == cand.cli).map(|s| s.native_id.clone());
         let spec = RunSpec {
@@ -61,7 +65,8 @@ async fn run_turn_loop(
                 if let Some((retry_after, reason)) = out.rate_limited {
                     let cd_until = unix_now() + (retry_after as i64);
                     let _ = st.quota.record_cooldown(&st.db, &cand.cli, Some(cd_until)).await;
-                    if !out.had_visible_output && !out.had_side_effect && idx + 1 < total {
+                    if !out.had_side_effect && idx + 1 < total {
+                        if !out.full_text.trim().is_empty() { carry_text = out.full_text.clone(); }
                         ch.emit("failover", json!({ "from_cli": cand.cli, "from_model": cand.model, "reason": reason, "cooldown_until": cd_until }), &run_id);
                         continue;
                     }
@@ -75,7 +80,7 @@ async fn run_turn_loop(
                     return ch.mark_finished();
                 }
                 let status = if out.cancelled { "cancelled" } else { "complete" };
-                let mut full_text = out.full_text;
+                let mut full_text = if carry_text.is_empty() { out.full_text } else { format!("{carry_text}\n\n{}", out.full_text) };
                 if status == "complete" {
                     let workers = ch.take_workers();
                     if !workers.is_empty() { full_text.push_str(&format!("\n[OMNICHAT_WORKERS]{}[/OMNICHAT_WORKERS]", json!(workers))); }

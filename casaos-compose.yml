@@ -18,7 +18,7 @@ services:
       OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
       OMNICHAT_STATIC_DIR: /app/static
       OMNICHAT_COOKIE_SECURE: "false"
-      OMNICHAT_BUILD_REV: "5"
+      OMNICHAT_BUILD_REV: "6"
       CLAUDE_HOME: /root/.claude
       CODEX_HOME: /root/.codex
       PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -29,6 +29,7 @@ services:
       - /DATA/AppData/codex-cli:/root/.codex
       - /DATA/AppData/omnichat:/DATA/AppData/omnichat
       - /mnt/disk1/Workspace:/mnt/disk1/Workspace
+      - /var/run/docker.sock:/var/run/docker.sock
     labels:
       icon: "http://localhost:8098/icon.svg?v=2"
     x-casaos:
@@ -67,6 +68,8 @@ services:
           description: { en_us: SQLite database master key and attachments }
         - container: /mnt/disk1/Workspace
           description: { en_us: Project workspaces }
+        - container: /var/run/docker.sock
+          description: { en_us: Host Docker socket for NAS Ops inspection }
 
 x-casaos:
   architectures: [amd64]
