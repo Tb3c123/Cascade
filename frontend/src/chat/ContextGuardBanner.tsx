@@ -7,6 +7,6 @@ export function ContextGuardBanner({ level, busy, onRollover }: {
 }) {
   return <div className={`guard-banner ${level === "warn" ? "warn" : "danger"}`} aria-live="polite">
     <IconAlert /><span>{level === "warn" ? vi.context.guardWarn : vi.context.guardRollover}</span>
-    <button type="button" className="btn outline" disabled={busy} onClick={onRollover}>{vi.context.rollover}</button>
+    <button type="button" className="btn outline" disabled={busy} onClick={onRollover}>{level === "warn" ? vi.context.rollover : vi.wrapUpBtn}</button>
   </div>;
 }

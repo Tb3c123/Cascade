@@ -68,7 +68,8 @@ export function stopRun(id: string, runId: string): Promise<void> {
   return apiFetch<void>(`${tp(id)}/stop`, post({ run_id: runId }));
 }
 export function rolloverThread(id: string, cli?: CliName) {
-  return apiFetch<{ cli_reset: string[]; checkpoint_text: string }>(`${tp(id)}/rollover`, post({ cli }));
+  type Res = { cli_reset: string[]; checkpoint_text: string; new_thread?: ThreadRow | null };
+  return apiFetch<Res>(`${tp(id)}/rollover`, post({ cli }));
 }
 export function attachSession(id: string, cli: CliName, nativeId: string) {
   return apiFetch<{ attached: boolean; created_by_app: boolean }>(

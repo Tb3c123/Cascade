@@ -12,6 +12,8 @@ use std::path::PathBuf;
 
 #[derive(Clone, Debug)]
 pub struct RunSpec {
+    pub thread_id: String,
+    pub workspace_id: Option<String>,
     pub cli: String,
     pub model: String,
     pub effort: String,

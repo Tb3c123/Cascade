@@ -35,7 +35,7 @@ export function RoleRouteEditor({ draft, onChange }: EditorProps) {
             >
               {TIERS.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {vi.tierNames[t]}
                 </option>
               ))}
             </select>

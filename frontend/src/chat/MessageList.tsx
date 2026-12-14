@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef } from "react";
-import type { MessageRow, SwitchBannerInfo, ToolLogEntry } from "../api/types";
+import type { MessageRow, SwitchBannerInfo, ThreadRow, ToolLogEntry } from "../api/types";
+import { vi } from "../shared/vi";
 import { ContextGuardBanner } from "./ContextGuardBanner";
 import { MessageItem } from "./MessageItem";
 import { SwitchBanner } from "./SwitchBanner";
@@ -13,6 +14,7 @@ export interface MessageListProps {
   contextGuard: "none" | "warn" | "rollover_due";
   rollingOver: boolean;
   onRollover: () => void;
+  activeThread?: ThreadRow | null;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function MessageList(props: MessageListProps) {
@@ -27,7 +29,9 @@ export function MessageList(props: MessageListProps) {
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [props.messages, props.toolsByMsg, props.banners, props.contextGuard]);
+  const handoff = props.activeThread?.checkpoint_summary;
   return <div className="chat" ref={box}><div className="chat-col">
+    {handoff && <details className="handoff-card"><summary>{vi.handoffFrom}</summary><p>{handoff}</p></details>}
     {props.messages.map((msg) => <Fragment key={msg.id}>
       {props.banners.filter((banner) => positions.current.get(banner) === msg.id).map((banner, index) =>
         <SwitchBanner key={`${msg.id}-${index}`} banner={banner} />)}

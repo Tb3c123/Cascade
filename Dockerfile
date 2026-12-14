@@ -22,7 +22,9 @@ RUN npm install -g @anthropic-ai/claude-code @openai/codex && \
 RUN ln -sf /root/.local/bin/agy /usr/local/bin/agy
 COPY --from=backend-builder /app/omnichat-server /usr/local/bin/omnichat-server
 COPY --from=frontend-builder /app/static /app/static
+COPY backend/scripts /app/scripts
 ENV HOME=/root \
+    OMNICHAT_MCP_SCRIPT=/app/scripts/omnichat_context_mcp.py \
     OMNICHAT_PORT=8098 \
     OMNICHAT_DATA_DIR=/DATA/AppData/omnichat \
     OMNICHAT_WORKSPACE_ROOT=/mnt/disk1/Workspace \

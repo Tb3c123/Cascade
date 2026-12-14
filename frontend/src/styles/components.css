@@ -115,6 +115,24 @@
 .auth-msg { min-height: 20px; margin-bottom: 12px; font-size: var(--fs-sm); color: var(--text-3); }
 .auth-msg.err { color: var(--danger); }
 .auth-msg.ok { color: var(--ok); }
+/* ---- Cài đặt gọn + ngữ cảnh 1:1 ---- */
+.settings-card { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); background: var(--bg); }
+.card-title { margin: 0 0 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.settings-card .seg { display: flex; margin-bottom: 10px; }
+.settings-card .seg button { flex: 1; justify-content: center; height: 28px; }
+.settings-card .switch-wrap { padding: 4px 0; }
+.rot-row { display: flex; align-items: center; gap: 6px; }
+.field-inline { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: var(--fs-sm); color: var(--text-2); }
+.tier-row { grid-template-columns: 88px 1fr 84px; align-items: center; }
+.guard-adv { margin-top: 6px; font-size: var(--fs-sm); color: var(--text-2); }
+.guard-adv summary { cursor: pointer; padding: 4px 0; color: var(--text-3); }
+.ctx-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--hover); color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ctx-pill.warn { color: var(--m); background: var(--mbg); }
+.wrapup-btn { height: 22px; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-3); font-size: var(--fs-xs); white-space: nowrap; }
+.wrapup-btn:hover { color: var(--text); background: var(--hover); }
+.handoff-card { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--hover); color: var(--text-2); font-size: var(--fs-sm); }
+.handoff-card summary { cursor: pointer; color: var(--text-3); }
+.handoff-card p { margin: 8px 0 0; white-space: pre-wrap; }
 @media (max-width: 768px) {
   .ctl-scroll { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; }
   .ctl-scroll { scrollbar-width: none; padding-right: 14px; mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }

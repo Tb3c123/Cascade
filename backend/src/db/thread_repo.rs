@@ -15,6 +15,8 @@ pub struct ThreadRow {
     pub skills: Vec<String>,
     pub preferred_cli: String,
     pub preferred_tier: String,
+    pub parent_thread_id: Option<String>,
+    pub checkpoint_summary: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -51,6 +53,8 @@ fn row_to_thread(r: &rusqlite::Row<'_>) -> rusqlite::Result<ThreadRow> {
         preferred_tier: r.get(8)?,
         created_at: r.get(9)?,
         updated_at: r.get(10)?,
+        parent_thread_id: r.get(11)?,
+        checkpoint_summary: r.get(12)?,
     })
 }
 
@@ -59,11 +63,11 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
     conn.execute(
         "INSERT INTO threads
          (id, title, workspace_id, workspace_path, execution_mode, agent_role,
-          skills_json, preferred_cli, preferred_tier, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             t.id, t.title, t.workspace_id, t.workspace_path, t.execution_mode,
-            t.agent_role, skills_json, t.preferred_cli, t.preferred_tier, t.created_at, t.updated_at
+            t.agent_role, skills_json, t.preferred_cli, t.preferred_tier, t.created_at, t.updated_at, t.parent_thread_id, t.checkpoint_summary
         ],
     )
     .map_err(|e| map_err("create_thread", e))?;
@@ -73,7 +77,7 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
 pub fn get_thread(conn: &Connection, id: &str) -> Result<Option<ThreadRow>, AppError> {
     conn.query_row(
         "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
-                skills_json, preferred_cli, preferred_tier, created_at, updated_at
+                skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary
          FROM threads WHERE id = ?1",
         params![id],
         row_to_thread,
@@ -95,7 +99,7 @@ pub fn list_threads(
     let mut stmt = conn
         .prepare(
             "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
-                    skills_json, preferred_cli, preferred_tier, created_at, updated_at
+                    skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary
              FROM threads
              WHERE updated_at < ?1
                AND (?2 = 0 OR title LIKE ?3 OR COALESCE(workspace_id,'') LIKE ?3

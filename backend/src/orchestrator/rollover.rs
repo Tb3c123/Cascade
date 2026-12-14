@@ -1,7 +1,6 @@
 //! One-click ephemeral context checkpoint & native session rotation (anti-bloat).
-
-use crate::auth::unix_now;
-use crate::db::{run_repo, thread_repo::ThreadRow};
+use crate::auth::{random_hex, unix_now};
+use crate::db::{run_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
 use crate::orchestrator::settings::load_settings;
 use crate::runner::process::{run_cli_process, StreamSignal};
@@ -17,6 +16,7 @@ use tokio::sync::{mpsc, watch};
 pub struct RolloverResult {
     pub checkpoint_ref: String,
     pub summary_lines: Vec<String>,
+    pub new_thread: Option<ThreadRow>,
     pub reset_clis: Vec<String>,
 }
 
@@ -24,13 +24,13 @@ pub async fn execute_rollover(
     st: &AppState,
     thread: &ThreadRow,
     cli_filter: Option<&str>,
+    create_new_thread: bool,
 ) -> Result<RolloverResult, AppError> {
     let tid = thread.id.clone();
     let (recent, settings) = st
         .db
         .run(move |conn| Ok((run_repo::recent_messages(conn, &tid, None, 20)?, load_settings(conn)?)))
         .await?;
-
     let mut summary = try_ephemeral_summary(st, thread, &settings.background_tier, &recent).await;
     if summary.is_empty() {
         summary = recent
@@ -40,7 +40,7 @@ pub async fn execute_rollover(
             .rev()
             .map(|m| {
                 let who = m.cli.as_deref().unwrap_or(&m.role);
-                let txt: String = m.content.trim().chars().take(120).collect();
+                let txt: String = m.content.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect();
                 format!("- [{who}] {txt}")
             })
             .collect();
@@ -48,12 +48,11 @@ pub async fn execute_rollover(
     if summary.is_empty() {
         summary.push("- Chưa có nội dung hội thoại trước đó.".into());
     }
-    summary.truncate(20);
-
+    summary = summary.iter().flat_map(|s| s.lines()).take(20).map(str::to_string).collect();
     let rdir = st.config.data_dir.join("runs").join(&thread.id);
     fs::create_dir_all(&rdir).map_err(|e| AppError::Internal(format!("mkdir runs: {e}")))?;
     let mut md = vec![
-        format!("# Checkpoint: {} ({})", thread.title, unix_now()),
+        format!("# Checkpoint: {} ({})", thread.title.replace(['\n', '\r'], " "), unix_now()),
         String::new(),
         "## Summary".to_string(),
     ];
@@ -61,17 +60,36 @@ pub async fn execute_rollover(
     md.truncate(40);
     fs::write(rdir.join("checkpoint.md"), md.join("\n") + "\n")
         .map_err(|e| AppError::Internal(format!("write checkpoint.md: {e}")))?;
-
+    let ws_dir = st.config.data_dir.join("workspaces").join(thread.workspace_id.as_deref().unwrap_or("sandbox"));
+    fs::create_dir_all(&ws_dir).map_err(|e| AppError::Internal(format!("mkdir workspace context: {e}")))?;
+    fs::write(ws_dir.join("context.md"), md.join("\n") + "\n")
+        .map_err(|e| AppError::Internal(format!("write context.md: {e}")))?;
+    let new_thread = if create_new_thread {
+        let now = unix_now();
+        Some(ThreadRow {
+            id: format!("thr_{}", random_hex::<8>()?),
+            title: format!("{} (Tiếp nối)", thread.title.trim_end_matches(" (Tiếp nối)")),
+            parent_thread_id: Some(thread.id.clone()), checkpoint_summary: Some(summary.join("\n")),
+            created_at: now, updated_at: now, ..thread.clone()
+        })
+    } else { None };
+    let to_save = new_thread.clone();
     let tid_reset = thread.id.clone();
     let filter_owned = cli_filter.map(str::to_string);
     let reset_clis = st
         .db
-        .run(move |conn| crate::db::cli_session_repo::reset_app_cli_sessions(conn, &tid_reset, filter_owned.as_deref()))
+        .run(move |conn| {
+            let tx = conn.unchecked_transaction().map_err(|e| AppError::Internal(format!("rollover transaction: {e}")))?;
+            if let Some(nt) = to_save { thread_repo::create_thread(&tx, &nt)?; }
+            let reset = crate::db::cli_session_repo::reset_app_cli_sessions(&tx, &tid_reset, filter_owned.as_deref())?;
+            tx.commit().map_err(|e| AppError::Internal(format!("commit rollover: {e}")))?;
+            Ok(reset)
+        })
         .await?;
-
     Ok(RolloverResult {
         checkpoint_ref: format!("runs/{}/checkpoint.md", thread.id),
         summary_lines: summary,
+        new_thread,
         reset_clis,
     })
 }
@@ -95,6 +113,7 @@ async fn try_ephemeral_summary(
     );
     let cli = if thread.preferred_cli == "codex" { "codex" } else { "claude" };
     let spec = RunSpec {
+        thread_id: thread.id.clone(), workspace_id: thread.workspace_id.clone(),
         cli: cli.into(),
         model: if cli == "codex" { "gpt-6-luna".into() } else { "haiku".into() },
         effort: if bg_tier == "light" { "low".into() } else { "medium".into() },

@@ -1,4 +1,5 @@
 import type { CliName, EffortLevel, ModelCatalog, TierTarget } from "../api";
+import { baseModel, legacyEffort } from "../composer/CliModelPicker";
 import { cliLabel } from "../shared/format";
 import { vi } from "../shared/vi";
 import { EFFORTS, type EditorProps, TIERS } from "./ContextGuardEditor";
@@ -14,25 +15,22 @@ export function TierMapEditor({ draft, onChange, models }: EditorProps & { model
   return (
     <div>
       {CLIS.map((cli) => (
-        <fieldset key={cli} style={{ border: 0, padding: 0, margin: "0 0 14px" }}>
+        <fieldset key={cli} className="settings-card">
           <legend className="pop-head">
             <span className={`dot c-${cli}`} />
             {cliLabel(cli)}
           </legend>
           {TIERS.map((tier) => {
             const t = draft.tier_map[cli]?.[tier];
-            const item = models[cli].find((m) => m.id === t?.model);
+            const item = models[cli].find((m) => m.id === baseModel(models[cli], t?.model ?? ""));
             const efforts = EFFORTS.filter((e) => !item || item.efforts.includes(e.id));
+            const label = vi.tierNames[tier];
             return (
-              <div
-                key={tier}
-                className="pop-row"
-                style={{ gridTemplateColumns: "88px 1fr 84px", alignItems: "center" }}
-              >
-                <span>{tier}</span>
+              <div key={tier} className="pop-row tier-row">
+                <span>{label}</span>
                 <select
-                  aria-label={`${cli} ${tier} ${vi.composer.model}`}
-                  value={t?.model ?? ""}
+                  aria-label={`${cli} ${label} ${vi.composer.model}`}
+                  value={item?.id ?? t?.model ?? ""}
                   onChange={(e) => update(cli, tier, { model: e.target.value })}
                 >
                   {!item && <option value={t?.model ?? ""}>{t?.model || vi.composer.modelAuto}</option>}
@@ -42,17 +40,19 @@ export function TierMapEditor({ draft, onChange, models }: EditorProps & { model
                     </option>
                   ))}
                 </select>
-                <select
-                  aria-label={`${cli} ${tier} ${vi.composer.effort}`}
-                  value={t?.effort ?? "medium"}
-                  onChange={(e) => update(cli, tier, { effort: e.target.value as EffortLevel })}
-                >
-                  {efforts.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                {efforts.length > 0 && (
+                  <select
+                    aria-label={`${cli} ${label} ${vi.composer.effort}`}
+                    value={t?.effort ?? legacyEffort(t?.model ?? "") ?? "medium"}
+                    onChange={(e) => update(cli, tier, { effort: e.target.value as EffortLevel })}
+                  >
+                    {efforts.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             );
           })}

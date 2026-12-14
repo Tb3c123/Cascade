@@ -103,6 +103,8 @@ pub async fn create_thread(
         skills,
         preferred_cli: cli,
         preferred_tier: tier,
+        parent_thread_id: None,
+        checkpoint_summary: None,
         created_at: now,
         updated_at: now,
     };

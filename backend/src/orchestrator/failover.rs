@@ -1,5 +1,4 @@
 //! Turn execution loop: Cross-CLI Handshake, Safe 429 Failover & Context Guard.
-
 use crate::auth::unix_now;
 use crate::db::{cli_session_repo, run_repo, thread_repo::ThreadRow, usage_repo};
 use crate::orchestrator::handshake::build_turn_prompt;
@@ -13,7 +12,6 @@ use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::mpsc;
-
 pub struct TurnJob {
     pub thread: ThreadRow,
     pub run_id: String,
@@ -52,12 +50,12 @@ async fn run_turn_loop(
     }).await.unwrap_or_default();
     let cwd = PathBuf::from(thread.workspace_path.as_deref().unwrap_or("/tmp"));
     let total = candidates.len();
-
     for (idx, cand) in candidates.into_iter().enumerate() {
-        let (prompt, handoff) = build_turn_prompt(&thread, &cand.cli, &sessions, &recent, &user_prompt);
+        let (prompt, handoff) = build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt);
         if let Some(h) = handoff { ch.emit("handoff", json!(h), &run_id); }
         let native_id = sessions.iter().find(|s| s.cli == cand.cli).map(|s| s.native_id.clone());
         let spec = RunSpec {
+            thread_id: thread.id.clone(), workspace_id: thread.workspace_id.clone(),
             cli: cand.cli.clone(), model: cand.model.clone(), effort: cand.effort.clone(),
             execution_mode: thread.execution_mode.clone(), cwd: cwd.clone(),
             attach_shared_dir: thread.workspace_id.is_some(), native_session_id: native_id,
@@ -65,7 +63,6 @@ async fn run_turn_loop(
         };
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
         let fwd = spawn_forwarder(sig_rx, Arc::clone(&ch), run_id.clone(), msg_id.clone(), cand.cli.clone());
-
         let proc_res = run_cli_process(&st.config, &spec, ch.cancel_rx(), sig_tx).await;
         let _ = fwd.await;
         match proc_res {
@@ -87,8 +84,8 @@ async fn run_turn_loop(
                     return ch.mark_finished();
                 }
                 let status = if out.cancelled { "cancelled" } else { "complete" };
-                let guard = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &out.full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
-                ch.emit("done", json!({ "message_id": msg_id, "cli": cand.cli, "model": cand.model, "status": status, "context_guard": guard }), &run_id);
+                let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &out.full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
+                ch.emit("done", json!({ "message_id": msg_id, "cli": cand.cli, "model": cand.model, "status": status, "context_guard": guard, "turn_count": turns, "rollover_turns": roll_t }), &run_id);
                 return ch.mark_finished();
             }
             Err(err) => {
@@ -109,7 +106,7 @@ async fn run_turn_loop(
 async fn persist_finish(
     st: &AppState, tid: &str, mid: &str, cli: &str, text: &str, status: &str, asst_seq: i64,
     sid: Option<&str>, usage: Option<(i64, i64, i64)>, gcfg: &ContextGuardConfig,
-) -> String {
+) -> (String, i64, i64) {
     let (mid_s, cli_s, txt_s, st_s, tid_s, rid_s) = (mid.to_string(), cli.to_string(), text.to_string(), status.to_string(), tid.to_string(), format!("{mid}-{asst_seq}"));
     let sid_o = sid.map(str::to_string);
     let (add_b, warn_t, roll_t, warn_b, roll_b) = (text.len() as i64, i64::from(gcfg.warn_turns), i64::from(gcfg.rollover_turns), gcfg.warn_bytes as i64, gcfg.rollover_bytes as i64);
@@ -122,13 +119,15 @@ async fn persist_finish(
                 observed_at: now, input_tokens: in_t, output_tokens: out_t, cost_micro_usd: micro,
             })?;
         }
+        let mut turns = 0;
         if let Some(native_id) = sid_o {
-            let (turns, bytes) = run_repo::upsert_session_progress(conn, &tid_s, &cli_s, &native_id, asst_seq, add_b, now)?;
-            if turns >= roll_t || bytes >= roll_b { return Ok("rollover_due".to_string()); }
-            if turns >= warn_t || bytes >= warn_b { return Ok("warn".to_string()); }
+            let (count, bytes) = run_repo::upsert_session_progress(conn, &tid_s, &cli_s, &native_id, asst_seq, add_b, now)?;
+            turns = count;
+            if turns >= roll_t || bytes >= roll_b { return Ok(("rollover_due".into(), turns, roll_t)); }
+            if turns >= warn_t || bytes >= warn_b { return Ok(("warn".into(), turns, roll_t)); }
         }
-        Ok("none".to_string())
-    }).await.unwrap_or_else(|_| "none".to_string())
+        Ok(("none".into(), turns, roll_t))
+    }).await.unwrap_or_else(|_| ("none".into(), 0, roll_t))
 }
 
 fn spawn_forwarder(

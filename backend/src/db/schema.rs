@@ -1,8 +1,6 @@
 //! Idempotent SQLite DDL for auth, threads, native sessions, usage, and orchestrator.
-
 use crate::error::AppError;
 use rusqlite::Connection;
-
 const CORE_DDL: &str = "
 CREATE TABLE IF NOT EXISTS auth_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -32,7 +30,6 @@ CREATE TABLE IF NOT EXISTS orchestrator_settings (
   updated_at INTEGER NOT NULL
 );
 ";
-
 const CHAT_DDL: &str = "
 CREATE TABLE IF NOT EXISTS threads (
   id TEXT PRIMARY KEY,
@@ -111,11 +108,24 @@ CREATE TABLE IF NOT EXISTS cli_usage_events (
 );
 CREATE INDEX IF NOT EXISTS usage_by_cli_time ON cli_usage_events(cli, observed_at);
 ";
-
 pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     conn.execute_batch(CORE_DDL)
         .map_err(|e| AppError::Internal(format!("init core ddl: {e}")))?;
     conn.execute_batch(CHAT_DDL)
         .map_err(|e| AppError::Internal(format!("init chat ddl: {e}")))?;
+    ensure_column(conn, "threads", "parent_thread_id", "TEXT")?;
+    ensure_column(conn, "threads", "checkpoint_summary", "TEXT")?;
     Ok(())
+}
+
+fn ensure_column(conn: &Connection, table: &str, column: &str, ty: &str) -> Result<(), AppError> {
+    let migrate = || -> rusqlite::Result<()> {
+        let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+        let columns = stmt.query_map([], |r| r.get::<_, String>(1))?;
+        for name in columns {
+            if name? == column { return Ok(()); }
+        }
+        conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {ty}"))
+    };
+    migrate().map_err(|e| AppError::Internal(format!("migrate {table}.{column}: {e}")))
 }

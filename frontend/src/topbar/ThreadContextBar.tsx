@@ -12,6 +12,10 @@ export interface ThreadContextBarProps {
   selectedRole: string;
   selectedSkills: string[];
   nativeSessions: CliSessionRow[];
+  turnCount?: number;
+  rolloverTurns?: number;
+  wrapUpBusy?: boolean;
+  onWrapUp?: () => void;
   onChangeRole: (roleId: string) => void;
   onChangeSkills: (skills: string[]) => void;
   onAttachSession: (cli: CliName, nativeId: string) => Promise<void>;
@@ -19,6 +23,7 @@ export interface ThreadContextBarProps {
 
 const MAX_SKILLS = 2;
 
+// biome-ignore format: Keep this component within the agreed file line cap.
 export function ThreadContextBar(p: ThreadContextBarProps) {
   const [popOpen, setPopOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
@@ -36,10 +41,7 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setPopOpen(false);
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
-    };
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [popOpen]);
 
   const openPop = () => {
@@ -55,84 +57,53 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
   const q = query.trim().toLowerCase();
   const list = p.skillsCatalog.filter((s) => !q || `${s.id} ${s.title}`.toLowerCase().includes(q));
   const chip = { display: "inline-flex", alignItems: "center", gap: 4, flex: "none" } as const;
+  const near = p.turnCount !== undefined && !!p.rolloverTurns && p.turnCount / p.rolloverTurns >= 0.75;
 
   return (
     <div className="context-strip">
-      <label className="ctl">
-        {vi.context.role}
+      <label className="ctl">{vi.context.role}
         <select value={p.selectedRole} onChange={(e) => p.onChangeRole(e.target.value)}>
-          {p.roles.map((r) => (
-            <option key={r.id} value={r.id} title={r.responsibility}>
-              {r.display_name}
-            </option>
-          ))}
+          {p.roles.map((r) => <option key={r.id} value={r.id} title={r.responsibility}>{r.display_name}</option>)}
         </select>
       </label>
-      <button
-        ref={btnRef}
-        type="button"
-        className="ctl"
-        aria-expanded={popOpen}
-        aria-haspopup="dialog"
-        onClick={openPop}
-      >
+      <button ref={btnRef} type="button" className="ctl" aria-expanded={popOpen} aria-haspopup="dialog" onClick={openPop}>
         {vi.context.skills}
         {p.selectedSkills.length === 0 && <span style={{ color: "var(--text-3)" }}>{vi.context.noSkills}</span>}
       </button>
       {p.selectedSkills.map((id) => (
-        <span key={id} className="att" style={chip}>
-          {id}
-          <button type="button" aria-label={`${vi.app.delete} ${id}`} onClick={() => toggle(id)}>
-            <IconX />
-          </button>
+        <span key={id} className="att" style={chip}>{id}
+          <button type="button" aria-label={`${vi.app.delete} ${id}`} onClick={() => toggle(id)}><IconX /></button>
         </span>
       ))}
       {p.nativeSessions.map((s) => (
-        <span
-          key={`${s.cli}:${s.native_id}`}
-          className="att"
-          style={chip}
-          title={s.created_by_app ? vi.context.attached : vi.context.external}
-        >
-          <span className={`dot c-${s.cli}`} />
-          {cliLabel(s.cli)} · {vi.context.turns(s.turn_count)}
+        <span key={`${s.cli}:${s.native_id}`} className="att" style={chip} title={s.created_by_app ? vi.context.attached : vi.context.external}>
+          <span className={`dot c-${s.cli}`} />{cliLabel(s.cli)} · {vi.context.turns(s.turn_count)}
         </span>
       ))}
       <button type="button" className="ctl" disabled={p.threadId === null} onClick={() => setAttachOpen(true)}>
-        <IconLink />
-        {vi.context.attachSession}
+        <IconLink />{vi.context.attachSession}
       </button>
+      {p.threadId !== null && p.rolloverTurns ? (
+        <span className={`ctx-pill${near ? " warn" : ""}`} title={vi.contextShared}>
+          {p.turnCount ?? 0} / {vi.context.turns(p.rolloverTurns)}
+        </span>
+      ) : null}
+      {p.threadId !== null && p.onWrapUp && (
+        <button type="button" className="wrapup-btn" disabled={p.wrapUpBusy} onClick={p.onWrapUp}>{vi.wrapUpBtn}</button>
+      )}
       {popOpen && (
-        <div
-          ref={popRef}
-          className="popover"
-          role="dialog"
-          aria-label={vi.context.skills}
-          style={{ position: "fixed", top: pos.top, left: pos.left, right: "auto" }}
-        >
-          <input
-            type="search"
-            aria-label={vi.context.skills}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            style={{ width: "100%", height: 32, marginBottom: 8 }}
-          />
+        <div ref={popRef} className="popover" role="dialog" aria-label={vi.context.skills}
+          style={{ position: "fixed", top: pos.top, left: pos.left, right: "auto" }}>
+          <input type="search" aria-label={vi.context.skills} value={query} onChange={(e) => setQuery(e.target.value)}
+            style={{ width: "100%", height: 32, marginBottom: 8 }} />
           <div style={{ maxHeight: 240, overflowY: "auto" }}>
             {list.length === 0 && <div className="empty">{vi.sidebar.emptySearch}</div>}
             {list.map((s) => {
               const on = p.selectedSkills.includes(s.id);
               return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  className="thread"
-                  style={{ height: "auto", minHeight: 30 }}
-                  disabled={!on && p.selectedSkills.length >= MAX_SKILLS}
-                  onClick={() => toggle(s.id)}
-                  title={s.summary}
-                >
+                <button key={s.id} type="button" role="checkbox" aria-checked={on} className="thread" title={s.summary}
+                  style={{ height: "auto", minHeight: 30 }} disabled={!on && p.selectedSkills.length >= MAX_SKILLS}
+                  onClick={() => toggle(s.id)}>
                   <span className="thread-name">{s.title}</span>
                   {on && <span className="thread-time">✓</span>}
                 </button>

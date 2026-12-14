@@ -12,14 +12,24 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
         "turbo" => args.push("--dangerously-skip-permissions".into()),
         _ => args.extend(["--mode".into(), "auto".into()]),
     }
+    let combine = !spec.model.is_empty() && !spec.effort.is_empty()
+        && !["-low", "-medium", "-high", "-xhigh"].iter().any(|s| spec.model.ends_with(s))
+        && !spec.model.starts_with("gemini-pro-orchestrator");
     if !spec.model.is_empty() {
-        args.extend(["--model".into(), spec.model.clone()]);
+        let model = if combine { format!("{}-{}", spec.model, spec.effort) } else { spec.model.clone() };
+        args.extend(["--model".into(), model]);
     }
-    if !spec.effort.is_empty() {
+    if !combine && !spec.effort.is_empty() {
         args.extend(["--effort".into(), spec.effort.clone()]);
     }
     if spec.attach_shared_dir && config.shared_dir.exists() {
         args.extend(["--add-dir".into(), config.shared_dir.to_string_lossy().to_string()]);
+    }
+    if spec.attach_shared_dir {
+        let dir = config.data_dir.join("workspaces").join(spec.workspace_id.as_deref().unwrap_or("sandbox"));
+        if dir.is_dir() {
+            args.extend(["--add-dir".into(), dir.to_string_lossy().into_owned()]);
+        }
     }
     if let Some(cid) = &spec.native_session_id {
         if !cid.trim().is_empty() {

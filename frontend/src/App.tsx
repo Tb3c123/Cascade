@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getThread } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
@@ -35,8 +35,21 @@ export function App() {
     if (!ready) { void chat.loadMessages(activeId); return; }
     void chat.loadMessages(activeId, resumeId);
   }, [authenticated, ready, activeId, resumeId, chat.loadMessages]);
+  const sessions = controller.activeDetail?.native_sessions ?? [];
+  const turnCount = chat.turnCount ?? (sessions.length ? Math.max(...sessions.map((s) => s.turn_count)) : 0);
+  const rolloverTurns = chat.rolloverTurns ?? data.settings?.context_guard.rollover_turns;
+  const wrapUp = () => perform(controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); }));
+  const autoFired = useRef<string | null>(null);
+  const autoWrap = data.settings?.auto_wrap_up !== false;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    if (chat.contextGuard !== "rollover_due") { autoFired.current = null; return; }
+    if (!autoWrap || !activeId || chat.streamingMsgId || controller.rollingOver || autoFired.current === activeId) return;
+    autoFired.current = activeId;
+    setActionError("");
+    void controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); }).catch(() => setActionError(vi.errors.generic));
+  }, [chat.contextGuard, chat.streamingMsgId, autoWrap, activeId, controller.rollingOver, controller.doRollover, chat.clearGuard]);
+  useEffect(() => {
+    const onKey =(e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -74,12 +87,12 @@ export function App() {
         {data.settings ? <ChatPane threadId={activeId} streamError={chat.streamError}
           context={{ threadId: activeId, roles: controller.roles, skillsCatalog: data.skillsCatalog,
             selectedRole: thread?.agent_role ?? controller.draftRole, selectedSkills: thread?.skills ?? controller.draftSkills,
-            nativeSessions: controller.activeDetail?.native_sessions ?? [],
+            nativeSessions: sessions, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId,
+            onWrapUp: wrapUp,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onChangeSkills: (skills) => thread ? perform(controller.updateThreadPatch({ skills })) : controller.setDraftSkills(skills),
             onAttachSession: controller.attachNativeSession }}
-          list={{ ...chat, rollingOver: controller.rollingOver,
-            onRollover: () => perform(controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); })) }}
+          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId }}
           composer={{ threadId: activeId, mode, cli, tier, models: data.models, settings: data.settings,

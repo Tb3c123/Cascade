@@ -18,8 +18,8 @@ pub struct SkillEntry {
 }
 
 pub fn load_skill_catalog(config: &AppConfig) -> Result<Vec<SkillEntry>, AppError> {
-    let primary = config.shared_dir.join("skills/dept-dev/CATALOG.md");
-    let fallback = config.shared_dir.join("dev_skills/CATALOG.md");
+    let primary = config.shared_dir.join("dev_skills/CATALOG.md");
+    let fallback = config.shared_dir.join("skills/dept-dev/CATALOG.md");
     let target: PathBuf = if primary.is_file() {
         primary
     } else if fallback.is_file() {
@@ -55,7 +55,7 @@ pub fn parse_catalog_markdown(text: &str) -> Vec<SkillEntry> {
                 slug: slug.to_string(),
                 category: category.clone(),
                 summary: summary.to_string(),
-                path: format!("skills/dept-dev/{slug}/SKILL.md"),
+                path: format!("dev_skills/{slug}/SKILL.md"),
             });
         }
     }

@@ -1,0 +1,78 @@
+//! 1:1 context bridge: exposes `omnichat-context-mcp` to claude/codex runs.
+
+use crate::config::AppConfig;
+use crate::runner::RunSpec;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use tokio::process::Command;
+
+/// Removes the temporary MCP config file when the run ends.
+pub struct McpTempGuard(Option<PathBuf>);
+
+impl Drop for McpTempGuard {
+    fn drop(&mut self) {
+        if let Some(p) = self.0.take() {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+}
+
+fn find_script() -> Option<PathBuf> {
+    let env = std::env::var("OMNICHAT_MCP_SCRIPT").ok();
+    env.into_iter()
+        .chain(["/app/scripts/omnichat_context_mcp.py".into(), "backend/scripts/omnichat_context_mcp.py".into()])
+        .map(PathBuf::from)
+        .find(|p| p.is_file())
+}
+
+fn mcp_env(config: &AppConfig, spec: &RunSpec) -> Value {
+    json!({
+        "OMNICHAT_DB_PATH": config.db_path.to_string_lossy(),
+        "OMNICHAT_DATA_DIR": config.data_dir.to_string_lossy(),
+        "OMNICHAT_WORKSPACE_ID": spec.workspace_id.clone().unwrap_or_else(|| "__root__".into()),
+        "OMNICHAT_WORKSPACE_DIR": spec.cwd.to_string_lossy(),
+        "OMNICHAT_THREAD_ID": spec.thread_id,
+    })
+}
+
+pub fn prepare_mcp_and_env(
+    config: &AppConfig,
+    spec: &RunSpec,
+    _cmd: &mut Command,
+    args: &mut Vec<String>,
+) -> McpTempGuard {
+    let script = match find_script() {
+        Some(s) if !spec.ephemeral => s.to_string_lossy().into_owned(),
+        _ => return McpTempGuard(None),
+    };
+    let env = mcp_env(config, spec);
+    match spec.cli.as_str() {
+        "claude" => {
+            let path = PathBuf::from(format!("/tmp/omnichat-mcp-{}.json", spec.thread_id));
+            let cfg = json!({"mcpServers": {"omnichat_context": {"command": "python3", "args": [script], "env": env}}});
+            if std::fs::write(&path, cfg.to_string()).is_err() {
+                return McpTempGuard(None);
+            }
+            args.insert(0, path.to_string_lossy().into_owned());
+            args.insert(0, "--mcp-config".into());
+            McpTempGuard(Some(path))
+        }
+        "codex" => {
+            let toml_env = env.as_object().map_or(String::new(), |m| {
+                m.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(",")
+            });
+            let at = args.len().saturating_sub(1);
+            let overrides = [
+                "mcp_servers.omnichat_context.command=\"python3\"".to_string(),
+                format!("mcp_servers.omnichat_context.args=[{}]", json!(script)),
+                format!("mcp_servers.omnichat_context.env={{{toml_env}}}"),
+            ];
+            for (i, o) in overrides.into_iter().enumerate() {
+                args.insert(at + i * 2, "-c".into());
+                args.insert(at + i * 2 + 1, o);
+            }
+            McpTempGuard(None)
+        }
+        _ => McpTempGuard(None),
+    }
+}

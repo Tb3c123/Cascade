@@ -32,11 +32,13 @@ pub struct StreamQuery { pub run_id: String }
 #[derive(Deserialize)]
 pub struct StopReq { pub run_id: String }
 #[derive(Deserialize)]
-pub struct RolloverReq { pub cli: Option<String> }
+pub struct RolloverReq {
+    pub cli: Option<String>,
+    #[serde(default)]
+    pub create_new_thread: Option<bool>,
+}
 pub async fn send_message(
-    State(st): State<AppState>,
-    AuthSession(_): AuthSession,
-    Path(id): Path<String>,
+    State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
     Json(req): Json<SendMessageReq>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
     let content = req.content.trim().to_string();
@@ -88,9 +90,7 @@ pub async fn send_message(
     }))))
 }
 pub async fn stream_events(
-    State(st): State<AppState>,
-    AuthSession(_): AuthSession,
-    Path(id): Path<String>,
+    State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
     Query(q): Query<StreamQuery>,
     headers: HeaderMap,
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppError> {
@@ -141,5 +141,5 @@ pub async fn rollover_thread(
     let thread = st.db.run(move |conn| {
         thread_repo::get_thread(conn, &id)?.ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))
     }).await?;
-    Ok(Json(json!(execute_rollover(&st, &thread, req.cli.as_deref()).await?)))
+    Ok(Json(json!(execute_rollover(&st, &thread, req.cli.as_deref(), req.create_new_thread.unwrap_or(true)).await?)))
 }

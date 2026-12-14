@@ -107,7 +107,12 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     if (!id || rollingOver) return false;
     setRollingOver(true);
     try {
-      await rolloverThread(id);
+      const res = await rolloverThread(id);
+      if (res.new_thread) {
+        upsert(res.new_thread);
+        if (current.current === id) await selectThread(res.new_thread.id);
+        return true;
+      }
       const detail = await getThread(id);
       if (current.current === id) setDetail(detail);
       return current.current === id;

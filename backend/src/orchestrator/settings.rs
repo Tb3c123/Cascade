@@ -1,18 +1,15 @@
 //! Customizable Orchestrator configuration (4-tier model map, agy 3p pool, role routes).
-
 use crate::auth::unix_now;
 use crate::db::settings_repo;
 use crate::error::AppError;
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TierTarget {
     pub model: String,
     pub effort: String,
 }
-
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RoleRoute {
     pub cli: String,
@@ -29,6 +26,8 @@ pub struct ContextGuardConfig {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct OrchestratorSettings {
+    #[serde(default = "default_true")]
+    pub auto_wrap_up: bool,
     pub rotation_order: Vec<String>,
     pub use_agy_3p_pool: bool,
     pub gemini_low_threshold_pct: u8,
@@ -39,9 +38,11 @@ pub struct OrchestratorSettings {
     pub context_guard: ContextGuardConfig,
 }
 
+fn default_true() -> bool { true }
 impl Default for OrchestratorSettings {
     fn default() -> Self {
         Self {
+            auto_wrap_up: true,
             rotation_order: vec!["agy".into(), "claude".into(), "codex".into()],
             use_agy_3p_pool: true,
             gemini_low_threshold_pct: 20,
@@ -118,9 +119,9 @@ fn default_tier_map() -> BTreeMap<String, BTreeMap<String, TierTarget>> {
         ])
     };
     BTreeMap::from([
-        ("light".into(), entry(("gemini-4-hydrogen-low", "low"), ("haiku", "low"), ("gpt-6-luna", "low"))),
-        ("balanced".into(), entry(("gemini-4-hydrogen-medium", "medium"), ("sonnet", "medium"), ("gpt-6.1-sol", "medium"))),
-        ("deep".into(), entry(("gemini-4-neon-medium", "medium"), ("opus", "medium"), ("gpt-6.2-astra", "medium"))),
+        ("light".into(), entry(("gemini-4-hydrogen", "low"), ("haiku", "low"), ("gpt-6-luna", "low"))),
+        ("balanced".into(), entry(("gemini-4-hydrogen", "medium"), ("sonnet", "medium"), ("gpt-6.1-sol", "medium"))),
+        ("deep".into(), entry(("gemini-4-neon", "medium"), ("opus", "medium"), ("gpt-6.2-astra", "medium"))),
         ("orchestrator".into(), entry(("gemini-pro-orchestrator-neon", "medium"), ("opus", "medium"), ("gpt-6.2-astra", "medium"))),
     ])
 }

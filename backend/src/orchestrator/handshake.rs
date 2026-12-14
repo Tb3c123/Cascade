@@ -1,5 +1,4 @@
 //! Cross-CLI Structured Handshake & Delta-Sync prompt builder (token-budget safe).
-
 use crate::db::cli_session_repo::CliSessionRow;
 use crate::db::thread_repo::{MessageRow, ThreadRow};
 use serde::Serialize;
@@ -16,6 +15,7 @@ pub struct HandoffInfo {
 
 pub fn build_turn_prompt(
     thread: &ThreadRow,
+    config: &crate::config::AppConfig,
     target_cli: &str,
     sessions: &[CliSessionRow],
     recent_msgs: &[MessageRow],
@@ -25,11 +25,18 @@ pub fn build_turn_prompt(
     let last_other = recent_msgs.iter().rev().find_map(|m| m.cli.clone());
     let mut blocks: Vec<String> = Vec::new();
     let mut handoff: Option<HandoffInfo> = None;
-
-    if target_sess.is_none() && thread.workspace_id.is_some() {
-        blocks.push(compact_role_header(thread));
+    let dir = config.data_dir.join("workspaces").join(thread.workspace_id.as_deref().unwrap_or("sandbox"));
+    if target_sess.is_none() || dir.join("context.md").is_file() || dir.join("checkpoint.md").is_file() {
+        let mut header = compact_role_header(thread);
+        for name in ["context.md", "checkpoint.md"] {
+            let path = dir.join(name);
+            if path.is_file() { header.push_str(&format!("\nWorkspace context: {}", path.display())); }
+        }
+        if let Some(summary) = &thread.checkpoint_summary {
+            header.push_str(&format!("\nPrevious thread checkpoint:\n{summary}"));
+        }
+        blocks.push(header);
     }
-
     if let Some(sess) = target_sess {
         let last_seq = sess.last_message_seq.unwrap_or(0);
         let delta: Vec<&MessageRow> = recent_msgs
@@ -76,7 +83,6 @@ pub fn build_turn_prompt(
             });
         }
     }
-
     if blocks.is_empty() {
         return (user_prompt.to_string(), None);
     }
@@ -92,7 +98,7 @@ fn compact_role_header(thread: &ThreadRow) -> String {
         thread
             .skills
             .iter()
-            .map(|s| format!("skills/dept-dev/{s}/SKILL.md"))
+            .map(|s| format!("dev_skills/{s}/SKILL.md"))
             .collect::<Vec<_>>()
             .join(", ")
     };

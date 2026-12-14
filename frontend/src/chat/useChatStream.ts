@@ -9,6 +9,7 @@ const initial = {
   loading: false, messages: [] as MessageRow[], activeRunId: null as string | null, streamingMsgId: null as string | null,
   toolsByMsg: {} as Record<string, ToolLogEntry[]>, banners: [] as SwitchBannerInfo[],
   modelByMsg: {} as Record<string, string>, contextGuard: "none" as "none" | "warn" | "rollover_due", streamError: "",
+  turnCount: null as number | null, rolloverTurns: null as number | null,
 };
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function useChatStream() {
@@ -62,6 +63,7 @@ export function useChatStream() {
         if (!current()) return;
         set((s) => ({ ...s, messages: s.messages.map((m) => m.id === e.message_id ? { ...m, cli: e.cli, status: e.status } : m),
           modelByMsg: { ...s.modelByMsg, [msg]: e.model },
+          turnCount: e.turn_count ?? s.turnCount, rolloverTurns: e.rollover_turns ?? s.rolloverTurns,
           contextGuard: e.context_guard === "warn" || e.context_guard === "rollover_due" ? e.context_guard : "none" }));
         const switched = failure;
         if (switched && switched.from !== e.cli) set((s) => ({ ...s, banners: [...s.banners, { ...switched, to: e.cli }] }));
@@ -136,5 +138,5 @@ export function useChatStream() {
   };
   useEffect(() => () => { ++generation.current; stream.current?.close(); }, []);
   return { ...state, activeRunThreadId, loadMessages, sendTurn, stop,
-    clearGuard: () => set((s) => ({ ...s, contextGuard: "none" })) };
+    clearGuard: () => set((s) => ({ ...s, contextGuard: "none", turnCount: null })) };
 }

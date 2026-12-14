@@ -39,7 +39,7 @@ export interface ContextGuardConfig { warn_turns: number; rollover_turns: number
 // biome-ignore format: compact
 export interface OrchestratorSettings {
   rotation_order: CliName[]; use_agy_3p_pool: boolean; gemini_low_threshold_pct: number;
-  auto_max_effort: EffortLevel; background_tier: TierName;
+  auto_max_effort: EffortLevel; background_tier: TierName; auto_wrap_up?: boolean;
   tier_map: Record<string, Record<string, TierTarget>>;
   role_routes: Record<string, RoleRoute>; context_guard: ContextGuardConfig;
 }
@@ -56,6 +56,7 @@ export interface ThreadRow {
   id: string; title: string; workspace_id: string | null; workspace_path: string | null;
   execution_mode: ExecutionMode; agent_role: string; skills: string[];
   preferred_cli: CliPref; preferred_tier: TierName; created_at: number; updated_at: number;
+  parent_thread_id: string | null; checkpoint_summary: string | null;
 }
 // biome-ignore format: compact
 export interface CliSessionRow {
@@ -100,7 +101,10 @@ export interface SseFailoverEvent { from_cli: CliName; from_model: string; reaso
 // biome-ignore format: compact
 export interface SseUsageEvent { cli: CliName; input_tokens: number; output_tokens: number; cost_micro_usd: number }
 // biome-ignore format: compact
-export interface SseDoneEvent { message_id: string; cli: CliName; model: string; status: string; context_guard: string | null }
+export interface SseDoneEvent {
+  message_id: string; cli: CliName; model: string; status: string; context_guard: string | null;
+  turn_count?: number; rollover_turns?: number;
+}
 // biome-ignore format: compact
 export interface SseErrorEvent { message_id: string; code: string; message: string; retryable: boolean }
 

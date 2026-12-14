@@ -5,7 +5,7 @@ use crate::error::AppError;
 use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, CliEvent, RunSpec};
 use std::process::Stdio;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Command;
 use tokio::sync::{mpsc, watch};
 
@@ -35,8 +35,9 @@ pub async fn run_cli_process(
     mut cancel_rx: watch::Receiver<bool>,
     out_tx: mpsc::UnboundedSender<StreamSignal>,
 ) -> Result<ProcessOutcome, AppError> {
-    let (bin, args) = build_command(config, spec)?;
+    let (bin, mut args) = build_command(config, spec)?;
     let mut cmd = Command::new(&bin);
+    let _mcp_guard = crate::orchestrator::context_bridge::prepare_mcp_and_env(config, spec, &mut cmd, &mut args);
     cmd.args(&args)
         .current_dir(&spec.cwd)
         .env("AGY_DISPATCH_DEPTH", (spec.dispatch_depth + 1).to_string())
@@ -55,20 +56,8 @@ pub async fn run_cli_process(
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let (line_tx, mut line_rx) = mpsc::unbounded_channel::<(bool, String)>();
-    if let Some(so) = stdout {
-        let tx = line_tx.clone();
-        tokio::spawn(async move {
-            let mut lines = BufReader::new(so).lines();
-            while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((false, l)); }
-        });
-    }
-    if let Some(se) = stderr {
-        let tx = line_tx.clone();
-        tokio::spawn(async move {
-            let mut lines = BufReader::new(se).lines();
-            while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((true, l)); }
-        });
-    }
+    if let Some(so) = stdout { pipe_lines(so, false, line_tx.clone()); }
+    if let Some(se) = stderr { pipe_lines(se, true, line_tx.clone()); }
     drop(line_tx);
 
     let mut res = ProcessOutcome::default();
@@ -134,6 +123,13 @@ pub async fn run_cli_process(
         res.fatal = Some(if msg.is_empty() { format!("CLI thoát với mã {}", res.exit_code.unwrap_or(-1)) } else { msg.to_string() });
     }
     Ok(res)
+}
+
+fn pipe_lines<R: AsyncRead + Unpin + Send + 'static>(r: R, is_err: bool, tx: mpsc::UnboundedSender<(bool, String)>) {
+    tokio::spawn(async move {
+        let mut lines = BufReader::new(r).lines();
+        while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((is_err, l)); }
+    });
 }
 
 fn spawn_kill_group(pid: u32) {
