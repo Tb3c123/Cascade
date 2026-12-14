@@ -99,7 +99,7 @@ export function Composer(p: ComposerProps) {
       const ok = await p.onSend(id, { content, cli: activeCli, tier: p.tier, auto_failover: autoFailover,
         ...(effModel ? { model: effModel } : {}), ...eff, attachment_ids: items.map((item) => item.id) });
       if (ok) { setText(""); setItems([]); }
-    } catch { setError(vi.chat.sendFailed); }
+    } catch (err) { setError(err instanceof Error && err.message ? err.message : vi.chat.sendFailed); }
     finally { locked.current = false; setSending(false); }
   };
   return <div className="composer">

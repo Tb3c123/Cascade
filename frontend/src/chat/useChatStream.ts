@@ -79,9 +79,9 @@ export function useChatStream() {
         if (switched && switched.from !== e.cli) set((s) => ({ ...s, banners: [...s.banners, { ...switched, to: e.cli }] }));
         finish();
       },
-      onError: () => {
+      onError: (e) => {
         if (!current()) return;
-        set((s) => ({ ...s, streamError: vi.chat.sendFailed,
+        set((s) => ({ ...s, streamError: e.message || vi.chat.sendFailed,
           messages: s.messages.map((m) => m.id === msg ? { ...m, status: "error" } : m) }));
         finish();
       },
@@ -126,9 +126,9 @@ export function useChatStream() {
           cli: result.cli, status: "running" } : m.id === `${temp}-user` ? { ...m, run_id: result.run_id, status: "done" } : m) }));
       connect(thread, result.run_id, result.message_id, epoch);
       return true;
-    } catch {
+    } catch (err) {
       if (generation.current === epoch) {
-        set((s) => ({ ...s, messages: s.messages.filter((m) => m.id !== temp && m.id !== `${temp}-user`), streamError: vi.chat.sendFailed }));
+        set((s) => ({ ...s, messages: s.messages.filter((m) => m.id !== temp && m.id !== `${temp}-user`), streamError: err instanceof Error && err.message ? err.message : vi.chat.sendFailed }));
         finish();
       }
       return false;

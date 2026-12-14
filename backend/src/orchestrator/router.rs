@@ -57,7 +57,7 @@ pub fn plan_route(
     let mut out = Vec::new();
     for (idx, cli) in order.into_iter().enumerate() {
         let on_cooldown = qmap.get(cli.as_str()).and_then(|q| q.cooldown_until).is_some_and(|u| u > now);
-        if on_cooldown && !(req_cli != "auto" && idx == 0) {
+        if on_cooldown && (req_cli == "auto" || auto_failover) {
             continue;
         }
         if req_cli != "auto" && idx == 0 {
