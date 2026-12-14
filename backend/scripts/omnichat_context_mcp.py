@@ -7,27 +7,48 @@ import sys
 
 E = os.environ.get
 CAP = 4000
+WS_MAX_BYTES = 8192
+NOTE_MAX_BYTES = 4096
 TOOLS = [
     {"name": "get_workspace_context",
-     "description": "Đọc AGENTS.md, memory và ghi chú ngữ cảnh của workspace hiện tại.",
+     "description": "Đọc AGENTS.md, memory và context.md (rolling) của workspace hiện tại.",
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "get_thread_handoff",
-     "description": "Đọc checkpoint, tóm tắt và 8 tin nhắn gần nhất của chat hiện tại.",
+     "description": "Đọc checkpoint, handoff_note, tóm tắt và 8 tin nhắn gần nhất của chat hiện tại.",
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "save_handoff_note",
-     "description": "Ghi ghi chú bàn giao cho chat kế tiếp.",
+     "description": "Ghi ghi chú bàn giao (rolling <= 4KB) cho chat kế tiếp.",
      "inputSchema": {"type": "object", "properties": {
          "summary": {"type": "string"}, "next_steps": {"type": "string"}},
+         "required": ["summary"]}},
+    {"name": "save_workspace_context",
+     "description": "Ghi tiến độ/quyết định vào context.md dùng chung của Project (rolling <= 8KB).",
+     "inputSchema": {"type": "object", "properties": {
+         "summary": {"type": "string"}, "decisions": {"type": "string"}},
          "required": ["summary"]}},
 ]
 
 
-def read(path):
+def read_file(path, limit=CAP, tail=False):
     try:
         with open(path, encoding="utf-8") as f:
-            return f.read(CAP)
+            txt = f.read() if tail else f.read(limit)
+        return txt[-limit:] if tail and len(txt) > limit else txt
     except OSError:
         return ""
+
+
+def append_rolling(path, block, max_bytes):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    prev = read_file(path, max_bytes, tail=True)
+    merged = (prev.rstrip() + "\n\n" + block.strip() + "\n").lstrip()
+    raw = merged.encode("utf-8")
+    if len(raw) > max_bytes:
+        cut = raw[-max_bytes:].decode("utf-8", errors="ignore")
+        idx = cut.find("\n")
+        merged = cut[idx + 1:] if idx >= 0 else cut
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(merged)
 
 
 def section(title, body):
@@ -37,15 +58,16 @@ def section(title, body):
 def workspace_context():
     ws_dir, ws_id, data = E("OMNICHAT_WORKSPACE_DIR", ""), E("OMNICHAT_WORKSPACE_ID", ""), E("OMNICHAT_DATA_DIR", "")
     mem = os.path.join(ws_dir, "shared/memory/USER.md" if ws_id == "__root__" else "memory/MEMORY.md")
-    parts = [section("AGENTS.md", read(os.path.join(ws_dir, "AGENTS.md"))),
-             section("Memory", read(mem)),
-             section("Ngữ cảnh workspace", read(os.path.join(data, "workspaces", ws_id, "context.md")))]
+    parts = [section("AGENTS.md", read_file(os.path.join(ws_dir, "AGENTS.md"))),
+             section("Memory", read_file(mem)),
+             section("Ngữ cảnh workspace (context.md)", read_file(os.path.join(data, "workspaces", ws_id, "context.md"), tail=True))]
     return "\n".join(p for p in parts if p) or "(Chưa có ngữ cảnh workspace)"
 
 
 def thread_handoff():
     tid, data = E("OMNICHAT_THREAD_ID", ""), E("OMNICHAT_DATA_DIR", "")
-    out = [section("Checkpoint", read(os.path.join(data, "runs", tid, "checkpoint.md")))]
+    out = [section("Checkpoint", read_file(os.path.join(data, "runs", tid, "checkpoint.md"))),
+           section("Ghi chú bàn giao", read_file(os.path.join(data, "runs", tid, "handoff_note.md"), 2000, tail=True))]
     try:
         db = sqlite3.connect(f"file:{E('OMNICHAT_DB_PATH', '')}?mode=ro", uri=True)
         try:
@@ -53,11 +75,9 @@ def thread_handoff():
             out.append(section("Tóm tắt", row[0] if row and row[0] else ""))
         except sqlite3.Error:
             pass
-        rows = db.execute("SELECT role, content FROM messages WHERE thread_id=? "
-                          "ORDER BY seq DESC LIMIT 8", (tid,)).fetchall()
+        rows = db.execute("SELECT role, content FROM messages WHERE thread_id=? ORDER BY seq DESC LIMIT 8", (tid,)).fetchall()
         db.close()
-        lines = [f"[{r}] {c[:500]}" for r, c in reversed(rows)]
-        out.append(section("Tin nhắn gần nhất", "\n".join(lines)))
+        out.append(section("Tin nhắn gần nhất", "\n".join(f"[{r}] {c[:500]}" for r, c in reversed(rows))))
     except sqlite3.Error as e:
         out.append(f"(Không đọc được DB: {e})")
     return "\n".join(p for p in out if p) or "(Chưa có dữ liệu bàn giao)"
@@ -67,11 +87,19 @@ def save_note(args):
     tid, data = E("OMNICHAT_THREAD_ID", ""), E("OMNICHAT_DATA_DIR", "")
     if not tid or "/" in tid or ".." in tid:
         return "Thiếu thread id hợp lệ"
-    d = os.path.join(data, "runs", tid)
-    os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, "handoff_note.md"), "a", encoding="utf-8") as f:
-        f.write(f"## Ghi chú\n{args.get('summary', '')}\n\n### Bước tiếp theo\n{args.get('next_steps', '')}\n\n")
-    return "Đã lưu ghi chú bàn giao."
+    block = f"## Ghi chú\n{args.get('summary', '')}\n\n### Bước tiếp theo\n{args.get('next_steps', '')}"
+    append_rolling(os.path.join(data, "runs", tid, "handoff_note.md"), block, NOTE_MAX_BYTES)
+    return "Đã lưu ghi chú bàn giao (rolling <= 4KB)."
+
+
+def save_ws_ctx(args):
+    ws_id, data = E("OMNICHAT_WORKSPACE_ID", "") or "sandbox", E("OMNICHAT_DATA_DIR", "")
+    if "/" in ws_id or ".." in ws_id:
+        return "Workspace id không hợp lệ"
+    dec = args.get("decisions", "").strip()
+    block = f"- {args.get('summary', '').strip()}" + (f"\n  - Quyết định: {dec}" if dec else "")
+    append_rolling(os.path.join(data, "workspaces", ws_id, "context.md"), block, WS_MAX_BYTES)
+    return "Đã cập nhật context.md của workspace (rolling <= 8KB)."
 
 
 def call(name, args):
@@ -81,6 +109,8 @@ def call(name, args):
         return thread_handoff()
     if name == "save_handoff_note":
         return save_note(args)
+    if name == "save_workspace_context":
+        return save_ws_ctx(args)
     raise KeyError(name)
 
 
@@ -88,18 +118,15 @@ def handle(req):
     m, p = req.get("method"), req.get("params") or {}
     if m == "initialize":
         return {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}},
-                "serverInfo": {"name": "omnichat_context", "version": "1.0"}}
+                "serverInfo": {"name": "omnichat_context", "version": "1.1"}}
     if m == "tools/list":
         return {"tools": TOOLS}
     if m == "tools/call":
         try:
-            text = call(p.get("name"), p.get("arguments") or {})
-            return {"content": [{"type": "text", "text": text}]}
+            return {"content": [{"type": "text", "text": call(p.get("name"), p.get("arguments") or {})}]}
         except Exception as e:  # noqa: BLE001
             return {"content": [{"type": "text", "text": f"Lỗi: {e}"}], "isError": True}
-    if m == "ping":
-        return {}
-    return None
+    return {} if m == "ping" else None
 
 
 def main():

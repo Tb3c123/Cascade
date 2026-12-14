@@ -76,3 +76,20 @@ pub fn prepare_mcp_and_env(
         _ => McpTempGuard(None),
     }
 }
+
+pub fn append_workspace_context(config: &AppConfig, workspace_id: Option<&str>, cli: &str, text: &str) {
+    let snippet: String = text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
+    if snippet.is_empty() { return; }
+    let ws = workspace_id.filter(|s| !s.is_empty() && !s.contains('/') && !s.contains("..")).unwrap_or("sandbox");
+    let path = config.data_dir.join("workspaces").join(ws).join("context.md");
+    if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
+    let prev = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut merged = format!("{}\n- [{cli}] {snippet}\n", prev.trim_end()).trim_start().to_string();
+    const MAX_BYTES: usize = 8192;
+    if merged.len() > MAX_BYTES {
+        let mut start = merged.len() - MAX_BYTES;
+        while !merged.is_char_boundary(start) { start += 1; }
+        merged = merged[start..].split_once('\n').map(|(_, rest)| rest.to_string()).unwrap_or_else(|| merged[start..].to_string());
+    }
+    let _ = std::fs::write(&path, merged);
+}

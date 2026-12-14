@@ -84,6 +84,9 @@ async fn run_turn_loop(
                     return ch.mark_finished();
                 }
                 let status = if out.cancelled { "cancelled" } else { "complete" };
+                if status == "complete" {
+                    crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), &cand.cli, &out.full_text);
+                }
                 let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &out.full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
                 ch.emit("done", json!({ "message_id": msg_id, "cli": cand.cli, "model": cand.model, "status": status, "context_guard": guard, "turn_count": turns, "rollover_turns": roll_t }), &run_id);
                 return ch.mark_finished();
