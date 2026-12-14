@@ -41,7 +41,7 @@ export function Sidebar(p: SidebarProps) {
       <aside className={p.open ? "sidebar open" : "sidebar"}>
         <div className="sb-head">
           <div className="brand">
-            <span className="brand-mark">O</span>
+            <img src="/icon.svg" alt="" width={24} height={24} style={{ borderRadius: 7 }} />
             {vi.app.name}
           </div>
         </div>
