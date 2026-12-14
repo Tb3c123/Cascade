@@ -13,12 +13,24 @@
 
 ## Đường đi của một lượt chat
 
-1. API xác thực phiên, chuẩn hóa cwd, kiểm tra tệp đính kèm và ghi lượt vào SQLite.
-2. Runner giữ một lượt hoạt động trên mỗi Thread và cố định mode, cwd, model cho lượt đó.
-3. Runner lấy native session nếu có, chuyển ngữ cảnh thiếu khi đổi CLI và khởi chạy bằng argv. Prompt và đường dẫn được truyền dưới dạng dữ liệu.
-4. Adapter chuẩn hóa JSON stream thành sự kiện SSE, ghi native session ID và tích lũy usage.
-5. Stop hủy độc lập với kết nối SSE, kết thúc nhóm tiến trình và lưu trạng thái `cancelled`. Mất kết nối SSE vẫn cho phép mở lại luồng.
-6. Sau HTTP 429, Runner cập nhật cooldown và thử CLI kế tiếp nếu chưa có đầu ra hiển thị hay tác dụng phụ. Cả lượt dùng chung mã định danh để đối soát.
+```mermaid
+flowchart LR
+  UI["UI (Smart Draft / Thread)"] -->|"1. Chọn Project -> startDraft (0 thread rỗng)"| Draft["Màn hình Nháp + ThreadContextBar"]
+  Draft -->|"2. Gửi tin đầu -> POST /api/threads"| DB[(SQLite WAL)]
+  UI -->|"3. POST /api/threads/:id/messages"| Router["plan_route (Quota + Tier + Role)"]
+  Router -->|"Ghi user + assistant(streaming)"| DB
+  Router --> Handshake["handshake.rs + context_bridge.rs (MCP 1:1)"]
+  Handshake --> Runner["process.rs (agy -p / claude -p / codex exec)"]
+  Runner -->|"NDJSON/JSONL -> Token/Tool/Question/Usage"| SSE["RunChannel SSE + Last-Event-ID"]
+  SSE -->|"Stream live"| UI
+  Runner -->|"Xong lượt -> lưu content + native_session_id"| DB
+```
+
+1. **Smart Draft:** Chọn Project ở Sidebar chỉ vào màn hình nháp (`startDraft`); chỉ khi gửi tin đầu tiên mới gọi `POST /api/threads` (không tạo thread rỗng).
+2. API xác thực phiên, chuẩn hóa `cwd`, kiểm tra tệp đính kèm và ghi lượt vào SQLite.
+3. `plan_route` chọn CLI/Model/Effort; `handshake.rs` tiêm `[OmniChat Context]`, `[Slash Skills]`, và `handoff` nếu đổi CLI; `context_bridge.rs` gắn MCP `omnichat_context_mcp.py` 1:1 theo Workspace.
+4. `process.rs` chạy binary chính chủ trong process group (`setsid`), chuẩn hóa JSON stream thành sự kiện SSE (`token`, `tool`, `question`, `usage`), ghi `native_session_id` và tích lũy usage.
+5. Stop hủy độc lập với kết nối SSE, kết thúc nhóm tiến trình và lưu trạng thái `cancelled`. Sau HTTP `429`, Runner cập nhật cooldown và thử CLI kế tiếp nếu chưa có đầu ra hiển thị hay tác dụng phụ.
 
 ## Adapter CLI không tương tác
 
@@ -61,8 +73,8 @@ Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứn
 
 ## Promote-to-Package
 
-- `backend/src/{auth,db,workspace,threads,runner,orchestrator,quota,api}/`
-- Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/OmniChat/docs/04-orchestrator-and-models.md).
-- `frontend/src/{auth,threads,chat,quota,shared}/`
+- `backend/src/{auth,db,workspace,runner,orchestrator,quota,api}/` (kèm sub-package `api/integrations/`, `workspace/slash/`)
+- Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/OmniChat/docs/04-orchestrator-and-models.md); UI, Slash Menu, QuestionCard, Kanboard & FileReader xem tại [06-integrations-and-ui.md](file:///mnt/disk1/Workspace/OmniChat/docs/06-integrations-and-ui.md).
+- `frontend/src/{auth,chat,composer,settings,sidebar,topbar,shared}/` (kèm `chat/widgets/`)
 - Mỗi tệp tối đa 150 dòng và mỗi thư mục tối đa 10 tệp.
 - Khi mô-đun vượt giới hạn, tách theo trách nhiệm thành thư mục con và giữ điểm vào công khai hiện có.

@@ -2,9 +2,12 @@
 
 pub mod catalog;
 pub mod discovery;
+pub mod file_reader;
+pub mod kanboard;
 pub mod models;
 pub mod native_sessions;
 pub mod roles;
+pub mod slash;
 
 use crate::config::AppConfig;
 use crate::error::AppError;

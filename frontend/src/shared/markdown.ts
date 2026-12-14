@@ -45,8 +45,16 @@ const md = new Marked({
 
 DOMPurify.addHook("afterSanitizeAttributes", (node) => {
   if (node.tagName === "A") {
-    node.setAttribute("target", "_blank");
-    node.setAttribute("rel", "noopener noreferrer");
+    const href = node.getAttribute("href") ?? "";
+    if (href.startsWith("file://") || href.startsWith("/mnt/disk1/") || href.startsWith("/root/.gemini/")) {
+      node.setAttribute("data-file-link", href);
+      node.removeAttribute("target");
+      node.removeAttribute("rel");
+      node.setAttribute("href", "#");
+    } else {
+      node.setAttribute("target", "_blank");
+      node.setAttribute("rel", "noopener noreferrer");
+    }
   }
 });
 

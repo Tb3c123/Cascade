@@ -3,6 +3,7 @@
 pub mod attachment_routes;
 pub mod auth_routes;
 pub mod chat_routes;
+pub mod integrations;
 pub mod quota_routes;
 pub mod settings_routes;
 pub mod static_files;
@@ -32,6 +33,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/models", get(workspace_routes::get_models))
         .route("/api/models/refresh", post(workspace_routes::refresh_models))
         .route("/api/native-sessions", get(workspace_routes::list_native_sessions))
+        .route("/api/slash-items", get(workspace_routes::list_slash_items))
         .route(
             "/api/settings/orchestrator",
             get(settings_routes::get_orchestrator).put(settings_routes::put_orchestrator),
@@ -55,6 +57,18 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/quota/refresh", post(quota_routes::refresh_quota))
         .route("/api/attachments", post(attachment_routes::upload))
         .route("/api/attachments/:id", get(attachment_routes::download))
+        .route(
+            "/api/kanboard/tasks",
+            get(integrations::kanboard::get_tasks).post(integrations::kanboard::create_task),
+        )
+        .route("/api/kanboard/tasks/:id", axum::routing::patch(integrations::kanboard::update_task))
+        .route(
+            "/api/kanboard/tasks/:id/comments",
+            get(integrations::kanboard::get_comments).post(integrations::kanboard::add_comment),
+        )
+        .route("/api/kanboard/config", axum::routing::put(integrations::kanboard::put_config))
+        .route("/api/files/read", get(integrations::files::read_file))
+        .route("/api/files/raw", get(integrations::files::read_raw))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .fallback(static_files::serve_spa)
         .with_state(state)

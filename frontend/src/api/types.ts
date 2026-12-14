@@ -28,7 +28,7 @@ export interface ModelItem { id: string; label: string; pool: string; heavy: boo
 // biome-ignore format: compact
 export interface ModelCatalog { fetched_at: number; agy: ModelItem[]; claude: ModelItem[]; codex: ModelItem[] }
 // biome-ignore format: compact
-export interface NativeSessionItem { cli: CliName; native_id: string; title: string; modified_at: number; status: string }
+export interface NativeSessionItem { cli: CliName; native_id: string; title: string; modified_at: number; status: string; workspace_id?: string | null }
 
 // biome-ignore format: compact
 export interface TierTarget { model: string; effort: EffortLevel }
@@ -107,11 +107,32 @@ export interface SseDoneEvent {
 }
 // biome-ignore format: compact
 export interface SseErrorEvent { message_id: string; code: string; message: string; retryable: boolean }
+// biome-ignore format: compact
+export interface SlashItem { name: string; kind: "skill" | "command"; source: string; group: string; description: string; path?: string | null }
+// biome-ignore format: compact
+export interface KanboardColumn { id: number; title: string; position: number }
+// biome-ignore format: compact
+export interface KanboardTask { id: number; title: string; description: string; column_id: number; color_id?: string; score?: number; is_active?: number; date_modification?: number }
+// biome-ignore format: compact
+export interface KanboardComment { id: number; username?: string; comment: string; date_creation: number }
+// biome-ignore format: compact
+export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; error?: string | null }
+// biome-ignore format: compact
+export interface FileReadResp { path: string; name: string; kind: "markdown" | "code" | "image"; lang: string; content: string; total_lines: number; truncated: boolean }
+// biome-ignore format: compact
+export interface QuestionOption { label: string; description?: string | null }
+// biome-ignore format: compact
+export interface QuestionItem { question: string; header?: string | null; options: QuestionOption[]; multi_select: boolean }
+// biome-ignore format: compact
+export interface QuestionPrompt { id: string; questions: QuestionItem[] }
+// biome-ignore format: compact
+export interface SseQuestionEvent { message_id: string; cli: CliName; question: QuestionPrompt }
 
 // biome-ignore format: compact
 export interface SseHandlers {
   onToken?: (e: SseTokenEvent) => void;
   onTool?: (e: ToolLogEntry) => void;
+  onQuestion?: (e: SseQuestionEvent) => void;
   onHandoff?: (e: SseHandoffEvent) => void;
   onFailover?: (e: SseFailoverEvent) => void;
   onUsage?: (e: SseUsageEvent) => void;

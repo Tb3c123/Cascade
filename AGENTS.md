@@ -1,0 +1,9 @@
+# OmniChat — Project Identity (`AGENTS.md`)
+
+> **BẮT BUỘC ĐẦU PHIÊN:** Đọc ngay tệp luật gốc `/mnt/disk1/Workspace/shared/templates/DEV_TEAM_RULES.md` để nạp quy trình 11 Micro-Agents, mục lục 104 Skills (`/mnt/disk1/Workspace/shared/dev_skills/CATALOG.md`) và toàn bộ Guardrails mới nhất.
+
+- **Định danh Dự án:** `omnichat` (`OmniChat`) — Bộ nhớ riêng: `./memory/MEMORY.md`.
+- **Đánh giá Plugin khi Khởi động:** Lead tự đánh giá quy mô để đề xuất PO bật hoặc bỏ qua `agy plugin install https://github.com/obra/superpowers` (chỉ bật cho dự án lớn, giữ nhẹ ngữ cảnh) và chỉ gợi ý `scenario-labs/skills` nếu làm Game/3D/AI Media.
+- **Hệ thống Thiết kế (`DESIGN.md`):** Nếu có `./DESIGN.md` tại gốc dự án, `dev-ux-ui`/`dev-frontend` bắt buộc đọc và bám sát trước khi dựng Prototype/UI (dùng skill `design-md-system`).
+- **Bảng Kanboard riêng:** Project `#6` (`docker exec homenas-watchdog python3 -m shared.tools.kanboard_client.cli --project-id 6 ... --author dept-dev`).
+- **Tự học Hermes (`💾 Memory`):** `python3 /mnt/disk1/Workspace/shared/tools/memory_manager/cli.py add --dept omnichat --fact "..."`.

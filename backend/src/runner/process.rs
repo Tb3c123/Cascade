@@ -2,7 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::error::AppError;
-use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, CliEvent, RunSpec};
+use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, question::QuestionPrompt, CliEvent, RunSpec};
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
@@ -26,6 +26,7 @@ pub struct ProcessOutcome {
 pub enum StreamSignal {
     Token(String),
     Tool { tool_id: String, name: String, phase: String, summary: String },
+    Question(QuestionPrompt),
     Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
 }
 
@@ -45,12 +46,7 @@ pub async fn run_cli_process(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     #[cfg(unix)]
-    unsafe {
-        cmd.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
+    unsafe { cmd.pre_exec(|| { libc::setsid(); Ok(()) }); }
     let mut child = cmd.spawn().map_err(|e| AppError::Internal(format!("spawn {bin}: {e}")))?;
     let pid = child.id();
     let stdout = child.stdout.take();
@@ -91,6 +87,15 @@ pub async fn run_cli_process(
                                 let _ = out_tx.send(StreamSignal::Token(t));
                             }
                             CliEvent::FallbackText(_) => {}
+                            CliEvent::Question(q) => {
+                                res.had_visible_output = true;
+                                if let Ok(raw) = serde_json::to_string(&q) {
+                                    if !res.full_text.contains("[OMNICHAT_QUESTION]") {
+                                        res.full_text.push_str(&format!("\n[OMNICHAT_QUESTION]{raw}[/OMNICHAT_QUESTION]"));
+                                    }
+                                }
+                                let _ = out_tx.send(StreamSignal::Question(q));
+                            }
                             CliEvent::Tool { tool_id, name, phase, summary } => {
                                 if is_side_effect_tool(&name) { res.had_side_effect = true; }
                                 res.had_visible_output = true;

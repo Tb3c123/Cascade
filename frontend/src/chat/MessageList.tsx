@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef } from "react";
-import type { MessageRow, SwitchBannerInfo, ThreadRow, ToolLogEntry } from "../api/types";
+import type { CliName, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry } from "../api/types";
 import { vi } from "../shared/vi";
 import { ContextGuardBanner } from "./ContextGuardBanner";
 import { MessageItem } from "./MessageItem";
@@ -15,6 +15,9 @@ export interface MessageListProps {
   rollingOver: boolean;
   onRollover: () => void;
   activeThread?: ThreadRow | null;
+  questionsByMsg?: Record<string, QuestionPrompt>;
+  onAnswerQuestion?: (cli: CliName, text: string) => void;
+  onOpenFile?: (path: string) => void;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function MessageList(props: MessageListProps) {
@@ -32,11 +35,14 @@ export function MessageList(props: MessageListProps) {
   const handoff = props.activeThread?.checkpoint_summary;
   return <div className="chat" ref={box}><div className="chat-col">
     {handoff && <details className="handoff-card"><summary>{vi.handoffFrom}</summary><p>{handoff}</p></details>}
-    {props.messages.map((msg) => <Fragment key={msg.id}>
+    {props.messages.map((msg, idx) => <Fragment key={msg.id}>
       {props.banners.filter((banner) => positions.current.get(banner) === msg.id).map((banner, index) =>
         <SwitchBanner key={`${msg.id}-${index}`} banner={banner} />)}
       <MessageItem msg={msg} streaming={msg.id === props.streamingMsgId}
-        tools={props.toolsByMsg[msg.id]} modelLabel={props.modelByMsg[msg.id]} />
+        tools={props.toolsByMsg[msg.id]} modelLabel={props.modelByMsg[msg.id]}
+        question={props.questionsByMsg?.[msg.id]}
+        isLastAiBeforeUser={msg.role === "assistant" && !props.messages.slice(idx + 1).some((m) => m.role === "user")}
+        onAnswerQuestion={props.onAnswerQuestion} onOpenFile={props.onOpenFile} />
     </Fragment>)}
     {props.contextGuard !== "none" && <ContextGuardBanner level={props.contextGuard}
       busy={props.rollingOver || props.streamingMsgId !== null} onRollover={props.onRollover} />}

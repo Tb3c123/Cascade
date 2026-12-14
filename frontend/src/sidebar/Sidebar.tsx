@@ -11,8 +11,10 @@ export interface SidebarProps {
   workspaces: WorkspaceInfo[];
   threads: ThreadRow[];
   activeThreadId: string | null;
+  activeWorkspaceId?: string | null;
   activeRunThreadId: string | null;
   onSelectThread: (id: string) => void;
+  onSelectProject?: (workspaceId: string) => void;
   onCreateThread: (workspaceId: string | null) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
@@ -26,6 +28,14 @@ export function Sidebar(p: SidebarProps) {
     p.onSelectThread(id);
     p.onClose();
   };
+  const selectProject = (workspaceId: string) => {
+    p.onSelectProject?.(workspaceId);
+    p.onClose();
+  };
+  const createThread = (workspaceId: string | null) => {
+    p.onCreateThread(workspaceId);
+    p.onClose();
+  };
   return (
     <>
       <aside className={p.open ? "sidebar open" : "sidebar"}>
@@ -35,7 +45,7 @@ export function Sidebar(p: SidebarProps) {
             {vi.app.name}
           </div>
         </div>
-        <button type="button" id="new-thread" className="btn new-conv" onClick={() => p.onCreateThread(null)}>
+        <button type="button" id="new-thread" className="btn new-conv" onClick={() => createThread(null)}>
           <IconPlus />
           {vi.sidebar.newThread}
         </button>
@@ -54,9 +64,11 @@ export function Sidebar(p: SidebarProps) {
           threads={p.threads}
           query={query}
           activeThreadId={p.activeThreadId}
+          activeWorkspaceId={p.activeWorkspaceId}
           activeRunThreadId={p.activeRunThreadId}
           onSelectThread={select}
-          onCreateThread={p.onCreateThread}
+          onSelectProject={selectProject}
+          onCreateThread={createThread}
           onRenameThread={p.onRenameThread}
           onDeleteThread={p.onDeleteThread}
         />

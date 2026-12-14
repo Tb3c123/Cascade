@@ -5,15 +5,17 @@ import { cliLabel, relTime } from "../shared/format";
 import { vi } from "../shared/vi";
 
 export interface AttachSessionModalProps {
+  workspaceId?: string | null;
   onClose: () => void;
   onAttachSession: (cli: CliName, nativeId: string) => Promise<void>;
 }
 
 const CLIS: CliName[] = ["agy", "claude", "codex"];
 
-export function AttachSessionModal({ onClose, onAttachSession }: AttachSessionModalProps) {
+export function AttachSessionModal({ workspaceId, onClose, onAttachSession }: AttachSessionModalProps) {
   const [items, setItems] = useState<NativeSessionItem[] | null>(null);
   const [cli, setCli] = useState<CliName>("agy");
+  const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -36,7 +38,10 @@ export function AttachSessionModal({ onClose, onAttachSession }: AttachSessionMo
 
   const q = query.trim().toLowerCase();
   const shown = (items ?? []).filter(
-    (s) => s.cli === cli && (!q || s.title.toLowerCase().includes(q) || s.native_id.toLowerCase().includes(q)),
+    (s) =>
+      s.cli === cli &&
+      (!workspaceId || showAll || s.workspace_id === workspaceId) &&
+      (!q || s.title.toLowerCase().includes(q) || s.native_id.toLowerCase().includes(q)),
   );
 
   const attach = async (s: NativeSessionItem) => {
@@ -61,6 +66,18 @@ export function AttachSessionModal({ onClose, onAttachSession }: AttachSessionMo
           </button>
         ))}
       </div>
+      {workspaceId && (
+        <label className="ctl" style={{ marginBottom: 8 }}>
+          <select
+            aria-label="Phạm vi phiên CLI"
+            value={showAll ? "all" : "project"}
+            onChange={(e) => setShowAll(e.target.value === "all")}
+          >
+            <option value="project">Dự án hiện tại</option>
+            <option value="all">Tất cả</option>
+          </select>
+        </label>
+      )}
       <label className="field" style={{ marginBottom: 8 }}>
         <input
           type="search"
@@ -83,6 +100,7 @@ export function AttachSessionModal({ onClose, onAttachSession }: AttachSessionMo
           >
             <span className={`dot c-${s.cli}`} />
             <span className="thread-name">{s.title || s.native_id}</span>
+            <span className="thread-time">[{s.workspace_id ?? "Tự do"}]</span>
             <span className="thread-time num">{relTime(s.modified_at)}</span>
           </button>
         ))}

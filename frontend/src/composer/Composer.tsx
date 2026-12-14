@@ -1,15 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { uploadAttachment } from "../api";
-import type { AttachmentRow, ExecutionMode, SendMessageReq } from "../api/types";
-import { IconPaperclip, IconSend, IconStop } from "../shared/icons";
+import type { AttachmentRow, ExecutionMode, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
+import { IconFolder, IconPaperclip, IconSend, IconStop } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachmentBar } from "./AttachmentBar";
 import { CliModelPicker, type CliModelPickerProps } from "./CliModelPicker";
 import { ModeSegmented } from "./ModeSegmented";
+import { SlashMenu } from "./SlashMenu";
+import type { SlashGroupSummary } from "./slashGroups";
+import { useSlashMenu } from "./useSlashMenu";
 
 export interface ComposerProps
   extends Omit<CliModelPickerProps, "model" | "effort" | "onChangeModel" | "onChangeEffort"> {
   threadId: string | null;
+  workspaceId?: string | null;
+  workspaces?: WorkspaceInfo[];
+  onSelectWorkspace?: (id: string | null) => void;
+  draftInject?: { key: number; text: string } | null;
   mode: ExecutionMode;
   busy: boolean;
   disabled?: boolean;
@@ -21,6 +28,9 @@ export interface ComposerProps
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function Composer(p: ComposerProps) {
   const [text, setText] = useState("");
+  const [cursor, setCursor] = useState<number | null>(null);
+  const menuId = useId();
+  const slash = useSlashMenu(p.workspaceId, p.cli, text, cursor);
   const [model, setModel] = useState("");
   const [effort, setEffort] = useState<"low" | "medium" | "high">("medium");
   const [autoFailover, setAutoFailover] = useState(true);
@@ -30,6 +40,16 @@ export function Composer(p: ComposerProps) {
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const pendingCursor = useRef<number | null>(null);
+  useEffect(() => { if (!p.draftInject?.text) return; setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${p.draftInject?.text}` : p.draftInject?.text ?? "")); area.current?.focus(); }, [p.draftInject]);
+  useLayoutEffect(() => { if (pendingCursor.current === null) return; area.current?.setSelectionRange(pendingCursor.current, pendingCursor.current); pendingCursor.current = null; });
+  const selectSlash = (option: SlashItem | SlashGroupSummary) => {
+    if (!area.current) return;
+    const { nextText, nextCursor } = slash.select(option, text, area.current.selectionStart);
+    pendingCursor.current = nextCursor;
+    setText(nextText);
+    setCursor(nextCursor);
+  };
   const attachmentThread = useRef<string | null>(null);
   const scope = useRef(p.threadId);
   scope.current = p.threadId;
@@ -39,15 +59,10 @@ export function Composer(p: ComposerProps) {
     setError("");
   }, [p.threadId]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Reset model when the CLI changes.
-  useEffect(() => {
-    setModel("");
-  }, [p.cli]);
+  useEffect(() => { setModel(""); }, [p.cli]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Measure after the text changes.
-  useEffect(() => {
-    if (!area.current) return;
-    area.current.style.height = "auto";
-    area.current.style.height = `${Math.min(192, area.current.scrollHeight)}px`;
-  }, [text]);
+  useEffect(() => { if (!area.current) return; area.current.style.height = "auto"; area.current.style.height = `${Math.min(192, area.current.scrollHeight)}px`; }, [text]);
+  const activeWs = p.workspaces?.find((w) => w.id === p.workspaceId);
   const upload = async (files: FileList | null) => {
     if (!files?.length || locked.current) return;
     locked.current = true;
@@ -86,10 +101,33 @@ export function Composer(p: ComposerProps) {
   };
   return <div className="composer">
     <AttachmentBar items={items} uploading={uploading} error={error} onRemove={(id) => setItems(items.filter((i) => i.id !== id))} />
+    {slash.open && <SlashMenu id={menuId} mode={slash.mode} options={slash.options} activeIndex={slash.activeIndex} onSelect={selectSlash} />}
+    {(p.threadId !== null || (p.workspaces && p.onSelectWorkspace)) && <div className="composer-loc"><IconFolder />
+      {p.threadId === null && p.workspaces && p.onSelectWorkspace ? (
+        <select aria-label={vi.composer.workspace} value={p.workspaceId ?? ""} onChange={(e) => p.onSelectWorkspace?.(e.target.value || null)}>
+          <option value="">{vi.app.free}</option>{p.workspaces.map((ws) => <option key={ws.id} value={ws.id}>{ws.name}</option>)}
+        </select>
+      ) : <span className="composer-loc-name">{activeWs ? activeWs.name : vi.app.free}</span>}
+      {activeWs?.dir && <span className="composer-loc-path" title={activeWs.dir}>{activeWs.dir}</span>}
+    </div>}
     <textarea ref={area} rows={1} disabled={sending} value={text} aria-label={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)}
-      placeholder={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} onChange={(e) => setText(e.target.value)}
+      placeholder={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)}
+      aria-controls={slash.open ? menuId : undefined} aria-activedescendant={slash.open ? `${menuId}-${slash.activeIndex}` : undefined}
+      onFocus={(e) => setCursor(e.currentTarget.selectionStart)} onBlur={() => setCursor(null)}
+      onSelect={(e) => setCursor(e.currentTarget.selectionStart)}
+      onChange={(e) => { setText(e.currentTarget.value); setCursor(e.currentTarget.selectionStart); }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
+        if (e.nativeEvent.isComposing) return;
+        if (slash.open && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+          e.preventDefault();
+          slash.move(e.key === "ArrowUp" ? -1 : 1);
+        } else if (slash.open && !e.shiftKey && (e.key === "Tab" || e.key === "Enter")) {
+          e.preventDefault();
+          selectSlash(slash.options[slash.activeIndex]);
+        } else if (slash.open && e.key === "Escape") {
+          e.preventDefault();
+          slash.close();
+        } else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); }
       }} />
     <input ref={input} type="file" hidden multiple onChange={(e) => void upload(e.target.files)} />
     <div className="controls"><div className="ctl-scroll">

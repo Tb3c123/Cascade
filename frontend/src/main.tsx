@@ -4,6 +4,7 @@ import { App } from "./App";
 import "./styles/tokens.css";
 import "./styles/layout.css";
 import "./styles/components.css";
+import "./styles/composer-extras.css";
 import "./styles/markdown.css";
 
 const root = document.getElementById("root");

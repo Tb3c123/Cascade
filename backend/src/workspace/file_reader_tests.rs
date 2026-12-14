@@ -1,0 +1,47 @@
+use super::*;
+
+fn cfg(root: &Path) -> AppConfig {
+    AppConfig {
+        port: 0,
+        db_path: PathBuf::new(),
+        data_dir: PathBuf::new(),
+        workspace_root: root.to_path_buf(),
+        shared_dir: PathBuf::new(),
+        claude_home: PathBuf::new(),
+        codex_home: PathBuf::new(),
+        agy_bin: String::new(),
+        claude_bin: String::new(),
+        codex_bin: String::new(),
+        cookie_secure: false,
+        master_key: [0u8; 32],
+        static_dir: None,
+    }
+}
+
+#[test]
+fn rejects_path_traversal() {
+    let dir = std::env::temp_dir().join("omnichat_fr_test_root");
+    fs::create_dir_all(&dir).unwrap();
+    let err = resolve_safe_path(&cfg(&dir), "../../../../../../etc/passwd", None);
+    assert!(err.is_err());
+}
+
+#[test]
+fn rejects_env_file() {
+    let dir = std::env::temp_dir().join("omnichat_fr_test_env");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join(".env"), "SECRET=1").unwrap();
+    let err = resolve_safe_path(&cfg(&dir), ".env", None);
+    assert!(err.is_err());
+}
+
+#[test]
+fn truncates_long_file() {
+    let dir = std::env::temp_dir().join("omnichat_fr_test_trunc");
+    fs::create_dir_all(&dir).unwrap();
+    let big = "line\n".repeat(MAX_LINES + 10);
+    fs::write(dir.join("big.txt"), big).unwrap();
+    let preview = read_file_preview(&cfg(&dir), "big.txt", None).unwrap();
+    assert!(preview.truncated);
+    assert_eq!(preview.total_lines, MAX_LINES + 10);
+}

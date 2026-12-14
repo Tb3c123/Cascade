@@ -1,6 +1,7 @@
 //! Claude Code (`claude`) non-interactive CLI builder & stream-json parser.
 
 use crate::config::AppConfig;
+use crate::runner::question::{parse_text_question, parse_tool_question};
 use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
@@ -45,7 +46,8 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
         }
     } else {
         let short_title: String = spec.thread_title.chars().take(48).collect();
-        args.extend(["-n".into(), format!("[OmniChat] {short_title}")]);
+        let prefix = spec.workspace_id.as_deref().filter(|s| !s.is_empty()).unwrap_or("OmniChat");
+        args.extend(["-n".into(), format!("[{prefix}] {short_title}")]);
     }
     args
 }
@@ -71,7 +73,10 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
         "stream_event" => {
             if let Some(txt) = v.pointer("/event/delta/text").and_then(Value::as_str) {
                 if !txt.is_empty() {
-                    out.push(CliEvent::DeltaText(txt.to_string()));
+                    out.push(match parse_text_question(txt) {
+                        Some(prompt) => CliEvent::Question(prompt),
+                        None => CliEvent::DeltaText(txt.into()),
+                    });
                 }
             }
         }
@@ -82,12 +87,19 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
                         Some("tool_use") => {
                             let name = item.get("name").and_then(Value::as_str).unwrap_or("tool").to_string();
                             let tid = item.get("id").and_then(Value::as_str).unwrap_or("t1").to_string();
+                            if let Some(prompt) = parse_tool_question(&tid, &name, &item["input"]) {
+                                out.push(CliEvent::Question(prompt));
+                                continue;
+                            }
                             let sum = item.get("input").map(|x| x.to_string().chars().take(120).collect()).unwrap_or_default();
                             out.push(CliEvent::Tool { tool_id: tid, name, phase: "started".into(), summary: sum });
                         }
                         Some("text") => {
                             if let Some(t) = item.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                                out.push(CliEvent::FallbackText(t.to_string()));
+                                out.push(match parse_text_question(t) {
+                                    Some(prompt) => CliEvent::Question(prompt),
+                                    None => CliEvent::FallbackText(t.into()),
+                                });
                             }
                         }
                         _ => {}
@@ -97,7 +109,10 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
         }
         "result" => {
             if let Some(t) = v.get("result").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                out.push(CliEvent::FallbackText(t.to_string()));
+                out.push(match parse_text_question(t) {
+                    Some(prompt) => CliEvent::Question(prompt),
+                    None => CliEvent::FallbackText(t.into()),
+                });
             }
             if v.get("api_error_status").and_then(Value::as_u64) == Some(429) || looks_rate_limited(trimmed) {
                 out.push(CliEvent::RateLimited { retry_after: 60, detail: "claude 429 rate limit".into() });

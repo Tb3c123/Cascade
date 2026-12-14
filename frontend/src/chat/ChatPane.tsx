@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import type { CliName } from "../api/types";
 import { Composer, type ComposerProps } from "../composer/Composer";
 import { ThreadContextBar } from "../topbar/ThreadContextBar";
 import { EmptyState } from "./EmptyState";
@@ -11,12 +12,14 @@ export interface ChatPaneProps {
   empty: ComponentProps<typeof EmptyState>;
   composer: ComposerProps;
   streamError: string;
+  onAnswerQuestion?: (cli: CliName, text: string) => void;
+  onOpenFile?: (path: string) => void;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function ChatPane({ threadId, context, list, empty, composer, streamError }: ChatPaneProps) {
+export function ChatPane({ threadId, context, list, empty, composer, streamError, onAnswerQuestion, onOpenFile }: ChatPaneProps) {
   return <>
     <ThreadContextBar {...context} />
-    {!threadId && list.messages.length === 0 ? <EmptyState {...empty} /> : <MessageList {...list} />}
+    {!threadId && list.messages.length === 0 ? <EmptyState {...empty} /> : <MessageList {...list} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} />}
     {streamError && <div className="auth-msg err" role="alert">{streamError}</div>}
     <Composer {...composer} />
   </>;

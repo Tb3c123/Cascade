@@ -47,6 +47,10 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     if (!authenticated) return;
     try { const id = localStorage.getItem("omnichat_thread"); if (id) void selectThread(id); } catch { /* Storage is optional. */ }
   }, [authenticated, selectThread]);
+  const startDraft = useCallback((workspaceId: string | null) => {
+    setDraftWorkspaceId(workspaceId);
+    void selectThread(null);
+  }, [selectThread]);
   const createAndSelect = async (workspaceId: string | null, title: string = vi.topbar.untitled): Promise<string> => {
     const version = ++selection.current;
     const row = await createThread({ title, workspace_id: workspaceId, execution_mode: draftMode,
@@ -121,6 +125,6 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   };
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftRole, setDraftRole, draftSkills, setDraftSkills,
-    roles, error, rollingOver, waitForUpdates: () => queue.current, selectThread, createAndSelect, renameThread, removeThread,
+    roles, error, rollingOver, waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
     updateThreadPatch, attachNativeSession, doRollover, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

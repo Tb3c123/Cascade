@@ -4,6 +4,7 @@ pub mod agy;
 pub mod claude;
 pub mod codex;
 pub mod process;
+pub mod question;
 pub mod stream;
 
 use crate::config::AppConfig;
@@ -33,6 +34,7 @@ pub enum CliEvent {
     SessionId(String),
     DeltaText(String),
     FallbackText(String),
+    Question(question::QuestionPrompt),
     Tool { tool_id: String, name: String, phase: String, summary: String },
     Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
     RateLimited { retry_after: u64, detail: String },

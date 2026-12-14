@@ -9,16 +9,20 @@ export interface ProjectTreeProps {
   threads: ThreadRow[];
   query: string;
   activeThreadId: string | null;
+  activeWorkspaceId?: string | null;
   activeRunThreadId: string | null;
   onSelectThread: (id: string) => void;
+  onSelectProject?: (workspaceId: string) => void;
   onCreateThread: (workspaceId: string | null) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
 }
 
 export function ProjectTree(p: ProjectTreeProps) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const projectCollapse = useState<Record<string, boolean>>({});
+  const searchCollapse = useState<Record<string, boolean>>({});
   const q = p.query.trim().toLowerCase();
+  const [collapsed, setCollapsed] = q ? searchCollapse : projectCollapse;
   const hit = (t: ThreadRow) => t.title.toLowerCase().includes(q);
   const row = (t: ThreadRow) => (
     <ThreadItem
@@ -66,15 +70,31 @@ export function ProjectTree(p: ProjectTreeProps) {
         </button>
       </div>
       {groups.map(({ ws, items }) => {
-        const open = !!q || !collapsed[ws.id];
+        const open = !collapsed[ws.id];
+        const selected = ws.id === p.activeWorkspaceId && !p.activeThreadId;
         return (
           <div className="proj-group" key={ws.id}>
-            <div className="proj-row">
+            <div
+              className="proj-row"
+              aria-current={selected || undefined}
+              style={selected ? { background: "var(--hover)" } : undefined}
+            >
+              <button
+                type="button"
+                className="btn icon ghost"
+                aria-label={ws.name}
+                aria-expanded={open}
+                onClick={() => setCollapsed((c) => ({ ...c, [ws.id]: !c[ws.id] }))}
+              >
+                <IconChevron style={{ transform: open ? "rotate(90deg)" : undefined }} />
+              </button>
               <button
                 type="button"
                 className="proj-toggle"
-                aria-expanded={open}
-                onClick={() => setCollapsed((c) => ({ ...c, [ws.id]: open }))}
+                onClick={() => {
+                  if (!open) setCollapsed((c) => ({ ...c, [ws.id]: false }));
+                  p.onSelectProject?.(ws.id);
+                }}
               >
                 <IconFolder />
                 <span>{ws.name}</span>

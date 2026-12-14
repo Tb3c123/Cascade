@@ -2,6 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::error::AppError;
+use crate::runner::question::{parse_text_question, parse_tool_question};
 use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
@@ -74,11 +75,21 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
             let tid = item.get("id").and_then(Value::as_str).unwrap_or("i0").to_string();
             if itype == "agent_message" && phase == "completed" {
                 if let Some(txt) = item.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                    out.push(CliEvent::DeltaText(txt.to_string()));
+                    out.push(match parse_text_question(txt) {
+                        Some(prompt) => CliEvent::Question(prompt),
+                        None => CliEvent::DeltaText(txt.into()),
+                    });
                 }
             } else if matches!(itype, "command_execution" | "file_change") {
                 let sum = item.get("command").and_then(Value::as_str).unwrap_or(itype).chars().take(120).collect();
                 out.push(CliEvent::Tool { tool_id: tid, name: itype.into(), phase: phase.into(), summary: sum });
+            } else {
+                let name = item.get("name").or_else(|| item.get("tool")).and_then(Value::as_str).unwrap_or(itype);
+                let input = item.get("input").unwrap_or(&item["arguments"]);
+                let decoded = input.as_str().and_then(|args| serde_json::from_str(args).ok());
+                if let Some(prompt) = parse_tool_question(&tid, name, decoded.as_ref().unwrap_or(input)) {
+                    out.push(CliEvent::Question(prompt));
+                }
             }
         }
         "turn.completed" => {

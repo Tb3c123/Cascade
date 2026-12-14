@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listMessages, openThreadStream, sendMessage, stopRun } from "../api";
 import type { StreamHandle } from "../api/stream";
-import type { MessageRow, SendMessageReq, SwitchBannerInfo, ToolLogEntry } from "../api/types";
+import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, ToolLogEntry } from "../api/types";
 import { vi } from "../shared/vi";
 
 // biome-ignore format: Keep the typed state shape readable within the file line cap.
 const initial = {
   loading: false, messages: [] as MessageRow[], activeRunId: null as string | null, streamingMsgId: null as string | null,
-  toolsByMsg: {} as Record<string, ToolLogEntry[]>, banners: [] as SwitchBannerInfo[],
+  toolsByMsg: {} as Record<string, ToolLogEntry[]>, questionsByMsg: {} as Record<string, QuestionPrompt>, banners: [] as SwitchBannerInfo[],
   modelByMsg: {} as Record<string, string>, contextGuard: "none" as "none" | "warn" | "rollover_due", streamError: "",
   turnCount: null as number | null, rolloverTurns: null as number | null,
 };
@@ -44,6 +44,10 @@ export function useChatStream() {
         if (!current()) return;
         set((s) => ({ ...s, toolsByMsg: { ...s.toolsByMsg,
           [msg]: [...(s.toolsByMsg[msg] ?? []).filter((t) => t.tool_id !== e.tool_id), e] } }));
+      },
+      onQuestion: (e) => {
+        if (!current()) return;
+        set((s) => ({ ...s, questionsByMsg: { ...s.questionsByMsg, [e.message_id]: e.question } }));
       },
       onHandoff: (e) => {
         if (!current()) return;

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getThread } from "./api";
+import { attachSession, getThread } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
+import { FileViewerModal } from "./chat/widgets";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
 import { useTheme } from "./shared/theme";
 import { vi } from "./shared/vi";
@@ -18,6 +19,8 @@ export function App() {
   const [authKey, setAuthKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [openFile, setOpenFile] = useState<string | null>(null);
+  const [draftInject, setDraftInject] = useState<{ key: number; text: string } | null>(null);
   const [actionError, setActionError] = useState("");
   const onAuthenticated = useCallback(() => setAuthenticated(true), []);
   const data = useAppData(authenticated);
@@ -29,6 +32,8 @@ export function App() {
   const tier = thread?.preferred_tier ?? controller.draftTier;
   const activeId = controller.activeThreadId;
   const resumeId = controller.activeDetail?.active_run_id;
+  const activeWsId = thread ? thread.workspace_id : controller.draftWorkspaceId;
+  const activeWs = data.workspaces.find((w) => w.id === activeWsId);
   const ready = !activeId || !!controller.activeDetail;
   useEffect(() => {
     if (!authenticated) { void chat.loadMessages(null); return; }
@@ -68,9 +73,10 @@ export function App() {
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
     {authenticated && <div className="app">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
-        activeThreadId={activeId} activeRunThreadId={chat.activeRunThreadId}
+        activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         onSelectThread={(id) => { setMenuOpen(false); perform(controller.selectThread(id)); }}
-        onCreateThread={(wsId) => { setMenuOpen(false); perform(controller.createAndSelect(wsId)); }}
+        onSelectProject={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
+        onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
         onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} />
@@ -85,17 +91,27 @@ export function App() {
         </div>}
         {data.health && !data.health.bwrap_ready && <div aria-live="polite" className="guard-banner warn">{vi.errors.bwrap}</div>}
         {data.settings ? <ChatPane threadId={activeId} streamError={chat.streamError}
-          context={{ threadId: activeId, roles: controller.roles, skillsCatalog: data.skillsCatalog,
+          context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles, skillsCatalog: data.skillsCatalog,
             selectedRole: thread?.agent_role ?? controller.draftRole, selectedSkills: thread?.skills ?? controller.draftSkills,
+            kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
+            onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
             nativeSessions: sessions, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId,
             onWrapUp: wrapUp,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onChangeSkills: (skills) => thread ? perform(controller.updateThreadPatch({ skills })) : controller.setDraftSkills(skills),
-            onAttachSession: controller.attachNativeSession }}
-          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp }}
+            onAttachSession: async (sessionCli, nativeId) => {
+              const id = activeId ?? await controller.ensureThreadForSend(`Gắn phiên ${sessionCli}`);
+              if (controller.isActiveThread(id)) await controller.attachNativeSession(sessionCli, nativeId);
+              else await attachSession(id, sessionCli, nativeId);
+            } }}
+          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp, onOpenFile: setOpenFile }}
+          onAnswerQuestion={(qCli, content) => {
+            if (!activeId || chat.streamingMsgId || controller.rollingOver) return;
+            void perform(chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }));
+          }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId }}
-          composer={{ threadId: activeId, mode, cli, tier, models: data.models, settings: data.settings,
+          composer={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, onSelectWorkspace: controller.setDraftWorkspaceId, draftInject, mode, cli, tier, models: data.models, settings: data.settings,
             busy: !!chat.streamingMsgId, disabled: !ready || chat.loading || controller.rollingOver,
             onChangeMode: (m) => thread ? perform(controller.updateThreadPatch({ execution_mode: m })) : controller.setDraftMode(m),
             onChangeCli: (c) => thread ? perform(controller.updateThreadPatch({ preferred_cli: c })) : controller.setDraftCli(c),
@@ -110,6 +126,7 @@ export function App() {
       </main>
       {data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models}
         onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}
+      <FileViewerModal filePath={openFile} workspaceId={activeWsId} onClose={() => setOpenFile(null)} />
     </div>}
   </>;
 }

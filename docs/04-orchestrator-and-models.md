@@ -14,7 +14,7 @@
 ## 2. Nạp danh sách Model thật (`GET /api/models`)
 
 - Cache TTL 10 phút trong bộ nhớ + `POST /api/models/refresh`.
-- **`agy`:** chạy `agy models`, phân loại pool **`gemini`** (`gemini-*`) và pool **`3p`** (`claude-*`, `gpt-*`); đánh dấu `heavy = true` với `-high`, `-xhigh`, `opus`.
+- **`agy`:** chạy `agy models`, gom **Model + Effort** chung (tương tự Claude/Codex), phân loại pool **`gemini`** và **`3p`**; đánh dấu `heavy = true` với `-high`, `-xhigh`, `opus`.
 - **`claude`:** danh sách aliases chính chủ (`haiku`, `sonnet`, `opus`) + model đầy đủ (`claude-sonnet-5-5`, `claude-opus-5-5`), hỗ trợ effort `low | medium | high`.
 - **`codex`:** đọc `<CODEX_HOME>/models_cache.json` (`models[].slug`), hỗ trợ effort `low | medium | high`.
 
@@ -32,5 +32,5 @@
 
 - `GET /api/native-sessions`: đọc chỉ-đọc `agy conversations list`, `<CLAUDE_HOME>/projects/*/*.jsonl`, `<CODEX_HOME>/sessions/**/*.jsonl`.
 - `POST /api/threads/:id/attach-session`: gắn `{ cli, native_id }` với `created_by_app = 0` (cấm xóa khi `DELETE /api/threads/:id?cleanup_native=true`).
-- `POST /api/threads/:id/rollover`: sinh `checkpoint.md <= 40` dòng bằng lệnh ephemeral và xoay sang native session mới.
-- Mở rộng bảng `threads`: `workspace_id`, `agent_role`, `skills_json`, `preferred_cli`, `preferred_tier`; và `thread_cli_sessions`: `turn_count`, `est_bytes`.
+- `POST /api/threads/:id/rollover`: sinh `checkpoint.md <= 40` dòng bằng lệnh ephemeral và hỗ trợ **Linked Rollover** (`parent_thread_id`, `checkpoint_summary`) sang thread mới (kèm tùy chọn **Auto Wrap-up**).
+- Mở rộng bảng `threads`: `workspace_id`, `agent_role`, `skills_json`, `preferred_cli`, `preferred_tier`, `parent_thread_id`, `checkpoint_summary`; và `thread_cli_sessions`: `turn_count`, `est_bytes`.

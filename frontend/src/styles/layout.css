@@ -54,7 +54,6 @@
   .chat { padding: 16px 12px 8px; }
   .composer { width: calc(100% - 16px); margin-bottom: max(8px, env(safe-area-inset-bottom)); }
   .controls { flex-wrap: nowrap; }
-  .controls .spacer { display: none; }
   .msg-user { max-width: 92%; }
 }
 @media (min-width: 769px) {

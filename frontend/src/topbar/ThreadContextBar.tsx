@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import type { AgentRoleInfo, CliName, CliSessionRow, SkillItem } from "../api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AgentRoleInfo, CliName, CliSessionRow, SkillItem, WorkspaceInfo } from "../api";
 import { cliLabel } from "../shared/format";
 import { IconLink, IconX } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachSessionModal } from "./AttachSessionModal";
+import { KanboardDrawer } from "./KanboardDrawer";
 
 export interface ThreadContextBarProps {
   threadId: string | null;
+  workspaceId?: string | null;
+  workspaces?: WorkspaceInfo[];
   roles: AgentRoleInfo[];
   skillsCatalog: SkillItem[];
   selectedRole: string;
@@ -15,10 +18,12 @@ export interface ThreadContextBarProps {
   turnCount?: number;
   rolloverTurns?: number;
   wrapUpBusy?: boolean;
+  kanboardProjectId?: number | null;
+  onInjectTask?: (text: string) => void;
   onWrapUp?: () => void;
   onChangeRole: (roleId: string) => void;
   onChangeSkills: (skills: string[]) => void;
-  onAttachSession: (cli: CliName, nativeId: string) => Promise<void>;
+  onAttachSession?: (cli: CliName, nativeId: string) => Promise<void>;
 }
 
 const MAX_SKILLS = 2;
@@ -27,6 +32,8 @@ const MAX_SKILLS = 2;
 export function ThreadContextBar(p: ThreadContextBarProps) {
   const [popOpen, setPopOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [kanboardOpen, setKanboardOpen] = useState(false);
+  const closeKanboard = useCallback(() => setKanboardOpen(false), []);
   const [query, setQuery] = useState("");
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -80,9 +87,10 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           <span className={`dot c-${s.cli}`} />{cliLabel(s.cli)} · {vi.context.turns(s.turn_count)}
         </span>
       ))}
-      <button type="button" className="ctl" disabled={p.threadId === null} onClick={() => setAttachOpen(true)}>
+      <button type="button" className="ctl" disabled={!p.onAttachSession} onClick={() => setAttachOpen(true)}>
         <IconLink />{vi.context.attachSession}
       </button>
+      <button type="button" className="ctl" aria-haspopup="dialog" onClick={() => setKanboardOpen(true)}>Kanboard</button>
       {p.threadId !== null && p.rolloverTurns ? (
         <span className={`ctx-pill${near ? " warn" : ""}`} title={vi.contextShared}>
           {p.turnCount ?? 0} / {vi.context.turns(p.rolloverTurns)}
@@ -112,7 +120,10 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           </div>
         </div>
       )}
-      {attachOpen && <AttachSessionModal onClose={() => setAttachOpen(false)} onAttachSession={p.onAttachSession} />}
+      {kanboardOpen && <KanboardDrawer key={p.kanboardProjectId ?? 0} projectId={p.kanboardProjectId ?? 0}
+        workspaces={p.workspaces} onClose={closeKanboard} onInjectTask={p.onInjectTask} />}
+      {attachOpen && p.onAttachSession && <AttachSessionModal workspaceId={p.workspaceId}
+        onClose={() => setAttachOpen(false)} onAttachSession={p.onAttachSession} />}
     </div>
   );
 }

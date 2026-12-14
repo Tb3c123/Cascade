@@ -138,6 +138,7 @@ fn spawn_forwarder(
             match sig {
                 StreamSignal::Token(t) => ch.emit("token", json!({ "message_id": mid, "text": t }), &rid),
                 StreamSignal::Tool { tool_id, name, phase, summary } => ch.emit("tool", json!({ "tool_id": tool_id, "name": name, "phase": phase, "summary": summary }), &rid),
+                StreamSignal::Question(question) => ch.emit("question", json!({ "message_id": mid, "cli": cli, "question": question }), &rid),
                 StreamSignal::Usage { in_tok, out_tok, cost_micro_usd } => ch.emit("usage", json!({ "cli": cli, "input_tokens": in_tok, "output_tokens": out_tok, "cost_micro_usd": cost_micro_usd }), &rid),
             }
         }

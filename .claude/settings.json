@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /mnt/disk1/Workspace/shared/tools/guardrails/pre_tool_guard.py"
+          }
+        ]
+      }
+    ]
+  }
+}

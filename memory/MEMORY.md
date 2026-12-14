@@ -1,7 +1,7 @@
 # Tier 2 Memory: OmniChat (Max 100 Lines)
 
 ## Pinned Facts
-- [PINNED] Standalone project (Kanboard Project #0). Max 150 lines/file.
+- [PINNED] Standalone project (Kanboard Project #6). Max 150 lines/file.
 
 ## Learned Observations
 - [2026-12-09] Stack chốt: Full Rust (Axum+Tokio+SQLite WAL) + React/Vite TS trên 1 container CasaOS cổng 8098; Argon2id + TOTP 2FA offline; mỗi CLI worker pin 1 session tại .state/runs/worker_sessions.json, tác vụ phụ luôn --no-session-persistence / --ephemeral; lưu ý codex --sandbox gặp lỗi bwrap trong container không có userns.
@@ -13,3 +13,6 @@
 - [2026-12-09] Phase 4 Go-Live complete: UI polish + icon.svg, 3-stage Dockerfile (node:20-bookworm-slim + rust:1.85-slim-bookworm, omnichat-app:latest 1.4GB), 2-file CasaOS Native deploy on port 8098 via casaos_apply.py. Key findings: (1) Docker Engine 20 needs SYS_ADMIN + apparmor=unconfined + seccomp=unconfined + systempaths=unconfined (without privileged:true) for bwrap_ready=true & codex workspace-write sandbox; (2) host /DATA/AppData/claude-cli/claude.json is an empty directory so must NOT be bind-mounted over /root/.claude.json. Verified live healthy + agy 1.5.27 + claude 2.1.197 + codex 0.175.0.
 - [2026-12-09] Live 3-CLI quota probes shipped: claude uses 0-LLM-turn claude -p --no-session-persistence --output-format json /usage (5h/weekly % + reset + local cost-state merge) and codex uses codex app-server JSON-RPC account/rateLimits/read (5h/weekly % + planType + Unix resetsAt formatted to HH:MM DD/MM in QuotaPopover.tsx), running concurrently via tokio::join!.
 - [2026-12-14] Phase 5 shipped: unified agy Model+Effort grouping (models.rs + agy.rs), 1:1 workspace shared context + omnichat_context_mcp.py (SQLite RO + AGENTS.md/MEMORY.md/context.md wired via context_bridge.rs), auto wrap-up & linked rollover->new_thread (parent_thread_id + checkpoint_summary), simplified 3-preset ContextGuard + unslop Vietnamese UI synced with shared v2.5.0.
+- [2026-12-14] Workflow rule (PO): After completing any OmniChat code/UI/Docker upgrade, always run casaos_apply.py to install/apply onto CasaOS port 8098 and verify the live running container (image digest, health, API) before reporting final results.
+- [2026-12-14] Phase 5 deployed live on CasaOS :8098 after casaos-apply-keeper.service reactivated: IMAGE_MATCH=TRUE (sha256:edc056e942), healthy, bwrap_ready=true, GET / 200 OK, and omnichat_context_mcp.py tools/list verified inside container.
+- [2026-12-14] Phase 6 shipped & deployed (:8098, IMAGE_MATCH=TRUE): Smart Draft Home (zero empty threads on Project/+ click + .composer-loc), grouped Slash Menu + built-in CLI commands (/plan, /swarm, /compact...), interactive QuestionCard + resume, KanboardDrawer vertical columns (Project #6 OmniChat, #5 CareerFlow, switcher for Free/Root), Disk-1 bounded FileViewerModal (256KB/1500L), and 3-CLI Project->Conversation workspace_id mapping.

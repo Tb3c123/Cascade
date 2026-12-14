@@ -1,6 +1,7 @@
 //! Cross-CLI Structured Handshake & Delta-Sync prompt builder (token-budget safe).
 use crate::db::cli_session_repo::CliSessionRow;
 use crate::db::thread_repo::{MessageRow, ThreadRow};
+use crate::workspace::slash;
 use serde::Serialize;
 use std::path::Path;
 use std::process::Command;
@@ -82,6 +83,10 @@ pub fn build_turn_prompt(
                 kind: "envelope".into(),
             });
         }
+    }
+    let slash_items = slash::discover_slash_items(config, thread.workspace_id.as_deref(), Some(target_cli));
+    if let Some(hint) = slash::extract_slash_skill_hints(user_prompt, &slash_items) {
+        blocks.push(hint);
     }
     if blocks.is_empty() {
         return (user_prompt.to_string(), None);

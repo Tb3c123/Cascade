@@ -3,10 +3,17 @@
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::workspace::{catalog, discovery, models, native_sessions, roles};
-use axum::extract::{Path, State};
+use crate::workspace::{catalog, discovery, models, native_sessions, roles, slash};
+use axum::extract::{Path, Query, State};
 use axum::Json;
+use serde::Deserialize;
 use serde_json::{json, Value};
+
+#[derive(Debug, Deserialize)]
+pub struct SlashQuery {
+    pub workspace_id: Option<String>,
+    pub cli: Option<String>,
+}
 
 pub async fn list_workspaces(
     State(st): State<AppState>,
@@ -47,6 +54,15 @@ pub async fn refresh_models(
 ) -> Result<Json<Value>, AppError> {
     let cat = models::get_models(&st.models, &st.config, true).await;
     Ok(Json(json!(cat)))
+}
+
+pub async fn list_slash_items(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Query(q): Query<SlashQuery>,
+) -> Result<Json<Value>, AppError> {
+    let items = slash::discover_slash_items(&st.config, q.workspace_id.as_deref(), q.cli.as_deref());
+    Ok(Json(json!({ "items": items })))
 }
 
 pub async fn list_native_sessions(

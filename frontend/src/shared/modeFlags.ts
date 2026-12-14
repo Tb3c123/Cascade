@@ -11,10 +11,10 @@ export interface ModeInfo {
 
 // Nhãn Plan/Edit/Auto/Turbo là tên riêng (DESIGN.md §1) nên giữ nguyên tiếng Anh.
 export const MODES: readonly ModeInfo[] = [
-  { id: "plan", className: "m-plan", label: "Plan", description: vi.modes.plan, icon: "lock" },
-  { id: "edit", className: "m-edit", label: "Edit", description: vi.modes.edit, icon: "edit" },
-  { id: "auto", className: "m-auto", label: "Auto", description: vi.modes.auto, icon: "bolt" },
-  { id: "turbo", className: "m-turbo", label: "Turbo", description: vi.modes.turbo, icon: "alert" },
+  { id: "plan", className: "mode-plan", label: "Plan", description: vi.modes.plan, icon: "lock" },
+  { id: "edit", className: "mode-edit", label: "Edit", description: vi.modes.edit, icon: "edit" },
+  { id: "auto", className: "mode-auto", label: "Auto", description: vi.modes.auto, icon: "bolt" },
+  { id: "turbo", className: "mode-turbo", label: "Turbo", description: vi.modes.turbo, icon: "alert" },
 ];
 
 // Cờ CLI thực tế mà backend/src/runner/* truyền theo từng chế độ.
