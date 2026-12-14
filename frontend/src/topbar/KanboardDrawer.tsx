@@ -5,22 +5,25 @@ import { Modal } from "../shared/Modal";
 interface Props {
   projectId: number;
   workspaces?: WorkspaceInfo[];
+  inline?: boolean;
   onClose: () => void;
   onInjectTask?: (text: string) => void;
 }
 // biome-ignore format: Keep this component within the agreed file line cap.
-export function KanboardDrawer({ projectId, workspaces, onClose, onInjectTask }: Props) {
+export function KanboardDrawer({ projectId, workspaces, inline, onClose, onInjectTask }: Props) {
   const [selected, setSelected] = useState("");
   const options = (workspaces ?? []).filter((w) => (w.kanboard_project_id ?? 0) > 0);
   const workspace = options.find((w) => w.id === selected) ?? options[0];
   const boardId = projectId > 0 ? projectId : workspace?.kanboard_project_id ?? 0;
-  return <Modal title="Kanboard" titleId="kanboard-title" wide onClose={onClose}>
+  const body = <>
     {projectId <= 0 && workspace && <select aria-label="Dự án Kanboard" value={workspace.id} onChange={(e) => setSelected(e.target.value)}>
       {options.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
     </select>}
     {boardId > 0 ? <Board key={boardId} projectId={boardId} onClose={onClose} onInjectTask={onInjectTask} />
       : <p role="status">Chưa có workspace gắn với dự án Kanboard.</p>}
-  </Modal>;
+  </>;
+  if (inline) return <div className="rp-scroll">{body}</div>;
+  return <Modal title="Kanboard" titleId="kanboard-title" wide onClose={onClose}>{body}</Modal>;
 }
 const row = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" } as const;
 const errorText = (error: unknown) =>
@@ -126,21 +129,17 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
                 <button type="submit" className="btn" disabled={busy}>Lưu</button>
               </form>
             )}
-            {comments?.taskId === t.id && (
-              <div>
-                {comments.items.map((c) => <div key={c.id}>{c.username && <strong>{c.username} </strong>}{c.comment}</div>)}
-                <form style={row} onSubmit={(event) => submit(event, async (read, form) => {
-                  const comment = read("comment");
-                  if (!comment) throw new Error("Nhập nội dung bình luận.");
-                  await kanboard.addKanboardComment(t.id, comment);
-                  form.reset();
-                  await loadComments(t.id);
-                })}>
-                  <input name="comment" required aria-label="Bình luận mới" placeholder="Bình luận mới" />
-                  <button type="submit" className="btn" disabled={busy}>Gửi</button>
-                </form>
-              </div>
-            )}
+            {comments?.taskId === t.id && <div>
+              {comments.items.map((c) => <div key={c.id}>{c.username && <strong>{c.username} </strong>}{c.comment}</div>)}
+              <form style={row} onSubmit={(event) => submit(event, async (read, form) => {
+                const comment = read("comment");
+                if (!comment) throw new Error("Nhập nội dung bình luận.");
+                await kanboard.addKanboardComment(t.id, comment); form.reset(); await loadComments(t.id);
+              })}>
+                <input name="comment" required aria-label="Bình luận mới" placeholder="Bình luận mới" />
+                <button type="submit" className="btn" disabled={busy}>Gửi</button>
+              </form>
+            </div>}
           </article>
         ))}
       </section>

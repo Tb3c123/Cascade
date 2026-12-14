@@ -1,16 +1,11 @@
-import { Modal } from "../shared/Modal";
-
-export interface ReviewDiffModalProps {
-  open: boolean;
+export interface ReviewPaneProps {
   changes: Array<{ status: string; path: string }>;
   diff: string;
-  onClose: () => void;
 }
 
-export function ReviewDiffModal({ open, changes, diff, onClose }: ReviewDiffModalProps) {
-  if (!open) return null;
+export function ReviewPane({ changes, diff }: ReviewPaneProps) {
   return (
-    <Modal wide onClose={onClose} title={`Review thay đổi Git (${changes.length})`}>
+    <div className="rp-scroll">
       <div className="review-body">
         {changes.length === 0 ? (
           <p className="ov-empty">Working tree sạch — chưa có thay đổi chưa commit.</p>
@@ -28,6 +23,6 @@ export function ReviewDiffModal({ open, changes, diff, onClose }: ReviewDiffModa
           </>
         )}
       </div>
-    </Modal>
+    </div>
   );
 }

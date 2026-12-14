@@ -1,11 +1,8 @@
 import type { OverviewResp, WorkerRunEntry } from "../api";
-import { IconX } from "../shared/icons";
 
 export interface OverviewDrawerProps {
-  open: boolean;
   overview: OverviewResp | null;
   workers: WorkerRunEntry[];
-  onClose: () => void;
   onOpenDesign: () => void;
   onOpenReview: () => void;
   onOpenKanboard: () => void;
@@ -13,28 +10,19 @@ export interface OverviewDrawerProps {
 }
 
 export function OverviewDrawer({
-  open,
   overview,
   workers,
-  onClose,
   onOpenDesign,
   onOpenReview,
   onOpenKanboard,
   onOpenFile,
 }: OverviewDrawerProps) {
-  if (!open) return null;
   const changes = overview?.git_changes ?? [];
   const artifacts = overview?.artifacts ?? [];
   const files = overview?.files ?? [];
 
   return (
-    <aside className="overview-drawer" aria-label="Overview">
-      <div className="ov-head">
-        <span>Overview</span>
-        <button type="button" className="btn icon ghost" aria-label="Đóng Overview" onClick={onClose}>
-          <IconX />
-        </button>
-      </div>
+    <div className="rp-scroll">
       <nav className="ov-nav">
         <button type="button" className="ov-row" onClick={onOpenDesign}>
           <span>Design / Stitch</span>
@@ -92,7 +80,7 @@ export function OverviewDrawer({
           <span>Files</span>
           <span className="ov-badge">{files.length}</span>
         </div>
-        {files.slice(0, 12).map((f) => (
+        {files.slice(0, 14).map((f) => (
           <button
             key={f.path}
             type="button"
@@ -104,6 +92,6 @@ export function OverviewDrawer({
           </button>
         ))}
       </div>
-    </aside>
+    </div>
   );
 }

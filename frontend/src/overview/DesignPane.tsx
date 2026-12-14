@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  type StitchScreensResp,
-  getStitchScreens,
-  linkStitchProject,
-  listStitchProjects,
-  rawWorkspaceFileUrl,
-} from "../api";
-import { Modal } from "../shared/Modal";
+// biome-ignore format: compact
+import { type StitchScreensResp, getStitchScreens, linkStitchProject, listStitchProjects, rawWorkspaceFileUrl } from "../api";
 import { DesignSwatches } from "./DesignSwatches";
 
 interface ScreenCard {
@@ -18,10 +12,8 @@ interface ScreenCard {
   url?: string;
 }
 
-export interface DesignModalProps {
-  open: boolean;
+export interface DesignPaneProps {
   workspaceId?: string | null;
-  onClose: () => void;
   onInsertPrompt?: (text: string) => void;
 }
 
@@ -40,8 +32,8 @@ function normalizeRemote(raw: unknown): ScreenCard[] {
   });
 }
 
-// biome-ignore format: Keep DesignModal compact within line cap.
-export function DesignModal({ open, workspaceId, onClose, onInsertPrompt }: DesignModalProps) {
+// biome-ignore format: Keep DesignPane compact within line cap.
+export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
   const [tab, setTab] = useState<"screens" | "md">("screens");
   const [data, setData] = useState<StitchScreensResp | null>(null);
   const [projects, setProjects] = useState<Array<{ id: string; title: string }>>([]);
@@ -51,7 +43,6 @@ export function DesignModal({ open, workspaceId, onClose, onInsertPrompt }: Desi
   const [err, setErr] = useState("");
 
   const load = useCallback(async () => {
-    if (!open) return;
     setErr("");
     try {
       const res = await getStitchScreens(workspaceId);
@@ -63,10 +54,9 @@ export function DesignModal({ open, workspaceId, onClose, onInsertPrompt }: Desi
         if (Array.isArray(list)) setProjects(list.map((p) => ({ id: p.id ?? p.name ?? "", title: p.title ?? p.name ?? "" })));
       }
     } catch { setErr("Không tải được dữ liệu Design / Stitch."); }
-  }, [open, workspaceId]);
+  }, [workspaceId]);
 
   useEffect(() => { void load(); }, [load]);
-  if (!open) return null;
 
   const screens: ScreenCard[] = [...(data?.local_screens ?? []), ...normalizeRemote(data?.remote_screens)];
   const saveLink = async () => {
@@ -76,31 +66,29 @@ export function DesignModal({ open, workspaceId, onClose, onInsertPrompt }: Desi
   };
   const sendToChat = (s: ScreenCard) => {
     onInsertPrompt?.(`Triển khai giao diện theo màn hình "${s.title}"${s.path ? ` (${s.path})` : ` (Stitch ID: ${s.id})`} và tuân thủ DESIGN.md của dự án.`);
-    onClose();
   };
 
   return (
-    <Modal wide onClose={onClose} title="Design & Google Stitch">
-      <div className="design-modal">
+    <div className="rp-scroll">
       <div className="design-bar">
         <div className="design-tabs">
           <button type="button" className={tab === "screens" ? "btn sm primary" : "btn sm ghost"} onClick={() => { setTab("screens"); setActive(null); }}>
-            Stitch Screens ({screens.length})
+            Screens ({screens.length})
           </button>
           <button type="button" className={tab === "md" ? "btn sm primary" : "btn sm ghost"} onClick={() => setTab("md")}>DESIGN.md</button>
         </div>
         {workspaceId && (
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
             {projects.length > 0 ? (
               <select className="ctl" value={linkId} onChange={(e) => setLinkId(e.target.value)}>
-                <option value="">-- Chọn Stitch Project --</option>
+                <option value="">-- Chọn Stitch --</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.title || p.id}</option>)}
               </select>
             ) : (
-              <input className="ctl" placeholder="Stitch Project ID..." value={linkId} onChange={(e) => setLinkId(e.target.value)} />
+              <input className="ctl" style={{ width: 130 }} placeholder="Stitch ID..." value={linkId} onChange={(e) => setLinkId(e.target.value)} />
             )}
             <button type="button" className="btn sm" onClick={saveLink}>Gắn</button>
-            <a className="btn sm ghost" href={data?.link?.stitch_url || "https://stitch.withgoogle.com/"} target="_blank" rel="noreferrer">Mở Stitch ↗</a>
+            <a className="btn sm ghost" href={data?.link?.stitch_url || "https://stitch.withgoogle.com/"} target="_blank" rel="noreferrer">Stitch ↗</a>
           </div>
         )}
       </div>
@@ -108,11 +96,11 @@ export function DesignModal({ open, workspaceId, onClose, onInsertPrompt }: Desi
       {data?.remote_error && <p className="ov-empty">Stitch MCP: {data.remote_error}</p>}
       {tab === "md" ? <DesignSwatches markdown={data?.design_md} /> : active ? (
         <div className="design-preview">
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="btn sm ghost" onClick={() => setActive(null)}>← Danh sách</button>
             <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="btn sm" onClick={() => setMobile((m) => !m)}>{mobile ? "Desktop" : "Mobile (390px)"}</button>
-              {onInsertPrompt && <button type="button" className="btn sm primary" onClick={() => sendToChat(active)}>Đưa vào chat để code</button>}
+              <button type="button" className="btn sm" onClick={() => setMobile((m) => !m)}>{mobile ? "Desktop" : "Mobile"}</button>
+              {onInsertPrompt && <button type="button" className="btn sm primary" onClick={() => sendToChat(active)}>Đưa vào chat</button>}
             </div>
           </div>
           {active.html ? (
@@ -122,7 +110,7 @@ export function DesignModal({ open, workspaceId, onClose, onInsertPrompt }: Desi
           )}
         </div>
       ) : screens.length === 0 ? (
-        <p className="ov-empty">Chưa có màn hình nào trong `.stitch/`, `docs/design/` hoặc Stitch Project. Hãy nhập STITCH_API_KEY trong Cài đặt hoặc tạo `DESIGN.md`.</p>
+        <p className="ov-empty">Chưa có màn hình nào trong `.stitch/`, `docs/design/` hoặc Stitch Project. Nhập STITCH_API_KEY trong Cài đặt hoặc tạo `DESIGN.md`.</p>
       ) : (
         <div className="design-grid">
           {screens.map((s) => (
@@ -136,7 +124,6 @@ export function DesignModal({ open, workspaceId, onClose, onInsertPrompt }: Desi
           ))}
         </div>
       )}
-      </div>
-    </Modal>
+    </div>
   );
 }

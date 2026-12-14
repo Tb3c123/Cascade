@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { attachSession, getThread, revertThreadMessages } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
-import { FileViewerModal } from "./chat/widgets";
 import { OverviewHost } from "./overview";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
 import { useTheme } from "./shared/theme";
@@ -20,8 +19,9 @@ export function App() {
   const [authKey, setAuthKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [rightWidth, setRightWidth] = useState(() => Number(localStorage.getItem("omnichat_right_w")) || 380);
+  const [rightFile, setRightFile] = useState<{ key: number; path: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [openFile, setOpenFile] = useState<string | null>(null);
   const [draftInject, setDraftInject] = useState<{ key: number; text: string } | null>(null);
   const [actionError, setActionError] = useState("");
   const onAuthenticated = useCallback(() => setAuthenticated(true), []);
@@ -75,7 +75,7 @@ export function App() {
   };
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
-    {authenticated && <div className="app">
+    {authenticated && <div className={overviewOpen ? "app has-right" : "app"} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         onSelectThread={(id) => { setMenuOpen(false); perform(controller.selectThread(id)); }}
@@ -108,7 +108,8 @@ export function App() {
               if (controller.isActiveThread(id)) await controller.attachNativeSession(sessionCli, nativeId);
               else await attachSession(id, sessionCli, nativeId);
             } }}
-          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp, onOpenFile: setOpenFile,
+          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp,
+            onOpenFile: (path) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); },
             onRevert: (seq, restoreGit) => { if (activeId) void perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))); },
             onEdit: (seq, content) => { if (activeId) void perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))); } }}
           onAnswerQuestion={(qCli, content) => {
@@ -135,13 +136,14 @@ export function App() {
               return ok;
             }, onStop: () => void chat.stop() }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
       </main>
-      <OverviewHost open={overviewOpen} workspaceId={activeWsId} workspaces={data.workspaces}
+      <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces}
         kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()}
-        onClose={() => setOverviewOpen(false)} onOpenFile={setOpenFile}
+        externalFile={rightFile}
+        onResize={(w) => { setRightWidth(w); try { localStorage.setItem("omnichat_right_w", String(w)); } catch { /* ignore */ } }}
+        onClose={() => setOverviewOpen(false)}
         onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />
       {data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models}
         onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}
-      <FileViewerModal filePath={openFile} workspaceId={activeWsId} onClose={() => setOpenFile(null)} />
     </div>}
   </>;
 }
