@@ -108,6 +108,10 @@ export interface SseDoneEvent {
 // biome-ignore format: compact
 export interface SseErrorEvent { message_id: string; code: string; message: string; retryable: boolean }
 // biome-ignore format: compact
+export interface WorkerRunEntry { worker_id: string; cli: CliName; role: string; status: "running" | "done" | "error"; thinking: string; text: string }
+// biome-ignore format: compact
+export interface SseWorkerEvent { message_id: string; worker_id: string; cli: CliName; role: string; phase: "started" | "thinking" | "token" | "done" | "error"; text?: string }
+// biome-ignore format: compact
 export interface SlashItem { name: string; kind: "skill" | "command"; source: string; group: string; description: string; path?: string | null }
 // biome-ignore format: compact
 export interface KanboardColumn { id: number; title: string; position: number }
@@ -133,6 +137,7 @@ export interface SseHandlers {
   onToken?: (e: SseTokenEvent) => void;
   onThinking?: (e: SseTokenEvent) => void;
   onTool?: (e: ToolLogEntry) => void;
+  onWorker?: (e: SseWorkerEvent) => void;
   onQuestion?: (e: SseQuestionEvent) => void;
   onHandoff?: (e: SseHandoffEvent) => void;
   onFailover?: (e: SseFailoverEvent) => void;

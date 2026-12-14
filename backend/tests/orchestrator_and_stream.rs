@@ -51,7 +51,7 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
         thread_id: "thr_test".into(), workspace_id: Some("omnichat".into()), cli: "agy".into(),
         model: "gemini-4-hydrogen".into(), effort: "medium".into(), execution_mode: "plan".into(),
         cwd: cfg.workspace_root.clone(), attach_shared_dir: true, native_session_id: None,
-        thread_title: "Test".into(), prompt: "Hi".into(), ephemeral: false, bwrap_ready: false, dispatch_depth: 0,
+        thread_title: "Test".into(), prompt: "Hi".into(), ephemeral: false, bwrap_ready: false, dispatch_depth: 0, internal_token: String::new(), run_id: String::new(), message_id: String::new(),
     };
     for (model, effort, expected, separate) in [
         ("gemini-4-hydrogen", "medium", "gemini-4-hydrogen-medium", false),

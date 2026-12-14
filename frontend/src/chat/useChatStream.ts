@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listMessages, openThreadStream, sendMessage, stopRun } from "../api";
 import type { StreamHandle } from "../api/stream";
-import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, ToolLogEntry } from "../api/types";
+// biome-ignore format: Keep the type imports within the file line cap.
+import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
+import { updateWorkers } from "./workerRuns";
 
 // biome-ignore format: Keep the typed state shape readable within the file line cap.
 const initial = {
   loading: false, messages: [] as MessageRow[], activeRunId: null as string | null, streamingMsgId: null as string | null,
-  toolsByMsg: {} as Record<string, ToolLogEntry[]>, thinkingByMsg: {} as Record<string, string>, questionsByMsg: {} as Record<string, QuestionPrompt>, banners: [] as SwitchBannerInfo[],
+  toolsByMsg: {} as Record<string, ToolLogEntry[]>, thinkingByMsg: {} as Record<string, string>, questionsByMsg: {} as Record<string, QuestionPrompt>, banners: [] as SwitchBannerInfo[], workersByMsg: {} as Record<string, WorkerRunEntry[]>,
   modelByMsg: {} as Record<string, string>, contextGuard: "none" as "none" | "warn" | "rollover_due", streamError: "",
   turnCount: null as number | null, rolloverTurns: null as number | null,
 };
@@ -41,17 +43,17 @@ export function useChatStream() {
         set((s) => ({ ...s, messages: s.messages.map((m) => m.id === e.message_id ? { ...m, content: replay } : m) }));
       },
       onThinking: (e) => {
-        if (!current()) return;
-        set((s) => ({ ...s, thinkingByMsg: { ...s.thinkingByMsg, [e.message_id]: (s.thinkingByMsg[e.message_id] ?? "") + e.text } }));
+        if (current()) set((s) => ({ ...s, thinkingByMsg: { ...s.thinkingByMsg, [e.message_id]: (s.thinkingByMsg[e.message_id] ?? "") + e.text } }));
       },
       onTool: (e) => {
-        if (!current()) return;
-        set((s) => ({ ...s, toolsByMsg: { ...s.toolsByMsg,
+        if (current()) set((s) => ({ ...s, toolsByMsg: { ...s.toolsByMsg,
           [msg]: [...(s.toolsByMsg[msg] ?? []).filter((t) => t.tool_id !== e.tool_id), e] } }));
       },
+      onWorker: (e) => {
+        if (current()) set((s) => ({ ...s, workersByMsg: updateWorkers(s.workersByMsg, e) }));
+      },
       onQuestion: (e) => {
-        if (!current()) return;
-        set((s) => ({ ...s, questionsByMsg: { ...s.questionsByMsg, [e.message_id]: e.question } }));
+        if (current()) set((s) => ({ ...s, questionsByMsg: { ...s.questionsByMsg, [e.message_id]: e.question } }));
       },
       onHandoff: (e) => {
         if (!current()) return;
@@ -83,9 +85,7 @@ export function useChatStream() {
           messages: s.messages.map((m) => m.id === msg ? { ...m, status: "error" } : m) }));
         finish();
       },
-      onConnectionError: () => {
-        if (current()) set((s) => ({ ...s, streamError: vi.chat.streamLost }));
-      },
+      onConnectionError: () => { if (current()) set((s) => ({ ...s, streamError: vi.chat.streamLost })); },
     });
   }, [finish]);
   const loadMessages = useCallback(async (thread: string | null, resumeRunId?: string | null) => {

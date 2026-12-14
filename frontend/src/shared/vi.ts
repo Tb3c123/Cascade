@@ -64,6 +64,7 @@ export const vi = {
     modelAuto: "Tự động",
   },
   chat: {
+    workerStatus: { running: "Đang chạy...", done: "Hoàn tất", error: "Lỗi" },
     you: "Bạn",
     stoppedByUser: "Đã dừng bởi bạn",
     emptyTitle: "Bắt đầu cuộc trò chuyện",

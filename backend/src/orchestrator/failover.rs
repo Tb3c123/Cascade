@@ -25,24 +25,14 @@ pub struct TurnJob {
 
 pub fn spawn_turn(st: AppState, job: TurnJob) {
     tokio::spawn(async move {
-        run_turn_loop(
-            st, job.thread, job.run_id, job.msg_id, job.asst_seq,
-            job.user_prompt, job.candidates, job.guard_cfg, job.ch,
-        ).await;
+        run_turn_loop(st, job.thread, job.run_id, job.msg_id, job.asst_seq, job.user_prompt, job.candidates, job.guard_cfg, job.ch).await;
     });
 }
 
 #[allow(clippy::too_many_arguments)]
 async fn run_turn_loop(
-    st: AppState,
-    thread: ThreadRow,
-    run_id: String,
-    msg_id: String,
-    asst_seq: i64,
-    user_prompt: String,
-    candidates: Vec<RouteCandidate>,
-    guard_cfg: ContextGuardConfig,
-    ch: Arc<RunChannel>,
+    st: AppState, thread: ThreadRow, run_id: String, msg_id: String, asst_seq: i64,
+    user_prompt: String, candidates: Vec<RouteCandidate>, guard_cfg: ContextGuardConfig, ch: Arc<RunChannel>,
 ) {
     let tid = thread.id.clone();
     let (sessions, recent) = st.db.run(move |conn| {
@@ -60,6 +50,7 @@ async fn run_turn_loop(
             execution_mode: thread.execution_mode.clone(), cwd: cwd.clone(),
             attach_shared_dir: thread.workspace_id.is_some(), native_session_id: native_id,
             thread_title: thread.title.clone(), prompt, ephemeral: false, bwrap_ready: st.bwrap_ready, dispatch_depth: 0,
+            internal_token: st.internal_token.clone(), run_id: run_id.clone(), message_id: msg_id.clone(),
         };
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
         let fwd = spawn_forwarder(sig_rx, Arc::clone(&ch), run_id.clone(), msg_id.clone(), cand.cli.clone());
@@ -84,10 +75,13 @@ async fn run_turn_loop(
                     return ch.mark_finished();
                 }
                 let status = if out.cancelled { "cancelled" } else { "complete" };
+                let mut full_text = out.full_text;
                 if status == "complete" {
-                    crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), &cand.cli, &out.full_text);
+                    let workers = ch.take_workers();
+                    if !workers.is_empty() { full_text.push_str(&format!("\n[OMNICHAT_WORKERS]{}[/OMNICHAT_WORKERS]", json!(workers))); }
+                    crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), &cand.cli, &full_text);
                 }
-                let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &out.full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
+                let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
                 ch.emit("done", json!({ "message_id": msg_id, "cli": cand.cli, "model": cand.model, "status": status, "context_guard": guard, "turn_count": turns, "rollover_turns": roll_t }), &run_id);
                 return ch.mark_finished();
             }
@@ -104,7 +98,6 @@ async fn run_turn_loop(
     }
     ch.mark_finished();
 }
-
 #[allow(clippy::too_many_arguments)]
 async fn persist_finish(
     st: &AppState, tid: &str, mid: &str, cli: &str, text: &str, status: &str, asst_seq: i64,

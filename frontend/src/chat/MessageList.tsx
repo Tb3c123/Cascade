@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef } from "react";
-import type { CliName, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry } from "../api/types";
+// biome-ignore format: Keep the type imports within the file line cap.
+import type { CliName, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
 import { ContextGuardBanner } from "./ContextGuardBanner";
 import { MessageItem } from "./MessageItem";
@@ -8,6 +9,7 @@ import { SwitchBanner } from "./SwitchBanner";
 export interface MessageListProps {
   messages: MessageRow[];
   streamingMsgId: string | null;
+  workersByMsg?: Record<string, WorkerRunEntry[]>;
   toolsByMsg: Record<string, ToolLogEntry[]>;
   banners: SwitchBannerInfo[];
   modelByMsg: Record<string, string>;
@@ -34,7 +36,7 @@ export function MessageList(props: MessageListProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll after content or banner changes.
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.banners, props.contextGuard]);
+  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners, props.contextGuard]);
   const busy = props.rollingOver || props.streamingMsgId !== null;
   const handoff = props.activeThread?.checkpoint_summary;
   return <div className="chat" ref={box}><div className="chat-col">
@@ -44,7 +46,7 @@ export function MessageList(props: MessageListProps) {
         <SwitchBanner key={`${msg.id}-${index}`} banner={banner} />)}
       <MessageItem msg={msg} streaming={msg.id === props.streamingMsgId}
         tools={props.toolsByMsg[msg.id]} thinking={props.thinkingByMsg?.[msg.id]} modelLabel={props.modelByMsg[msg.id]}
-        question={props.questionsByMsg?.[msg.id]} busy={busy}
+        workers={props.workersByMsg?.[msg.id]} question={props.questionsByMsg?.[msg.id]} busy={busy}
         isLastAiBeforeUser={msg.role === "assistant" && !props.messages.slice(idx + 1).some((m) => m.role === "user")}
         onAnswerQuestion={props.onAnswerQuestion} onOpenFile={props.onOpenFile}
         onEdit={props.onEdit} onRevert={props.onRevert} />

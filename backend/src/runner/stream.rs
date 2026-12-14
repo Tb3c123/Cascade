@@ -30,6 +30,7 @@ pub struct RunChannel {
     tx: broadcast::Sender<SseEnvelope>,
     cancel_tx: watch::Sender<bool>,
     finished: AtomicBool,
+    workers: Mutex<Vec<Value>>,
 }
 
 impl RunChannel {
@@ -43,8 +44,11 @@ impl RunChannel {
             tx,
             cancel_tx,
             finished: AtomicBool::new(false),
+            workers: Mutex::new(Vec::new()),
         }
     }
+    pub fn push_worker(&self, w: Value) { self.workers.lock().unwrap_or_else(|e| e.into_inner()).push(w); }
+    pub fn take_workers(&self) -> Vec<Value> { std::mem::take(&mut *self.workers.lock().unwrap_or_else(|e| e.into_inner())) }
 
     pub fn emit(&self, event: &str, mut data: Value, run_id: &str) {
         if let Some(obj) = data.as_object_mut() {
@@ -90,6 +94,10 @@ impl RunHub {
         }
         guard.insert(run_id.to_string(), Arc::clone(&ch));
         ch
+    }
+
+    pub fn get(&self, run_id: &str) -> Option<Arc<RunChannel>> {
+        self.runs.lock().unwrap_or_else(|e| e.into_inner()).get(run_id).cloned()
     }
 
     pub fn subscribe(

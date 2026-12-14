@@ -126,6 +126,7 @@ async fn try_ephemeral_summary(
         ephemeral: true,
         bwrap_ready: st.bwrap_ready,
         dispatch_depth: 1,
+        internal_token: String::new(), run_id: String::new(), message_id: String::new(),
     };
     let (_tx_c, rx_c) = watch::channel(false);
     let (tx_s, _rx_s) = mpsc::unbounded_channel::<StreamSignal>();

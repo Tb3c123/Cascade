@@ -17,6 +17,7 @@ pub struct AppState {
     pub runs: Arc<RunHub>,
     pub quota: Arc<QuotaCollector>,
     pub bwrap_ready: bool,
+    pub internal_token: String,
 }
 
 impl AppState {
@@ -29,6 +30,7 @@ impl AppState {
             runs: Arc::new(RunHub::default()),
             quota: Arc::new(QuotaCollector::new()),
             bwrap_ready,
+            internal_token: crate::auth::random_hex::<16>().unwrap_or_else(|_| "omnichat-internal".into()),
         }
     }
 }

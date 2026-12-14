@@ -32,6 +32,11 @@ fn mcp_env(config: &AppConfig, spec: &RunSpec) -> Value {
         "OMNICHAT_WORKSPACE_ID": spec.workspace_id.clone().unwrap_or_else(|| "__root__".into()),
         "OMNICHAT_WORKSPACE_DIR": spec.cwd.to_string_lossy(),
         "OMNICHAT_THREAD_ID": spec.thread_id,
+        "OMNICHAT_INTERNAL_URL": format!("http://127.0.0.1:{}/internal/delegate", config.port),
+        "OMNICHAT_INTERNAL_TOKEN": spec.internal_token,
+        "OMNICHAT_RUN_ID": spec.run_id,
+        "OMNICHAT_ACTIVE_MSG_ID": spec.message_id,
+        "OMNICHAT_EXECUTION_MODE": spec.execution_mode,
     })
 }
 

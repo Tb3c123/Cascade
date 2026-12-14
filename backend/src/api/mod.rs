@@ -70,6 +70,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/kanboard/config", axum::routing::put(integrations::kanboard::put_config))
         .route("/api/files/read", get(integrations::files::read_file))
         .route("/api/files/raw", get(integrations::files::read_raw))
+        .route("/internal/delegate", post(integrations::delegate::delegate_cli))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .fallback(static_files::serve_spa)
         .with_state(state)

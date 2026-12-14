@@ -126,3 +126,23 @@
 }
 
 
+.worker-card {
+  margin-bottom: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.worker-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.worker-card > summary::before { content: "▸"; color: var(--text-2); }
+.worker-card[open] > summary::before { content: "▾"; }
+.worker-role { color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
+.worker-status { margin-left: auto; font-size: var(--fs-xs); flex: none; color: var(--text-2); }
+.worker-status[data-status="done"] { color: var(--ok); }
+.worker-status[data-status="error"] { color: var(--danger); }

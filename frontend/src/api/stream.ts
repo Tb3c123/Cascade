@@ -32,6 +32,7 @@ export function openThreadStream(threadId: string, runId: string, h: SseHandlers
   on("token", h.onToken);
   on("thinking", h.onThinking);
   on("tool", h.onTool);
+  on("worker", h.onWorker);
   on("question", h.onQuestion);
   on("handoff", h.onHandoff);
   on("failover", h.onFailover);

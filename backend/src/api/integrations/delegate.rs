@@ -1,0 +1,131 @@
+//! Internal sub-agent delegation endpoint with live SSE worker streaming.
+use crate::error::AppError;
+use crate::runner::process::{run_cli_process, StreamSignal};
+use crate::runner::stream::RunChannel;
+use crate::runner::RunSpec;
+use crate::state::AppState;
+use axum::extract::State;
+use axum::http::HeaderMap;
+use axum::Json;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use tokio::sync::{mpsc, watch};
+
+static WORKER_SEQ: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Deserialize)]
+pub struct DelegateReq {
+    pub cli: String,
+    pub role: String,
+    pub prompt: String,
+    pub model: Option<String>,
+    #[serde(default)]
+    pub thread_id: String,
+    #[serde(default)]
+    pub run_id: String,
+    #[serde(default)]
+    pub message_id: String,
+    pub execution_mode: Option<String>,
+    pub cwd: Option<String>,
+}
+
+pub async fn delegate_cli(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<DelegateReq>,
+) -> Result<Json<Value>, AppError> {
+    let tok = headers.get("x-internal-token").and_then(|v| v.to_str().ok()).unwrap_or("");
+    if tok != st.internal_token {
+        return Err(AppError::Unauthorized("Invalid internal token".into()));
+    }
+    if !matches!(req.cli.as_str(), "claude" | "codex") {
+        return Err(AppError::BadRequest("Sub-worker chỉ hỗ trợ claude hoặc codex.".into()));
+    }
+    let worker_id = format!("w-{}", WORKER_SEQ.fetch_add(1, Ordering::Relaxed));
+    let ch = (!req.run_id.is_empty()).then(|| st.runs.get(&req.run_id)).flatten();
+    emit_worker(&ch, &req, &worker_id, "started", None);
+
+    let cwd = req.cwd.as_deref().filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
+    let spec = RunSpec {
+        thread_id: req.thread_id.clone(),
+        workspace_id: None,
+        cli: req.cli.clone(),
+        model: req.model.clone().unwrap_or_default(),
+        effort: String::new(),
+        execution_mode: req.execution_mode.clone().unwrap_or_else(|| "auto".into()),
+        cwd,
+        attach_shared_dir: false,
+        native_session_id: None,
+        thread_title: format!("Worker {}", req.role),
+        prompt: req.prompt.clone(),
+        ephemeral: true,
+        bwrap_ready: st.bwrap_ready,
+        dispatch_depth: 1,
+        internal_token: String::new(),
+        run_id: String::new(),
+        message_id: String::new(),
+    };
+    let (_cancel_tx, cancel_rx) = watch::channel(false);
+    let (sig_tx, mut sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
+    let ch_fwd = ch.clone();
+    let (mid, wid, cli, role, rid) = (req.message_id.clone(), worker_id.clone(), req.cli.clone(), req.role.clone(), req.run_id.clone());
+    let fwd = tokio::spawn(async move {
+        let (mut think_acc, mut text_acc) = (String::new(), String::new());
+        while let Some(sig) = sig_rx.recv().await {
+            match sig {
+                StreamSignal::Thinking(t) => {
+                    think_acc.push_str(&t);
+                    if let Some(c) = &ch_fwd {
+                        c.emit("worker", json!({"message_id": mid, "worker_id": wid, "cli": cli, "role": role, "phase": "thinking", "text": t}), &rid);
+                    }
+                }
+                StreamSignal::Token(t) => {
+                    text_acc.push_str(&t);
+                    if let Some(c) = &ch_fwd {
+                        c.emit("worker", json!({"message_id": mid, "worker_id": wid, "cli": cli, "role": role, "phase": "token", "text": t}), &rid);
+                    }
+                }
+                _ => {}
+            }
+        }
+        (think_acc, text_acc)
+    });
+
+    let res = run_cli_process(&st.config, &spec, cancel_rx, sig_tx).await;
+    let (think_acc, text_acc) = fwd.await.unwrap_or_default();
+    match res {
+        Ok(out) if out.fatal.is_none() && out.rate_limited.is_none() => {
+            let final_text = if out.full_text.is_empty() { text_acc } else { out.full_text };
+            emit_worker(&ch, &req, &worker_id, "done", None);
+            if let Some(c) = &ch {
+                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "status": "done", "thinking": think_acc, "text": final_text}));
+            }
+            Ok(Json(json!({ "ok": true, "worker_id": worker_id, "text": final_text })))
+        }
+        Ok(out) => {
+            let err = out.fatal.or_else(|| out.rate_limited.map(|(_, r)| r)).unwrap_or_else(|| "Worker error".into());
+            emit_worker(&ch, &req, &worker_id, "error", Some(&err));
+            if let Some(c) = &ch {
+                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "status": "error", "thinking": think_acc, "text": err}));
+            }
+            Ok(Json(json!({ "ok": false, "worker_id": worker_id, "text": err })))
+        }
+        Err(e) => {
+            let err = e.to_string();
+            emit_worker(&ch, &req, &worker_id, "error", Some(&err));
+            if let Some(c) = &ch {
+                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "status": "error", "thinking": think_acc, "text": err}));
+            }
+            Ok(Json(json!({ "ok": false, "worker_id": worker_id, "text": err })))
+        }
+    }
+}
+
+fn emit_worker(ch: &Option<Arc<RunChannel>>, req: &DelegateReq, wid: &str, phase: &str, text: Option<&str>) {
+    if let Some(c) = ch {
+        c.emit("worker", json!({"message_id": req.message_id, "worker_id": wid, "cli": req.cli, "role": req.role, "phase": phase, "text": text}), &req.run_id);
+    }
+}

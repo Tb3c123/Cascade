@@ -27,6 +27,9 @@ pub struct RunSpec {
     pub ephemeral: bool,
     pub bwrap_ready: bool,
     pub dispatch_depth: u32,
+    pub internal_token: String,
+    pub run_id: String,
+    pub message_id: String,
 }
 
 #[derive(Clone, Debug)]

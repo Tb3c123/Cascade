@@ -1,0 +1,46 @@
+import type { SseWorkerEvent, WorkerRunEntry } from "../api/types";
+
+const W_TAG = /\[OMNICHAT_WORKERS\]([\s\S]*?)\[\/OMNICHAT_WORKERS\]/g;
+
+export function extractWorkers(content: string) {
+  const workers: WorkerRunEntry[] = [];
+  const clean = content.replace(W_TAG, (_, json: string) => {
+    try {
+      const parsed: unknown = JSON.parse(json);
+      if (Array.isArray(parsed)) {
+        workers.push(
+          ...parsed.filter(
+            (w): w is WorkerRunEntry =>
+              w &&
+              typeof w.worker_id === "string" &&
+              typeof w.role === "string" &&
+              (w.cli === "agy" || w.cli === "claude" || w.cli === "codex") &&
+              (w.status === "running" || w.status === "done" || w.status === "error") &&
+              typeof w.thinking === "string" &&
+              typeof w.text === "string",
+          ),
+        );
+      }
+    } catch {
+      // Hide invalid metadata while preserving the message body.
+    }
+    return "";
+  });
+  return { clean, workers };
+}
+
+export function updateWorkers(byMessage: Record<string, WorkerRunEntry[]>, event: SseWorkerEvent) {
+  const { message_id, worker_id, cli, role, phase, text = "" } = event;
+  const workers = [...(byMessage[message_id] ?? [])];
+  const index = workers.findIndex((worker) => worker.worker_id === worker_id);
+  const previous = workers[index];
+  workers[index < 0 ? workers.length : index] = {
+    worker_id,
+    cli,
+    role,
+    status: phase === "done" || phase === "error" ? phase : (previous?.status ?? "running"),
+    thinking: (previous?.thinking ?? "") + (phase === "thinking" ? text : ""),
+    text: (previous?.text ?? "") + (phase === "token" || phase === "error" ? text : ""),
+  };
+  return { ...byMessage, [message_id]: workers };
+}

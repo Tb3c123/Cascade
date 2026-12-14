@@ -25,7 +25,7 @@ export function App() {
   const onAuthenticated = useCallback(() => setAuthenticated(true), []);
   const data = useAppData(authenticated);
   const controller = useThreadController(data.upsertThread, data.removeLocalThread, authenticated);
-  const chat = useChatStream();
+  const { workersByMsg, ...chat } = useChatStream();
   const thread = controller.activeDetail?.thread;
   const mode = thread?.execution_mode ?? controller.draftMode;
   const rawCli = thread?.preferred_cli ?? controller.draftCli;
@@ -92,7 +92,7 @@ export function App() {
           {data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
         </div>}
         {data.health && !data.health.bwrap_ready && <div aria-live="polite" className="guard-banner warn">{vi.errors.bwrap}</div>}
-        {data.settings ? <ChatPane threadId={activeId} streamError={chat.streamError}
+        {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg} streamError={chat.streamError}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles, skillsCatalog: data.skillsCatalog,
             selectedRole: thread?.agent_role ?? controller.draftRole, selectedSkills: thread?.skills ?? controller.draftSkills,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry } from "../api/types";
+import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { cliLetter, formatTime } from "../shared/format";
 import { splitMarkdownBlocks } from "../shared/markdown";
 import { vi } from "../shared/vi";
 import { CodeBlock } from "./CodeBlock";
 import { ToolLog } from "./ToolLog";
-import { QuestionCard, ThinkingBox } from "./widgets";
+import { QuestionCard, SubAgentCard, ThinkingBox } from "./widgets";
+import { extractWorkers } from "./workerRuns";
 
 const T_TAG = /\[OMNICHAT_THINKING\]([\s\S]*?)\[\/OMNICHAT_THINKING\]/g;
 const Q_TAG = /\[OMNICHAT_QUESTION\]([\s\S]*?)\[\/OMNICHAT_QUESTION\]/;
@@ -35,8 +36,8 @@ function extractQuestion(content: string): { text: string; embedded: QuestionPro
 }
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function MessageItem({ msg, streaming = false, tools = [], thinking = "", modelLabel, question, isLastAiBeforeUser = false, busy = false, onAnswerQuestion, onOpenFile, onEdit, onRevert }: {
-  msg: MessageRow; streaming?: boolean; tools?: ToolLogEntry[]; thinking?: string; modelLabel?: string;
+export function MessageItem({ msg, streaming = false, tools = [], workers: liveWorkers, thinking = "", modelLabel, question, isLastAiBeforeUser = false, busy = false, onAnswerQuestion, onOpenFile, onEdit, onRevert }: {
+  msg: MessageRow; streaming?: boolean; tools?: ToolLogEntry[]; workers?: WorkerRunEntry[]; thinking?: string; modelLabel?: string;
   question?: QuestionPrompt; isLastAiBeforeUser?: boolean; busy?: boolean;
   onAnswerQuestion?: (cli: CliName, text: string) => void; onOpenFile?: (path: string) => void;
   onEdit?: (seq: number, content: string) => void; onRevert?: (seq: number, restoreGit: boolean) => void;
@@ -63,7 +64,9 @@ export function MessageItem({ msg, streaming = false, tools = [], thinking = "",
     </div>;
   }
   const cli = msg.cli ?? "agy";
-  const { clean, extracted } = extractThinking(msg.content);
+  const { clean: content, workers: savedWorkers } = extractWorkers(msg.content);
+  const workers = liveWorkers?.length ? liveWorkers : savedWorkers;
+  const { clean, extracted } = extractThinking(content);
   const { text, embedded } = extractQuestion(clean);
   const thinkingText = thinking || extracted;
   const thinkingStreaming = streaming && !text.trim();
@@ -79,6 +82,7 @@ export function MessageItem({ msg, streaming = false, tools = [], thinking = "",
       const link = (e.target as HTMLElement).closest("a[data-file-link]");
       if (link) { e.preventDefault(); const p = link.getAttribute("data-file-link"); if (p) onOpenFile?.(p); }
     }}>
+      {workers.map((w) => <SubAgentCard key={w.worker_id} worker={w} />)}
       {splitMarkdownBlocks(text).map((block, index) => block.kind === "html"
         ? <div key={`${msg.id}-${index}`} className="md-body" dangerouslySetInnerHTML={{ __html: block.html }} />
         : <CodeBlock key={`${msg.id}-${index}`} {...block} />)}
