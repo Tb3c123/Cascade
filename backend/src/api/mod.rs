@@ -76,6 +76,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/stitch/screens", get(integrations::stitch::list_screens))
         .route("/api/stitch/link", axum::routing::put(integrations::stitch::put_link))
         .route("/internal/delegate", post(integrations::delegate::delegate_cli))
+        .route("/internal/threads/ensure-lead", post(integrations::init_project::ensure_lead))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .fallback(static_files::serve_spa)
         .with_state(state)
