@@ -4,7 +4,7 @@ import type { AttachmentRow, ExecutionMode, SendMessageReq, SlashItem, Workspace
 import { IconFolder, IconPaperclip, IconSend, IconStop } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachmentBar } from "./AttachmentBar";
-import { CliModelPicker, type CliModelPickerProps } from "./CliModelPicker";
+import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelPicker";
 import { ModeSegmented } from "./ModeSegmented";
 import { SlashMenu } from "./SlashMenu";
 import type { SlashGroupSummary } from "./slashGroups";
@@ -90,11 +90,14 @@ export function Composer(p: ComposerProps) {
     const content = text.trim() || items.map((item) => item.filename).join(", ");
     try {
       const id = p.threadId ?? await p.ensureThread(content);
-      const selected = p.cli === "auto" ? undefined : p.models[p.cli].find((m) => m.id === model);
-      const ok = await p.onSend(id, { content, cli: p.cli, tier: p.tier, auto_failover: autoFailover,
-        ...(p.cli !== "auto" && model ? { model } : {}),
-        ...(selected?.efforts.length ? { effort: selected.efforts.includes(effort) ? effort : selected.efforts[0] } : {}),
-        attachment_ids: items.map((item) => item.id) });
+      const activeCli = p.cli === "auto" ? (p.settings.rotation_order[0] ?? "agy") : p.cli;
+      const mapped = p.settings.tier_map[p.tier]?.[activeCli];
+      const effModel = model || (mapped ? baseModel(p.models[activeCli], mapped.model) : (p.models[activeCli][0]?.id ?? ""));
+      const effEffort = model ? effort : (mapped?.effort ?? effort);
+      const selected = p.models[activeCli].find((m) => m.id === effModel);
+      const eff = selected?.efforts.length ? { effort: selected.efforts.includes(effEffort) ? effEffort : selected.efforts[0] } : {};
+      const ok = await p.onSend(id, { content, cli: activeCli, tier: p.tier, auto_failover: autoFailover,
+        ...(effModel ? { model: effModel } : {}), ...eff, attachment_ids: items.map((item) => item.id) });
       if (ok) { setText(""); setItems([]); }
     } catch { setError(vi.chat.sendFailed); }
     finally { locked.current = false; setSending(false); }

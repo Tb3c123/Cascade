@@ -28,7 +28,9 @@ export function App() {
   const chat = useChatStream();
   const thread = controller.activeDetail?.thread;
   const mode = thread?.execution_mode ?? controller.draftMode;
-  const cli = thread?.preferred_cli ?? controller.draftCli;
+  const rawCli = thread?.preferred_cli ?? controller.draftCli;
+  const lastCli = [...chat.messages].reverse().find((m) => m.role === "assistant" && m.cli)?.cli;
+  const cli = rawCli === "auto" ? (lastCli ?? data.settings?.rotation_order[0] ?? "agy") : rawCli;
   const tier = thread?.preferred_tier ?? controller.draftTier;
   const activeId = controller.activeThreadId;
   const resumeId = controller.activeDetail?.active_run_id;

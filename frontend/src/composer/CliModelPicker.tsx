@@ -20,33 +20,30 @@ export const baseModel = (items: ModelItem[], id: string) =>
 export const legacyEffort = (id: string) => id.match(LEGACY)?.[1] as EffortLevel | undefined;
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function CliModelPicker(p: CliModelPickerProps) {
-  const options = p.cli === "auto" ? [] : p.models[p.cli];
-  const selected = options.find((m) => m.id === baseModel(options, p.model));
-  const planned = Object.entries(p.settings.tier_map[p.tier] ?? {})
-    .map(([cli, target]) => `${cli}: ${target.model} · ${target.effort}`).join("\n");
+  const activeCli = p.cli === "auto" ? (p.settings.rotation_order[0] ?? "agy") : p.cli;
+  const options = p.models[activeCli];
+  const mapped = p.settings.tier_map[p.tier]?.[activeCli];
+  const fallbackId = mapped ? baseModel(options, mapped.model) : (options[0]?.id ?? "");
+  const activeModel = p.model ? baseModel(options, p.model) : fallbackId;
+  const selected = options.find((m) => m.id === activeModel) ?? options[0];
+  const activeEffort = p.model ? p.effort : (mapped?.effort ?? p.effort);
   const efforts = { low: vi.composer.effortLow, medium: vi.composer.effortMedium, high: vi.composer.effortHigh };
   return <>
-    <label className={`ctl c-${p.cli}`}><span className="dot" />
-      <select aria-label={vi.composer.cli} value={p.cli} onChange={(e) => p.onChangeCli(e.target.value as CliPref)}>
-        {["auto", "agy", "claude", "codex"].map((c) => <option key={c} value={c}>{c === "auto" ? "Auto" : c}</option>)}
+    <label className={`ctl c-${activeCli}`}><span className="dot" />
+      <select aria-label={vi.composer.cli} value={activeCli} onChange={(e) => p.onChangeCli(e.target.value as CliPref)}>
+        {(["agy", "claude", "codex"] as const).map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
     </label>
-    {p.cli === "auto" ? <label className="ctl" title={planned}>{vi.composer.tier}
-      <select aria-label={vi.composer.tier} value={p.tier} onChange={(e) => p.onChangeTier(e.target.value as TierName)}>
-        {(["light", "balanced", "deep", "orchestrator"] as const).map((t) => <option key={t} value={t}>{vi.tierNames[t]}</option>)}
+    <label className="ctl">{vi.composer.model}
+      <select aria-label={vi.composer.model} value={selected?.id ?? activeModel} onChange={(e) => p.onChangeModel(e.target.value)}>
+        {options.map((m) => <option key={m.id} value={m.id}>{m.label}{m.pool === "3p" ? " [3p]" : ""}{m.heavy ? " ⚠" : ""}</option>)}
       </select>
-    </label> : <>
-      <label className="ctl">{vi.composer.model}
-        <select aria-label={vi.composer.model} value={selected?.id ?? p.model}onChange={(e) => p.onChangeModel(e.target.value)}>
-          <option value="">{vi.composer.modelAuto}</option>
-          {options.map((m) => <option key={m.id} value={m.id}>{m.label}{m.pool === "3p" ? " [3p]" : ""}{m.heavy ? " ⚠" : ""}</option>)}
-        </select>
-      </label>
-      {selected && selected.efforts.length > 0 && <label className="ctl">{vi.composer.effort}
-        <select aria-label={vi.composer.effort} value={p.effort} onChange={(e) => p.onChangeEffort(e.target.value as EffortLevel)}>
-          {selected.efforts.map((effort) => <option key={effort} value={effort}>{efforts[effort] ?? effort}</option>)}
-        </select>
-      </label>}
-    </>}
+    </label>
+    {selected && selected.efforts.length > 0 && <label className="ctl">{vi.composer.effort}
+      <select aria-label={vi.composer.effort} value={selected.efforts.includes(activeEffort) ? activeEffort : selected.efforts[0]}
+        onChange={(e) => p.onChangeEffort(e.target.value as EffortLevel)}>
+        {selected.efforts.map((effort) => <option key={effort} value={effort}>{efforts[effort] ?? effort}</option>)}
+      </select>
+    </label>}
   </>;
 }
