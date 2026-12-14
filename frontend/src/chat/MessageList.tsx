@@ -15,9 +15,12 @@ export interface MessageListProps {
   rollingOver: boolean;
   onRollover: () => void;
   activeThread?: ThreadRow | null;
+  thinkingByMsg?: Record<string, string>;
   questionsByMsg?: Record<string, QuestionPrompt>;
   onAnswerQuestion?: (cli: CliName, text: string) => void;
   onOpenFile?: (path: string) => void;
+  onEdit?: (seq: number, content: string) => void;
+  onRevert?: (seq: number, restoreGit: boolean) => void;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function MessageList(props: MessageListProps) {
@@ -31,7 +34,8 @@ export function MessageList(props: MessageListProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll after content or banner changes.
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [props.messages, props.toolsByMsg, props.banners, props.contextGuard]);
+  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.banners, props.contextGuard]);
+  const busy = props.rollingOver || props.streamingMsgId !== null;
   const handoff = props.activeThread?.checkpoint_summary;
   return <div className="chat" ref={box}><div className="chat-col">
     {handoff && <details className="handoff-card"><summary>{vi.handoffFrom}</summary><p>{handoff}</p></details>}
@@ -39,10 +43,11 @@ export function MessageList(props: MessageListProps) {
       {props.banners.filter((banner) => positions.current.get(banner) === msg.id).map((banner, index) =>
         <SwitchBanner key={`${msg.id}-${index}`} banner={banner} />)}
       <MessageItem msg={msg} streaming={msg.id === props.streamingMsgId}
-        tools={props.toolsByMsg[msg.id]} modelLabel={props.modelByMsg[msg.id]}
-        question={props.questionsByMsg?.[msg.id]}
+        tools={props.toolsByMsg[msg.id]} thinking={props.thinkingByMsg?.[msg.id]} modelLabel={props.modelByMsg[msg.id]}
+        question={props.questionsByMsg?.[msg.id]} busy={busy}
         isLastAiBeforeUser={msg.role === "assistant" && !props.messages.slice(idx + 1).some((m) => m.role === "user")}
-        onAnswerQuestion={props.onAnswerQuestion} onOpenFile={props.onOpenFile} />
+        onAnswerQuestion={props.onAnswerQuestion} onOpenFile={props.onOpenFile}
+        onEdit={props.onEdit} onRevert={props.onRevert} />
     </Fragment>)}
     {props.contextGuard !== "none" && <ContextGuardBanner level={props.contextGuard}
       busy={props.rollingOver || props.streamingMsgId !== null} onRollover={props.onRollover} />}

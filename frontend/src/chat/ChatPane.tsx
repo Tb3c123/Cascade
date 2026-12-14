@@ -14,12 +14,14 @@ export interface ChatPaneProps {
   streamError: string;
   onAnswerQuestion?: (cli: CliName, text: string) => void;
   onOpenFile?: (path: string) => void;
+  onEdit?: (seq: number, content: string) => void;
+  onRevert?: (seq: number, restoreGit: boolean) => void;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function ChatPane({ threadId, context, list, empty, composer, streamError, onAnswerQuestion, onOpenFile }: ChatPaneProps) {
+export function ChatPane({ threadId, context, list, empty, composer, streamError, onAnswerQuestion, onOpenFile, onEdit, onRevert }: ChatPaneProps) {
   return <>
     <ThreadContextBar {...context} />
-    {!threadId && list.messages.length === 0 ? <EmptyState {...empty} /> : <MessageList {...list} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} />}
+    {!threadId && list.messages.length === 0 ? <EmptyState {...empty} /> : <MessageList {...list} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} onEdit={onEdit ?? list.onEdit} onRevert={onRevert ?? list.onRevert} />}
     {streamError && <div className="auth-msg err" role="alert">{streamError}</div>}
     <Composer {...composer} />
   </>;

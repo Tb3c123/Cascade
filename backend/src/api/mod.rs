@@ -53,6 +53,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/threads/:id/stop", post(chat_routes::stop_run))
         .route("/api/threads/:id/rollover", post(chat_routes::rollover_thread))
         .route("/api/threads/:id/attach-session", post(thread_actions::attach_session))
+        .route("/api/threads/:id/revert", post(integrations::revert::revert_thread))
         .route("/api/quota", get(quota_routes::get_quota))
         .route("/api/quota/refresh", post(quota_routes::refresh_quota))
         .route("/api/attachments", post(attachment_routes::upload))

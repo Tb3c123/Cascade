@@ -34,6 +34,7 @@ pub enum CliEvent {
     SessionId(String),
     DeltaText(String),
     FallbackText(String),
+    Thinking(String),
     Question(question::QuestionPrompt),
     Tool { tool_id: String, name: String, phase: String, summary: String },
     Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },

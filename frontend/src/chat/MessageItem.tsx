@@ -1,12 +1,25 @@
+import { useState } from "react";
 import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry } from "../api/types";
 import { cliLetter, formatTime } from "../shared/format";
 import { splitMarkdownBlocks } from "../shared/markdown";
 import { vi } from "../shared/vi";
 import { CodeBlock } from "./CodeBlock";
 import { ToolLog } from "./ToolLog";
-import { QuestionCard } from "./widgets";
+import { QuestionCard, ThinkingBox } from "./widgets";
 
+const T_TAG = /\[OMNICHAT_THINKING\]([\s\S]*?)\[\/OMNICHAT_THINKING\]/g;
 const Q_TAG = /\[OMNICHAT_QUESTION\]([\s\S]*?)\[\/OMNICHAT_QUESTION\]/;
+
+function extractThinking(content: string): { clean: string; extracted: string } {
+  const parts: string[] = [];
+  const clean = content
+    .replace(T_TAG, (_, inner: string) => {
+      if (inner.trim()) parts.push(inner.trim());
+      return "";
+    })
+    .trimStart();
+  return { clean, extracted: parts.join("\n\n") };
+}
 
 function extractQuestion(content: string): { text: string; embedded: QuestionPrompt | null } {
   const m = Q_TAG.exec(content);
@@ -22,20 +35,45 @@ function extractQuestion(content: string): { text: string; embedded: QuestionPro
 }
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function MessageItem({ msg, streaming = false, tools = [], modelLabel, question, isLastAiBeforeUser = false, onAnswerQuestion, onOpenFile }: {
-  msg: MessageRow; streaming?: boolean; tools?: ToolLogEntry[]; modelLabel?: string;
-  question?: QuestionPrompt; isLastAiBeforeUser?: boolean; onAnswerQuestion?: (cli: CliName, text: string) => void;
-  onOpenFile?: (path: string) => void;
+export function MessageItem({ msg, streaming = false, tools = [], thinking = "", modelLabel, question, isLastAiBeforeUser = false, busy = false, onAnswerQuestion, onOpenFile, onEdit, onRevert }: {
+  msg: MessageRow; streaming?: boolean; tools?: ToolLogEntry[]; thinking?: string; modelLabel?: string;
+  question?: QuestionPrompt; isLastAiBeforeUser?: boolean; busy?: boolean;
+  onAnswerQuestion?: (cli: CliName, text: string) => void; onOpenFile?: (path: string) => void;
+  onEdit?: (seq: number, content: string) => void; onRevert?: (seq: number, restoreGit: boolean) => void;
 }) {
-  if (msg.role === "user") return <div className="msg-user" style={{ whiteSpace: "pre-wrap" }}>{msg.content}</div>;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(msg.content);
+  const [restoreGit, setRestoreGit] = useState(false);
+  if (msg.role === "user") {
+    return <div className="msg-user">
+      {editing ? <>
+        <textarea className="msg-edit-box" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} />
+        <div className="msg-actions">
+          <button type="button" disabled={busy || !draft.trim()} onClick={() => { onEdit?.(msg.seq, draft.trim()); setEditing(false); }}>Gửi lại</button>
+          <button type="button" onClick={() => { setEditing(false); setDraft(msg.content); }}>Hủy</button>
+        </div>
+      </> : <>
+        <div style={{ whiteSpace: "pre-wrap" }}>{msg.content}</div>
+        <div className="msg-actions">
+          <button type="button" disabled={busy} onClick={() => { setDraft(msg.content); setEditing(true); }}>Sửa</button>
+          <button type="button" disabled={busy} onClick={() => onRevert?.(msg.seq, restoreGit)}>Revert</button>
+          <label className="msg-git"><input type="checkbox" checked={restoreGit} onChange={(e) => setRestoreGit(e.target.checked)} disabled={busy} /> Git</label>
+        </div>
+      </>}
+    </div>;
+  }
   const cli = msg.cli ?? "agy";
-  const { text, embedded } = extractQuestion(msg.content);
+  const { clean, extracted } = extractThinking(msg.content);
+  const { text, embedded } = extractQuestion(clean);
+  const thinkingText = thinking || extracted;
+  const thinkingStreaming = streaming && !text.trim();
   const activeQuestion = question ?? embedded;
   return <article className={`msg-ai c-${cli}`}>
     <div className="msg-head"><span className="avatar">{cliLetter(cli)}</span><b>{cli}</b>
       {modelLabel && <span>{modelLabel}</span>}<time className="num">{formatTime(msg.created_at)}</time>
     </div>
     {tools.length > 0 && <ToolLog tools={tools} running={streaming} />}
+    {(thinkingText || thinkingStreaming) && <ThinkingBox text={thinkingText} streaming={thinkingStreaming} />}
     {/* biome-ignore lint/a11y/useKeyWithClickEvents: Delegate clicks from inner <a> file links. */}
     <div aria-live="polite" aria-atomic="false" onClick={(e) => {
       const link = (e.target as HTMLElement).closest("a[data-file-link]");

@@ -1,5 +1,4 @@
 //! Process-group runner spawning CLI binary with live NDJSON parsing & Stop kill.
-
 use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, question::QuestionPrompt, CliEvent, RunSpec};
@@ -8,7 +7,6 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Command;
 use tokio::sync::{mpsc, watch};
-
 #[derive(Default, Debug)]
 pub struct ProcessOutcome {
     pub cancelled: bool,
@@ -21,15 +19,14 @@ pub struct ProcessOutcome {
     pub had_visible_output: bool,
     pub had_side_effect: bool,
 }
-
 #[derive(Clone, Debug)]
 pub enum StreamSignal {
     Token(String),
+    Thinking(String),
     Tool { tool_id: String, name: String, phase: String, summary: String },
     Question(QuestionPrompt),
     Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
 }
-
 pub async fn run_cli_process(
     config: &AppConfig,
     spec: &RunSpec,
@@ -49,18 +46,15 @@ pub async fn run_cli_process(
     unsafe { cmd.pre_exec(|| { libc::setsid(); Ok(()) }); }
     let mut child = cmd.spawn().map_err(|e| AppError::Internal(format!("spawn {bin}: {e}")))?;
     let pid = child.id();
-    let stdout = child.stdout.take();
-    let stderr = child.stderr.take();
     let (line_tx, mut line_rx) = mpsc::unbounded_channel::<(bool, String)>();
-    if let Some(so) = stdout { pipe_lines(so, false, line_tx.clone()); }
-    if let Some(se) = stderr { pipe_lines(se, true, line_tx.clone()); }
+    if let Some(stdout) = child.stdout.take() { pipe_lines(stdout, false, line_tx.clone()); }
+    if let Some(stderr) = child.stderr.take() { pipe_lines(stderr, true, line_tx.clone()); }
     drop(line_tx);
-
     let mut res = ProcessOutcome::default();
+    let mut thinking_buf = String::new();
     let mut saw_delta = false;
     let mut stderr_tail = String::new();
     let mut kill_started = false;
-
     loop {
         tokio::select! {
             maybe = line_rx.recv() => match maybe {
@@ -87,6 +81,11 @@ pub async fn run_cli_process(
                                 let _ = out_tx.send(StreamSignal::Token(t));
                             }
                             CliEvent::FallbackText(_) => {}
+                            CliEvent::Thinking(t) => {
+                                thinking_buf.push_str(&t);
+                                res.had_visible_output = true;
+                                let _ = out_tx.send(StreamSignal::Thinking(t));
+                            }
                             CliEvent::Question(q) => {
                                 res.had_visible_output = true;
                                 if let Ok(raw) = serde_json::to_string(&q) {
@@ -127,16 +126,17 @@ pub async fn run_cli_process(
         let msg = stderr_tail.trim();
         res.fatal = Some(if msg.is_empty() { format!("CLI thoát với mã {}", res.exit_code.unwrap_or(-1)) } else { msg.to_string() });
     }
+    if !thinking_buf.is_empty() {
+        res.full_text = format!("[OMNICHAT_THINKING]{thinking_buf}[/OMNICHAT_THINKING]\n{}", res.full_text);
+    }
     Ok(res)
 }
-
 fn pipe_lines<R: AsyncRead + Unpin + Send + 'static>(r: R, is_err: bool, tx: mpsc::UnboundedSender<(bool, String)>) {
     tokio::spawn(async move {
         let mut lines = BufReader::new(r).lines();
         while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((is_err, l)); }
     });
 }
-
 fn spawn_kill_group(pid: u32) {
     #[cfg(unix)]
     tokio::spawn(async move {

@@ -131,6 +131,7 @@ export interface SseQuestionEvent { message_id: string; cli: CliName; question: 
 // biome-ignore format: compact
 export interface SseHandlers {
   onToken?: (e: SseTokenEvent) => void;
+  onThinking?: (e: SseTokenEvent) => void;
   onTool?: (e: ToolLogEntry) => void;
   onQuestion?: (e: SseQuestionEvent) => void;
   onHandoff?: (e: SseHandoffEvent) => void;

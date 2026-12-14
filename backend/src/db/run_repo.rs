@@ -24,11 +24,7 @@ pub fn begin_turn(
     let user_id = format!("msg_{}", random_hex::<8>()?);
     let asst_id = format!("msg_{}", random_hex::<8>()?);
     let max_seq: i64 = conn
-        .query_row(
-            "SELECT COALESCE(MAX(seq), 0) FROM messages WHERE thread_id = ?1",
-            params![thread_id],
-            |r| r.get(0),
-        )
+        .query_row("SELECT COALESCE(MAX(seq), 0) FROM messages WHERE thread_id = ?1", params![thread_id], |r| r.get(0))
         .map_err(|e| map_err("max_seq", e))?;
     let user_seq = max_seq + 1;
     let asst_seq = max_seq + 2;
@@ -63,8 +59,7 @@ pub fn finish_assistant_message(
     )
     .map_err(|e| map_err("finish_assistant_message", e))?;
     conn.execute(
-        "UPDATE threads SET updated_at = ?2
-         WHERE id = (SELECT thread_id FROM messages WHERE id = ?1)",
+        "UPDATE threads SET updated_at = ?2 WHERE id = (SELECT thread_id FROM messages WHERE id = ?1)",
         params![msg_id, now],
     )
     .map_err(|e| map_err("touch thread on finish", e))?;
@@ -103,39 +98,37 @@ pub fn upsert_session_progress(
     .ok_or_else(|| AppError::Internal("session counters missing".into()))
 }
 
-pub fn recent_messages(
-    conn: &Connection,
-    thread_id: &str,
-    after_seq: Option<i64>,
-    limit: usize,
-) -> Result<Vec<MessageRow>, AppError> {
-    let min_seq = after_seq.unwrap_or(0);
-    let cap = limit.clamp(1, 50) as i64;
-    let mut stmt = conn
-        .prepare(
-            "SELECT id, thread_id, seq, run_id, role, cli, content, status, created_at
-             FROM messages
-             WHERE thread_id = ?1 AND seq > ?2 AND status IN ('complete','cancelled')
-             ORDER BY seq DESC LIMIT ?3",
+/// Deletes messages at/after `seq`, resyncing `thread_cli_sessions` counters to what remains.
+pub fn revert_from_seq(conn: &Connection, thread_id: &str, seq: i64) -> Result<usize, AppError> {
+    let deleted = conn
+        .execute("DELETE FROM messages WHERE thread_id = ?1 AND seq >= ?2", params![thread_id, seq])
+        .map_err(|e| map_err("revert_from_seq delete", e))?;
+    let (max_seq, asst_count): (Option<i64>, i64) = conn
+        .query_row(
+            "SELECT MAX(seq), COUNT(*) FILTER (WHERE role='assistant') FROM messages WHERE thread_id = ?1",
+            params![thread_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
-        .map_err(|e| map_err("prepare recent_messages", e))?;
-    let mut rows = stmt
-        .query_map(params![thread_id, min_seq, cap], |r| {
-            Ok(MessageRow {
-                id: r.get(0)?,
-                thread_id: r.get(1)?,
-                seq: r.get(2)?,
-                run_id: r.get(3)?,
-                role: r.get(4)?,
-                cli: r.get(5)?,
-                content: r.get(6)?,
-                status: r.get(7)?,
-                created_at: r.get(8)?,
-            })
+        .map_err(|e| map_err("revert_from_seq aggregate", e))?;
+    conn.execute(
+        "UPDATE thread_cli_sessions SET last_message_seq = ?2, turn_count = ?3 WHERE thread_id = ?1",
+        params![thread_id, max_seq, asst_count],
+    )
+    .map_err(|e| map_err("revert_from_seq update sessions", e))?;
+    Ok(deleted)
+}
+
+pub fn recent_messages(conn: &Connection, thread_id: &str, after_seq: Option<i64>, limit: usize) -> Result<Vec<MessageRow>, AppError> {
+    let mut stmt = conn.prepare(
+        "SELECT id, thread_id, seq, run_id, role, cli, content, status, created_at FROM messages
+         WHERE thread_id = ?1 AND seq > ?2 AND status IN ('complete','cancelled') ORDER BY seq DESC LIMIT ?3",
+    ).map_err(|e| map_err("prepare recent_messages", e))?;
+    let mut rows = stmt.query_map(params![thread_id, after_seq.unwrap_or(0), limit.clamp(1, 50) as i64], |r| {
+        Ok(MessageRow {
+            id: r.get(0)?, thread_id: r.get(1)?, seq: r.get(2)?, run_id: r.get(3)?, role: r.get(4)?,
+            cli: r.get(5)?, content: r.get(6)?, status: r.get(7)?, created_at: r.get(8)?,
         })
-        .map_err(|e| map_err("query recent_messages", e))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| map_err("collect recent_messages", e))?;
+    }).map_err(|e| map_err("query recent_messages", e))?.collect::<Result<Vec<_>, _>>().map_err(|e| map_err("collect recent_messages", e))?;
     rows.reverse();
     Ok(rows)
 }

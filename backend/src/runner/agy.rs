@@ -52,31 +52,42 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
             vec![]
         };
     };
+    let read_text = |paths: &[&str]| {
+        paths.iter().find_map(|path| v.pointer(path).and_then(Value::as_str).filter(|s| !s.is_empty()))
+    };
     let mut out = Vec::new();
-    if let Some(cid) = v.get("conversation_id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    if let Some(cid) = read_text(&["/conversation_id", "/step_update/conversation_id", "/result/conversation_id"]) {
         out.push(CliEvent::SessionId(cid.to_string()));
     }
-    let delta = v.pointer("/delta/text").and_then(Value::as_str).or_else(|| v.get("delta").and_then(Value::as_str));
-    let response = v.get("response").and_then(Value::as_str).or_else(|| v.get("text").and_then(Value::as_str));
-    if let Some(body) = delta.or(response).filter(|s| !s.is_empty()) {
+    if let Some(thinking) = read_text(&["/step_update/thinking_delta", "/step_update/thought", "/delta/thinking"]) {
+        out.push(CliEvent::Thinking(thinking.into()));
+    }
+    let delta = read_text(&["/step_update/text_delta", "/delta/text", "/delta"]);
+    let response = read_text(&["/result/response", "/response", "/text"]);
+    if let Some(body) = delta.or(response) {
         out.push(match parse_text_question(body) {
             Some(prompt) => CliEvent::Question(prompt),
             None if delta.is_some() => CliEvent::DeltaText(body.into()),
             None => CliEvent::FallbackText(body.into()),
         });
     }
-    if let Some(tool) = v.get("tool_name").or_else(|| v.get("tool")).and_then(Value::as_str) {
-        let tid = v.get("tool_id").and_then(Value::as_str).unwrap_or("t1").to_string();
-        let phase = v.get("phase").and_then(Value::as_str).unwrap_or("completed").to_string();
-        let summary = v.get("summary").and_then(Value::as_str).unwrap_or(tool).to_string();
-        let input = v.get("input").or_else(|| v.get("tool_input"));
-        if let Some(prompt) = input.and_then(|input| parse_tool_question(&tid, tool, input)) {
+    if let Some(tool) = read_text(&["/step_update/tool_name", "/tool_name", "/tool"]) {
+        let tid = read_text(&["/step_update/tool_id", "/tool_id"]).unwrap_or("t1").to_string();
+        let phase = read_text(&["/step_update/state", "/state", "/phase"]).unwrap_or("completed").to_string();
+        let parameters = v.pointer("/step_update/tool_info/parameters").filter(|p| !p.is_null());
+        let summary = parameters.map(|p| p.as_str().map_or_else(|| p.to_string(), str::to_owned))
+            .unwrap_or_else(|| read_text(&["/summary"]).unwrap_or(tool).to_string());
+        let input = parameters.or_else(|| v.get("input")).or_else(|| v.get("tool_input"));
+        let decoded = input.and_then(Value::as_str).and_then(|raw| serde_json::from_str(raw).ok());
+        if let Some(prompt) = decoded.as_ref().or(input).and_then(|input| parse_tool_question(&tid, tool, input)) {
             out.push(CliEvent::Question(prompt));
         } else {
             out.push(CliEvent::Tool { tool_id: tid, name: tool.to_string(), phase, summary });
         }
     }
-    if let Some(u) = v.get("usage") {
+    if let Some(u) = ["/result/usage", "/step_update/usage", "/usage"].iter()
+        .find_map(|path| v.pointer(path).filter(|u| u.is_object()))
+    {
         let in_t = u.get("input_tokens").and_then(Value::as_i64).unwrap_or(0);
         let out_t = u.get("output_tokens").and_then(Value::as_i64).unwrap_or(0);
         if in_t > 0 || out_t > 0 {
@@ -87,4 +98,34 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
         out.push(CliEvent::RateLimited { retry_after: 60, detail: "agy 429 rate limit".into() });
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_agy_1_5_30_stream_json() {
+        let init = parse_line(r#"{"type":"init","conversation_id":"c1"}"#);
+        assert!(matches!(init.as_slice(), [CliEvent::SessionId(id)] if id == "c1"));
+
+        let step = parse_line(r#"{"type":"step_update","step_update":{
+            "conversation_id":"c1","text_delta":"Hello","thinking_delta":"Plan",
+            "tool_name":"read_file","state":"started","tool_info":{"parameters":{"path":"a"}}
+        }}"#);
+        assert!(matches!(step.as_slice(), [
+            CliEvent::SessionId(id), CliEvent::Thinking(thinking), CliEvent::DeltaText(text),
+            CliEvent::Tool { name, phase, summary, .. }
+        ] if id == "c1" && thinking == "Plan" && text == "Hello" && name == "read_file"
+            && phase == "started" && summary == r#"{"path":"a"}"#));
+
+        let question = parse_line(r#"{"type":"step_update","step_update":{"tool_name":"ask_question",
+            "tool_info":{"parameters":{"questions":[{"question":"Continue?"}]}}}}"#);
+        assert!(matches!(question.as_slice(), [CliEvent::Question(q)] if q.questions[0].question == "Continue?"));
+
+        let result = parse_line(r#"{"type":"result","result":{"conversation_id":"c1",
+            "response":"Hello","usage":{"input_tokens":3,"output_tokens":5}}}"#);
+        assert!(matches!(result.as_slice(), [CliEvent::SessionId(id), CliEvent::FallbackText(text),
+            CliEvent::Usage { in_tok: 3, out_tok: 5, cost_micro_usd: 0 }] if id == "c1" && text == "Hello"));
+    }
 }

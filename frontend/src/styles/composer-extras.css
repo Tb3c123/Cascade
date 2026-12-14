@@ -98,5 +98,31 @@
   margin: 0 0 8px; font-size: var(--fs-sm); font-weight: 600;
   display: flex; justify-content: space-between; color: var(--text-2);
 }
+.thinking-box {
+  margin: 6px 0 8px; border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface); font-size: var(--fs-xs); color: var(--text-2);
+}
+.thinking-box > summary {
+  padding: 5px 10px; cursor: pointer; font-weight: 600; user-select: none; color: var(--text-2);
+}
+.thinking-body {
+  margin: 0; padding: 8px 10px; border-top: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow-y: auto;
+}
+.msg-actions {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-xs);
+}
+.msg-actions button {
+  padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2); font-size: var(--fs-xs);
+}
+.msg-actions button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.msg-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+.msg-git { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); cursor: pointer; }
+.msg-edit-box {
+  width: 100%; padding: 6px 8px; border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm); background: var(--bg); color: var(--text); resize: vertical;
+}
 
 

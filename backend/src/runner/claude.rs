@@ -71,13 +71,14 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
     }
     match kind {
         "stream_event" => {
-            if let Some(txt) = v.pointer("/event/delta/text").and_then(Value::as_str) {
-                if !txt.is_empty() {
-                    out.push(match parse_text_question(txt) {
-                        Some(prompt) => CliEvent::Question(prompt),
-                        None => CliEvent::DeltaText(txt.into()),
-                    });
-                }
+            if let Some(txt) = v.pointer("/event/delta/text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                out.push(match parse_text_question(txt) {
+                    Some(prompt) => CliEvent::Question(prompt),
+                    None => CliEvent::DeltaText(txt.into()),
+                });
+            }
+            if let Some(thinking) = v.pointer("/event/delta/thinking").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                out.push(CliEvent::Thinking(thinking.into()));
             }
         }
         "assistant" => {
@@ -93,6 +94,11 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
                             }
                             let sum = item.get("input").map(|x| x.to_string().chars().take(120).collect()).unwrap_or_default();
                             out.push(CliEvent::Tool { tool_id: tid, name, phase: "started".into(), summary: sum });
+                        }
+                        Some("thinking") => {
+                            if let Some(thinking) = item.get("thinking").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                                out.push(CliEvent::Thinking(thinking.into()));
+                            }
                         }
                         Some("text") => {
                             if let Some(t) = item.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) {

@@ -63,6 +63,11 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
     };
     let mut out = Vec::new();
     match v.get("type").and_then(Value::as_str).unwrap_or("") {
+        _ if v["item"]["type"] == "reasoning" => {
+            if let Some(thinking) = v.pointer("/item/text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                out.push(CliEvent::Thinking(thinking.into()));
+            }
+        }
         "thread.started" => {
             if let Some(tid) = v.get("thread_id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
                 out.push(CliEvent::SessionId(tid.to_string()));

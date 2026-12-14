@@ -7,7 +7,7 @@ import { vi } from "../shared/vi";
 // biome-ignore format: Keep the typed state shape readable within the file line cap.
 const initial = {
   loading: false, messages: [] as MessageRow[], activeRunId: null as string | null, streamingMsgId: null as string | null,
-  toolsByMsg: {} as Record<string, ToolLogEntry[]>, questionsByMsg: {} as Record<string, QuestionPrompt>, banners: [] as SwitchBannerInfo[],
+  toolsByMsg: {} as Record<string, ToolLogEntry[]>, thinkingByMsg: {} as Record<string, string>, questionsByMsg: {} as Record<string, QuestionPrompt>, banners: [] as SwitchBannerInfo[],
   modelByMsg: {} as Record<string, string>, contextGuard: "none" as "none" | "warn" | "rollover_due", streamError: "",
   turnCount: null as number | null, rolloverTurns: null as number | null,
 };
@@ -39,6 +39,10 @@ export function useChatStream() {
         if (!current()) return;
         replay += e.text;
         set((s) => ({ ...s, messages: s.messages.map((m) => m.id === e.message_id ? { ...m, content: replay } : m) }));
+      },
+      onThinking: (e) => {
+        if (!current()) return;
+        set((s) => ({ ...s, thinkingByMsg: { ...s.thinkingByMsg, [e.message_id]: (s.thinkingByMsg[e.message_id] ?? "") + e.text } }));
       },
       onTool: (e) => {
         if (!current()) return;

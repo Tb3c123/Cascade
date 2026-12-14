@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { attachSession, getThread } from "./api";
+import { attachSession, getThread, revertThreadMessages } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
@@ -106,7 +106,9 @@ export function App() {
               if (controller.isActiveThread(id)) await controller.attachNativeSession(sessionCli, nativeId);
               else await attachSession(id, sessionCli, nativeId);
             } }}
-          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp, onOpenFile: setOpenFile }}
+          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp, onOpenFile: setOpenFile,
+            onRevert: (seq, restoreGit) => { if (activeId) void perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))); },
+            onEdit: (seq, content) => { if (activeId) void perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))); } }}
           onAnswerQuestion={(qCli, content) => {
             if (!activeId || chat.streamingMsgId || controller.rollingOver) return;
             void perform(chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }));

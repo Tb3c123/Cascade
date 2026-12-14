@@ -77,6 +77,12 @@ export function attachSession(id: string, cli: CliName, nativeId: string) {
     post({ cli, native_id: nativeId }),
   );
 }
+export function revertThreadMessages(id: string, seq: number, restoreGit = false) {
+  return apiFetch<{ deleted: number; git_restored: boolean }>(
+    `${tp(id)}/revert`,
+    post({ seq, restore_git: restoreGit }),
+  );
+}
 export function uploadAttachment(threadId: string, file: File): Promise<AttachmentRow> {
   const fd = new FormData();
   fd.append("thread_id", threadId);
