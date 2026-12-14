@@ -112,7 +112,7 @@ export function useChatStream() {
     view.current = thread;
     const epoch = ++generation.current;
     stream.current?.close();
-    const temp = crypto.randomUUID();
+    const temp = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const base = { thread_id: thread, run_id: "", cli: req.cli && req.cli !== "auto" ? req.cli : null, status: "pending", created_at: Date.now() / 1000 };
     set((s) => ({ ...s, loading: false, streamError: "", streamingMsgId: temp,
       messages: [...s.messages, { ...base, id: `${temp}-user`, seq: s.messages.length + 1, role: "user", content: req.content },
