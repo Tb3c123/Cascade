@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { attachSession, createThread, deleteThread, getThread, listRoles, patchThread, rolloverThread } from "./api";
 import type { PatchThreadReq } from "./api/threads";
-import type { AgentRoleInfo, CliName, CliPref, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
+// biome-ignore format: compact
+import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
 import { vi } from "./shared/vi";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
@@ -12,6 +13,8 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const [draftMode, setDraftMode] = useState<ExecutionMode>("auto");
   const [draftCli, setDraftCli] = useState<CliPref>("agy");
   const [draftTier, setDraftTier] = useState<TierName>("balanced");
+  const [draftModel, setDraftModel] = useState("gemini-4-hydrogen");
+  const [draftEffort, setDraftEffort] = useState<EffortLevel>("medium");
   const [draftRole, setDraftRole] = useState("dev-pm-lead");
   const [draftSkills, setDraftSkills] = useState<string[]>([]);
   const [roles, setRoles] = useState<AgentRoleInfo[]>([]);
@@ -54,7 +57,8 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const createAndSelect = async (workspaceId: string | null, title: string = vi.topbar.untitled): Promise<string> => {
     const version = ++selection.current;
     const row = await createThread({ title, workspace_id: workspaceId, execution_mode: draftMode,
-      preferred_cli: draftCli, preferred_tier: draftTier, agent_role: draftRole, skills: draftSkills });
+      preferred_cli: draftCli, preferred_tier: draftTier, preferred_model: draftModel, preferred_effort: draftEffort,
+      agent_role: draftRole, skills: draftSkills });
     upsert(row);
     if (selection.current === version) {
       current.current = row.id;
@@ -124,7 +128,8 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     finally { setRollingOver(false); }
   };
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
-    draftCli, setDraftCli, draftTier, setDraftTier, draftRole, setDraftRole, draftSkills, setDraftSkills,
+    draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
+    draftRole, setDraftRole, draftSkills, setDraftSkills,
     roles, error, rollingOver, waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
     updateThreadPatch, attachNativeSession, doRollover, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

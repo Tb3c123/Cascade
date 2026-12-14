@@ -15,6 +15,8 @@ pub struct ThreadRow {
     pub skills: Vec<String>,
     pub preferred_cli: String,
     pub preferred_tier: String,
+    pub preferred_model: String,
+    pub preferred_effort: String,
     pub parent_thread_id: Option<String>,
     pub checkpoint_summary: Option<String>,
     pub created_at: i64,
@@ -55,6 +57,8 @@ fn row_to_thread(r: &rusqlite::Row<'_>) -> rusqlite::Result<ThreadRow> {
         updated_at: r.get(10)?,
         parent_thread_id: r.get(11)?,
         checkpoint_summary: r.get(12)?,
+        preferred_model: r.get(13)?,
+        preferred_effort: r.get(14)?,
     })
 }
 
@@ -63,11 +67,12 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
     conn.execute(
         "INSERT INTO threads
          (id, title, workspace_id, workspace_path, execution_mode, agent_role,
-          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             t.id, t.title, t.workspace_id, t.workspace_path, t.execution_mode,
-            t.agent_role, skills_json, t.preferred_cli, t.preferred_tier, t.created_at, t.updated_at, t.parent_thread_id, t.checkpoint_summary
+            t.agent_role, skills_json, t.preferred_cli, t.preferred_tier, t.created_at, t.updated_at, t.parent_thread_id, t.checkpoint_summary,
+            t.preferred_model, t.preferred_effort
         ],
     )
     .map_err(|e| map_err("create_thread", e))?;
@@ -77,7 +82,7 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
 pub fn get_thread(conn: &Connection, id: &str) -> Result<Option<ThreadRow>, AppError> {
     conn.query_row(
         "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
-                skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary
+                skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort
          FROM threads WHERE id = ?1",
         params![id],
         row_to_thread,
@@ -99,7 +104,7 @@ pub fn list_threads(
     let mut stmt = conn
         .prepare(
             "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
-                    skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary
+                    skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort
              FROM threads
              WHERE updated_at < ?1
                AND (?2 = 0 OR title LIKE ?3 OR COALESCE(workspace_id,'') LIKE ?3
@@ -119,11 +124,11 @@ pub fn update_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
     let skills_json = serde_json::to_string(&t.skills).unwrap_or_else(|_| "[]".to_string());
     conn.execute(
         "UPDATE threads SET title = ?2, execution_mode = ?3, agent_role = ?4,
-         skills_json = ?5, preferred_cli = ?6, preferred_tier = ?7, updated_at = ?8
+         skills_json = ?5, preferred_cli = ?6, preferred_tier = ?7, updated_at = ?8, preferred_model = ?9, preferred_effort = ?10
          WHERE id = ?1",
         params![
             t.id, t.title, t.execution_mode, t.agent_role,
-            skills_json, t.preferred_cli, t.preferred_tier, t.updated_at
+            skills_json, t.preferred_cli, t.preferred_tier, t.updated_at, t.preferred_model, t.preferred_effort
         ],
     )
     .map_err(|e| map_err("update_thread", e))?;

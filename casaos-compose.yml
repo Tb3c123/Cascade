@@ -18,7 +18,7 @@ services:
       OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
       OMNICHAT_STATIC_DIR: /app/static
       OMNICHAT_COOKIE_SECURE: "false"
-      OMNICHAT_BUILD_REV: "3"
+      OMNICHAT_BUILD_REV: "4"
       CLAUDE_HOME: /root/.claude
       CODEX_HOME: /root/.codex
       PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -30,7 +30,7 @@ services:
       - /DATA/AppData/omnichat:/DATA/AppData/omnichat
       - /mnt/disk1/Workspace:/mnt/disk1/Workspace
     labels:
-      icon: "http://localhost:8098/icon.svg"
+      icon: "http://localhost:8098/icon.svg?v=2"
     x-casaos:
       envs:
         - container: HOME
@@ -77,7 +77,7 @@ x-casaos:
   tagline:
     en_us: Multi-CLI chat workspace
   hostname: ""
-  icon: http://localhost:8098/icon.svg
+  icon: http://localhost:8098/icon.svg?v=2
   index: /
   is_uncontrolled: false
   main: omnichat

@@ -115,6 +115,12 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
         .map_err(|e| AppError::Internal(format!("init chat ddl: {e}")))?;
     ensure_column(conn, "threads", "parent_thread_id", "TEXT")?;
     ensure_column(conn, "threads", "checkpoint_summary", "TEXT")?;
+    ensure_column(conn, "threads", "preferred_model", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "threads", "preferred_effort", "TEXT NOT NULL DEFAULT ''")?;
+    let _ = conn.execute_batch(
+        "UPDATE threads SET preferred_model = 'gemini-4-hydrogen', preferred_effort = 'medium' \
+         WHERE preferred_model = '' AND preferred_cli IN ('agy', 'auto');",
+    );
     Ok(())
 }
 

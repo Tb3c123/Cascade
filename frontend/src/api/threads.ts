@@ -3,6 +3,7 @@ import type {
   AttachmentRow,
   CliName,
   CliPref,
+  EffortLevel,
   ExecutionMode,
   MessageRow,
   SendMessageReq,
@@ -24,6 +25,8 @@ export interface CreateThreadReq {
   skills?: string[];
   preferred_cli?: CliPref;
   preferred_tier?: TierName;
+  preferred_model?: string;
+  preferred_effort?: EffortLevel;
 }
 export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id">>;
 

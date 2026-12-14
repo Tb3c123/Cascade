@@ -117,11 +117,16 @@ export function App() {
           }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId }}
-          composer={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, onSelectWorkspace: controller.setDraftWorkspaceId, draftInject, mode, cli, tier, models: data.models, settings: data.settings,
+          composer={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, onSelectWorkspace: controller.setDraftWorkspaceId, draftInject,
+            mode, cli, tier, model: thread ? (thread.preferred_model ?? "") : controller.draftModel,
+            effort: (thread?.preferred_effort || controller.draftEffort || "medium") as "low" | "medium" | "high",
+            models: data.models, settings: data.settings,
             busy: !!chat.streamingMsgId, disabled: !ready || chat.loading || controller.rollingOver,
             onChangeMode: (m) => thread ? perform(controller.updateThreadPatch({ execution_mode: m })) : controller.setDraftMode(m),
-            onChangeCli: (c) => thread ? perform(controller.updateThreadPatch({ preferred_cli: c })) : controller.setDraftCli(c),
+            onChangeCli: (c) => { if (thread) { void perform(controller.updateThreadPatch({ preferred_cli: c, preferred_model: "" })); } else { controller.setDraftCli(c); controller.setDraftModel(""); } },
             onChangeTier: (t) => thread ? perform(controller.updateThreadPatch({ preferred_tier: t })) : controller.setDraftTier(t),
+            onChangeModel: (m) => thread ? perform(controller.updateThreadPatch({ preferred_model: m })) : controller.setDraftModel(m),
+            onChangeEffort: (e) => thread ? perform(controller.updateThreadPatch({ preferred_effort: e })) : controller.setDraftEffort(e),
             ensureThread: controller.ensureThreadForSend, onSend: async (id, req) => {
               await controller.waitForUpdates();
               if (!controller.isActiveThread(id)) return false;

@@ -20,6 +20,8 @@ pub struct PatchThreadReq {
     pub skills: Option<Vec<String>>,
     pub preferred_cli: Option<String>,
     pub preferred_tier: Option<String>,
+    pub preferred_model: Option<String>,
+    pub preferred_effort: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -63,6 +65,8 @@ pub async fn patch_thread(
             }
             if let Some(cli) = req.preferred_cli { t.preferred_cli = cli; }
             if let Some(tier) = req.preferred_tier { t.preferred_tier = tier; }
+            if let Some(model) = req.preferred_model { t.preferred_model = model; }
+            if let Some(effort) = req.preferred_effort { t.preferred_effort = effort; }
             validate_cli_pref(&t.preferred_cli, &t.preferred_tier)?;
             t.updated_at = unix_now();
             thread_repo::update_thread(conn, &t)?;

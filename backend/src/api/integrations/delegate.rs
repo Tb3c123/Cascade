@@ -54,7 +54,7 @@ pub async fn delegate_cli(
         workspace_id: None,
         cli: req.cli.clone(),
         model: req.model.clone().unwrap_or_default(),
-        effort: String::new(),
+        effort: "medium".into(),
         execution_mode: req.execution_mode.clone().unwrap_or_else(|| "auto".into()),
         cwd,
         attach_shared_dir: false,
@@ -86,6 +86,13 @@ pub async fn delegate_cli(
                     text_acc.push_str(&t);
                     if let Some(c) = &ch_fwd {
                         c.emit("worker", json!({"message_id": mid, "worker_id": wid, "cli": cli, "role": role, "phase": "token", "text": t}), &rid);
+                    }
+                }
+                StreamSignal::Tool { name, summary, .. } => {
+                    let msg = format!("\n[tool: {name}] {summary}\n");
+                    think_acc.push_str(&msg);
+                    if let Some(c) = &ch_fwd {
+                        c.emit("worker", json!({"message_id": mid, "worker_id": wid, "cli": cli, "role": role, "phase": "thinking", "text": msg}), &rid);
                     }
                 }
                 _ => {}

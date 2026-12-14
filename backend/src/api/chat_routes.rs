@@ -61,8 +61,10 @@ pub async fn send_message(
     if !matches!(req_cli, "auto" | "agy" | "claude" | "codex") {
         return Err(AppError::BadRequest(format!("CLI không hợp lệ: {req_cli}")));
     }
+    let req_model = req.model.as_deref().filter(|s| !s.trim().is_empty()).or((!thread.preferred_model.trim().is_empty()).then_some(thread.preferred_model.as_str()));
+    let req_effort = req.effort.as_deref().filter(|s| !s.trim().is_empty()).or((!thread.preferred_effort.trim().is_empty()).then_some(thread.preferred_effort.as_str()));
     let candidates = plan_route(&settings, &quotas, &RouteRequest {
-        cli: req_cli, model: req.model.as_deref(), effort: req.effort.as_deref(),
+        cli: req_cli, model: req_model, effort: req_effort,
         tier: req_tier, agent_role: &thread.agent_role,
         auto_failover: req.auto_failover.unwrap_or(true), now: unix_now(),
     });

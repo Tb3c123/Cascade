@@ -28,6 +28,8 @@ pub struct CreateThreadReq {
     pub skills: Option<Vec<String>>,
     pub preferred_cli: Option<String>,
     pub preferred_tier: Option<String>,
+    pub preferred_model: Option<String>,
+    pub preferred_effort: Option<String>,
 }
 
 pub fn validate_mode(mode: &str) -> Result<(), AppError> {
@@ -101,8 +103,10 @@ pub async fn create_thread(
         execution_mode: mode,
         agent_role: role,
         skills,
-        preferred_cli: cli,
+        preferred_cli: cli.clone(),
         preferred_tier: tier,
+        preferred_model: req.preferred_model.unwrap_or_else(|| if matches!(cli.as_str(), "agy" | "auto") { "gemini-4-hydrogen".into() } else { String::new() }),
+        preferred_effort: req.preferred_effort.unwrap_or_else(|| "medium".into()),
         parent_thread_id: None,
         checkpoint_summary: None,
         created_at: now,

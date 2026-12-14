@@ -10,8 +10,7 @@ import { SlashMenu } from "./SlashMenu";
 import type { SlashGroupSummary } from "./slashGroups";
 import { useSlashMenu } from "./useSlashMenu";
 
-export interface ComposerProps
-  extends Omit<CliModelPickerProps, "model" | "effort" | "onChangeModel" | "onChangeEffort"> {
+export interface ComposerProps extends CliModelPickerProps {
   threadId: string | null;
   workspaceId?: string | null;
   workspaces?: WorkspaceInfo[];
@@ -31,8 +30,6 @@ export function Composer(p: ComposerProps) {
   const [cursor, setCursor] = useState<number | null>(null);
   const menuId = useId();
   const slash = useSlashMenu(p.workspaceId, p.cli, text, cursor);
-  const [model, setModel] = useState("");
-  const [effort, setEffort] = useState<"low" | "medium" | "high">("medium");
   const [autoFailover, setAutoFailover] = useState(true);
   const [items, setItems] = useState<AttachmentRow[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -58,8 +55,6 @@ export function Composer(p: ComposerProps) {
     if (attachmentThread.current !== p.threadId) setItems([]);
     setError("");
   }, [p.threadId]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Reset model when the CLI changes.
-  useEffect(() => { setModel(""); }, [p.cli]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Measure after the text changes.
   useEffect(() => { if (!area.current) return; area.current.style.height = "auto"; area.current.style.height = `${Math.min(192, area.current.scrollHeight)}px`; }, [text]);
   const activeWs = p.workspaces?.find((w) => w.id === p.workspaceId);
@@ -92,8 +87,8 @@ export function Composer(p: ComposerProps) {
       const id = p.threadId ?? await p.ensureThread(content);
       const activeCli = p.cli === "auto" ? (p.settings.rotation_order[0] ?? "agy") : p.cli;
       const mapped = p.settings.tier_map[p.tier]?.[activeCli];
-      const effModel = model || (mapped ? baseModel(p.models[activeCli], mapped.model) : (p.models[activeCli][0]?.id ?? ""));
-      const effEffort = model ? effort : (mapped?.effort ?? effort);
+      const effModel = p.model || (mapped ? baseModel(p.models[activeCli], mapped.model) : (p.models[activeCli][0]?.id ?? ""));
+      const effEffort = p.model ? p.effort : (mapped?.effort ?? p.effort);
       const selected = p.models[activeCli].find((m) => m.id === effModel);
       const eff = selected?.efforts.length ? { effort: selected.efforts.includes(effEffort) ? effEffort : selected.efforts[0] } : {};
       const ok = await p.onSend(id, { content, cli: activeCli, tier: p.tier, auto_failover: autoFailover,
@@ -135,7 +130,7 @@ export function Composer(p: ComposerProps) {
     <input ref={input} type="file" hidden multiple onChange={(e) => void upload(e.target.files)} />
     <div className="controls"><div className="ctl-scroll">
       <ModeSegmented mode={p.mode} activeCli={p.cli} onChange={p.onChangeMode} />
-      <CliModelPicker {...p} model={model} effort={effort} onChangeModel={setModel} onChangeEffort={setEffort} />
+      <CliModelPicker {...p} />
       <button type="button" className="switch-wrap" role="switch" aria-checked={autoFailover}
         onClick={() => setAutoFailover(!autoFailover)}><span className="switch" />{vi.composer.failover}</button>
     </div><div className="spacer" />
