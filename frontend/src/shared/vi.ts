@@ -63,9 +63,12 @@ export const vi = {
     mode: "Chế độ thực thi",
     workspace: "Chọn Workspace",
     modelAuto: "Tự động",
+    dropHint: "Thả tệp hoặc ảnh chụp màn hình để đính kèm",
   },
   chat: {
     workerStatus: { running: "Đang chạy...", done: "Hoàn tất", error: "Lỗi" },
+    workerPrompt: "Yêu cầu",
+    workerReply: "Trả lời",
     you: "Bạn",
     stoppedByUser: "Đã dừng bởi bạn",
     emptyTitle: "Bắt đầu cuộc trò chuyện",

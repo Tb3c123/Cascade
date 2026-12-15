@@ -17,7 +17,9 @@ export function extractWorkers(content: string) {
               (w.cli === "agy" || w.cli === "claude" || w.cli === "codex") &&
               (w.status === "running" || w.status === "done" || w.status === "error") &&
               typeof w.thinking === "string" &&
-              typeof w.text === "string",
+              typeof w.text === "string" &&
+              (w.prompt == null || typeof w.prompt === "string") &&
+              (w.model == null || typeof w.model === "string"),
           ),
         );
       }
@@ -38,6 +40,8 @@ export function updateWorkers(byMessage: Record<string, WorkerRunEntry[]>, event
     worker_id,
     cli,
     role,
+    model: event.model || previous?.model,
+    prompt: phase === "started" && text ? text : previous?.prompt,
     status: phase === "done" || phase === "error" ? phase : (previous?.status ?? "running"),
     thinking: (previous?.thinking ?? "") + (phase === "thinking" ? text : ""),
     text: (previous?.text ?? "") + (phase === "token" || phase === "error" ? text : ""),

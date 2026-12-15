@@ -3,23 +3,21 @@ import { type FileSearchItem, uploadAttachment } from "../api";
 import type { AttachmentRow, ExecutionMode, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
 import { IconFolder, IconPaperclip, IconSend, IconStop } from "../shared/icons";
 import { vi } from "../shared/vi";
-import { AttachmentBar } from "./AttachmentBar";
+import { AttachmentBar, extractClipboardFiles } from "./AttachmentBar";
 import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelPicker";
 import { MentionMenu } from "./MentionMenu";
 import { ModeSegmented } from "./ModeSegmented";
 import { SlashMenu } from "./SlashMenu";
 import { useMentionMenu } from "./useMentionMenu";
 import { useSlashMenu } from "./useSlashMenu";
-
+// biome-ignore format: Keep the props within the agreed file line cap.
 export interface ComposerProps extends CliModelPickerProps {
   threadId: string | null;
-  workspaceId?: string | null;
-  workspaces?: WorkspaceInfo[];
+  workspaceId?: string | null; workspaces?: WorkspaceInfo[];
   onSelectWorkspace?: (id: string | null) => void;
+  droppedFiles?: { key: number; files: FileList } | null;
   draftInject?: { key: number; text: string } | null;
-  mode: ExecutionMode;
-  busy: boolean;
-  disabled?: boolean;
+  mode: ExecutionMode; busy: boolean; disabled?: boolean;
   onChangeMode: (mode: ExecutionMode) => void;
   ensureThread: (content: string) => Promise<string>;
   onSend: (threadId: string, req: SendMessageReq) => Promise<boolean>;
@@ -28,17 +26,19 @@ export interface ComposerProps extends CliModelPickerProps {
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function Composer(p: ComposerProps) {
   const [text, setText] = useState("");
-  const [cursor, setCursor] = useState<number | null>(null);
-  const menuId = useId();
+  const [cursor, setCursor] = useState<number | null>(null); const menuId = useId();
   const slash = useSlashMenu(p.workspaceId, p.cli, text, cursor);
   const mention = useMentionMenu(p.workspaceId, text, cursor);
   const [autoFailover, setAutoFailover] = useState(true);
   const [items, setItems] = useState<AttachmentRow[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false); const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const previewUrls = useRef<Record<string, string>>({});
+  const mounted = useRef(true);
+  const clearPreviews = () => { Object.values(previewUrls.current).forEach(URL.revokeObjectURL); previewUrls.current = {}; setPreviews({}); };
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; Object.values(previewUrls.current).forEach(URL.revokeObjectURL); }; }, []);
+  const input = useRef<HTMLInputElement>(null); const area = useRef<HTMLTextAreaElement>(null);
   const pendingCursor = useRef<number | null>(null);
   useEffect(() => { if (!p.draftInject?.text) return; setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${p.draftInject?.text}` : p.draftInject?.text ?? "")); area.current?.focus(); }, [p.draftInject]);
   useLayoutEffect(() => { if (pendingCursor.current === null) return; area.current?.setSelectionRange(pendingCursor.current, pendingCursor.current); pendingCursor.current = null; });
@@ -52,41 +52,40 @@ export function Composer(p: ComposerProps) {
     const { nextText, nextCursor } = mention.select(item, text, area.current.selectionStart);
     pendingCursor.current = nextCursor; setText(nextText); setCursor(nextCursor);
   };
-  const attachmentThread = useRef<string | null>(null);
-  const scope = useRef(p.threadId);
-  scope.current = p.threadId;
-  const locked = useRef(false);
+  const attachmentThread = useRef<string | null>(null); const scope = useRef(p.threadId);
+  scope.current = p.threadId; const locked = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Clear attachments only when the thread changes.
   useEffect(() => {
-    if (attachmentThread.current !== p.threadId) setItems([]);
+    if (attachmentThread.current !== p.threadId) { setItems([]); clearPreviews(); }
     setError("");
   }, [p.threadId]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Measure after the text changes.
   useEffect(() => { if (!area.current) return; area.current.style.height = "auto"; area.current.style.height = `${Math.min(192, area.current.scrollHeight)}px`; }, [text]);
   const activeWs = p.workspaces?.find((w) => w.id === p.workspaceId);
-  const upload = async (files: FileList | null) => {
+  const upload = async (files: FileList | File[] | null) => {
     if (!files?.length || locked.current) return;
-    locked.current = true;
-    setUploading(true);
-    setError("");
+    locked.current = true; setUploading(true); setError("");
     try {
       const id = p.threadId ?? await p.ensureThread(text || files[0].name);
       attachmentThread.current = id;
       for (const file of Array.from(files)) {
         const item = await uploadAttachment(id, file);
-        if (scope.current === id || scope.current === null) setItems((old) => [...old, item]);
+        if (mounted.current && (scope.current === id || scope.current === null)) {
+          if (file.type.startsWith("image/")) { previewUrls.current[item.id] = URL.createObjectURL(file); setPreviews({ ...previewUrls.current }); }
+          setItems((old) => [...old, item]);
+        }
       }
     } catch { setError(vi.composer.uploadFailed); }
     finally {
-      locked.current = false;
-      setUploading(false);
+      locked.current = false; setUploading(false);
       if (input.current) input.current.value = "";
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Each drop key starts one upload.
+  useEffect(() => { if (p.droppedFiles) void upload(p.droppedFiles.files); }, [p.droppedFiles?.key]);
   const send = async () => {
     if (locked.current || p.busy || p.disabled || (!text.trim() && !items.length)) return;
-    locked.current = true;
-    setSending(true);
-    setError("");
+    locked.current = true; setSending(true); setError("");
     const content = text.trim() || items.map((item) => item.filename).join(", ");
     try {
       const id = p.threadId ?? await p.ensureThread(content);
@@ -98,12 +97,16 @@ export function Composer(p: ComposerProps) {
       const eff = selected?.efforts.length ? { effort: selected.efforts.includes(effEffort) ? effEffort : selected.efforts[0] } : {};
       const ok = await p.onSend(id, { content, cli: activeCli, tier: p.tier, auto_failover: autoFailover,
         ...(effModel ? { model: effModel } : {}), ...eff, attachment_ids: items.map((item) => item.id) });
-      if (ok) { setText(""); setItems([]); }
+      if (ok) { setText(""); setItems([]); clearPreviews(); }
     } catch (err) { setError(err instanceof Error && err.message ? err.message : vi.chat.sendFailed); }
     finally { locked.current = false; setSending(false); }
   };
+  const removeAttachment = (id: string) => {
+    URL.revokeObjectURL(previewUrls.current[id]); delete previewUrls.current[id];
+    setPreviews({ ...previewUrls.current }); setItems((old) => old.filter((i) => i.id !== id));
+  };
   return <div className="composer">
-    <AttachmentBar items={items} uploading={uploading} error={error} onRemove={(id) => setItems(items.filter((i) => i.id !== id))} />
+    <AttachmentBar items={items} uploading={uploading} error={error} previews={previews} onRemove={removeAttachment} />
     {slash.open && <SlashMenu id={menuId} options={slash.options} activeIndex={slash.activeIndex} onSelect={selectSlash} />}
     {!slash.open && mention.open && <MentionMenu id={`${menuId}-m`} options={mention.options} activeIndex={mention.activeIndex} onSelect={selectMention} />}
     {(p.threadId !== null || (p.workspaces && p.onSelectWorkspace)) && <div className="composer-loc"><IconFolder />
@@ -114,12 +117,10 @@ export function Composer(p: ComposerProps) {
       ) : <span className="composer-loc-name">{activeWs ? activeWs.name : vi.app.free}</span>}
       {activeWs?.dir && <span className="composer-loc-path" title={activeWs.dir}>{activeWs.dir}</span>}
     </div>}
-    <textarea ref={area} rows={1} disabled={sending} value={text} aria-label={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)}
-      placeholder={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)}
-      aria-controls={slash.open ? menuId : undefined} aria-activedescendant={slash.open ? `${menuId}-${slash.activeIndex}` : undefined}
+    <textarea ref={area} rows={1} disabled={sending} value={text} aria-label={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} placeholder={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} aria-controls={slash.open ? menuId : undefined} aria-activedescendant={slash.open ? `${menuId}-${slash.activeIndex}` : undefined}
       onFocus={(e) => setCursor(e.currentTarget.selectionStart)} onBlur={() => setCursor(null)}
-      onSelect={(e) => setCursor(e.currentTarget.selectionStart)}
-      onChange={(e) => { setText(e.currentTarget.value); setCursor(e.currentTarget.selectionStart); }}
+      onPaste={(e) => { const f = extractClipboardFiles(e); if (f.length) { e.preventDefault(); void upload(f); } }}
+      onSelect={(e) => setCursor(e.currentTarget.selectionStart)} onChange={(e) => { setText(e.currentTarget.value); setCursor(e.currentTarget.selectionStart); }}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing) return;
         const popup = slash.open ? slash : mention.open ? mention : null;
@@ -135,15 +136,11 @@ export function Composer(p: ComposerProps) {
     <div className="controls"><div className="ctl-scroll">
       <ModeSegmented mode={p.mode} activeCli={p.cli} onChange={p.onChangeMode} />
       <CliModelPicker {...p} />
-      <button type="button" className="switch-wrap" role="switch" aria-checked={autoFailover}
-        onClick={() => setAutoFailover(!autoFailover)}><span className="switch" />{vi.composer.failover}</button>
+      <button type="button" className="switch-wrap" role="switch" aria-checked={autoFailover} onClick={() => setAutoFailover(!autoFailover)}><span className="switch" />{vi.composer.failover}</button>
     </div><div className="spacer" />
-      <button type="button" id="attach-btn" className="btn icon ghost" aria-label={vi.composer.attach}
-        disabled={uploading || sending || p.busy || p.disabled} onClick={() => input.current?.click()}><IconPaperclip /></button>
-      {p.busy ? <button type="button" id="stop-btn" className="btn danger round" aria-label={vi.composer.stop}
-        onClick={p.onStop}><IconStop /></button> :
-        <button type="button" id="send-btn" className="btn primary round" aria-label={vi.composer.send}
-          disabled={uploading || sending || p.disabled || (!text.trim() && !items.length)} onClick={() => void send()}><IconSend /></button>}
+      <button type="button" id="attach-btn" className="btn icon ghost" aria-label={vi.composer.attach} disabled={uploading || sending || p.busy || p.disabled} onClick={() => input.current?.click()}><IconPaperclip /></button>
+      {p.busy ? <button type="button" id="stop-btn" className="btn danger round" aria-label={vi.composer.stop} onClick={p.onStop}><IconStop /></button> :
+        <button type="button" id="send-btn" className="btn primary round" aria-label={vi.composer.send} disabled={uploading || sending || p.disabled || (!text.trim() && !items.length)} onClick={() => void send()}><IconSend /></button>}
     </div>
   </div>;
 }

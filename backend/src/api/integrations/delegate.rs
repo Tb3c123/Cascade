@@ -46,7 +46,7 @@ pub async fn delegate_cli(
     }
     let worker_id = format!("w-{}", WORKER_SEQ.fetch_add(1, Ordering::Relaxed));
     let ch = (!req.run_id.is_empty()).then(|| st.runs.get(&req.run_id)).flatten();
-    emit_worker(&ch, &req, &worker_id, "started", None);
+    emit_worker(&ch, &req, &worker_id, "started", Some(&req.prompt));
 
     let cwd = req.cwd.as_deref().filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
     let spec = RunSpec {
@@ -108,7 +108,7 @@ pub async fn delegate_cli(
             let final_text = if out.full_text.is_empty() { text_acc } else { out.full_text };
             emit_worker(&ch, &req, &worker_id, "done", None);
             if let Some(c) = &ch {
-                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "status": "done", "thinking": think_acc, "text": final_text}));
+                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "status": "done", "thinking": think_acc, "text": final_text}));
             }
             Ok(Json(json!({ "ok": true, "worker_id": worker_id, "text": final_text })))
         }
@@ -116,7 +116,7 @@ pub async fn delegate_cli(
             let err = out.fatal.or_else(|| out.rate_limited.map(|(_, r)| r)).unwrap_or_else(|| "Worker error".into());
             emit_worker(&ch, &req, &worker_id, "error", Some(&err));
             if let Some(c) = &ch {
-                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "status": "error", "thinking": think_acc, "text": err}));
+                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "status": "error", "thinking": think_acc, "text": err}));
             }
             Ok(Json(json!({ "ok": false, "worker_id": worker_id, "text": err })))
         }
@@ -124,7 +124,7 @@ pub async fn delegate_cli(
             let err = e.to_string();
             emit_worker(&ch, &req, &worker_id, "error", Some(&err));
             if let Some(c) = &ch {
-                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "status": "error", "thinking": think_acc, "text": err}));
+                c.push_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "status": "error", "thinking": think_acc, "text": err}));
             }
             Ok(Json(json!({ "ok": false, "worker_id": worker_id, "text": err })))
         }
@@ -133,6 +133,6 @@ pub async fn delegate_cli(
 
 fn emit_worker(ch: &Option<Arc<RunChannel>>, req: &DelegateReq, wid: &str, phase: &str, text: Option<&str>) {
     if let Some(c) = ch {
-        c.emit("worker", json!({"message_id": req.message_id, "worker_id": wid, "cli": req.cli, "role": req.role, "phase": phase, "text": text}), &req.run_id);
+        c.emit("worker", json!({"message_id": req.message_id, "worker_id": wid, "cli": req.cli, "role": req.role, "model": req.model, "phase": phase, "text": text}), &req.run_id);
     }
 }
