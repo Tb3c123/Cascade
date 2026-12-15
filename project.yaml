@@ -1,6 +1,6 @@
 project:
-  id: omnichat
-  name: "OmniChat"
+  id: cascade
+  name: "Cascade"
   kanboard_project_id: 6
   shared_rules: "/mnt/disk1/Workspace/shared/templates/DEV_TEAM_RULES.md"
   plugins: ["agy-fast"]
