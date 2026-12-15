@@ -22,8 +22,6 @@ export interface WorkspaceInfo {
 // biome-ignore format: compact
 export interface AgentRoleInfo { id: string; display_name: string; group: string; responsibility: string; memory_file: string | null }
 // biome-ignore format: compact
-export interface SkillItem { id: string; title: string; section: string; summary: string }
-// biome-ignore format: compact
 export interface ModelItem { id: string; label: string; pool: string; heavy: boolean; efforts: EffortLevel[] }
 // biome-ignore format: compact
 export interface ModelCatalog { fetched_at: number; agy: ModelItem[]; claude: ModelItem[]; codex: ModelItem[] }

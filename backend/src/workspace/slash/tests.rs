@@ -78,3 +78,12 @@ fn normalize_catalog_group_maps_known_categories() {
     assert_eq!(slash_builtins::normalize_catalog_group("Dữ liệu & Cơ sở dữ liệu"), "backend");
     assert_eq!(slash_builtins::normalize_catalog_group("Nghiên cứu Khoa học, Toán & Thuật toán"), "other");
 }
+#[test]
+fn discover_slash_items_excludes_skills_and_filters_by_cli() {
+    let cfg = AppConfig::from_env().expect("cfg");
+    for cli in ["agy", "claude", "codex"] {
+        let items = discover_slash_items(&cfg, None, Some(cli));
+        assert!(!items.is_empty());
+        assert!(items.iter().all(|it| it.kind != "skill" && it.source == cli));
+    }
+}

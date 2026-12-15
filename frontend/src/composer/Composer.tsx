@@ -8,7 +8,6 @@ import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelP
 import { MentionMenu } from "./MentionMenu";
 import { ModeSegmented } from "./ModeSegmented";
 import { SlashMenu } from "./SlashMenu";
-import type { SlashGroupSummary } from "./slashGroups";
 import { useMentionMenu } from "./useMentionMenu";
 import { useSlashMenu } from "./useSlashMenu";
 
@@ -43,7 +42,7 @@ export function Composer(p: ComposerProps) {
   const pendingCursor = useRef<number | null>(null);
   useEffect(() => { if (!p.draftInject?.text) return; setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${p.draftInject?.text}` : p.draftInject?.text ?? "")); area.current?.focus(); }, [p.draftInject]);
   useLayoutEffect(() => { if (pendingCursor.current === null) return; area.current?.setSelectionRange(pendingCursor.current, pendingCursor.current); pendingCursor.current = null; });
-  const selectSlash = (option: SlashItem | SlashGroupSummary) => {
+  const selectSlash = (option: SlashItem) => {
     if (!area.current) return;
     const { nextText, nextCursor } = slash.select(option, text, area.current.selectionStart);
     pendingCursor.current = nextCursor; setText(nextText); setCursor(nextCursor);
@@ -105,7 +104,7 @@ export function Composer(p: ComposerProps) {
   };
   return <div className="composer">
     <AttachmentBar items={items} uploading={uploading} error={error} onRemove={(id) => setItems(items.filter((i) => i.id !== id))} />
-    {slash.open && <SlashMenu id={menuId} mode={slash.mode} options={slash.options} activeIndex={slash.activeIndex} onSelect={selectSlash} />}
+    {slash.open && <SlashMenu id={menuId} options={slash.options} activeIndex={slash.activeIndex} onSelect={selectSlash} />}
     {!slash.open && mention.open && <MentionMenu id={`${menuId}-m`} options={mention.options} activeIndex={mention.activeIndex} onSelect={selectMention} />}
     {(p.threadId !== null || (p.workspaces && p.onSelectWorkspace)) && <div className="composer-loc"><IconFolder />
       {p.threadId === null && p.workspaces && p.onSelectWorkspace ? (

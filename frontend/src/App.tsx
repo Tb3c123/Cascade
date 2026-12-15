@@ -96,14 +96,13 @@ export function App() {
         </div>}
         {data.health && !data.health.bwrap_ready && <div aria-live="polite" className="guard-banner warn">{vi.errors.bwrap}</div>}
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg} streamError={chat.streamError}
-          context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles, skillsCatalog: data.skillsCatalog,
-            selectedRole: thread?.agent_role ?? controller.draftRole, selectedSkills: thread?.skills ?? controller.draftSkills,
+          context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
+            selectedRole: thread?.agent_role ?? controller.draftRole,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
             nativeSessions: sessions, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId,
             onWrapUp: wrapUp,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
-            onChangeSkills: (skills) => thread ? perform(controller.updateThreadPatch({ skills })) : controller.setDraftSkills(skills),
             onAttachSession: async (sessionCli, nativeId) => {
               const id = activeId ?? await controller.ensureThreadForSend(`Gắn phiên ${sessionCli}`);
               if (controller.isActiveThread(id)) await controller.attachNativeSession(sessionCli, nativeId);

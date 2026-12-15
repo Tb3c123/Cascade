@@ -5,7 +5,6 @@ import type {
   ModelCatalog,
   NativeSessionItem,
   OrchestratorSettings,
-  SkillItem,
   SlashItem,
   WorkspaceInfo,
 } from "./types";
@@ -21,11 +20,6 @@ export async function listWorkspaces(): Promise<WorkspaceInfo[]> {
 export async function listRoles(workspaceId: string): Promise<AgentRoleInfo[]> {
   const path = `/api/workspaces/${encodeURIComponent(workspaceId)}/roles`;
   return (await apiFetch<Items<AgentRoleInfo>>(path)).items;
-}
-
-export async function listSkills(): Promise<SkillItem[]> {
-  const { items } = await apiFetch<Items<{ slug: string; category: string; summary: string }>>("/api/skills");
-  return items.map(({ slug, category, summary }) => ({ id: slug, title: slug, section: category, summary }));
 }
 
 export async function getSlashItems(workspaceId?: string | null, cli?: string): Promise<SlashItem[]> {

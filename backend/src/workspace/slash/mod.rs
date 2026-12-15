@@ -1,6 +1,6 @@
-//! Fast 0-token disk discovery of slash-invocable skills/commands/workflows (ws + 3 CLIs + shared).
+//! Fast 0-token disk discovery of CLI commands and workspace workflows (no skills).
 pub mod builtins;
-use super::{catalog, discovery};
+use super::discovery;
 use builtins as slash_builtins;
 use crate::config::AppConfig;
 use serde::Serialize;
@@ -25,23 +25,12 @@ fn item(name: &str, kind: &str, source: &str, group: &str, desc: String, path: O
 pub fn discover_slash_items(config: &AppConfig, workspace_id: Option<&str>, cli_filter: Option<&str>) -> Vec<SlashItem> {
     let mut out = Vec::new();
     if let Some(ws) = resolve_ws_dir(config, workspace_id) {
-        out.extend(scan_skill_dirs(&ws.join(".agent/skills"), "ws"));
-        out.extend(scan_skill_dirs(&ws.join(".agents/skills"), "ws"));
-        out.extend(scan_skill_dirs(&ws.join(".claude/skills"), "ws"));
         out.extend(scan_md_files(&ws.join(".claude/commands"), "ws", "command"));
         out.extend(scan_md_files(&ws.join(".agents/workflows"), "ws", "workflow"));
     }
-    let home = env::var("HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("/root"));
-    let mut plugin_dirs = Vec::new();
-    find_skills_dirs(&home.join(".gemini/config/plugins"), 4, &mut plugin_dirs);
-    for d in &plugin_dirs {
-        out.extend(scan_skill_dirs(d, "agy"));
-    }
-    out.extend(scan_skill_dirs(&home.join(".claude/skills"), "claude"));
-    out.extend(scan_md_files(&home.join(".claude/commands"), "claude", "command"));
-    out.extend(scan_skill_dirs(&home.join(".codex/skills"), "codex"));
-    if let Ok(entries) = catalog::load_skill_catalog(config) {
-        out.extend(entries.into_iter().map(|e| item(&e.slug, "skill", "shared", &slash_builtins::normalize_catalog_group(&e.category), e.summary, Some(e.path))));
+    if cli_filter.is_none() || cli_filter == Some("claude") {
+        let home = env::var("HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("/root"));
+        out.extend(scan_md_files(&home.join(".claude/commands"), "claude", "command"));
     }
     out.extend(slash_builtins::builtin_commands(cli_filter));
     dedupe_and_sort(&mut out, cli_filter);
@@ -81,31 +70,6 @@ fn resolve_ws_dir(config: &AppConfig, workspace_id: Option<&str>) -> Option<Path
     let proj = projects.into_iter().find(|p| p.id.eq_ignore_ascii_case(id))?;
     let canon = fs::canonicalize(&proj.dir).ok()?;
     if canon.starts_with(&root) { Some(canon) } else { None }
-}
-fn find_skills_dirs(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-    if depth == 0 {
-        return;
-    }
-    let Ok(entries) = fs::read_dir(dir) else { return };
-    for p in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
-        if p.file_name().is_some_and(|n| n == "skills") {
-            out.push(p.clone());
-        }
-        find_skills_dirs(&p, depth - 1, out);
-    }
-}
-fn scan_skill_dirs(base: &Path, source: &str) -> Vec<SlashItem> {
-    let Ok(entries) = fs::read_dir(base) else { return Vec::new() };
-    entries
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.is_dir() && p.join("SKILL.md").is_file())
-        .filter_map(|p| {
-            let name = p.file_name()?.to_str()?.to_string();
-            let md = p.join("SKILL.md");
-            Some(item(&name, "skill", source, source, parse_md_description(&md), Some(md.display().to_string())))
-        })
-        .collect()
 }
 fn scan_md_files(dir: &Path, source: &str, kind: &str) -> Vec<SlashItem> {
     let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };

@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
 import { getSlashItems } from "../api";
 import type { SlashItem } from "../api/types";
-import { type SlashGroupSummary, buildGroupSummaries, filterSlashItems, isSlashGroup } from "./slashGroups";
+import { filterSlashItems } from "./slashGroups";
 
 const cache = new Map<string, Promise<SlashItem[]>>();
-const trigger = /(?:^|\s)\/([^\s/]*(?: [^\s/]*)?)$/;
+const trigger = /(?:^|\s)\/([^\s/]*)$/;
 
 function matchSlash(text: string, cursor: number) {
-  const match = trigger.exec(text.slice(0, cursor));
-  if (!match) return null;
-  const [group, keyword] = match[1].toLowerCase().split(" ");
-  return keyword === undefined || isSlashGroup(group) ? match : null;
+  return trigger.exec(text.slice(0, cursor));
 }
 
 export function useSlashMenu(workspaceId: string | null | undefined, cli: string, text: string, cursor: number | null) {
@@ -48,16 +45,10 @@ export function useSlashMenu(workspaceId: string | null | undefined, cli: string
   }, [cli, key, searching, workspaceId]);
 
   const available = searching && loaded?.key === key ? loaded.items : [];
-  const mode: "groups" | "items" = query === "" ? "groups" : "items";
-  const groups = mode === "groups" ? buildGroupSummaries(available) : [];
-  const items = mode === "items" && query !== undefined ? filterSlashItems(available, query) : [];
-  const options = mode === "groups" ? groups : items;
+  const options = searching && query !== undefined ? filterSlashItems(available, query) : [];
   const activeIndex = active?.context === context && active.index < options.length ? active.index : 0;
 
   return {
-    mode,
-    groups,
-    items,
     options,
     activeIndex,
     open: options.length > 0,
@@ -68,18 +59,17 @@ export function useSlashMenu(workspaceId: string | null | undefined, cli: string
         return { context, index: (index + delta + options.length) % options.length };
       });
     },
-    select(option: SlashItem | SlashGroupSummary, value: string, position: number) {
+    select(option: SlashItem, value: string, position: number) {
       const token = matchSlash(value, position);
       if (!token) return { nextText: value, nextCursor: position };
       const start = position - token[1].length - 1;
       const suffix = value.slice(position);
-      const isItem = "name" in option;
-      const completion = `/${isItem ? option.name : option.group}`;
+      const completion = `/${option.name}`;
       const separator = suffix.startsWith(" ") ? "" : " ";
       const nextText = value.slice(0, start) + completion + separator + suffix;
       const nextCursor = start + completion.length + 1;
       setActive(undefined);
-      setDismissed(isItem ? JSON.stringify([key, nextText, nextCursor]) : undefined);
+      setDismissed(JSON.stringify([key, nextText, nextCursor]));
       return { nextText, nextCursor };
     },
     close() {

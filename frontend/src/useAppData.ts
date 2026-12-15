@@ -4,7 +4,6 @@ import {
   getModels,
   getOrchestratorSettings,
   getQuota,
-  listSkills,
   listThreads,
   listWorkspaces,
   refreshQuota,
@@ -14,7 +13,6 @@ import type {
   HealthInfo,
   ModelCatalog,
   OrchestratorSettings,
-  SkillItem,
   ThreadRow,
   WorkspaceInfo,
 } from "./api/types";
@@ -26,7 +24,6 @@ export function useAppData(authenticated: boolean) {
   const [threads, setThreads] = useState<ThreadRow[]>([]);
   const [models, setModels] = useState<ModelCatalog>({ fetched_at: 0, agy: [], claude: [], codex: [] });
   const [quotas, setQuotas] = useState<CliQuotaView[]>([]);
-  const [skillsCatalog, setSkillsCatalog] = useState<SkillItem[]>([]);
   const [settings, setSettings] = useState<OrchestratorSettings | null>(null);
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [error, setError] = useState("");
@@ -41,7 +38,7 @@ export function useAppData(authenticated: boolean) {
     const accept = <T,>(setter: (value: T) => void) => (value: T) => { if (alive) setter(value); };
     void Promise.allSettled([
       listWorkspaces().then(accept(setWorkspaces)), listThreads().then((page) => { if (alive) setThreads(page.items); }),
-      getModels().then(accept(setModels)), getQuota().then(accept(setQuotas)), listSkills().then(accept(setSkillsCatalog)),
+      getModels().then(accept(setModels)), getQuota().then(accept(setQuotas)),
       getOrchestratorSettings().then(accept(setSettings)), getHealth().then(accept(setHealth)),
     ]).then((results) => {
       if (!alive) return;
@@ -61,7 +58,7 @@ export function useAppData(authenticated: boolean) {
     setThreads((old) => [thread, ...old.filter((t) => t.id !== thread.id)]);
   }, []);
   const removeLocalThread = useCallback((id: string) => setThreads((old) => old.filter((t) => t.id !== id)), []);
-  return { workspaces, threads, models, quotas, skillsCatalog, settings, health, error, loading,
+  return { workspaces, threads, models, quotas, settings, health, error, loading,
     setModels, setSettings, upsertThread, removeLocalThread, refreshQuotas,
     refresh: () => setRefreshKey((key) => key + 1) };
 }

@@ -16,7 +16,6 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const [draftModel, setDraftModel] = useState("gemini-4-hydrogen");
   const [draftEffort, setDraftEffort] = useState<EffortLevel>("medium");
   const [draftRole, setDraftRole] = useState("dev-pm-lead");
-  const [draftSkills, setDraftSkills] = useState<string[]>([]);
   const [roles, setRoles] = useState<AgentRoleInfo[]>([]);
   const [error, setError] = useState("");
   const [rollingOver, setRollingOver] = useState(false);
@@ -58,7 +57,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     const version = ++selection.current;
     const row = await createThread({ title, workspace_id: workspaceId, execution_mode: draftMode,
       preferred_cli: draftCli, preferred_tier: draftTier, preferred_model: draftModel, preferred_effort: draftEffort,
-      agent_role: draftRole, skills: draftSkills });
+      agent_role: draftRole, skills: [] });
     upsert(row);
     if (selection.current === version) {
       current.current = row.id;
@@ -129,7 +128,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   };
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
-    draftRole, setDraftRole, draftSkills, setDraftSkills,
+    draftRole, setDraftRole,
     roles, error, rollingOver, waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
     updateThreadPatch, attachNativeSession, doRollover, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }
