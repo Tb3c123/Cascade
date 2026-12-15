@@ -5,6 +5,28 @@ import { vi } from "../shared/vi";
 import { EFFORTS, type EditorProps, TIERS } from "./ContextGuardEditor";
 
 const CLIS: CliName[] = ["agy", "claude", "codex"];
+const RECOMMENDED = {
+  light: {
+    agy: { model: "gemini-4-hydrogen", effort: "low" },
+    claude: { model: "haiku", effort: "low" },
+    codex: { model: "gpt-6-luna", effort: "low" },
+  },
+  balanced: {
+    agy: { model: "gemini-4-hydrogen", effort: "medium" },
+    claude: { model: "sonnet", effort: "medium" },
+    codex: { model: "gpt-6.1-sol", effort: "medium" },
+  },
+  deep: {
+    agy: { model: "gemini-4-neon", effort: "high" },
+    claude: { model: "opus", effort: "high" },
+    codex: { model: "gpt-6.2-astra", effort: "high" },
+  },
+  orchestrator: {
+    agy: { model: "gemini-pro-orchestrator-neon", effort: "medium" },
+    claude: { model: "opus", effort: "medium" },
+    codex: { model: "gpt-6.3-astra", effort: "medium" },
+  },
+} as const;
 
 export function TierMapEditor({ draft, onChange, models }: EditorProps & { models: ModelCatalog }) {
   const update = (cli: CliName, tier: string, patch: Partial<TierTarget>) => {
@@ -14,6 +36,15 @@ export function TierMapEditor({ draft, onChange, models }: EditorProps & { model
   };
   return (
     <div>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => onChange({ ...draft, tier_map: structuredClone(RECOMMENDED) as typeof draft.tier_map })}
+        >
+          {vi.settings.applyRecommended}
+        </button>
+      </div>
       {CLIS.map((cli) => (
         <fieldset key={cli} className="settings-card">
           <legend className="pop-head">

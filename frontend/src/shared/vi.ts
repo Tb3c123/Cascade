@@ -114,6 +114,7 @@ export const vi = {
     warnBytes: "Cảnh báo sau (byte)",
     rolloverBytes: "Làm mới sau (byte)",
     refreshModels: "Làm mới danh sách model",
+    applyRecommended: "Dùng bộ gợi ý",
     saveFailed: "Không lưu được cài đặt",
   },
   tierNames: { light: "Nhẹ", balanced: "Cân bằng", deep: "Sâu", orchestrator: "Điều phối" },
