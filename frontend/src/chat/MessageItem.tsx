@@ -10,6 +10,20 @@ import { extractWorkers } from "./workerRuns";
 
 const T_TAG = /\[OMNICHAT_THINKING\]([\s\S]*?)\[\/OMNICHAT_THINKING\]/g;
 const Q_TAG = /\[OMNICHAT_QUESTION\]([\s\S]*?)\[\/OMNICHAT_QUESTION\]/;
+const ART_RE = /\[([^\]]+)\]\(file:\/\/\/([^)#\s]+(?:#L\d+(?:-L\d+)?)?)\)/g;
+
+function extractArtifacts(text: string): Array<{ label: string; path: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ label: string; path: string }> = [];
+  for (const m of text.matchAll(ART_RE)) {
+    const rawPath = `/${m[2].split("#")[0]}`;
+    if (!/\.(md|tsx?|rs|py|ya?ml|json|html|css|svg)$/i.test(rawPath) || seen.has(rawPath)) continue;
+    seen.add(rawPath);
+    out.push({ label: m[1].trim() || rawPath.split("/").pop() || rawPath, path: rawPath });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
 
 function extractThinking(content: string): { clean: string; extracted: string } {
   const parts: string[] = [];
@@ -71,6 +85,7 @@ export function MessageItem({ msg, streaming = false, tools = [], workers: liveW
   const thinkingText = thinking || extracted;
   const thinkingStreaming = streaming && !text.trim();
   const activeQuestion = question ?? embedded;
+  const artifacts = extractArtifacts(text);
   return <article className={`msg-ai c-${cli}`}>
     <div className="msg-head"><span className="avatar">{cliLetter(cli)}</span><b>{cli}</b>
       {modelLabel && <span>{modelLabel}</span>}<time className="num">{formatTime(msg.created_at)}</time>
@@ -88,6 +103,15 @@ export function MessageItem({ msg, streaming = false, tools = [], workers: liveW
         : <CodeBlock key={`${msg.id}-${index}`} {...block} />)}
       {streaming && <span className="cursor" />}
     </div>
+    {artifacts.length > 0 && onOpenFile && (
+      <div className="artifact-cards" aria-label="Tài liệu liên quan">
+        {artifacts.map((a) => (
+          <button key={a.path} type="button" className="artifact-card" title={a.path} onClick={() => onOpenFile(a.path)}>
+            📄 <span>{a.label}</span>
+          </button>
+        ))}
+      </div>
+    )}
     {activeQuestion && isLastAiBeforeUser && (
       <QuestionCard prompt={activeQuestion} busy={streaming} onAnswer={(ans) => onAnswerQuestion?.(cli, ans)} />
     )}

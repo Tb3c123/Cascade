@@ -1,4 +1,4 @@
-//! Project Overview API: git diff summary, workspace files & artifacts list.
+//! Project Overview API: git diff summary/stats, recursive file search & artifacts.
 use crate::api::integrations::stitch::{load_stitch_link, resolve_ws_dir};
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
@@ -12,19 +12,23 @@ use std::{fs, path::Path, process::Command};
 #[derive(Deserialize)]
 pub struct OverviewQuery { pub workspace_id: Option<String> }
 
+#[derive(Deserialize)]
+pub struct SearchFilesQuery { pub workspace_id: Option<String>, pub q: Option<String> }
+
 pub async fn get_overview(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
     Query(q): Query<OverviewQuery>,
 ) -> Result<Json<Value>, AppError> {
     let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
-    let (changes, diff_text) = git_review(&dir);
+    let (changes, diff_text, added, deleted) = git_review(&dir);
     let artifacts = collect_artifacts(&st.config.data_dir, &dir, q.workspace_id.as_deref());
     let files = list_top_files(&dir);
     let stitch_link = load_stitch_link(&st.config, q.workspace_id.as_deref());
     Ok(Json(json!({
         "workspace_dir": dir,
         "git_changes": changes,
+        "git_stats": { "added": added, "deleted": deleted },
         "git_diff": diff_text,
         "artifacts": artifacts,
         "files": files,
@@ -32,8 +36,42 @@ pub async fn get_overview(
     })))
 }
 
-fn git_review(dir: &Path) -> (Vec<Value>, String) {
-    if !dir.join(".git").exists() { return (vec![], String::new()); }
+pub async fn search_files(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Query(q): Query<SearchFilesQuery>,
+) -> Result<Json<Value>, AppError> {
+    let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
+    let needle = q.q.unwrap_or_default().trim().to_lowercase();
+    let mut items = Vec::new();
+    walk_files(&dir, "", 0, &needle, &mut items);
+    Ok(Json(json!({ "items": items })))
+}
+
+fn walk_files(dir: &Path, prefix: &str, depth: usize, needle: &str, out: &mut Vec<Value>) {
+    if depth > 4 || out.len() >= 25 { return; }
+    let Ok(rd) = fs::read_dir(dir) else { return; };
+    let mut entries: Vec<_> = rd.flatten().collect();
+    entries.sort_by_key(|e| e.file_name());
+    for e in entries {
+        if out.len() >= 25 { break; }
+        let name = e.file_name().to_string_lossy().to_string();
+        if matches!(name.as_str(), ".git" | "node_modules" | "target" | ".state" | "__pycache__" | ".venv" | "dist") {
+            continue;
+        }
+        let rel = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
+        let is_dir = e.path().is_dir();
+        if needle.is_empty() || rel.to_lowercase().contains(needle) {
+            out.push(json!({ "path": rel, "is_dir": is_dir }));
+        }
+        if is_dir && !name.starts_with('.') {
+            walk_files(&e.path(), &rel, depth + 1, needle, out);
+        }
+    }
+}
+
+fn git_review(dir: &Path) -> (Vec<Value>, String, usize, usize) {
+    if !dir.join(".git").exists() { return (vec![], String::new(), 0, 0); }
     let status_out = Command::new("git").args(["status", "--short"]).current_dir(dir).output().ok();
     let changes: Vec<Value> = status_out.map(|o| {
         String::from_utf8_lossy(&o.stdout).lines().take(60).filter_map(|l| {
@@ -42,6 +80,15 @@ fn git_review(dir: &Path) -> (Vec<Value>, String) {
             Some(json!({ "status": l[..2].trim(), "path": l[3..].trim() }))
         }).collect()
     }).unwrap_or_default();
+    let num_out = Command::new("git").args(["diff", "--numstat"]).current_dir(dir).output().ok();
+    let (mut added, mut deleted) = (0usize, 0usize);
+    if let Some(o) = num_out {
+        for l in String::from_utf8_lossy(&o.stdout).lines() {
+            let mut p = l.split_whitespace();
+            added += p.next().and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
+            deleted += p.next().and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
+        }
+    }
     let diff_out = Command::new("git").args(["diff", "--no-color"]).current_dir(dir).output().ok();
     let mut diff = diff_out.map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
     if diff.len() > 24_000 {
@@ -50,7 +97,7 @@ fn git_review(dir: &Path) -> (Vec<Value>, String) {
         diff.truncate(end);
         diff.push_str("\n... (truncated)");
     }
-    (changes, diff)
+    (changes, diff, added, deleted)
 }
 
 fn collect_artifacts(data_dir: &Path, ws_dir: &Path, ws_id: Option<&str>) -> Vec<Value> {

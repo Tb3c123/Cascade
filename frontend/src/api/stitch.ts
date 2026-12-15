@@ -26,6 +26,7 @@ export interface StitchScreensResp {
 export interface OverviewResp {
   workspace_dir: string;
   git_changes: Array<{ status: string; path: string }>;
+  git_stats?: { added: number; deleted: number };
   git_diff: string;
   artifacts: Array<{ name: string; path: string; kind: string }>;
   files: Array<{ name: string; path: string; is_dir: boolean }>;

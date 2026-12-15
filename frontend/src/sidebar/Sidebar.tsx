@@ -52,6 +52,7 @@ export function Sidebar(p: SidebarProps) {
         <label className="search">
           <IconSearch />
           <input
+            id="sidebar-search"
             type="search"
             value={query}
             placeholder={vi.sidebar.search}

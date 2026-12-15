@@ -6,6 +6,7 @@ import { useChatStream } from "./chat/useChatStream";
 import { OverviewHost } from "./overview";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
 import { useTheme } from "./shared/theme";
+import { useIdeShortcuts } from "./shared/useIdeShortcuts";
 import { vi } from "./shared/vi";
 import { Sidebar } from "./sidebar/Sidebar";
 import { Topbar } from "./topbar/Topbar";
@@ -57,11 +58,9 @@ export function App() {
     setActionError("");
     void controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); }).catch(() => setActionError(vi.errors.generic));
   }, [chat.contextGuard, chat.streamingMsgId, autoWrap, activeId, controller.rollingOver, controller.doRollover, chat.clearGuard]);
-  useEffect(() => {
-    const onKey =(e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const onCloseMenu = useCallback(() => setMenuOpen(false), []);
+  const onToggleOv = useCallback(() => setOverviewOpen((o) => !o), []);
+  const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, onToggleOv);
   const perform = (job: Promise<unknown>) => {
     setActionError("");
     return job.then(() => {}).catch(() => setActionError(vi.errors.generic));
@@ -75,7 +74,7 @@ export function App() {
   };
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
-    {authenticated && <div className={overviewOpen ? "app has-right" : "app"} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
+    {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         onSelectThread={(id) => { setMenuOpen(false); perform(controller.selectThread(id)); }}
@@ -87,8 +86,9 @@ export function App() {
       <main className="main">
         <Topbar workspaceName={data.workspaces.find((w) => w.id === (thread ? thread.workspace_id : controller.draftWorkspaceId))?.name ?? vi.app.free}
           threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
-          theme={theme} menuOpen={menuOpen} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)}
-          onToggleOverview={() => setOverviewOpen((o) => !o)} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
+          theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen}
+          onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar}
+          onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
         {(data.error || controller.error || actionError) && <div role="alert" className="auth-msg err">
           {actionError || controller.error || data.error}
           {data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}

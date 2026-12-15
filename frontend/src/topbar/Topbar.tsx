@@ -14,8 +14,10 @@ export interface TopbarProps {
   quotas: CliQuotaView[];
   theme: "dark" | "light";
   menuOpen: boolean;
+  sidebarCollapsed: boolean;
   overviewOpen: boolean;
   onToggleMenu: () => void;
+  onToggleSidebar: () => void;
   onToggleOverview: () => void;
   onToggleTheme: () => void;
   onRefreshQuota: () => Promise<void>;
@@ -41,6 +43,20 @@ export function Topbar(p: TopbarProps) {
         onClick={p.onToggleMenu}
       >
         <IconMenu />
+      </button>
+      <button
+        type="button"
+        id="sidebar-toggle"
+        className="btn icon ghost"
+        aria-label="Thu gọn hoặc mở Sidebar (Ctrl+B)"
+        aria-pressed={!p.sidebarCollapsed}
+        title="Thu gọn / mở Sidebar (Ctrl+B)"
+        onClick={p.onToggleSidebar}
+      >
+        <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M9 4v16" />
+        </svg>
       </button>
       <div className="tb-title">
         <span className="crumb">{p.workspaceName} /</span>

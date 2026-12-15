@@ -30,7 +30,15 @@ export function OverviewDrawer({
         </button>
         <button type="button" className="ov-row" onClick={onOpenReview}>
           <span>Review</span>
-          <span className="ov-badge">{changes.length}</span>
+          <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+            {overview?.git_stats && (overview.git_stats.added > 0 || overview.git_stats.deleted > 0) && (
+              <>
+                <span className="ov-stat-add">+{overview.git_stats.added}</span>
+                <span className="ov-stat-del">-{overview.git_stats.deleted}</span>
+              </>
+            )}
+            <span className="ov-badge">{changes.length}</span>
+          </span>
         </button>
         <button type="button" className="ov-row" onClick={onOpenKanboard}>
           <span>Kanboard</span>

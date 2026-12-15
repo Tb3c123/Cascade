@@ -48,6 +48,7 @@
   .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
   .scrim { position: fixed; inset: 0; z-index: 40; width: 100%; border: 0; padding: 0; background: var(--scrim); }
   #mobile-menu-btn { display: inline-flex; }
+  #sidebar-toggle { display: none; }
   .topbar { padding: 0 8px; gap: 6px; }
   .context-strip { flex-wrap: nowrap; padding: 5px 12px; }
   .tb-title .crumb { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
@@ -59,4 +60,7 @@
 }
 @media (min-width: 769px) {
   .scrim { display: none; }
+  .app.sb-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .app.sb-collapsed.has-right { grid-template-columns: minmax(360px, 1fr) var(--right-w, 380px); }
+  .app.sb-collapsed .sidebar { display: none; }
 }
