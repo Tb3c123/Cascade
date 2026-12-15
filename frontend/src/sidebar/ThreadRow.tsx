@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { ThreadRow } from "../api";
 import { Modal } from "../shared/Modal";
 import { relTime } from "../shared/format";
-import { IconEdit, IconTrash } from "../shared/icons";
 import { vi } from "../shared/vi";
+import { ThreadMenu } from "./ThreadMenu";
 
 export interface ThreadItemProps {
   thread: ThreadRow;
@@ -20,6 +20,7 @@ export interface ThreadItemProps {
 export function ThreadItem(p: ThreadItemProps) {
   const { thread: t, active, isRunning, pinned, unread, onSelect, onRename, onDelete, onTogglePin } = p;
   const [hover, setHover] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(t.title);
   const [confirm, setConfirm] = useState(false);
@@ -42,11 +43,11 @@ export function ThreadItem(p: ThreadItemProps) {
       setBusy(false);
     }
   };
-  const iconBtn = "btn icon ghost proj-add";
+  const showMore = (hover || menuOpen) && !editing;
 
   return (
     <div
-      style={{ position: "relative" }}
+      className={`thread-item${active ? " active" : ""}`}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocus={() => setHover(true)}
@@ -84,40 +85,18 @@ export function ThreadItem(p: ThreadItemProps) {
         >
           {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
           <span className="thread-name">{t.title}</span>
-          {!hover && <span className="thread-time num">{relTime(t.updated_at)}</span>}
+          {!showMore && <span className="thread-time num">{relTime(t.updated_at)}</span>}
         </button>
       )}
-      {hover && !editing && (
-        <span style={{ position: "absolute", right: 2, top: 2, display: "flex" }}>
-          {onTogglePin && (
-            <button
-              type="button"
-              className={`${iconBtn}${pinned ? " pin-active" : ""}`}
-              aria-label={pinned ? vi.sidebar.unpinThread : vi.sidebar.pinThread}
-              title={pinned ? vi.sidebar.unpinThread : vi.sidebar.pinThread}
-              onClick={() => onTogglePin(t.id)}
-            >
-              {pinned ? "★" : "☆"}
-            </button>
-          )}
-          <button
-            type="button"
-            className={iconBtn}
-            aria-label={vi.sidebar.renameThread}
-            onClick={() => setEditing(true)}
-          >
-            <IconEdit />
-          </button>
-          <button
-            type="button"
-            className={iconBtn}
-            aria-label={vi.sidebar.deleteThread}
-            disabled={isRunning}
-            onClick={() => setConfirm(true)}
-          >
-            <IconTrash />
-          </button>
-        </span>
+      {showMore && (
+        <ThreadMenu
+          pinned={pinned}
+          isRunning={isRunning}
+          onTogglePin={onTogglePin ? () => onTogglePin(t.id) : undefined}
+          onRename={() => setEditing(true)}
+          onDelete={() => setConfirm(true)}
+          onOpenChange={setMenuOpen}
+        />
       )}
       {confirm && (
         <Modal title={vi.sidebar.deleteThread} onClose={() => setConfirm(false)}>

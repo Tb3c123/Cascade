@@ -127,3 +127,19 @@
   font-size: var(--fs-sm);
   box-shadow: var(--shadow-md);
 }
+.thread-item {
+  display: flex; align-items: center;
+  border-radius: var(--r-sm);
+}
+.thread-item:hover, .thread-item.active { background: var(--hover); }
+.thread-item .thread { flex: 1; min-width: 0; }
+.thread-more {
+  width: 24px; height: 24px;
+  margin-right: 4px; flex: none;
+  font-size: 16px;
+}
+.thread-menu {
+  position: fixed; width: 148px;
+  padding: 4px; z-index: 80;
+}
+.danger-txt { color: var(--danger); }
