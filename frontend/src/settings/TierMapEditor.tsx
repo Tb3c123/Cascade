@@ -8,8 +8,8 @@ const CLIS: CliName[] = ["agy", "claude", "codex"];
 
 export function TierMapEditor({ draft, onChange, models }: EditorProps & { models: ModelCatalog }) {
   const update = (cli: CliName, tier: string, patch: Partial<TierTarget>) => {
-    const cur = draft.tier_map[cli]?.[tier] ?? { model: models[cli][0]?.id ?? "", effort: "medium" as EffortLevel };
-    const next = { ...draft.tier_map, [cli]: { ...draft.tier_map[cli], [tier]: { ...cur, ...patch } } };
+    const cur = draft.tier_map[tier]?.[cli] ?? { model: models[cli][0]?.id ?? "", effort: "medium" as EffortLevel };
+    const next = { ...draft.tier_map, [tier]: { ...draft.tier_map[tier], [cli]: { ...cur, ...patch } } };
     onChange({ ...draft, tier_map: next });
   };
   return (
@@ -21,7 +21,7 @@ export function TierMapEditor({ draft, onChange, models }: EditorProps & { model
             {cliLabel(cli)}
           </legend>
           {TIERS.map((tier) => {
-            const t = draft.tier_map[cli]?.[tier];
+            const t = draft.tier_map[tier]?.[cli];
             const item = models[cli].find((m) => m.id === baseModel(models[cli], t?.model ?? ""));
             const efforts = EFFORTS.filter((e) => !item || item.efforts.includes(e.id));
             const label = vi.tierNames[tier];
