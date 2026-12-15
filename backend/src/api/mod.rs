@@ -67,7 +67,7 @@ pub fn build_router(state: AppState) -> Router {
             "/api/kanboard/tasks/:id/comments",
             get(integrations::kanboard::get_comments).post(integrations::kanboard::add_comment),
         )
-        .route("/api/kanboard/config", axum::routing::put(integrations::kanboard::put_config))
+        .route("/api/kanboard/config", axum::routing::get(integrations::kanboard::get_config).put(integrations::kanboard::put_config))
         .route("/api/files/read", get(integrations::files::read_file))
         .route("/api/files/raw", get(integrations::files::read_raw))
         .route("/api/files/search", get(integrations::overview::search_files))

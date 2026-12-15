@@ -13,11 +13,14 @@ export interface SidebarProps {
   activeThreadId: string | null;
   activeWorkspaceId?: string | null;
   activeRunThreadId: string | null;
+  pinned?: Set<string>;
+  unreadIds?: Set<string>;
   onSelectThread: (id: string) => void;
   onSelectProject?: (workspaceId: string) => void;
   onCreateThread: (workspaceId: string | null) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
+  onTogglePin?: (id: string) => void;
   onOpenSettings: () => void;
   onLoggedOut: () => void;
 }
@@ -67,11 +70,14 @@ export function Sidebar(p: SidebarProps) {
           activeThreadId={p.activeThreadId}
           activeWorkspaceId={p.activeWorkspaceId}
           activeRunThreadId={p.activeRunThreadId}
+          pinned={p.pinned}
+          unreadIds={p.unreadIds}
           onSelectThread={select}
           onSelectProject={selectProject}
           onCreateThread={createThread}
           onRenameThread={p.onRenameThread}
           onDeleteThread={p.onDeleteThread}
+          onTogglePin={p.onTogglePin}
         />
         <SidebarFooter onOpenSettings={p.onOpenSettings} onLoggedOut={p.onLoggedOut} />
       </aside>

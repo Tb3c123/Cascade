@@ -85,11 +85,29 @@ pub async fn add_comment(
     Ok(Json(result))
 }
 
+pub async fn get_config(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+) -> Json<Value> {
+    let cfg = KanboardConfig::load(&st.config);
+    Json(json!({
+        "configured": cfg.is_configured(),
+        "url": cfg.url,
+        "user": cfg.user,
+    }))
+}
+
 pub async fn put_config(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
     Json(cfg): Json<KanboardConfig>,
 ) -> Result<Json<Value>, AppError> {
-    kanboard::save_config(&st.config, &cfg)?;
+    let prev = KanboardConfig::load(&st.config);
+    let next = KanboardConfig {
+        url: cfg.url,
+        user: cfg.user,
+        token: if cfg.token.trim().is_empty() { prev.token } else { cfg.token },
+    };
+    kanboard::save_config(&st.config, &next)?;
     Ok(Json(json!({ "ok": true })))
 }

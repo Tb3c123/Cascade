@@ -11,11 +11,14 @@ export interface ProjectTreeProps {
   activeThreadId: string | null;
   activeWorkspaceId?: string | null;
   activeRunThreadId: string | null;
+  pinned?: Set<string>;
+  unreadIds?: Set<string>;
   onSelectThread: (id: string) => void;
   onSelectProject?: (workspaceId: string) => void;
   onCreateThread: (workspaceId: string | null) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
+  onTogglePin?: (id: string) => void;
 }
 
 export function ProjectTree(p: ProjectTreeProps) {
@@ -30,9 +33,12 @@ export function ProjectTree(p: ProjectTreeProps) {
       thread={t}
       active={t.id === p.activeThreadId}
       isRunning={t.id === p.activeRunThreadId}
+      pinned={p.pinned?.has(t.id)}
+      unread={p.unreadIds?.has(t.id)}
       onSelect={p.onSelectThread}
       onRename={p.onRenameThread}
       onDelete={p.onDeleteThread}
+      onTogglePin={p.onTogglePin}
     />
   );
   const free = p.threads.filter((t) => t.workspace_id === null && hit(t));
@@ -47,8 +53,17 @@ export function ProjectTree(p: ProjectTreeProps) {
   const toggleAll = () => setCollapsed(Object.fromEntries(p.workspaces.map((w) => [w.id, !allCollapsed])));
   const toggleLabel = allCollapsed ? vi.sidebar.expandAll : vi.sidebar.collapseAll;
 
+  const pinnedThreads = p.pinned?.size ? p.threads.filter((t) => p.pinned?.has(t.id) && hit(t)) : [];
   return (
     <div className="thread-list">
+      {pinnedThreads.length > 0 && (
+        <section>
+          <div className="sec-head">
+            <span>{vi.sidebar.pinnedGroup}</span>
+          </div>
+          {pinnedThreads.map(row)}
+        </section>
+      )}
       {free.length > 0 && (
         <section>
           <div className="sec-head">

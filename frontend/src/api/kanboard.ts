@@ -31,6 +31,16 @@ export function addKanboardComment(taskId: number, text: string) {
   return apiFetch<unknown>(`${base}/tasks/${taskId}/comments`, { method: "POST", body: jsonBody({ text }) });
 }
 
+export interface KanboardConfigResp {
+  configured: boolean;
+  url: string;
+  user: string;
+}
+
+export function getKanboardConfig() {
+  return apiFetch<KanboardConfigResp>(`${base}/config`);
+}
+
 export function saveKanboardConfig(req: { url: string; user: string; token: string }) {
   return apiFetch<unknown>(`${base}/config`, { method: "PUT", body: jsonBody(req) });
 }

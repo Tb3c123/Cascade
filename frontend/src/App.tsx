@@ -7,6 +7,7 @@ import { OverviewHost } from "./overview";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
 import { useTheme } from "./shared/theme";
 import { useIdeShortcuts } from "./shared/useIdeShortcuts";
+import { useThreadAlerts } from "./shared/useThreadAlerts";
 import { vi } from "./shared/vi";
 import { Sidebar } from "./sidebar/Sidebar";
 import { Topbar } from "./topbar/Topbar";
@@ -16,10 +17,8 @@ import { useThreadController } from "./useThreadController";
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function App() {
   const { theme, toggle } = useTheme();
-  const [authenticated, setAuthenticated] = useState(false);
-  const [authKey, setAuthKey] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [overviewOpen, setOverviewOpen] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false); const [authKey, setAuthKey] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false); const [overviewOpen, setOverviewOpen] = useState(false);
   const [rightWidth, setRightWidth] = useState(() => Number(localStorage.getItem("omnichat_right_w")) || 380);
   const [rightFile, setRightFile] = useState<{ key: number; path: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -36,6 +35,7 @@ export function App() {
   const cli = rawCli === "auto" ? (lastCli ?? data.settings?.rotation_order[0] ?? "agy") : rawCli;
   const tier = thread?.preferred_tier ?? controller.draftTier;
   const activeId = controller.activeThreadId;
+  const alerts = useThreadAlerts(activeId, chat.activeRunThreadId, data.threads);
   const resumeId = controller.activeDetail?.active_run_id;
   const activeWsId = thread ? thread.workspace_id : controller.draftWorkspaceId;
   const activeWs = data.workspaces.find((w) => w.id === activeWsId);
@@ -77,7 +77,8 @@ export function App() {
     {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
-        onSelectThread={(id) => { setMenuOpen(false); perform(controller.selectThread(id)); }}
+        pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
+        onSelectThread={(id) => { alerts.markRead(id); setMenuOpen(false); perform(controller.selectThread(id)); }}
         onSelectProject={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}

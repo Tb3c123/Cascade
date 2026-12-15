@@ -9,12 +9,16 @@ export interface ThreadItemProps {
   thread: ThreadRow;
   active: boolean;
   isRunning: boolean;
+  pinned?: boolean;
+  unread?: boolean;
   onSelect: (id: string) => void;
   onRename: (id: string, title: string) => Promise<void>;
   onDelete: (id: string, cleanupNative: boolean) => Promise<void>;
+  onTogglePin?: (id: string) => void;
 }
 
-export function ThreadItem({ thread: t, active, isRunning, onSelect, onRename, onDelete }: ThreadItemProps) {
+export function ThreadItem(p: ThreadItemProps) {
+  const { thread: t, active, isRunning, pinned, unread, onSelect, onRename, onDelete, onTogglePin } = p;
   const [hover, setHover] = useState(false);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(t.title);
@@ -80,11 +84,23 @@ export function ThreadItem({ thread: t, active, isRunning, onSelect, onRename, o
         >
           <span className={`dot c-${cli}`} />
           <span className="thread-name">{t.title}</span>
+          {unread && <span className="unread-dot" aria-label={vi.sidebar.unread} />}
           {!hover && <span className="thread-time num">{relTime(t.updated_at)}</span>}
         </button>
       )}
       {hover && !editing && (
         <span style={{ position: "absolute", right: 2, top: 2, display: "flex" }}>
+          {onTogglePin && (
+            <button
+              type="button"
+              className={`${iconBtn}${pinned ? " pin-active" : ""}`}
+              aria-label={pinned ? vi.sidebar.unpinThread : vi.sidebar.pinThread}
+              title={pinned ? vi.sidebar.unpinThread : vi.sidebar.pinThread}
+              onClick={() => onTogglePin(t.id)}
+            >
+              {pinned ? "★" : "☆"}
+            </button>
+          )}
           <button
             type="button"
             className={iconBtn}

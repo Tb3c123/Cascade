@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
 // biome-ignore format: Keep OrchestratorModal within the 150-line cap.
-import { type ModelCatalog, type OrchestratorSettings, getStitchConfig, refreshModels, saveOrchestratorSettings, saveStitchConfig } from "../api";
+import { type ModelCatalog, type OrchestratorSettings, refreshModels, saveOrchestratorSettings } from "../api";
 import { Modal } from "../shared/Modal";
 import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
+import {
+  type ConnDraft,
+  ConnectionsEditor,
+  emptyConnDraft,
+  loadConnections,
+  saveConnections,
+} from "./ConnectionsEditor";
 import { ContextGuardEditor } from "./ContextGuardEditor";
 import { RoleRouteEditor } from "./RoleRouteEditor";
 import { TierMapEditor } from "./TierMapEditor";
@@ -17,7 +24,7 @@ export interface OrchestratorModalProps {
   onModelsRefreshed: (next: ModelCatalog) => void;
 }
 
-type Tab = "guard" | "tiers" | "roles";
+type Tab = "guard" | "tiers" | "roles" | "connections";
 type Status = "idle" | "saved" | "invalid" | "failed";
 
 function isValid(s: OrchestratorSettings): boolean {
@@ -38,15 +45,13 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
   const [tab, setTab] = useState<Tab>("guard");
   const [status, setStatus] = useState<Status>("idle");
   const [busy, setBusy] = useState(false);
-  const [stitchKey, setStitchKey] = useState("");
-  const [stitchMasked, setStitchMasked] = useState("");
+  const [conn, setConn] = useState<ConnDraft>(emptyConnDraft);
 
   useEffect(() => {
     if (p.open) {
       setDraft(p.settings);
-      setStitchKey("");
-      void getStitchConfig()
-        .then((r) => setStitchMasked(r.configured ? r.masked || "Đã cấu hình" : ""))
+      void loadConnections()
+        .then(setConn)
         .catch(() => {});
     } else setStatus("idle");
   }, [p.open, p.settings]);
@@ -61,11 +66,7 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
     setBusy(true);
     try {
       p.onSaved(await saveOrchestratorSettings(draft));
-      if (stitchKey.trim()) {
-        await saveStitchConfig(stitchKey.trim());
-        setStitchMasked("Đã lưu");
-        setStitchKey("");
-      }
+      setConn(await saveConnections(conn));
       setStatus("saved");
     } catch {
       setStatus("failed");
@@ -87,6 +88,7 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
     ["guard", vi.settings.tabGuard],
     ["tiers", vi.settings.tabTiers],
     ["roles", vi.settings.tabRoles],
+    ["connections", vi.settings.tabConnections],
   ];
   const msg = { idle: "", saved: vi.app.saved, invalid: vi.errors.invalid, failed: vi.settings.saveFailed }[status];
 
@@ -110,17 +112,16 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
         {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
         {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} />}
         {tab === "roles" && <RoleRouteEditor draft={draft} onChange={change} />}
+        {tab === "connections" && (
+          <ConnectionsEditor
+            draft={conn}
+            onChange={(next) => {
+              setConn(next);
+              setStatus("idle");
+            }}
+          />
+        )}
       </div>
-      <label className="ctl" style={{ marginTop: 10, width: "100%", justifyContent: "space-between" }}>
-        <span>Google Stitch API Key {stitchMasked ? `(${stitchMasked})` : ""}</span>
-        <input
-          type="password"
-          placeholder="Nhập STITCH_API_KEY mới..."
-          value={stitchKey}
-          onChange={(e) => setStitchKey(e.target.value)}
-          style={{ flex: 1, maxWidth: 260 }}
-        />
-      </label>
       <div
         className={`auth-msg ${status === "saved" ? "ok" : status === "idle" ? "" : "err"}`}
         role="status"
