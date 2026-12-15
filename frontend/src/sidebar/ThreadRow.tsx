@@ -56,7 +56,7 @@ export function ThreadItem(p: ThreadItemProps) {
     >
       {editing ? (
         <div className="thread">
-          <span className={`dot c-${cli}`} />
+          {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
           <input
             className="thread-name"
             style={{ border: 0, background: "none", outline: "1px solid var(--border-strong)", borderRadius: 4 }}
@@ -82,9 +82,8 @@ export function ThreadItem(p: ThreadItemProps) {
           aria-current={active ? "true" : undefined}
           onClick={() => onSelect(t.id)}
         >
-          <span className={`dot c-${cli}`} />
+          {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
           <span className="thread-name">{t.title}</span>
-          {unread && <span className="unread-dot" aria-label={vi.sidebar.unread} />}
           {!hover && <span className="thread-time num">{relTime(t.updated_at)}</span>}
         </button>
       )}
