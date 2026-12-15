@@ -58,7 +58,7 @@ export function useAppData(authenticated: boolean) {
     setThreads((old) => [thread, ...old.filter((t) => t.id !== thread.id)]);
   }, []);
   const removeLocalThread = useCallback((id: string) => setThreads((old) => old.filter((t) => t.id !== id)), []);
-  return { workspaces, threads, models, quotas, settings, health, error, loading,
+  return { workspaces, threads, models, quotas, settings, health, error, clearError: () => setError(""), loading,
     setModels, setSettings, upsertThread, removeLocalThread, refreshQuotas,
     refresh: () => setRefreshKey((key) => key + 1) };
 }

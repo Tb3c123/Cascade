@@ -5,6 +5,7 @@ import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
 import { OverviewHost } from "./overview";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
+import { IconX } from "./shared/icons";
 import { useTheme } from "./shared/theme";
 import { useIdeShortcuts } from "./shared/useIdeShortcuts";
 import { useThreadAlerts } from "./shared/useThreadAlerts";
@@ -42,7 +43,7 @@ export function App() {
   const ready = !activeId || !!controller.activeDetail;
   useEffect(() => {
     if (!authenticated) { void chat.loadMessages(null); return; }
-    if (!ready) { void chat.loadMessages(activeId); return; }
+    if (!ready) return;
     void chat.loadMessages(activeId, resumeId);
   }, [authenticated, ready, activeId, resumeId, chat.loadMessages]);
   const sessions = controller.activeDetail?.native_sessions ?? [];
@@ -90,12 +91,8 @@ export function App() {
           theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen}
           onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar}
           onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
-        {(data.error || controller.error || actionError) && <div role="alert" className="auth-msg err">
-          {actionError || controller.error || data.error}
-          {data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
-        </div>}
         {data.health && !data.health.bwrap_ready && <div aria-live="polite" className="guard-banner warn">{vi.errors.bwrap}</div>}
-        {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg} streamError={chat.streamError}
+        {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
             selectedRole: thread?.agent_role ?? controller.draftRole,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
@@ -144,6 +141,9 @@ export function App() {
         onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />
       {data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models}
         onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}
+      {(actionError || controller.error || data.error || chat.streamError) && <div role="alert" className="toast-err">
+        <span style={{ flex: 1 }}>{actionError || controller.error || data.error || chat.streamError}</span>{data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
+        <button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setActionError(""); controller.clearError(); data.clearError(); chat.clearStreamError(); }}><IconX /></button></div>}
     </div>}
   </>;
 }

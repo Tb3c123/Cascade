@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { listMessages, openThreadStream, sendMessage, stopRun } from "../api";
+import { ApiError, listMessages, openThreadStream, sendMessage, stopRun } from "../api";
 import type { StreamHandle } from "../api/stream";
 // biome-ignore format: Keep the type imports within the file line cap.
 import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, ToolLogEntry, WorkerRunEntry } from "../api/types";
@@ -104,7 +104,7 @@ export function useChatStream() {
       const msg = messages.find((m) => m.run_id === resumeRunId && m.role === "assistant");
       set({ ...initial, messages, activeRunId: resumeRunId ?? null, streamingMsgId: msg?.id ?? null });
       if (resumeRunId && msg) connect(thread, resumeRunId, msg.id, epoch);
-    } catch { if (generation.current === epoch) set((s) => ({ ...s, loading: false, streamError: vi.errors.network })); }
+    } catch (err) { if (generation.current === epoch) set((s) => ({ ...s, loading: false, streamError: err instanceof ApiError && err.status === 404 ? "" : vi.errors.network })); }
   }, [connect]);
   const sendTurn = useCallback(async (thread: string, req: SendMessageReq) => {
     if (pending.current || run.current) return false;
@@ -146,5 +146,5 @@ export function useChatStream() {
   };
   useEffect(() => () => { ++generation.current; stream.current?.close(); }, []);
   return { ...state, activeRunThreadId, loadMessages, sendTurn, stop,
-    clearGuard: () => set((s) => ({ ...s, contextGuard: "none", turnCount: null })) };
+    clearGuard: () => set((s) => ({ ...s, contextGuard: "none", turnCount: null })), clearStreamError: () => set((s) => ({ ...s, streamError: "" })) };
 }

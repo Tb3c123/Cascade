@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { attachSession, createThread, deleteThread, getThread, listRoles, patchThread, rolloverThread } from "./api";
+import {
+  ApiError,
+  attachSession,
+  createThread,
+  deleteThread,
+  getThread,
+  listRoles,
+  patchThread,
+  rolloverThread,
+} from "./api";
 import type { PatchThreadReq } from "./api/threads";
 // biome-ignore format: compact
 import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
@@ -43,7 +52,13 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     try {
       const detail = await getThread(id);
       if (version === selection.current) { setDetail(detail); upsert(detail.thread); }
-    } catch { if (version === selection.current) setError(vi.errors.network); }
+    } catch (err) {
+      if (version !== selection.current) return;
+      if (err instanceof ApiError && err.status === 404) {
+        current.current = null; setActiveId(null); setDetail(null); setError("");
+        try { localStorage.removeItem("omnichat_thread"); } catch { /* Storage is optional. */ }
+      } else setError(err instanceof ApiError && err.status > 0 && err.message ? err.message : vi.errors.network);
+    }
   }, [upsert]);
   useEffect(() => {
     if (!authenticated) return;
@@ -129,6 +144,6 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
     draftRole, setDraftRole,
-    roles, error, rollingOver, waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
+    roles, error, clearError: () => setError(""), rollingOver, waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
     updateThreadPatch, attachNativeSession, doRollover, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }
