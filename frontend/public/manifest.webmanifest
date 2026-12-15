@@ -3,7 +3,7 @@
   "short_name": "Cascade",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B1120",
-  "theme_color": "#0B1120",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "description": "Web Chat hợp nhất 3 CLI AI (agy, claude, codex)"
 }

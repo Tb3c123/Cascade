@@ -1,19 +1,19 @@
 /* OmniChat — Design tokens (DESIGN.md §2, §3, §6). Dark mặc định, Light qua [data-theme="light"]. */
 :root {
   color-scheme: dark;
-  --bg: #0B1120;
-  --surface: #111827;
-  --card: #172136;
-  --code-bg: #090E1A;
-  --elevated: #1B2740;
-  --hover: #21304D;
-  --border: #26344D;
-  --border-strong: #35496B;
+  --bg: #000000;
+  --surface: #0A0A0D;
+  --card: #121216;
+  --code-bg: #070709;
+  --elevated: #16161C;
+  --hover: #1D1D25;
+  --border: #1F1F27;
+  --border-strong: #2E2E3A;
 
-  --text: #F1F5F9;
-  --text-2: #94A3B8;
-  --text-3: #64748B;
-  --text-inv: #0B1120;
+  --text: #D8DEE9;
+  --text-2: #8B94A5;
+  --text-3: #5C6577;
+  --text-inv: #000000;
 
   --agy: oklch(0.70 0.15 282);
   --agy-bg: #9590f724;
@@ -34,15 +34,15 @@
   --mode-turbo: oklch(0.74 0.17 25);
   --mode-turbo-bg: #f57b751f;
 
-  --ok: #10B981;
-  --warn: #F59E0B;
-  --danger: #F43F5E;
-  --danger-bg: #f43f5e24;
-  --focus: #0EA5E9;
-  --primary: #0EA5E9;
-  --primary-hover: #38BDF8;
-  --primary-fg: #0B1120;
-  --accent: #10B981;
+  --ok: #2EA075;
+  --warn: #D99B26;
+  --danger: #E05268;
+  --danger-bg: #e0526820;
+  --focus: #2B7DE9;
+  --primary: #2B7DE9;
+  --primary-hover: #4A94F2;
+  --primary-fg: #F8FAFC;
+  --accent: #2EA075;
 
   --shadow-md: 0 8px 24px rgb(0 0 0 / 45%);
   --shadow-lg: 0 24px 64px rgb(0 0 0 / 60%);
