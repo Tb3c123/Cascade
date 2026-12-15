@@ -1,19 +1,19 @@
 /* OmniChat — Design tokens (DESIGN.md §2, §3, §6). Dark mặc định, Light qua [data-theme="light"]. */
 :root {
   color-scheme: dark;
-  --bg: oklch(0.165 0.004 286);
-  --surface: oklch(0.195 0.005 286);
-  --card: oklch(0.225 0.006 286);
-  --code-bg: #141417;
-  --elevated: oklch(0.255 0.007 286);
-  --hover: oklch(0.27 0.007 286);
-  --border: oklch(0.29 0.008 286);
-  --border-strong: oklch(0.36 0.01 286);
+  --bg: #0B1120;
+  --surface: #111827;
+  --card: #172136;
+  --code-bg: #090E1A;
+  --elevated: #1B2740;
+  --hover: #21304D;
+  --border: #26344D;
+  --border-strong: #35496B;
 
-  --text: oklch(0.94 0.003 286);
-  --text-2: oklch(0.77 0.01 286);
-  --text-3: oklch(0.66 0.012 286);
-  --text-inv: #111113;
+  --text: #F1F5F9;
+  --text-2: #94A3B8;
+  --text-3: #64748B;
+  --text-inv: #0B1120;
 
   --agy: oklch(0.70 0.15 282);
   --agy-bg: #9590f724;
@@ -34,11 +34,15 @@
   --mode-turbo: oklch(0.74 0.17 25);
   --mode-turbo-bg: #f57b751f;
 
-  --ok: oklch(0.74 0.15 150);
-  --warn: oklch(0.82 0.14 85);
-  --danger: oklch(0.70 0.17 25);
-  --danger-bg: #f2706a1f;
-  --focus: #9590f7;
+  --ok: #10B981;
+  --warn: #F59E0B;
+  --danger: #F43F5E;
+  --danger-bg: #f43f5e24;
+  --focus: #0EA5E9;
+  --primary: #0EA5E9;
+  --primary-hover: #38BDF8;
+  --primary-fg: #0B1120;
+  --accent: #10B981;
 
   --shadow-md: 0 8px 24px rgb(0 0 0 / 45%);
   --shadow-lg: 0 24px 64px rgb(0 0 0 / 60%);
@@ -69,19 +73,19 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: oklch(0.985 0.003 85);
-  --surface: oklch(0.965 0.004 85);
-  --card: oklch(1 0 0);
-  --code-bg: #f7f6f3;
-  --elevated: oklch(1 0 0);
-  --hover: oklch(0.935 0.004 85);
-  --border: oklch(0.91 0.005 85);
-  --border-strong: oklch(0.84 0.006 85);
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --card: #F1F5F9;
+  --code-bg: #F1F5F9;
+  --elevated: #FFFFFF;
+  --hover: #E2E8F0;
+  --border: #CBD5E1;
+  --border-strong: #94A3B8;
 
-  --text: oklch(0.22 0.005 286);
-  --text-2: oklch(0.42 0.008 286);
-  --text-3: oklch(0.52 0.01 286);
-  --text-inv: #fbfaf8;
+  --text: #0F172A;
+  --text-2: #475569;
+  --text-3: #64748B;
+  --text-inv: #F8FAFC;
 
   --agy: oklch(0.49 0.2 282);
   --agy-bg: #5446d41a;
@@ -102,11 +106,15 @@
   --mode-turbo: oklch(0.48 0.20 25);
   --mode-turbo-bg: #ba1c2814;
 
-  --ok: oklch(0.50 0.13 150);
-  --warn: oklch(0.48 0.12 75);
-  --danger: oklch(0.53 0.2 25);
-  --danger-bg: #cf222e14;
-  --focus: #5446d4;
+  --ok: #059669;
+  --warn: #D97706;
+  --danger: #E11D48;
+  --danger-bg: #e11d481a;
+  --focus: #0284C7;
+  --primary: #0284C7;
+  --primary-hover: #0369A1;
+  --primary-fg: #FFFFFF;
+  --accent: #059669;
 
   --shadow-md: 0 8px 24px rgb(20 20 30 / 10%);
   --shadow-lg: 0 24px 64px rgb(20 20 30 / 16%);

@@ -97,9 +97,9 @@ export function useThreadAlerts(
     if (prevRun === activeRef.current && !document.hidden) return;
     markUnread(prevRun);
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-      const title = threadsRef.current.find((t) => t.id === prevRun)?.title ?? "OmniChat";
+      const title = threadsRef.current.find((t) => t.id === prevRun)?.title ?? "Cascade";
       try {
-        new Notification("OmniChat", { body: `${title} đã trả lời xong`, tag: `omnichat-${prevRun}` });
+        new Notification("Cascade", { body: `${title} đã trả lời xong`, tag: `omnichat-${prevRun}` });
       } catch {
         /* ignore */
       }
@@ -123,9 +123,9 @@ export function useThreadAlerts(
   }, [markRead]);
 
   useEffect(() => {
-    document.title = unreadIds.size > 0 ? `(${unreadIds.size}) OmniChat` : "OmniChat";
+    document.title = unreadIds.size > 0 ? `(${unreadIds.size}) Cascade` : "Cascade";
     return () => {
-      document.title = "OmniChat";
+      document.title = "Cascade";
     };
   }, [unreadIds.size]);
 

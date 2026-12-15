@@ -1,12 +1,12 @@
 // Từ điển tiếng Việt duy nhất của OmniChat. Không ghép chuỗi tiếng Việt trong JSX.
 // biome-ignore format: từ điển gom theo dòng để giữ tệp <= 140 dòng
 export const vi = {
-  app: { name: "OmniChat", loading: "Đang tải…", retry: "Thử lại", close: "Đóng", cancel: "Hủy", save: "Lưu", saved: "Đã lưu", delete: "Xóa", rename: "Đổi tên", confirm: "Xác nhận",
+  app: { name: "Cascade", loading: "Đang tải…", retry: "Thử lại", close: "Đóng", cancel: "Hủy", save: "Lưu", saved: "Đã lưu", delete: "Xóa", rename: "Đổi tên", confirm: "Xác nhận",
     copy: "Sao chép", copied: "Đã chép", none: "Không", free: "Tự do", yes: "Có", no: "Không" },
   auth: {
-    setupTitle: "Tạo mật khẩu OmniChat",
+    setupTitle: "Tạo mật khẩu Cascade",
     setupDesc: "Thiết lập lần đầu: đặt mật khẩu, sau đó quét mã QR bằng ứng dụng Authenticator.",
-    loginTitle: "Đăng nhập OmniChat",
+    loginTitle: "Đăng nhập Cascade",
     loginDesc: "Nhập mật khẩu để tiếp tục.",
     password: "Mật khẩu", confirmPassword: "Nhập lại mật khẩu", continue: "Tiếp tục",
     passwordMin: "Mật khẩu cần ít nhất 8 ký tự", passwordMismatch: "Hai mật khẩu không khớp",

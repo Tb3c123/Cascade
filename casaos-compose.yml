@@ -19,7 +19,7 @@ services:
       OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
       OMNICHAT_STATIC_DIR: /app/static
       OMNICHAT_COOKIE_SECURE: "false"
-      OMNICHAT_BUILD_REV: "14"
+      OMNICHAT_BUILD_REV: "15"
       CLAUDE_HOME: /root/.claude
       CODEX_HOME: /root/.codex
       PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -98,4 +98,4 @@ x-casaos:
   port_map: "8098"
   scheme: http
   store_app_id: omnichat
-  title: { en_us: OmniChat, custom: OmniChat }
+  title: { en_us: Cascade, custom: Cascade }

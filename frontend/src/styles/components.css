@@ -3,7 +3,8 @@
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; font-size: var(--fs-sm); transition: background var(--dur); }
 .btn.icon { width: 32px; padding: 0; color: var(--text-2); }
 .btn.ghost:hover { background: var(--hover); color: var(--text); }
-.btn.primary { background: var(--text); color: var(--text-inv); font-weight: 500; }
+.btn.primary { background: var(--primary); color: var(--primary-fg); font-weight: 500; }
+.btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
 .btn.primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.danger { background: var(--danger); color: var(--text-inv); }
 .btn.round { width: 32px; padding: 0; border-radius: 999px; flex: none; }
