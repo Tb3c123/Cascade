@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { type CliUpdateInfo, getUpdates } from "../api/updates";
 import { getStored } from "../shared/alertStorage";
+import { useCliJobs } from "./useCliJobs";
 
 const SEEN_KEY = "cascade_updates_seen";
 const EVERY_MS = 6 * 3600 * 1000;
@@ -12,8 +13,9 @@ export function useCliUpdates() {
   const refresh = useCallback(async (force = false) => {
     try {
       setItems((await getUpdates(force)).items);
+      return true;
     } catch {
-      // Giữ dữ liệu cũ; popover báo "không kiểm tra được" khi chưa có gì.
+      return false; // Giữ dữ liệu cũ.
     }
   }, []);
 
@@ -30,5 +32,7 @@ export function useCliUpdates() {
     try { localStorage.setItem(SEEN_KEY, fresh); } catch { /* chế độ riêng tư */ }
   };
 
-  return { items, refresh, toast: fresh && fresh !== seen ? fresh : "", dismiss };
+  const { jobs, act } = useCliJobs(refresh);
+
+  return { items, jobs, act, toast: fresh && fresh !== seen ? fresh : "", dismiss };
 }

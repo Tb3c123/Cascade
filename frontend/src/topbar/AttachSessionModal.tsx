@@ -95,6 +95,7 @@ export function AttachSessionModal({ workspaceId, onClose, onAttachSession }: At
             key={s.native_id}
             type="button"
             className="thread"
+            aria-busy={busyId === s.native_id}
             disabled={busyId !== null}
             onClick={() => attach(s)}
           >

@@ -44,7 +44,7 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
   const [draft, setDraft] = useState(p.settings);
   const [tab, setTab] = useState<Tab>("guard");
   const [status, setStatus] = useState<Status>("idle");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"save" | "refresh" | null>(null);
   const [conn, setConn] = useState<ConnDraft>(emptyConnDraft);
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
   };
   const save = async () => {
     if (!isValid(draft)) return setStatus("invalid");
-    setBusy(true);
+    setBusy("save");
     try {
       p.onSaved(await saveOrchestratorSettings(draft));
       setConn(await saveConnections(conn));
@@ -71,17 +71,17 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
     } catch {
       setStatus("failed");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const refresh = async () => {
-    setBusy(true);
+    setBusy("refresh");
     try {
       p.onModelsRefreshed(await refreshModels());
     } catch {
       setStatus("failed");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const tabs: [Tab, string][] = [
@@ -133,14 +133,15 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
         <button
           type="button"
           className="btn ghost"
-          disabled={busy}
+          aria-busy={busy === "refresh"}
+          disabled={!!busy}
           onClick={refresh}
           style={{ flex: "none", border: "1px solid var(--border)" }}
         >
           <IconRefresh />
           {vi.settings.refreshModels}
         </button>
-        <button type="button" className="btn primary" disabled={busy} onClick={save}>
+        <button type="button" className="btn primary" aria-busy={busy === "save"} disabled={!!busy} onClick={save}>
           {vi.app.save}
         </button>
       </div>

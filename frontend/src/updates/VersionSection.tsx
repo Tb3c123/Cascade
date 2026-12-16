@@ -1,32 +1,20 @@
 import { useState } from "react";
-import type { CliName } from "../api/types";
-import { type CliUpdateInfo, runUpdate } from "../api/updates";
+import type { CliUpdateInfo } from "../api/updates";
 import { updatesVi as t } from "./text";
+import type { CliAction, CliJob } from "./useCliJobs";
 
 export interface VersionSectionProps {
-  cli: CliName;
   info?: CliUpdateInfo;
-  onRefresh: (force?: boolean) => Promise<void>;
+  job?: CliJob;
+  onAct: (action: CliAction) => unknown;
 }
 
-export function VersionSection({ cli, info, onRefresh }: VersionSectionProps) {
+export function VersionSection({ info, job, onAct }: VersionSectionProps) {
   const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-
-  const act = async (action: "update" | "rollback") => {
-    setBusy(true);
+  const busy = !!job?.running;
+  const act = (action: CliAction) => {
     setConfirming(false);
-    setMessage(t.working);
-    try {
-      const r = await runUpdate(cli, action);
-      setMessage(t.done(r.version ?? "?"));
-      await onRefresh();
-    } catch (err) {
-      setMessage(err instanceof Error && err.message ? err.message : t.failed);
-    } finally {
-      setBusy(false);
-    }
+    void onAct(action);
   };
 
   const versions = [...new Set(Object.values(info?.installed ?? {}).filter((v): v is string => !!v))];
@@ -40,14 +28,14 @@ export function VersionSection({ cli, info, onRefresh }: VersionSectionProps) {
       </small>
       <div className="upd-actions">
         {info?.update_available && (
-          <button type="button" className="ctl upd-main" disabled={busy} onClick={() => (confirming ? act("update") : setConfirming(true))}>
+          <button type="button" className="ctl upd-main" aria-busy={job?.running === "update"} disabled={busy} onClick={() => (confirming ? act("update") : setConfirming(true))}>
             {confirming ? t.confirm : t.update}
           </button>
         )}
-        {info?.can_rollback && <button type="button" className="ctl" disabled={busy} onClick={() => act("rollback")}>{t.rollback}</button>}
-        <button type="button" className="ctl" disabled={busy} onClick={() => onRefresh(true)}>{t.check}</button>
+        {info?.can_rollback && <button type="button" className="ctl" aria-busy={job?.running === "rollback"} disabled={busy} onClick={() => act("rollback")}>{t.rollback}</button>}
+        <button type="button" className="ctl" aria-busy={job?.running === "check"} disabled={busy} onClick={() => act("check")}>{t.check}</button>
       </div>
-      {message && <small aria-live="polite">{message}</small>}
+      {job?.message && <small aria-live="polite">{job.message}</small>}
     </div>
   );
 }

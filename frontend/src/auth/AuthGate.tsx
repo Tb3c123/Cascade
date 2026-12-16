@@ -104,7 +104,7 @@ export function AuthGate({ onAuthenticated }: { onAuthenticated: () => void }) {
           <div className={error ? "auth-msg err" : "auth-msg"} role={error ? "alert" : undefined}>
             {error}
           </div>
-          <button type="submit" className="btn primary" disabled={busy || password === ""}>
+          <button type="submit" className="btn primary" aria-busy={busy} disabled={busy || password === ""}>
             {vi.auth.continue}
           </button>
         </form>

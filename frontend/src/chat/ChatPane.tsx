@@ -15,8 +15,8 @@ export interface ChatPaneProps {
   composer: ComposerProps;
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>;
   onOpenFile?: (path: string) => void;
-  onEdit?: (seq: number, content: string) => void;
-  onRevert?: (seq: number, restoreGit: boolean) => void;
+  onEdit?: (seq: number, content: string) => unknown;
+  onRevert?: (seq: number, restoreGit: boolean) => unknown;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function ChatPane({ threadId, context, list, workersByMsg, empty, composer, onAnswerQuestion, onOpenFile, onEdit, onRevert }: ChatPaneProps) {

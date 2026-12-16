@@ -21,8 +21,8 @@ export interface MessageListProps {
   questionsByMsg?: Record<string, QuestionPrompt>;
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>;
   onOpenFile?: (path: string) => void;
-  onEdit?: (seq: number, content: string) => void;
-  onRevert?: (seq: number, restoreGit: boolean) => void;
+  onEdit?: (seq: number, content: string) => unknown;
+  onRevert?: (seq: number, restoreGit: boolean) => unknown;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function MessageList(props: MessageListProps) {
@@ -52,6 +52,6 @@ export function MessageList(props: MessageListProps) {
         onEdit={props.onEdit} onRevert={props.onRevert} />
     </Fragment>)}
     {props.contextGuard !== "none" && <ContextGuardBanner level={props.contextGuard}
-      busy={props.rollingOver || props.streamingMsgId !== null} onRollover={props.onRollover} />}
+      busy={props.rollingOver || props.streamingMsgId !== null} running={props.rollingOver} onRollover={props.onRollover} />}
   </div></div>;
 }

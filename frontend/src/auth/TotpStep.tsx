@@ -60,7 +60,7 @@ export function TotpStep({ otpauthUri, onVerified }: TotpStepProps) {
       <div className={error ? "auth-msg err" : "auth-msg"} role={error ? "alert" : undefined}>
         {error || <span className="num">{vi.auth.countdown(left)}</span>}
       </div>
-      <button type="submit" className="btn primary" disabled={busy || code.length !== 6}>
+      <button type="submit" className="btn primary" aria-busy={busy} disabled={busy || code.length !== 6}>
         {busy ? vi.auth.verifying : vi.auth.verify}
       </button>
     </form>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { logout, logoutAll } from "../api";
+import { useBusy } from "../shared/busy/useBusy";
 import { IconLogout, IconSettings } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { StoragePage } from "../storage/StoragePage";
@@ -33,10 +34,9 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
     };
   }, [open]);
 
-  const out = (fn: () => Promise<void>) => () => {
-    setOpen(false);
-    fn().then(onLoggedOut, onLoggedOut);
-  };
+  const [leaving, run] = useBusy();
+  const out = (key: string, fn: () => Promise<void>) => () =>
+    void run(key, () => fn().then(onLoggedOut, onLoggedOut));
 
   return (
     <div className="sb-foot" ref={ref} style={{ position: "relative" }}>
@@ -80,10 +80,10 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
           role="menu"
           style={{ top: "auto", bottom: "calc(100% + 4px)", right: 0, left: 0, width: "auto", padding: 6 }}
         >
-          <button type="button" role="menuitem" className="btn ghost" style={ITEM} onClick={out(logout)}>
+          <button type="button" role="menuitem" className="btn ghost" style={ITEM} aria-busy={leaving === "one"} disabled={!!leaving} onClick={out("one", logout)}>
             {vi.auth.logout}
           </button>
-          <button type="button" role="menuitem" className="btn ghost" style={ITEM} onClick={out(logoutAll)}>
+          <button type="button" role="menuitem" className="btn ghost" style={ITEM} aria-busy={leaving === "all"} disabled={!!leaving} onClick={out("all", logoutAll)}>
             {vi.auth.logoutAll}
           </button>
         </div>

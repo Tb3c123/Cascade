@@ -10,6 +10,7 @@ import "./styles/composer-extras.css";
 import "./styles/overview.css";
 import "./styles/ide-extras.css";
 import "./styles/markdown.css";
+import "./styles/busy.css";
 
 const root = document.getElementById("root");
 if (root)

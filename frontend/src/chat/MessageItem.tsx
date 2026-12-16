@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry, WorkerRunEntry } from "../api/types";
+import { useBusy } from "../shared/busy/useBusy";
 import { clickedFileRef, extractArtifacts } from "../shared/fileRefs";
 import { cliLetter, formatTime } from "../shared/format";
 import { splitMarkdownBlocks } from "../shared/markdown";
@@ -40,24 +41,25 @@ export function MessageItem({ msg, streaming = false, tools = [], workers: liveW
   msg: MessageRow; streaming?: boolean; tools?: ToolLogEntry[]; workers?: WorkerRunEntry[]; thinking?: string; modelLabel?: string;
   question?: QuestionPrompt; isLastAiBeforeUser?: boolean; busy?: boolean;
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>; onOpenFile?: (path: string) => void;
-  onEdit?: (seq: number, content: string) => void; onRevert?: (seq: number, restoreGit: boolean) => void;
+  onEdit?: (seq: number, content: string) => unknown; onRevert?: (seq: number, restoreGit: boolean) => unknown;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(msg.content);
   const [restoreGit, setRestoreGit] = useState(false);
+  const [pending, run] = useBusy();
   if (msg.role === "user") {
     return <div className="msg-user">
       {editing ? <>
         <textarea className="msg-edit-box" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} />
         <div className="msg-actions">
-          <button type="button" disabled={busy || !draft.trim()} onClick={() => { onEdit?.(msg.seq, draft.trim()); setEditing(false); }}>Gửi lại</button>
+          <button type="button" aria-busy={pending === "edit"} disabled={busy || !!pending || !draft.trim()} onClick={() => void run("edit", async () => { await onEdit?.(msg.seq, draft.trim()); setEditing(false); })}>Gửi lại</button>
           <button type="button" onClick={() => { setEditing(false); setDraft(msg.content); }}>Hủy</button>
         </div>
       </> : <>
         <div style={{ whiteSpace: "pre-wrap" }}>{msg.content}</div>
         <div className="msg-actions">
           <button type="button" disabled={busy} onClick={() => { setDraft(msg.content); setEditing(true); }}>Sửa</button>
-          <button type="button" disabled={busy} onClick={() => onRevert?.(msg.seq, restoreGit)}>Revert</button>
+          <button type="button" aria-busy={pending === "revert"} disabled={busy || !!pending} onClick={() => void run("revert", () => onRevert?.(msg.seq, restoreGit))}>Revert</button>
           <label className="msg-git"><input type="checkbox" checked={restoreGit} onChange={(e) => setRestoreGit(e.target.checked)} disabled={busy} /> Git</label>
         </div>
       </>}

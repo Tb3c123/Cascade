@@ -118,6 +118,7 @@ export function ThreadItem(p: ThreadItemProps) {
             type="button"
             className="btn danger"
             style={{ width: "100%", height: 38 }}
+            aria-busy={busy}
             disabled={busy || isRunning}
             onClick={doDelete}
           >

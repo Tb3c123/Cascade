@@ -1,0 +1,40 @@
+/* Nút đang chờ kết quả: gắn aria-busy="true" là có vòng xoay. */
+button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 1;
+  pointer-events: none;
+}
+button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.btn[aria-busy="true"]::before {
+  margin-right: 0;
+}
+/* Nút chỉ có biểu tượng: vòng xoay thay chỗ biểu tượng. */
+.btn.icon[aria-busy="true"] > svg,
+.btn.round[aria-busy="true"] > svg {
+  display: none;
+}
+/* Wrap-up đã có vòng xoay riêng. */
+.wrapup-btn[aria-busy="true"]::before {
+  display: none;
+}
+select[aria-busy="true"] {
+  cursor: progress;
+  animation: busy-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes busy-pulse {
+  to {
+    opacity: 0.35;
+  }
+}

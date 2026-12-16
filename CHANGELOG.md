@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.3.7] — 16/12/2026
+- Nút đang chờ kết quả có vòng xoay: gửi, dừng, đính kèm, sửa lại và revert tin nhắn, Wrap-up (kể cả nút trong dải cảnh báo).
+- Nút Gửi giữ vòng xoay tới khi máy chủ nhận tin, rồi mới hiện nút Dừng.
+- Cập nhật, lùi bản và kiểm tra lại CLI xoay đúng nút đang chạy; đóng bảng rồi mở lại vẫn thấy.
+- Kanboard, cài đặt, hạn mức, đăng nhập, đăng xuất, gắn phiên, gắn Stitch, quản lý và xóa hội thoại cũng vậy.
+- Gắn Stitch lỗi thì báo lỗi; kiểm tra bản mới xong thì báo kết quả.
+
 ## [0.3.6] — 16/12/2026
 - Wrap-up: CLI đang làm việc tự viết prompt bàn giao ngay trong chat, rồi điền sẵn vào ô nhập của chat mới.
 - Wrap-up không còn ghi đè `context.md` của dự án; ghi chú bàn giao đi theo sang chat mới.

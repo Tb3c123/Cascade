@@ -1,13 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type FileSearchItem, uploadAttachment } from "../api";
 import type { AttachmentRow, ExecutionMode, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
-import { IconFolder, IconPaperclip, IconSend, IconStop } from "../shared/icons";
+import { IconFolder, IconPaperclip } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachmentBar, extractClipboardFiles } from "./AttachmentBar";
 import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelPicker";
 import { MentionMenu } from "./MentionMenu";
 import { modeHint } from "../shared/modeFlags";
 import { ModeSegmented } from "./ModeSegmented";
+import { SendStopButton } from "./SendStopButton";
 import { SlashMenu } from "./SlashMenu";
 import { useMentionMenu } from "./useMentionMenu";
 import { useSlashMenu } from "./useSlashMenu";
@@ -22,7 +23,7 @@ export interface ComposerProps extends CliModelPickerProps {
   onChangeMode: (mode: ExecutionMode) => void;
   ensureThread: (content: string) => Promise<string>;
   onSend: (threadId: string, req: SendMessageReq) => Promise<boolean>;
-  onStop: () => void;
+  onStop: () => unknown;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function Composer(p: ComposerProps) {
@@ -142,9 +143,8 @@ export function Composer(p: ComposerProps) {
       <CliModelPicker {...p} />
       <button type="button" className="switch-wrap" role="switch" aria-checked={autoFailover} onClick={() => setAutoFailover(!autoFailover)}><span className="switch" />{vi.composer.failover}</button>
     </div><div className="spacer" />
-      <button type="button" id="attach-btn" className="btn icon ghost" aria-label={vi.composer.attach} disabled={uploading || sending || p.busy || p.disabled} onClick={() => input.current?.click()}><IconPaperclip /></button>
-      {p.busy ? <button type="button" id="stop-btn" className="btn danger round" aria-label={vi.composer.stop} onClick={p.onStop}><IconStop /></button> :
-        <button type="button" id="send-btn" className="btn primary round" aria-label={vi.composer.send} disabled={uploading || sending || p.disabled || (!text.trim() && !items.length)} onClick={() => void send()}><IconSend /></button>}
+      <button type="button" id="attach-btn" className="btn icon ghost" aria-label={vi.composer.attach} aria-busy={uploading} disabled={uploading || sending || p.busy || p.disabled} onClick={() => input.current?.click()}><IconPaperclip /></button>
+      <SendStopButton running={p.busy} sending={sending} disabled={uploading || sending || !!p.disabled || (!text.trim() && !items.length)} onSend={() => void send()} onStop={p.onStop} />
     </div>
   </div>;
 }

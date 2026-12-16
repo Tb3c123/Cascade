@@ -26,3 +26,4 @@
 - [2026-12-16] [PO 16/12] codex chế độ Auto trong Cascade phải toàn quyền (danger-full-access) như agy/claude; kiểm tra CLI phải thử cả quyền (Docker, mạng), không chỉ chạy được.
 - [2026-12-16] Cascade: đổi cờ quyền của CLI phải chạy thử THẬT đủ Plan/Edit/Auto/Turbo (--help không bắt được cờ xung đột; claude Turbo chạy root cần IS_SANDBOX=1).
 - [2026-12-16] Phiên mới của Cascade đọc .ai/HANDOFF.md để biết việc dở dang (bàn giao 16/12, v0.3.5).
+- [2026-12-16] [PO 16/12] Cascade: xong việc thì tự build, test, commit và push origin main (github.com/Tb3c123/Cascade, công khai) — không cần hỏi lại; cấm đưa bí mật/dữ liệu cá nhân vào commit.

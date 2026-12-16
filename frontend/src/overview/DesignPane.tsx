@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 // biome-ignore format: compact
 import { type StitchScreensResp, getStitchScreens, linkStitchProject, listStitchProjects, rawWorkspaceFileUrl } from "../api";
+import { useBusy } from "../shared/busy/useBusy";
 import { DesignSwatches } from "./DesignSwatches";
 
 interface ScreenCard {
@@ -41,6 +42,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
   const [active, setActive] = useState<ScreenCard | null>(null);
   const [mobile, setMobile] = useState(false);
   const [err, setErr] = useState("");
+  const [linking, run] = useBusy();
 
   const load = useCallback(async () => {
     setErr("");
@@ -61,8 +63,10 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
   const screens: ScreenCard[] = [...(data?.local_screens ?? []), ...normalizeRemote(data?.remote_screens)];
   const saveLink = async () => {
     if (!workspaceId) return;
-    await linkStitchProject(workspaceId, linkId, data?.link?.stitch_url ?? "");
-    void load();
+    try {
+      await linkStitchProject(workspaceId, linkId, data?.link?.stitch_url ?? "");
+      await load();
+    } catch { setErr("Không gắn được Stitch."); }
   };
   const sendToChat = (s: ScreenCard) => {
     onInsertPrompt?.(`Triển khai giao diện theo màn hình "${s.title}"${s.path ? ` (${s.path})` : ` (Stitch ID: ${s.id})`} và tuân thủ DESIGN.md của dự án.`);
@@ -87,7 +91,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
             ) : (
               <input className="ctl" style={{ width: 130 }} placeholder="Stitch ID..." value={linkId} onChange={(e) => setLinkId(e.target.value)} />
             )}
-            <button type="button" className="btn sm" onClick={saveLink}>Gắn</button>
+            <button type="button" className="btn sm" aria-busy={!!linking} disabled={!!linking} onClick={() => void run("link", saveLink)}>Gắn</button>
             <a className="btn sm ghost" href={data?.link?.stitch_url || "https://stitch.withgoogle.com/"} target="_blank" rel="noreferrer">Stitch ↗</a>
           </div>
         )}

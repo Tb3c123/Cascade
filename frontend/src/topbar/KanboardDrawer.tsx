@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import * as kanboard from "../api/kanboard";
 import type { KanboardBoardResp, KanboardComment, WorkspaceInfo } from "../api/types";
 import { Modal } from "../shared/Modal";
+import { useBusy } from "../shared/busy/useBusy";
 interface Props {
   projectId: number;
   workspaces?: WorkspaceInfo[];
@@ -33,7 +34,7 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
   const [board, setBoard] = useState<KanboardBoardResp>();
   const [editing, setEditing] = useState<number>();
   const [comments, setComments] = useState<{ taskId: number; items: KanboardComment[] }>();
-  const [busy, setBusy] = useState(false);
+  const [busy, task] = useBusy();
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -44,20 +45,19 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
     return () => { active = false; };
   }, [projectId]);
   const refresh = async () => setBoard(await kanboard.getKanboardTasks(projectId));
-  const run = async (action: () => Promise<unknown>) => {
-    setBusy(true);
+  const run = (key: string, action: () => Promise<unknown>) => task(key, () => {
     setError("");
-    await action().catch((failure) => setError(errorText(failure)));
-    setBusy(false);
-  };
+    return action().catch((failure) => setError(errorText(failure)));
+  });
   const submit = (
     event: FormEvent<HTMLFormElement>,
+    key: string,
     action: (read: (name: string) => string, form: HTMLFormElement) => Promise<void>,
   ) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    void run(() => action((name) => String(data.get(name) ?? "").trim(), form));
+    void run(key, () => action((name) => String(data.get(name) ?? "").trim(), form));
   };
   const loadComments = async (taskId: number) => setComments({ taskId, items: await kanboard.getKanboardComments(taskId) });
   const columns = [...(board?.columns ?? [])].sort((a, b) => a.position - b.position);
@@ -65,9 +65,9 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
   const id = board?.project_id ?? projectId;
   return <>
     {(error || board?.error) && <p role="alert">{error || board?.error}</p>}
-    {!board && (error ? <button type="button" className="btn" onClick={() => void run(refresh)}>Thử lại</button> : <p role="status">Đang tải Kanboard…</p>)}
+    {!board && (error ? <button type="button" className="btn" aria-busy={busy === "retry"} onClick={() => void run("retry", refresh)}>Thử lại</button> : <p role="status">Đang tải Kanboard…</p>)}
     {board && !board.configured && (
-      <form style={row} onSubmit={(event) => submit(event, async (read, form) => {
+      <form style={row} onSubmit={(event) => submit(event, "config", async (read, form) => {
         await kanboard.saveKanboardConfig({ url: read("url"), user: read("user"), token: read("token") });
         form.reset();
         await refresh();
@@ -75,11 +75,11 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
         <input name="url" type="url" required aria-label="URL" placeholder="URL" />
         <input name="user" required aria-label="User" placeholder="User" />
         <input name="token" type="password" required aria-label="Token" placeholder="Token" autoComplete="off" />
-        <button type="submit" className="btn" disabled={busy}>Lưu cấu hình</button>
+        <button type="submit" className="btn" aria-busy={busy === "config"} disabled={!!busy}>Lưu cấu hình</button>
       </form>
     )}
     {board?.configured && columns.length > 0 && (
-      <form style={row} onSubmit={(event) => submit(event, async (read, form) => {
+      <form style={row} onSubmit={(event) => submit(event, "create", async (read, form) => {
         const title = read("title");
         if (!title) throw new Error("Nhập tiêu đề công việc.");
         await kanboard.createKanboardTask({ project_id: id, title, description: read("description"), column_id: Number(read("column")) });
@@ -89,7 +89,7 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
         <input name="title" required aria-label="Tiêu đề công việc mới" placeholder="Tiêu đề công việc mới" />
         <textarea name="description" aria-label="Mô tả công việc mới" placeholder="Mô tả" rows={2} />
         <select name="column" aria-label="Cột của công việc mới">{options}</select>
-        <button type="submit" className="btn" disabled={busy}>Tạo công việc</button>
+        <button type="submit" className="btn" aria-busy={busy === "create"} disabled={!!busy}>Tạo công việc</button>
       </form>
     )}
     {board?.configured && <div className="kb-board">{columns.map((column) => {
@@ -102,22 +102,22 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
             <strong>{t.title}</strong>
             {t.description && <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{t.description}</div>}
             <div style={row}>
-              <select aria-label={`Cột của công việc #${t.id}`} value={t.column_id} disabled={busy}
+              <select aria-label={`Cột của công việc #${t.id}`} value={t.column_id} aria-busy={busy === `col-${t.id}`} disabled={!!busy}
                 onChange={(event) => {
                   const columnId = Number(event.target.value);
-                  void run(() => kanboard.updateKanboardTask(t.id, { project_id: id, column_id: columnId }).then(refresh));
+                  void run(`col-${t.id}`, () => kanboard.updateKanboardTask(t.id, { project_id: id, column_id: columnId }).then(refresh));
                 }}>{options}</select>
-              <button type="button" className="btn" aria-expanded={editing === t.id} disabled={busy}
+              <button type="button" className="btn" aria-expanded={editing === t.id} disabled={!!busy}
                 onClick={() => setEditing(editing === t.id ? undefined : t.id)}>Sửa</button>
-              <button type="button" className="btn" aria-expanded={comments?.taskId === t.id} disabled={busy}
-                onClick={() => comments?.taskId === t.id ? setComments(undefined) : void run(() => loadComments(t.id))}>Bình luận</button>
-              <button type="button" className="btn" disabled={!onInjectTask || busy} onClick={() => {
+              <button type="button" className="btn" aria-expanded={comments?.taskId === t.id} aria-busy={busy === `open-${t.id}`} disabled={!!busy}
+                onClick={() => comments?.taskId === t.id ? setComments(undefined) : void run(`open-${t.id}`, () => loadComments(t.id))}>Bình luận</button>
+              <button type="button" className="btn" disabled={!onInjectTask || !!busy} onClick={() => {
                 onInjectTask?.(`[Kanboard #${t.id}] ${t.title}${t.description ? `\n${t.description}` : ""}`);
                 onClose();
               }}>Giao cho CLI</button>
             </div>
             {editing === t.id && (
-              <form style={row} onSubmit={(event) => submit(event, async (read) => {
+              <form style={row} onSubmit={(event) => submit(event, `edit-${t.id}`, async (read) => {
                 const title = read("title");
                 if (!title) throw new Error("Nhập tiêu đề công việc.");
                 await kanboard.updateKanboardTask(t.id, { project_id: id, title, description: read("description") });
@@ -126,18 +126,18 @@ function Board({ projectId, onClose, onInjectTask }: Props) {
               })}>
                 <input name="title" required aria-label="Tiêu đề" defaultValue={t.title} />
                 <textarea name="description" aria-label="Mô tả" defaultValue={t.description} rows={2} />
-                <button type="submit" className="btn" disabled={busy}>Lưu</button>
+                <button type="submit" className="btn" aria-busy={busy === `edit-${t.id}`} disabled={!!busy}>Lưu</button>
               </form>
             )}
             {comments?.taskId === t.id && <div>
               {comments.items.map((c) => <div key={c.id}>{c.username && <strong>{c.username} </strong>}{c.comment}</div>)}
-              <form style={row} onSubmit={(event) => submit(event, async (read, form) => {
+              <form style={row} onSubmit={(event) => submit(event, `cm-${t.id}`, async (read, form) => {
                 const comment = read("comment");
                 if (!comment) throw new Error("Nhập nội dung bình luận.");
                 await kanboard.addKanboardComment(t.id, comment); form.reset(); await loadComments(t.id);
               })}>
                 <input name="comment" required aria-label="Bình luận mới" placeholder="Bình luận mới" />
-                <button type="submit" className="btn" disabled={busy}>Gửi</button>
+                <button type="submit" className="btn" aria-busy={busy === `cm-${t.id}`} disabled={!!busy}>Gửi</button>
               </form>
             </div>}
           </article>

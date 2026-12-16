@@ -102,8 +102,8 @@ export function App() {
             } }}
           list={{ ...chat, rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
             onOpenFile: (path) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); },
-            onRevert: (seq, restoreGit) => { if (activeId) void perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))); },
-            onEdit: (seq, content) => { if (activeId) void perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))); } }}
+            onRevert: (seq, restoreGit) => activeId ? perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))) : undefined,
+            onEdit: (seq, content) => activeId ? perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))) : undefined }}
           onAnswerQuestion={(qCli, content) => {
             if (!activeId || chat.streamingMsgId || wrap.busy) return Promise.resolve(false);
             const sent = chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }); void perform(sent); return sent;
@@ -126,7 +126,7 @@ export function App() {
               const ok = await chat.sendTurn(id, req);
               if (ok) perform(getThread(id).then((detail) => data.upsertThread(detail.thread)));
               return ok;
-            }, onStop: () => void chat.stop() }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
+            }, onStop: chat.stop }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
       </main>
       <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces}
         kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()}

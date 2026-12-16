@@ -84,7 +84,7 @@ export function Topbar(p: TopbarProps) {
             />
             {openCli === q.cli && (
               <QuotaPopover quota={q} onClose={close} onRefreshQuota={p.onRefreshQuota}>
-                <VersionSection cli={q.cli} info={updates.items.find((u) => u.cli === q.cli)} onRefresh={updates.refresh} />
+                <VersionSection key={q.cli} info={updates.items.find((u) => u.cli === q.cli)} job={updates.jobs[q.cli]} onAct={(action) => updates.act(q.cli, action)} />
               </QuotaPopover>
             )}
           </div>

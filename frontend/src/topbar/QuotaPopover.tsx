@@ -102,6 +102,7 @@ export function QuotaPopover({ quota: q, onClose, onRefreshQuota, children }: Qu
           className="btn icon ghost"
           aria-label={vi.quota.refresh}
           title={vi.quota.refresh}
+          aria-busy={busy}
           disabled={busy}
           onClick={refresh}
         >

@@ -6,6 +6,7 @@ import { IconRefresh, IconX } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { StorageTree } from "./StorageTree";
 import { type Filter, formatBytes, groupBy, keyOf, type Sort, totals, visible } from "./tree";
+import { useBusy } from "../shared/busy/useBusy";
 import "./storage.css";
 
 export function StoragePage({ onClose }: { onClose: () => void }) {
@@ -16,19 +17,18 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
   const [unlocked, setUnlocked] = useState(new Set<string>());
   const [preview, setPreview] = useState<DeleteOutcome[] | null>(null);
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, run] = useBusy();
   const s = vi.storage;
 
   const load = useCallback(() => {
     setItems(null);
     setSelected(new Set());
-    getInventory().then((r) => setItems(r.items), () => { setItems([]); setNotice(vi.storage.failed); });
+    return getInventory().then((r) => setItems(r.items), () => { setItems([]); setNotice(vi.storage.failed); });
   }, []);
-  useEffect(load, []);
+  useEffect(() => { void load(); }, [load]);
 
   const targets = (items ?? []).filter((c) => selected.has(keyOf(c)));
   const submit = async (dryRun: boolean) => {
-    setBusy(true);
     try {
       const unlock = targets.filter((c) => unlocked.has(keyOf(c))).map((c) => c.native_id);
       const { results } = await deleteConversations(targets.map(({ cli, native_id }) => ({ cli, native_id })), unlock, dryRun);
@@ -37,12 +37,10 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
       const failed = results.filter((r) => !r.ok).map((r) => `${cliLabel(r.cli)} ${r.native_id.slice(0, 8)}: ${r.error}`);
       setNotice([s.done(ok.length, formatBytes(ok.reduce((n, r) => n + r.bytes, 0))), ...(failed.length ? [s.skipped, ...failed] : [])].join("\n"));
       setPreview(null);
-      load();
+      await load();
     } catch {
       setNotice(s.failed);
       setPreview(null);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -60,7 +58,7 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
     <div className="st-page" role="dialog" aria-modal="true" aria-label={s.title}>
       <header className="st-head">
         <h2>{s.title}</h2>
-        <button type="button" className="btn icon ghost" aria-label={vi.quota.refresh} onClick={load}><IconRefresh /></button>
+        <button type="button" className="btn icon ghost" aria-label={vi.quota.refresh} aria-busy={busy === "load"} disabled={!!busy} onClick={() => void run("load", load)}><IconRefresh /></button>
         <button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={onClose}><IconX /></button>
       </header>
       <div className="st-cards">
@@ -92,7 +90,7 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
           {preview === null ? (
             <>
               <span>{s.selected(targets.length, formatBytes(totals(targets).bytes))}</span>
-              <button type="button" className="btn primary" disabled={busy} onClick={() => submit(true)}>{s.review}</button>
+              <button type="button" className="btn primary" aria-busy={busy === "review"} disabled={!!busy} onClick={() => void run("review", () => submit(true))}>{s.review}</button>
             </>
           ) : (
             <>
@@ -105,7 +103,7 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
                 {preview.filter((r) => !r.ok).map((r) => <small key={r.native_id}>{r.native_id.slice(0, 8)}: {r.error}</small>)}
               </span>
               <button type="button" className="ctl" onClick={() => setPreview(null)}>{vi.app.cancel}</button>
-              <button type="button" className="btn primary st-danger" disabled={busy || !ready.length} onClick={() => submit(false)}>{s.confirm}</button>
+              <button type="button" className="btn primary st-danger" aria-busy={busy === "confirm"} disabled={!!busy || !ready.length} onClick={() => void run("confirm", () => submit(false))}>{s.confirm}</button>
             </>
           )}
         </footer>
