@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { attachSession, getThread, revertThreadMessages } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
@@ -15,6 +15,7 @@ import { Sidebar } from "./sidebar/Sidebar";
 import { Topbar } from "./topbar/Topbar";
 import { useAppData } from "./useAppData";
 import { useThreadController } from "./useThreadController";
+import { useWrapUp } from "./useWrapUp";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function App() {
@@ -50,16 +51,9 @@ export function App() {
   const sessions = controller.activeDetail?.native_sessions ?? [];
   const turnCount = chat.turnCount ?? (sessions.length ? Math.max(...sessions.map((s) => s.turn_count)) : 0);
   const rolloverTurns = data.settings?.context_guard.rollover_turns ?? chat.rolloverTurns ?? undefined;
-  const wrapUp = () => perform(controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); }));
-  const autoFired = useRef<string | null>(null);
-  const autoWrap = data.settings?.auto_wrap_up !== false;
-  useEffect(() => {
-    if (chat.contextGuard !== "rollover_due") { autoFired.current = null; return; }
-    if (!autoWrap || !activeId || chat.streamingMsgId || controller.rollingOver || autoFired.current === activeId) return;
-    autoFired.current = activeId;
-    setActionError("");
-    void controller.doRollover().then((ok) => { if (ok) chat.clearGuard(); }).catch(() => setActionError(vi.errors.generic));
-  }, [chat.contextGuard, chat.streamingMsgId, autoWrap, activeId, controller.rollingOver, controller.doRollover, chat.clearGuard]);
+  const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up !== false,
+    upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
+    inject: (text) => setDraftInject({ key: Date.now(), text }), onError: setActionError });
   const onCloseMenu = useCallback(() => setMenuOpen(false), []);
   const onToggleOv = useCallback(() => setOverviewOpen((o) => !o), []);
   const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, onToggleOv);
@@ -98,20 +92,20 @@ export function App() {
             selectedRole: thread?.agent_role ?? controller.draftRole,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
-            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId, wrapUpRunning: controller.rollingOver,
-            onWrapUp: wrapUp,
+            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy,
+            onWrapUp: wrap.start,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {
               const id = activeId ?? await controller.ensureThreadForSend(`Gắn phiên ${sessionCli}`);
               if (controller.isActiveThread(id)) await controller.attachNativeSession(sessionCli, nativeId);
               else await attachSession(id, sessionCli, nativeId);
             } }}
-          list={{ ...chat, rollingOver: controller.rollingOver, activeThread: thread, onRollover: wrapUp,
+          list={{ ...chat, rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
             onOpenFile: (path) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); },
             onRevert: (seq, restoreGit) => { if (activeId) void perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))); },
             onEdit: (seq, content) => { if (activeId) void perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))); } }}
           onAnswerQuestion={(qCli, content) => {
-            if (!activeId || chat.streamingMsgId || controller.rollingOver) return Promise.resolve(false);
+            if (!activeId || chat.streamingMsgId || wrap.busy) return Promise.resolve(false);
             const sent = chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }); void perform(sent); return sent;
           }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
@@ -120,7 +114,7 @@ export function App() {
             mode, cli, tier, model: thread ? (thread.preferred_model ?? "") : controller.draftModel,
             effort: (thread?.preferred_effort || controller.draftEffort || "medium") as "low" | "medium" | "high",
             models: data.models, settings: data.settings,
-            busy: !!chat.streamingMsgId, disabled: !ready || chat.loading || controller.rollingOver,
+            busy: !!chat.streamingMsgId, disabled: !ready || chat.loading || wrap.busy,
             onChangeMode: (m) => thread ? perform(controller.updateThreadPatch({ execution_mode: m })) : controller.setDraftMode(m),
             onChangeCli: (c) => { if (thread) { void perform(controller.updateThreadPatch({ preferred_cli: c, preferred_model: "" })); } else { controller.setDraftCli(c); controller.setDraftModel(""); } },
             onChangeTier: (t) => thread ? perform(controller.updateThreadPatch({ preferred_tier: t })) : controller.setDraftTier(t),

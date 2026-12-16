@@ -70,9 +70,9 @@ export function sendMessage(id: string, req: SendMessageReq): Promise<SendMessag
 export function stopRun(id: string, runId: string): Promise<void> {
   return apiFetch<void>(`${tp(id)}/stop`, post({ run_id: runId }));
 }
-export function rolloverThread(id: string, cli?: CliName) {
-  type Res = { cli_reset: string[]; checkpoint_text: string; new_thread?: ThreadRow | null };
-  return apiFetch<Res>(`${tp(id)}/rollover`, post({ cli }));
+export function rolloverThread(id: string, prepare = false) {
+  type Res = { needs_handoff?: boolean; new_thread?: ThreadRow | null; handoff_prompt?: string | null };
+  return apiFetch<Res>(`${tp(id)}/rollover`, post({ prepare }));
 }
 export function attachSession(id: string, cli: CliName, nativeId: string) {
   return apiFetch<{ attached: boolean; created_by_app: boolean }>(

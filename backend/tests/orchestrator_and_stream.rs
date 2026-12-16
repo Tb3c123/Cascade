@@ -122,7 +122,7 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
         assert_eq!(nt[key], thr[key]);
     }
     let context = fs::read_to_string(context_dir.join("context.md")).unwrap();
-    assert!(context.lines().count() <= 45 && context.contains("Hello Claude!"));
+    assert!(!context.contains("# Checkpoint") && context.contains("Hello Claude!"));
     let new_id = nt["id"].as_str().unwrap();
     let (_, _, detail) = send(&router, Request::get(format!("/api/threads/{new_id}")).header(header::COOKIE, &cookie).body(Body::empty()).unwrap()).await;
     assert_eq!(detail["thread"], *nt);

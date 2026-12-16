@@ -2,6 +2,7 @@
 
 pub mod context_bridge;
 pub mod failover;
+pub mod handoff_prompt;
 pub mod handshake;
 pub mod rollover;
 pub mod rollover_guard;

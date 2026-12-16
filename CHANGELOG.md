@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.3.6] — 16/12/2026
+- Wrap-up: CLI đang làm việc tự viết prompt bàn giao ngay trong chat, rồi điền sẵn vào ô nhập của chat mới.
+- Wrap-up không còn ghi đè `context.md` của dự án; ghi chú bàn giao đi theo sang chat mới.
+- Bỏ lượt tóm tắt ngầm chờ tối đa 12 giây; lỗi hoặc hết quota thì ghép ngay bản dự phòng.
+- Tóm tắt của chat trước không còn bị chèn lại ở nhiều lượt.
+
 ## [0.3.5] — 16/12/2026
 - Wrap-up hiện vòng xoay và trạng thái; bấm dồn hoặc bấm từ nhiều tab chỉ ra một chat mới.
 - Sửa `claude` Turbo và `codex` Edit thoát lỗi ngay khi chạy.

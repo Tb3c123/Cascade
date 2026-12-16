@@ -1,6 +1,7 @@
 //! Cross-CLI Structured Handshake & Delta-Sync prompt builder (token-budget safe).
 use crate::db::cli_session_repo::CliSessionRow;
 use crate::db::thread_repo::{MessageRow, ThreadRow};
+use crate::orchestrator::handoff_prompt;
 use crate::workspace::slash;
 use serde::Serialize;
 use std::path::Path;
@@ -33,7 +34,8 @@ pub fn build_turn_prompt(
             let path = dir.join(name);
             if path.is_file() { header.push_str(&format!("\nWorkspace context: {}", path.display())); }
         }
-        if let Some(summary) = &thread.checkpoint_summary {
+        let fresh = target_sess.is_none() && !user_prompt.contains(handoff_prompt::MARKER);
+        if let Some(summary) = thread.checkpoint_summary.as_ref().filter(|_| fresh) {
             header.push_str(&format!("\nPrevious thread checkpoint:\n{summary}"));
         }
         blocks.push(header);
@@ -119,7 +121,7 @@ fn format_msg(m: &MessageRow, max_chars: usize) -> String {
     format!("- [{who}]: {snippet}\n")
 }
 
-fn git_short_status(cwd: Option<&str>) -> Option<String> {
+pub(crate) fn git_short_status(cwd: Option<&str>) -> Option<String> {
     let p = cwd.map(Path::new)?;
     if !p.join(".git").exists() {
         return None;

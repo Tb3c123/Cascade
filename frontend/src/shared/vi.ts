@@ -129,7 +129,7 @@ export const vi = {
   tierNames: { light: "Nhẹ", balanced: "Cân bằng", deep: "Sâu", orchestrator: "Điều phối" },
   guardPresets: { compact: "Gọn (8 lượt)", standard: "Chuẩn (12 lượt)", long: "Dài (20 lượt)" },
   autoWrapUp: "Tự động Wrap-up & Mở chat mới khi đầy",
-  wrapUpBtn: "Wrap-up → Chat mới", wrapUpRunning: "Đang tóm tắt và tạo chat mới…",
+  wrapUpBtn: "Wrap-up → Chat mới", wrapUpRunning: "Đang viết bàn giao…",
   handoffFrom: "Tiếp nối ngữ cảnh từ chat trước",
   contextShared: "Ngữ cảnh chung 1:1",
   advanced: "Tùy chỉnh nâng cao (MB)",

@@ -36,6 +36,8 @@ pub struct RolloverReq {
     pub cli: Option<String>,
     #[serde(default)]
     pub create_new_thread: Option<bool>,
+    #[serde(default)]
+    pub prepare: bool,
 }
 pub async fn send_message(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
@@ -141,5 +143,5 @@ pub async fn rollover_thread(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<RolloverReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let create = req.create_new_thread.unwrap_or(true);
-    Ok(Json(rollover_once(&st, id, req.cli.as_deref(), create).await?))
+    Ok(Json(rollover_once(&st, id, req.cli.as_deref(), create, req.prepare).await?))
 }

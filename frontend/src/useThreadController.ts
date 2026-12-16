@@ -1,14 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ApiError,
-  attachSession,
-  createThread,
-  deleteThread,
-  getThread,
-  listRoles,
-  patchThread,
-  rolloverThread,
-} from "./api";
+import { ApiError, attachSession, createThread, deleteThread, getThread, listRoles, patchThread } from "./api";
 import type { PatchThreadReq } from "./api/threads";
 // biome-ignore format: compact
 import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
@@ -28,7 +19,6 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const [draftRole, setDraftRole] = useState("dev-pm-lead");
   const [roles, setRoles] = useState<AgentRoleInfo[]>([]);
   const [error, setError] = useState("");
-  const [rollingOver, setRollingOver] = useState(false); const rollingRef = useRef(false); // chặn bấm dồn trước khi vẽ lại
   const selection = useRef(0);
   const current = useRef<string | null>(null);
   const creating = useRef<Promise<string> | null>(null);
@@ -125,26 +115,9 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
       if (current.current === id) setDetail(detail);
     } catch (error) { setError(vi.errors.generic); throw error; }
   };
-  const doRollover = async () => {
-    const id = current.current;
-    if (!id || rollingRef.current) return false;
-    rollingRef.current = true; setRollingOver(true);
-    try {
-      const res = await rolloverThread(id);
-      if (res.new_thread) {
-        upsert(res.new_thread);
-        if (current.current === id) await selectThread(res.new_thread.id);
-        return true;
-      }
-      const detail = await getThread(id);
-      if (current.current === id) setDetail(detail);
-      return current.current === id;
-    } catch { setError(vi.errors.generic); return false; }
-    finally { rollingRef.current = false; setRollingOver(false); }
-  };
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
     draftRole, setDraftRole,
-    roles, error, clearError: () => setError(""), rollingOver, waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
-    updateThreadPatch, attachNativeSession, doRollover, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
+    roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
+    updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

@@ -1,6 +1,8 @@
 //! Một thread chỉ được tạo một chat tiếp nối, dù bấm dồn hay bấm từ nhiều tab.
 use crate::db::thread_repo::{self, ThreadRow};
+use crate::db::{cli_session_repo, run_repo};
 use crate::error::AppError;
+use crate::orchestrator::handoff_prompt;
 use crate::orchestrator::rollover::execute_rollover;
 use crate::state::AppState;
 use serde_json::{json, Value};
@@ -32,17 +34,36 @@ impl Drop for RolloverTicket {
 }
 
 /// Tạo chat tiếp nối đúng một lần: khóa khi đang chạy, dùng lại chat đã tạo.
-pub async fn rollover_once(st: &AppState, id: String, cli: Option<&str>, create: bool) -> Result<Value, AppError> {
+/// `prepare`: chỉ tạo khi đã có sẵn prompt bàn giao, chưa có thì trả `needs_handoff`.
+pub async fn rollover_once(st: &AppState, id: String, cli: Option<&str>, create: bool, prepare: bool) -> Result<Value, AppError> {
     let _ticket = st.rollovers.acquire(&id)?;
-    let (thread, child) = st.db.run(move |conn| {
+    let (thread, child, ready) = st.db.run(move |conn| {
         let thread = thread_repo::get_thread(conn, &id)?.ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
-        let child = if create { existing_child(conn, &id)? } else { None };
-        Ok((thread, child))
+        if create && cli_session_repo::has_active_run(conn, &id)? {
+            return Err(AppError::Conflict("Thread đang có lượt chạy, hãy đợi hoặc bấm Stop.".into()));
+        }
+        let child = match existing_child(conn, &id)? {
+            Some(child) if create => {
+                let unused = run_repo::recent_messages(conn, &child.id, None, 1)?.is_empty();
+                Some((child, unused))
+            }
+            _ => None,
+        };
+        let ready = !prepare || handoff_prompt::from_reply(&run_repo::recent_messages(conn, &id, None, 2)?).is_some();
+        Ok((thread, child, ready))
     }).await?;
-    if let Some(new_thread) = child {
-        return Ok(json!({ "new_thread": new_thread, "summary_lines": [], "reset_clis": [], "reused": true }));
+    if let Some((new_thread, unused)) = child {
+        let prompt = new_thread.checkpoint_summary.clone().filter(|_| unused);
+        return Ok(json!({ "new_thread": new_thread, "handoff_prompt": prompt, "summary_lines": [], "reset_clis": [], "reused": true }));
     }
-    Ok(json!(execute_rollover(st, &thread, cli, create).await?))
+    if !ready {
+        return Ok(json!({ "needs_handoff": true }));
+    }
+    let done = execute_rollover(st, &thread, cli, create).await?;
+    let prompt = done.new_thread.as_ref().and_then(|t| t.checkpoint_summary.clone());
+    let mut body = json!(done);
+    body["handoff_prompt"] = json!(prompt);
+    Ok(body)
 }
 
 /// Chat tiếp nối đã có, khi hội thoại gốc chưa có tin nhắn nào mới hơn nó.
