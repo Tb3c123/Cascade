@@ -1,4 +1,4 @@
-/* OmniChat — Modal Đăng nhập + xác thực TOTP 2FA 6 số cho Prototype. */
+/* Cascade — Modal Đăng nhập + xác thực TOTP 2FA 6 số cho Prototype. */
 (function () {
   const D = OC.data;
   const $ = (s) => document.querySelector(s);
@@ -6,7 +6,7 @@
 
   function open(step) {
     $("#auth-body").innerHTML = step === 1
-      ? `<h2 id="auth-title">Đăng nhập OmniChat</h2><p>Phiên làm việc riêng của PO trên HomeNas.</p>`
+      ? `<h2 id="auth-title">Đăng nhập Cascade</h2><p>Phiên làm việc riêng của PO trên HomeNas.</p>`
         + `<label class="field">Email<input type="email" value="${D.auth.email}" autocomplete="username"></label>`
         + `<label class="field">Mật khẩu<input type="password" value="••••••••••" autocomplete="current-password"></label>`
         + `<button type="button" class="btn primary" id="auth-next">Tiếp tục</button>`
@@ -35,7 +35,7 @@
     const ok = $$("#otp input").map((x) => x.value).join("") === D.auth.demoCode;
     $("#otp").classList.toggle("err", !ok);
     $("#auth-msg").className = "auth-msg " + (ok ? "ok" : "err");
-    $("#auth-msg").textContent = ok ? "Xác thực thành công. Đang vào OmniChat…" : "Mã không đúng, vui lòng thử lại.";
+    $("#auth-msg").textContent = ok ? "Xác thực thành công. Đang vào Cascade…" : "Mã không đúng, vui lòng thử lại.";
     return ok;
   }
   function otpKey(e) {

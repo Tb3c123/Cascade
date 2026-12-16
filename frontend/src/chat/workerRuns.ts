@@ -1,6 +1,6 @@
 import type { SseWorkerEvent, WorkerRunEntry } from "../api/types";
 
-const W_TAG = /\[OMNICHAT_WORKERS\]([\s\S]*?)\[\/OMNICHAT_WORKERS\]/g;
+const W_TAG = /\[CASCADE_WORKERS\]([\s\S]*?)\[\/CASCADE_WORKERS\]/g;
 
 export function extractWorkers(content: string) {
   const workers: WorkerRunEntry[] = [];

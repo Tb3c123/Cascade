@@ -85,7 +85,16 @@ export function ThreadItem(p: ThreadItemProps) {
         >
           {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
           <span className="thread-name">{t.title}</span>
-          {!showMore && <span className="thread-time num">{relTime(t.updated_at)}</span>}
+          {!showMore &&
+            (!active && isRunning ? (
+              <span className={`thread-loading c-${cli}`} aria-label="Đang trả lời">
+                <i />
+                <i />
+                <i />
+              </span>
+            ) : (
+              <span className="thread-time num">{relTime(t.updated_at)}</span>
+            ))}
         </button>
       )}
       {showMore && (

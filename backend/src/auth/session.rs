@@ -9,7 +9,7 @@ use sha2::Sha256;
 use rusqlite::Connection;
 use subtle::ConstantTimeEq;
 
-pub const COOKIE_NAME: &str = "omnichat_session";
+pub const COOKIE_NAME: &str = "cascade_session";
 pub const TOTP_STAGE_TTL: i64 = 300;
 pub const ACTIVE_STAGE_TTL: i64 = 7 * 24 * 3600;
 const MAX_ATTEMPTS: i64 = 5;
@@ -22,7 +22,7 @@ pub struct IssuedSession {
 
 pub fn derive_csrf(master_key: &[u8; 32], token_hash: &str) -> String {
     let mut mac = Hmac::<Sha256>::new_from_slice(master_key).expect("HMAC accepts any key length");
-    mac.update(b"omnichat-csrf:");
+    mac.update(b"cascade-csrf:");
     mac.update(token_hash.as_bytes());
     hex::encode(mac.finalize().into_bytes())
 }
@@ -54,15 +54,10 @@ pub fn clear_cookie(secure: bool) -> String {
 
 pub fn extract_cookie(headers: &HeaderMap) -> Option<String> {
     let raw = headers.get(header::COOKIE)?.to_str().ok()?;
-    for part in raw.split(';') {
-        let trimmed = part.trim();
-        if let Some(val) = trimmed.strip_prefix(&format!("{COOKIE_NAME}=")) {
-            if !val.is_empty() {
-                return Some(val.to_string());
-            }
-        }
-    }
-    None
+    raw.split(';')
+        .filter_map(|part| part.trim().strip_prefix(COOKIE_NAME)?.strip_prefix('='))
+        .find(|val| !val.is_empty())
+        .map(str::to_string)
 }
 
 pub fn check_origin(headers: &HeaderMap) -> Result<(), AppError> {

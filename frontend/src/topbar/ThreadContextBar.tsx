@@ -13,6 +13,7 @@ export interface ThreadContextBarProps {
   roles: AgentRoleInfo[];
   selectedRole: string;
   nativeSessions: CliSessionRow[];
+  activeCli?: CliName;
   turnCount?: number;
   rolloverTurns?: number;
   wrapUpBusy?: boolean;
@@ -38,18 +39,24 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           {p.roles.map((r) => <option key={r.id} value={r.id} title={r.responsibility}>{r.display_name}</option>)}
         </select>
       </label>
-      {p.nativeSessions.map((s) => (
-        <span key={`${s.cli}:${s.native_id}`} className="att" style={chip} title={s.created_by_app ? vi.context.attached : vi.context.external}>
-          <span className={`dot c-${s.cli}`} />{cliLabel(s.cli)} · {vi.context.turns(s.turn_count)}
-        </span>
-      ))}
-      <button type="button" className="ctl" disabled={!p.onAttachSession} onClick={() => setAttachOpen(true)}>
-        <IconLink />{vi.context.attachSession}
+      {p.nativeSessions.map((s) => {
+        const on = s.cli === p.activeCli;
+        const tip = on ? vi.context.activeTip(cliLabel(s.cli)) : vi.context.idleTip(cliLabel(s.cli), p.activeCli ? cliLabel(p.activeCli) : "");
+        return (
+          <span key={`${s.cli}:${s.native_id}`} className={`att c-${s.cli}${on ? " active" : " idle"}`} style={chip} title={tip} aria-current={on ? "true" : undefined}>
+            <span className="dot" aria-hidden="true" />
+            <span>{cliLabel(s.cli)} · {vi.context.runs(s.turn_count)}</span>
+            {on && <span className="att-state">{vi.context.activeBadge}</span>}
+          </span>
+        );
+      })}
+      <button type="button" className="ctl" disabled={!p.onAttachSession} title={vi.context.attachHint} onClick={() => setAttachOpen(true)}>
+        <IconLink />{vi.context.attachExisting}
       </button>
       <button type="button" className="ctl" aria-haspopup="dialog" onClick={() => setKanboardOpen(true)}>Kanboard</button>
       {p.threadId !== null && p.rolloverTurns ? (
         <span className={`ctx-pill${near ? " warn" : ""}`} title={vi.contextShared}>
-          {p.turnCount ?? 0} / {vi.context.turns(p.rolloverTurns)}
+          {vi.context.ctxTurns(p.turnCount ?? 0, p.rolloverTurns)}
         </span>
       ) : null}
       {p.threadId !== null && p.onWrapUp && (

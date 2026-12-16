@@ -1,22 +1,22 @@
-name: omnichat
+name: cascade
 
 services:
-  omnichat:
-    image: omnichat-app:latest
+  cascade:
+    image: cascade-app:latest
     build: .
-    container_name: omnichat
+    container_name: cascade
     restart: unless-stopped
     ports: ["8098:8098"]
     cap_add: [SYS_ADMIN]
     security_opt: [apparmor=unconfined, seccomp=unconfined, systempaths=unconfined]
     environment:
       HOME: /root
-      OMNICHAT_PORT: "8098"
-      OMNICHAT_DATA_DIR: /DATA/AppData/omnichat
-      OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
-      OMNICHAT_STATIC_DIR: /app/static
-      OMNICHAT_COOKIE_SECURE: "false"
-      OMNICHAT_BUILD_REV: "3"
+      CASCADE_PORT: "8098"
+      CASCADE_DATA_DIR: /DATA/AppData/cascade
+      CASCADE_WORKSPACE_ROOT: /mnt/disk1/Workspace
+      CASCADE_STATIC_DIR: /app/static
+      CASCADE_COOKIE_SECURE: "false"
+      CASCADE_BUILD_REV: "1"
       CLAUDE_HOME: /root/.claude
       CODEX_HOME: /root/.codex
       PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -25,5 +25,5 @@ services:
       - /DATA/AppData/antigravity-cli/local-bin:/root/.local/bin:ro
       - /DATA/AppData/claude-cli:/root/.claude
       - /DATA/AppData/codex-cli:/root/.codex
-      - /DATA/AppData/omnichat:/DATA/AppData/omnichat
+      - /DATA/AppData/cascade:/DATA/AppData/cascade
       - /mnt/disk1/Workspace:/mnt/disk1/Workspace

@@ -23,12 +23,8 @@ export function useChatStream() {
   const pending = useRef(false);
   const run = useRef<{ thread: string; id: string; msg: string } | null>(null);
   const finish = useCallback(() => {
-    stream.current?.close();
-    stream.current = null;
-    run.current = null;
-    pending.current = false;
-    setRunThread(null);
-    set((s) => ({ ...s, activeRunId: null, streamingMsgId: null }));
+    stream.current?.close(); stream.current = null; run.current = null; pending.current = false;
+    setRunThread(null); set((s) => ({ ...s, activeRunId: null, streamingMsgId: null }));
   }, []);
   const connect = useCallback((thread: string, id: string, msg: string, epoch: number) => {
     run.current = { thread, id, msg };
@@ -71,13 +67,24 @@ export function useChatStream() {
       },
       onDone: (e) => {
         if (!current()) return;
-        set((s) => ({ ...s, messages: s.messages.map((m) => m.id === e.message_id ? { ...m, cli: e.cli, status: e.status } : m),
-          modelByMsg: { ...s.modelByMsg, [msg]: e.model },
-          turnCount: e.turn_count ?? s.turnCount, rolloverTurns: e.rollover_turns ?? s.rolloverTurns,
-          contextGuard: e.context_guard === "warn" || e.context_guard === "rollover_due" ? e.context_guard : "none" }));
+        let hasRunning = false;
+        set((s) => {
+          hasRunning = (s.workersByMsg[msg] ?? []).some((w) => w.status === "running");
+          return { ...s, messages: s.messages.map((m) => m.id === e.message_id ? { ...m, cli: e.cli, status: e.status } : m),
+            modelByMsg: { ...s.modelByMsg, [msg]: e.model }, turnCount: e.turn_count ?? s.turnCount, rolloverTurns: e.rollover_turns ?? s.rolloverTurns,
+            contextGuard: e.context_guard === "warn" || e.context_guard === "rollover_due" ? e.context_guard : "none" };
+        });
         const switched = failure;
         if (switched && switched.from !== e.cli) set((s) => ({ ...s, banners: [...s.banners, { ...switched, to: e.cli }] }));
         finish();
+        if (hasRunning) setTimeout(() => {
+          if (current() && view.current === thread) void listMessages(thread).then((p) => {
+            if (current() && view.current === thread) set((s) => {
+              const w = { ...s.workersByMsg }; delete w[msg];
+              return { ...s, workersByMsg: w, messages: [...p.items].sort((a, b) => a.seq - b.seq) };
+            });
+          }).catch(() => {});
+        }, 2500);
       },
       onError: (e) => {
         if (!current()) return;
@@ -127,22 +134,15 @@ export function useChatStream() {
       connect(thread, result.run_id, result.message_id, epoch);
       return true;
     } catch (err) {
-      if (generation.current === epoch) {
-        set((s) => ({ ...s, messages: s.messages.filter((m) => m.id !== temp && m.id !== `${temp}-user`), streamError: err instanceof Error && err.message ? err.message : vi.chat.sendFailed }));
-        finish();
-      }
+      if (generation.current === epoch) { set((s) => ({ ...s, messages: s.messages.filter((m) => m.id !== temp && m.id !== `${temp}-user`), streamError: err instanceof Error && err.message ? err.message : vi.chat.sendFailed })); finish(); }
       return false;
     } finally { if (generation.current === epoch) pending.current = false; }
   }, [connect, finish]);
   const stop = async () => {
     const target = run.current;
     if (!target) return;
-    try {
-      await stopRun(target.thread, target.id);
-      if (run.current !== target) return;
-      set((s) => ({ ...s, messages: s.messages.map((m) => m.id === target.msg ? { ...m, status: "cancelled" } : m) }));
-      finish();
-    } catch { if (run.current === target) set((s) => ({ ...s, streamError: vi.errors.network })); }
+    try { await stopRun(target.thread, target.id); if (run.current !== target) return; set((s) => ({ ...s, messages: s.messages.map((m) => m.id === target.msg ? { ...m, status: "cancelled" } : m) })); finish(); }
+    catch { if (run.current === target) set((s) => ({ ...s, streamError: vi.errors.network })); }
   };
   useEffect(() => () => { ++generation.current; stream.current?.close(); }, []);
   return { ...state, activeRunThreadId, loadMessages, sendTurn, stop,

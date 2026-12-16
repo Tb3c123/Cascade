@@ -37,18 +37,18 @@ try {
     await visible(page.locator('#new-thread'));
   });
   await check(page, '3 Reload session and restored CSRF', async () => {
-    await page.evaluate(() => sessionStorage.removeItem('omnichat_csrf'));
+    await page.evaluate(() => sessionStorage.removeItem('cascade_csrf'));
     await page.reload();
     await visible(page.locator('.composer'));
     assert.equal(await page.locator('#auth-modal').count(), 0);
-    await poll(() => page.evaluate(() => sessionStorage.getItem('omnichat_csrf')));
+    await poll(() => page.evaluate(() => sessionStorage.getItem('cascade_csrf')));
   });
   await check(page, '4 Workspace tree, threads, role, skills, native sessions', async () => {
-    await visible(page.locator('.proj-toggle').filter({ hasText: 'OmniChat' }));
+    await visible(page.locator('.proj-toggle').filter({ hasText: 'Cascade' }));
     assert.ok(await page.locator('.proj-group').count() > 1);
     await page.locator('#new-thread').click();
     await visible(page.locator('.thread-list section .thread'));
-    await page.getByRole('button', { name: 'Tạo hội thoại trong dự án: OmniChat', exact: true }).click();
+    await page.getByRole('button', { name: 'Tạo hội thoại trong dự án: Cascade', exact: true }).click();
     await visible(page.locator('.proj-items .thread[aria-current="true"]'));
     await page.locator('.thread[aria-current="true"]').hover();
     await button('Đổi tên hội thoại').click();
@@ -64,7 +64,7 @@ try {
     await poll(() => page.locator('[role="checkbox"][aria-checked="true"]').count(), (n) => n === 2, 'two skills');
     await page.keyboard.press('Escape');
     await button('Gắn phiên CLI').click();
-    await visible(page.locator('#attach-session-modal .thread').filter({ hasText: '[OmniChat] Phien cu' }));
+    await visible(page.locator('#attach-session-modal .thread').filter({ hasText: '[Cascade] Phien cu' }));
     await close('#attach-session-modal');
     await role.selectOption('dev-pm-lead');
   });

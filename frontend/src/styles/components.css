@@ -1,4 +1,4 @@
-/* OmniChat — Components (DESIGN.md §4, §6). Mỗi rule 1 dòng, gom theo component. */
+/* Cascade — Components (DESIGN.md §4, §6). Mỗi rule 1 dòng, gom theo component. */
 /* ---- Nút & chip ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; font-size: var(--fs-sm); transition: background var(--dur); }
 .btn.icon { width: 32px; padding: 0; color: var(--text-2); }
@@ -24,6 +24,10 @@
 .thread-name { min-width: 0; flex: 1; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .thread-time { color: var(--text-3); font-size: var(--fs-xs); flex: none; }
 .thread[aria-current="true"] .thread-time { color: var(--text-2); }
+.thread-loading { display: inline-flex; align-items: center; gap: 3px; flex: none; height: 12px; }
+.thread-loading i { width: 4px; height: 4px; border-radius: 50%; background: var(--c, var(--text-3)); animation: thread-wave 1.2s ease-in-out infinite; }
+.thread-loading i:nth-child(2) { animation-delay: 0.15s; }
+.thread-loading i:nth-child(3) { animation-delay: 0.3s; }
 .empty { padding: 16px 8px; color: var(--text-3); font-size: var(--fs-sm); }
 /* ---- Badge chế độ thực thi ---- */
 .mode-plan { --m: var(--mode-plan); --mbg: var(--mode-plan-bg); }
@@ -32,24 +36,6 @@
 .mode-turbo { --m: var(--mode-turbo); --mbg: var(--mode-turbo-bg); }
 .perm { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 500; white-space: nowrap; color: var(--m); background: var(--mbg); }
 .perm svg.i, .seg svg.i { width: 12px; height: 12px; }
-/* ---- Quota bar + popover ---- */
-.quota-bar { display: flex; gap: 4px; flex: none; }
-.q-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; font-size: var(--fs-xs); color: var(--text-2); }
-.q-chip:hover, .q-chip[aria-expanded="true"] { background: var(--hover); border-color: var(--border); }
-.q-chip .meter { width: 36px; }
-.meter { height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
-.meter i { display: block; height: 100%; border-radius: inherit; background: var(--s, var(--ok)); }
-.s-ok { --s: var(--ok); }
-.s-warn { --s: var(--warn); }
-.s-danger { --s: var(--danger); }
-.q-pct { color: var(--s); font-weight: 600; }
-.popover { position: absolute; top: calc(var(--topbar-h) - 4px); right: 56px; z-index: 30; width: 280px; padding: 14px; }
-.popover { background: var(--elevated); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow-md); }
-.pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 600; font-size: var(--fs-sm); }
-.pop-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 6px 0; font-size: var(--fs-sm); }
-.pop-row .meter { grid-column: 1 / -1; }
-.pop-row small { grid-column: 1 / -1; color: var(--text-3); font-size: var(--fs-xs); }
-.pop-row + .pop-row { border-top: 1px solid var(--border); }
 /* ---- Tin nhắn ---- */
 .msg-user { align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg-ai { padding-left: 14px; border-left: 2px solid var(--cl, var(--border)); min-width: 0; }
@@ -99,7 +85,7 @@
 [aria-checked="true"] > .switch::after { transform: translateX(12px); background: #fff; }
 .attach-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .attach-list:not(:empty) { padding: 0 2px 8px; }
-.att { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 8px; border-radius: var(--r-sm); background: var(--hover); font-size: var(--fs-xs); max-width: 220px; }
+.att { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 8px; border-radius: var(--r-sm); background: var(--hover); font-size: var(--fs-xs); max-width: 260px; }
 .att button { border: 0; background: none; color: var(--text-3); padding: 2px; display: inline-flex; }
 /* ---- Modal Đăng nhập + TOTP ---- */
 .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 12px; background: var(--scrim); backdrop-filter: blur(4px); }
@@ -139,8 +125,5 @@
   .ctl-scroll { scrollbar-width: none; padding-right: 14px; mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
   .ctl-scroll { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
   .composer textarea { min-height: 44px; padding-bottom: 10px; }
-  .q-chip .q-name, .q-chip .meter { display: none; }
-  .q-chip { padding: 0 6px; }
-  .popover { left: 12px; right: 12px; width: auto; }
   .otp input { width: 40px; height: 48px; }
 }

@@ -1,7 +1,7 @@
 //! Antigravity (`agy`) non-interactive CLI builder & stream-json parser.
 
 use crate::config::AppConfig;
-use crate::runner::question::{parse_text_question, parse_tool_question};
+use crate::runner::question::parse_tool_question;
 use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
@@ -65,11 +65,7 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
     let delta = read_text(&["/step_update/text_delta", "/delta/text", "/delta"]);
     let response = read_text(&["/result/response", "/response", "/text"]);
     if let Some(body) = delta.or(response) {
-        out.push(match parse_text_question(body) {
-            Some(prompt) => CliEvent::Question(prompt),
-            None if delta.is_some() => CliEvent::DeltaText(body.into()),
-            None => CliEvent::FallbackText(body.into()),
-        });
+        out.push(if delta.is_some() { CliEvent::DeltaText(body.into()) } else { CliEvent::FallbackText(body.into()) });
     }
     if let Some(tool) = read_text(&["/step_update/tool_name", "/tool_name", "/tool"]) {
         let tid = read_text(&["/step_update/tool_id", "/tool_id"]).unwrap_or("t1").to_string();

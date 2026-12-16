@@ -33,7 +33,7 @@ pub async fn list_native_sessions(config: &AppConfig) -> Vec<NativeSessionItem> 
 }
 
 async fn scan_agy(agy_bin: &str, projects: &[WorkspaceInfo]) -> Vec<NativeSessionItem> {
-    let fut = Command::new(agy_bin).args(["conversations", "list"]).output();
+    let fut = Command::new(agy_bin).args(["conversations", "list", "--limit", "0"]).output();
     let Ok(Ok(out)) = tokio::time::timeout(Duration::from_secs(6), fut).await else {
         return vec![];
     };
@@ -92,6 +92,13 @@ pub fn codex_workspace_id(path: &Path, projects: &[WorkspaceInfo]) -> Option<Str
     projects.iter().find(|p| cwd.starts_with(p.dir.to_string_lossy().as_ref())).map(|p| p.id.clone())
 }
 
+/// codex nối phiên bằng UUID trong `session_meta`, không phải tên tệp rollout.
+fn codex_session_id(path: &Path) -> Option<String> {
+    let mut line = String::new();
+    BufReader::new(File::open(path).ok()?).read_line(&mut line).ok()?;
+    serde_json::from_str::<Value>(line.trim()).ok()?.pointer("/payload/id")?.as_str().map(str::to_string)
+}
+
 fn scan_jsonl_dir(
     root: &Path,
     cli: &str,
@@ -103,7 +110,7 @@ fn scan_jsonl_dir(
     entries.sort_by(|a, b| b.modified_at.cmp(&a.modified_at));
     entries.truncate(MAX_PER_CLI);
     entries.into_iter().map(|e| NativeSessionItem {
-        cli: cli.to_string(), native_id: e.native_id, title: e.title, modified_at: e.modified_at,
+        cli: cli.to_string(), native_id: if cli == "codex" { codex_session_id(&e.path).unwrap_or(e.native_id) } else { e.native_id }, title: e.title, modified_at: e.modified_at,
         status: "saved".to_string(), workspace_id: infer_workspace(&e.ctx, &e.path),
     }).collect()
 }

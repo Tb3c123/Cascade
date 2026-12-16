@@ -1,4 +1,4 @@
-//! 1:1 context bridge: exposes `omnichat-context-mcp` to claude/codex runs.
+//! 1:1 context bridge: exposes `cascade-context-mcp` to claude/codex runs.
 
 use crate::config::AppConfig;
 use crate::runner::RunSpec;
@@ -18,25 +18,26 @@ impl Drop for McpTempGuard {
 }
 
 fn find_script() -> Option<PathBuf> {
-    let env = std::env::var("OMNICHAT_MCP_SCRIPT").ok();
-    env.into_iter()
-        .chain(["/app/scripts/omnichat_context_mcp.py".into(), "backend/scripts/omnichat_context_mcp.py".into()])
+    let env = std::env::var("CASCADE_MCP_SCRIPT").ok();
+    let n = "cascade_context_mcp.py";
+    env.into_iter().chain([format!("/app/scripts/{n}"), format!("backend/scripts/{n}")])
         .map(PathBuf::from)
         .find(|p| p.is_file())
 }
 
 fn mcp_env(config: &AppConfig, spec: &RunSpec) -> Value {
     json!({
-        "OMNICHAT_DB_PATH": config.db_path.to_string_lossy(),
-        "OMNICHAT_DATA_DIR": config.data_dir.to_string_lossy(),
-        "OMNICHAT_WORKSPACE_ID": spec.workspace_id.clone().unwrap_or_else(|| "__root__".into()),
-        "OMNICHAT_WORKSPACE_DIR": spec.cwd.to_string_lossy(),
-        "OMNICHAT_THREAD_ID": spec.thread_id,
-        "OMNICHAT_INTERNAL_URL": format!("http://127.0.0.1:{}/internal/delegate", config.port),
-        "OMNICHAT_INTERNAL_TOKEN": spec.internal_token,
-        "OMNICHAT_RUN_ID": spec.run_id,
-        "OMNICHAT_ACTIVE_MSG_ID": spec.message_id,
-        "OMNICHAT_EXECUTION_MODE": spec.execution_mode,
+        "CASCADE_DB_PATH": config.db_path.to_string_lossy(),
+        "CASCADE_DATA_DIR": config.data_dir.to_string_lossy(),
+        "CASCADE_WORKSPACE_ID": spec.workspace_id.clone().unwrap_or_else(|| "__root__".into()),
+        "CASCADE_WORKSPACE_DIR": spec.cwd.to_string_lossy(),
+        "CASCADE_THREAD_ID": spec.thread_id,
+        "CASCADE_INTERNAL_URL": format!("http://127.0.0.1:{}/internal/delegate", config.port),
+        "CASCADE_INTERNAL_TOKEN": spec.internal_token,
+        "CASCADE_RUN_ID": spec.run_id,
+        "CASCADE_ACTIVE_MSG_ID": spec.message_id,
+        "CASCADE_CLI": spec.cli,
+        "CASCADE_EXECUTION_MODE": spec.execution_mode,
     })
 }
 
@@ -53,7 +54,9 @@ pub fn prepare_mcp_and_env(
     let env = mcp_env(config, spec);
     if let Some(map) = env.as_object() {
         for (k, v) in map {
-            if let Some(s) = v.as_str() { cmd.env(k, s); }
+            if let Some(s) = v.as_str() {
+                cmd.env(k, s);
+            }
         }
     }
     let stitch_key = crate::api::integrations::stitch::load_stitch_key(config);
@@ -62,15 +65,16 @@ pub fn prepare_mcp_and_env(
         "agy" => {
             static AGY_MCP_INIT: std::sync::Once = std::sync::Once::new();
             AGY_MCP_INIT.call_once(|| {
+                let _ = std::process::Command::new(&config.agy_bin).args(["mcp", "remove", "cascade_context"]).output();
                 let _ = std::process::Command::new(&config.agy_bin)
-                    .args(["mcp", "add", "omnichat_context", "python3", &script])
+                    .args(["mcp", "add", "cascade_context", "python3", &script])
                     .output();
             });
             McpTempGuard(None)
         }
         "claude" => {
-            let path = PathBuf::from(format!("/tmp/omnichat-mcp-{}.json", spec.thread_id));
-            let mut servers = json!({"omnichat_context": {"command": "python3", "args": [script], "env": env}});
+            let path = PathBuf::from(format!("/tmp/cascade-mcp-{}.json", spec.thread_id));
+            let mut servers = json!({"cascade_context": {"command": "python3", "args": [script], "env": env}});
             if !stitch_key.is_empty() {
                 servers["mcp-stitch"] = json!({"type": "http", "url": "https://stitch.googleapis.com/mcp", "headers": {"X-Goog-Api-Key": stitch_key}});
             }
@@ -88,9 +92,9 @@ pub fn prepare_mcp_and_env(
             });
             let at = args.len().saturating_sub(1);
             let mut overrides = vec![
-                "mcp_servers.omnichat_context.command=\"python3\"".to_string(),
-                format!("mcp_servers.omnichat_context.args=[{}]", json!(script)),
-                format!("mcp_servers.omnichat_context.env={{{toml_env}}}"),
+                "mcp_servers.cascade_context.command=\"python3\"".to_string(),
+                format!("mcp_servers.cascade_context.args=[{}]", json!(script)),
+                format!("mcp_servers.cascade_context.env={{{toml_env}}}"),
             ];
             if !stitch_key.is_empty() {
                 overrides.push("mcp_servers.mcp-stitch.url=\"https://stitch.googleapis.com/mcp\"".to_string());

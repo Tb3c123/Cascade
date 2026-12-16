@@ -1,0 +1,90 @@
+//! Persist or patch `[CASCADE_WORKERS]` metadata on an existing assistant message.
+
+use crate::error::AppError;
+use rusqlite::{params, Connection, OptionalExtension};
+use serde_json::Value;
+
+pub fn upsert_message_worker(conn: &Connection, msg_id: &str, worker: &Value) -> Result<(), AppError> {
+    let Some(content): Option<String> = conn
+        .query_row("SELECT content FROM messages WHERE id = ?1", params![msg_id], |r| r.get(0))
+        .optional()
+        .map_err(|e| AppError::Internal(format!("read msg worker: {e}")))?
+    else {
+        return Ok(());
+    };
+    let wid = worker.get("worker_id").and_then(Value::as_str).unwrap_or("");
+    let (base, mut list) = split_workers(&content);
+    if let Some(slot) = list.iter_mut().find(|w| w.get("worker_id").and_then(Value::as_str) == Some(wid)) {
+        *slot = worker.clone();
+    } else {
+        list.push(worker.clone());
+    }
+    let updated = format!("{base}\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", serde_json::json!(list));
+    conn.execute("UPDATE messages SET content = ?2 WHERE id = ?1", params![msg_id, updated])
+        .map_err(|e| AppError::Internal(format!("update msg worker: {e}")))?;
+    Ok(())
+}
+
+fn split_workers(content: &str) -> (String, Vec<Value>) {
+    let (start_tag, end_tag) = ("[CASCADE_WORKERS]", "[/CASCADE_WORKERS]");
+    let Some(s) = content.find(start_tag) else {
+        return (content.trim_end().to_string(), Vec::new());
+    };
+    let rest = &content[s + start_tag.len()..];
+    let Some(e) = rest.find(end_tag) else {
+        return (content.trim_end().to_string(), Vec::new());
+    };
+    let parsed = serde_json::from_str::<Vec<Value>>(&rest[..e]).unwrap_or_default();
+    let base = format!("{}{}", content[..s].trim_end(), rest[e + end_tag.len()..].trim_end());
+    (base, parsed)
+}
+
+/// Latest thread in `workspace_id` whose `agent_role` matches `role` (case-insensitive), excluding the caller thread.
+pub fn find_thread_by_workspace_role(
+    conn: &Connection,
+    workspace_id: &str,
+    role: &str,
+    exclude_thread_id: &str,
+) -> Result<Option<crate::db::thread_repo::ThreadRow>, AppError> {
+    let id: Option<String> = conn
+        .query_row(
+            "SELECT id FROM threads
+             WHERE LOWER(COALESCE(workspace_id, '')) = LOWER(?1) AND LOWER(agent_role) = LOWER(?2) AND id != ?3
+             ORDER BY updated_at DESC LIMIT 1",
+            params![workspace_id, role, exclude_thread_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|e| AppError::Internal(format!("find thread by role: {e}")))?;
+    match id {
+        Some(id) => crate::db::thread_repo::get_thread(conn, &id),
+        None => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn add(conn: &Connection, id: &str, ws: &str, role: &str, updated: i64) {
+        conn.execute(
+            "INSERT INTO threads (id, title, workspace_id, agent_role, created_at, updated_at) VALUES (?1, ?1, ?2, ?3, 0, ?4)",
+            params![id, ws, role, updated],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn finds_latest_matching_thread_excluding_caller() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::db::schema::init_schema(&conn).unwrap();
+        add(&conn, "t_old", "Cascade", "dev-backend", 1);
+        add(&conn, "t_new", "cascade", "DEV-BACKEND", 5);
+        add(&conn, "t_other", "cascade", "dev-frontend", 9);
+        let hit = find_thread_by_workspace_role(&conn, "CASCADE", "dev-backend", "t_caller").unwrap();
+        assert_eq!(hit.map(|t| t.id).as_deref(), Some("t_new"));
+        let hit = find_thread_by_workspace_role(&conn, "cascade", "dev-backend", "t_new").unwrap();
+        assert_eq!(hit.map(|t| t.id).as_deref(), Some("t_old"));
+        assert!(find_thread_by_workspace_role(&conn, "other", "dev-backend", "x").unwrap().is_none());
+    }
+}

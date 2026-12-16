@@ -1,4 +1,4 @@
-/* OmniChat — Layout (DESIGN.md §5, §8). Desktop 260px + linh hoạt; Mobile <= 768px drawer. */
+/* Cascade — Layout (DESIGN.md §5, §8). Desktop 260px + linh hoạt; Mobile <= 768px drawer. */
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
 .app.has-right { grid-template-columns: var(--sidebar-w) minmax(360px, 1fr) var(--right-w, 380px); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
@@ -14,6 +14,8 @@
 .search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text-3); }
 .search:focus-within { border-color: var(--border-strong); }
 .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: var(--fs-sm); }
+@keyframes thread-wave { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-3px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .thread-loading i { animation: none; opacity: 0.7; } }
 .thread-list { flex: 1; overflow-y: auto; min-height: 0; margin: 0 -4px; padding: 0 4px; }
 .sec-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 6px 4px; }
 .sec-head span { font-size: var(--fs-xs); font-weight: 500; color: var(--text-3); }
@@ -35,6 +37,11 @@
 #mobile-menu-btn { display: none; }
 .context-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-height: 38px; flex: none; padding: 5px 20px; background: var(--bg); border-bottom: 1px solid var(--border); }
 .context-strip { min-width: 0; font-size: var(--fs-xs); color: var(--text-2); overflow-x: auto; scrollbar-width: none; }
+.context-strip .att { border: 1px solid transparent; white-space: nowrap; }
+.att.active { background: var(--cbg, var(--hover)); border-color: var(--cl, var(--border-strong)); color: var(--text); font-weight: 600; }
+.att.idle { background: var(--card); border-color: var(--border); color: var(--text-2); }
+.att.idle .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c, var(--text-3)); }
+.att-state { padding: 0 5px; border-radius: 999px; background: var(--bg); color: var(--c, var(--text)); font-size: 11px; font-weight: 600; line-height: 16px; }
 
 /* ---- Chat & Composer ---- */
 .chat { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 24px 24px 8px; }
@@ -50,7 +57,8 @@
   #mobile-menu-btn { display: inline-flex; }
   #sidebar-toggle { display: none; }
   .topbar { padding: 0 8px; gap: 6px; }
-  .context-strip { flex-wrap: nowrap; padding: 5px 12px; }
+  .context-strip { flex-wrap: wrap; overflow-x: hidden; padding: 6px 10px; gap: 5px 6px; }
+  .context-strip .att { max-width: 100%; }
   .tb-title .crumb { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
   .tb-title #ws-badge { display: none; }
   .chat { padding: 16px 12px 8px; }

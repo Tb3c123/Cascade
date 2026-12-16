@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
+import { getStored } from "./alertStorage";
 
 export type Theme = "dark" | "light";
 
-const KEY = "omnichat_theme";
+const KEY = "cascade_theme";
 const META_COLOR: Record<Theme, string> = { dark: "#17171A", light: "#F4F3F0" };
 
 function readStored(): Theme {
   try {
-    return localStorage.getItem(KEY) === "light" ? "light" : "dark";
+    return getStored(KEY) === "light" ? "light" : "dark";
   } catch {
     return "dark";
   }

@@ -3,10 +3,10 @@ use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use common::{new_test_app, send, setup_active_session};
 use http_body_util::BodyExt;
-use omnichat_server::api::build_router;
-use omnichat_server::config::AppConfig;
-use omnichat_server::db::Db;
-use omnichat_server::state::AppState;
+use cascade_server::api::build_router;
+use cascade_server::config::AppConfig;
+use cascade_server::db::Db;
+use cascade_server::state::AppState;
 use serde_json::json;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -31,7 +31,7 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     fs::write(codex_sess_dir.join("s.jsonl"), "{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":100,\"output_tokens\":20}},\"rate_limits\":{\"primary\":{\"used_percent\":12.5,\"resets_at\":1796819000},\"secondary\":{\"used_percent\":4.0,\"resets_at\":1796896500},\"plan_type\":\"plus\"}}}\n").unwrap();
     let cfg = AppConfig {
         port: 8098,
-        db_path: base.root.join("data/omnichat.db"),
+        db_path: base.root.join("data/cascade.db"),
         data_dir: base.root.join("data"),
         workspace_root: base.root.join("Workspace"),
         shared_dir: base.root.join("Workspace/shared"),
@@ -44,11 +44,11 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
         static_dir: None,
         master_key: [7u8; 32],
     };
-    let context_dir = cfg.data_dir.join("workspaces/omnichat");
+    let context_dir = cfg.data_dir.join("workspaces/cascade");
     fs::create_dir_all(&context_dir).unwrap();
     fs::write(context_dir.join("checkpoint.md"), "Earlier context").unwrap();
-    let mut spec = omnichat_server::runner::RunSpec {
-        thread_id: "thr_test".into(), workspace_id: Some("omnichat".into()), cli: "agy".into(),
+    let mut spec = cascade_server::runner::RunSpec {
+        thread_id: "thr_test".into(), workspace_id: Some("cascade".into()), cli: "agy".into(),
         model: "gemini-4-hydrogen".into(), effort: "medium".into(), execution_mode: "plan".into(),
         cwd: cfg.workspace_root.clone(), attach_shared_dir: true, native_session_id: None,
         thread_title: "Test".into(), prompt: "Hi".into(), ephemeral: false, bwrap_ready: false, dispatch_depth: 0, internal_token: String::new(), run_id: String::new(), message_id: String::new(),
@@ -65,7 +65,7 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     ] {
         spec.model = model.into();
         spec.effort = effort.into();
-        let args = omnichat_server::runner::agy::build_args(&cfg, &spec);
+        let args = cascade_server::runner::agy::build_args(&cfg, &spec);
         assert_eq!(args.windows(2).find(|a| a[0] == "--model").map(|a| a[1].as_str()).unwrap_or(""), expected);
         assert_eq!(args.iter().any(|a| a == "--effort"), separate);
         assert!(args.windows(2).any(|a| a[0] == "--add-dir" && a[1] == context_dir.to_string_lossy()));
@@ -74,17 +74,17 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     let skills_dir = cfg.shared_dir.join("dev_skills");
     fs::create_dir_all(&skills_dir).unwrap();
     fs::write(skills_dir.join("CATALOG.md"), "## Rust\n| `rust-pro` | Current skills |\n").unwrap();
-    let catalog = omnichat_server::workspace::catalog::load_skill_catalog(&cfg).unwrap();
+    let catalog = cascade_server::workspace::catalog::load_skill_catalog(&cfg).unwrap();
     assert_eq!(catalog.len(), 1);
     assert_eq!(catalog[0].path, "dev_skills/rust-pro/SKILL.md");
-    let router = build_router(AppState::new(cfg.clone(), Db::open(&base.root.join("data/omnichat.db")).unwrap()));
+    let router = build_router(AppState::new(cfg.clone(), Db::open(&base.root.join("data/cascade.db")).unwrap()));
     let (cookie, csrf, _) = setup_active_session(&router).await;
     // 1. Quota endpoint parses agy usage --json + codex rate_limits
     let (_, _, qbody) = send(&router, Request::get("/api/quota").header(header::COOKIE, &cookie).body(Body::empty()).unwrap()).await;
     assert_eq!(qbody["items"][0]["h5_used_pct"], 10.0);
     assert_eq!(qbody["items"][2]["h5_used_pct"], 12.5);
     // 2. Create thread -> agy 429 failovers safely to claude + streams SSE token/tool/usage/done
-    let (_, _, thr) = send(&router, Request::post("/api/threads").header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(json!({ "title": "Test SSE", "workspace_id": "omnichat", "execution_mode": "plan" }).to_string())).unwrap()).await;
+    let (_, _, thr) = send(&router, Request::post("/api/threads").header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(json!({ "title": "Test SSE", "workspace_id": "cascade", "execution_mode": "plan" }).to_string())).unwrap()).await;
     let tid = thr["id"].as_str().unwrap();
     let (mst, _, mres) = send(&router, Request::post(format!("/api/threads/{tid}/messages")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(json!({ "content": "Hi", "cli": "agy", "auto_failover": true }).to_string())).unwrap()).await;
     assert_eq!(mst, StatusCode::ACCEPTED);
@@ -128,14 +128,14 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     assert_eq!(detail["thread"], *nt);
     assert!(detail["native_sessions"].as_array().unwrap().is_empty());
     let conn = rusqlite::Connection::open(&cfg.db_path).unwrap();
-    assert!(omnichat_server::db::cli_session_repo::list_cli_sessions(&conn, tid).unwrap().is_empty());
-    let mut linked = omnichat_server::db::thread_repo::get_thread(&conn, new_id).unwrap().unwrap();
+    assert!(cascade_server::db::cli_session_repo::list_cli_sessions(&conn, tid).unwrap().is_empty());
+    let mut linked = cascade_server::db::thread_repo::get_thread(&conn, new_id).unwrap().unwrap();
     linked.skills = vec!["rust-pro".into()];
-    let (prompt, _) = omnichat_server::orchestrator::handshake::build_turn_prompt(&linked, &cfg, "agy", &[], &[], "Continue");
-    assert!(prompt.contains("[OmniChat Context]") && prompt.contains("dev_skills/rust-pro/SKILL.md"));
+    let (prompt, _) = cascade_server::orchestrator::handshake::build_turn_prompt(&linked, &cfg, "agy", &[], &[], "Continue");
+    assert!(prompt.contains("[Cascade Context]") && prompt.contains("dev_skills/rust-pro/SKILL.md"));
     assert!(prompt.contains("Hello Claude!") && prompt.contains(context_dir.join("context.md").to_str().unwrap()));
     assert!(prompt.contains(context_dir.join("checkpoint.md").to_str().unwrap()));
-    let listed = omnichat_server::db::thread_repo::list_threads(&conn, None, None, 100).unwrap();
+    let listed = cascade_server::db::thread_repo::list_threads(&conn, None, None, 100).unwrap();
     assert!(listed.iter().any(|t| t.id == new_id && t.parent_thread_id.as_deref() == Some(tid)));
     let (_, _, same) = send(&router, Request::post(format!("/api/threads/{new_id}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(r#"{"create_new_thread":false}"#)).unwrap()).await;
     assert!(same["new_thread"].is_null());

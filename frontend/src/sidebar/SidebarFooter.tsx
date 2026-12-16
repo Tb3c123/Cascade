@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { logout, logoutAll } from "../api";
 import { IconLogout, IconSettings } from "../shared/icons";
 import { vi } from "../shared/vi";
+import { StoragePage } from "../storage/StoragePage";
 
 export interface SidebarFooterProps {
   onOpenSettings: () => void;
@@ -9,9 +10,13 @@ export interface SidebarFooterProps {
 }
 
 const ITEM = { width: "100%", justifyContent: "flex-start" } as const;
+const built = new Date(__BUILD_TIME__);
+const two = (n: number) => String(n).padStart(2, "0");
+const VERSION = `v${__APP_VERSION__} · ${two(built.getDate())}/${two(built.getMonth() + 1)} ${two(built.getHours())}:${two(built.getMinutes())}`;
 
 export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProps) {
   const [open, setOpen] = useState(false);
+  const [storage, setStorage] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,8 +41,17 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
   return (
     <div className="sb-foot" ref={ref} style={{ position: "relative" }}>
       <span className="avatar">{vi.auth.userName.charAt(0)}</span>
-      <div className="who">{vi.auth.userName}</div>
+      <div className="who">
+        {vi.auth.userName}
+        <small id="app-version" style={{ display: "block", color: "var(--text-3)", fontSize: "var(--fs-xs)" }}>{VERSION}</small>
+      </div>
       <div className="sidebar-foot-actions">
+        <button type="button" id="open-storage-btn" className="btn icon ghost" title={vi.storage.open} aria-label={vi.storage.open} onClick={() => setStorage(true)}>
+          <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+            <ellipse cx="12" cy="6" rx="7" ry="3" />
+            <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
+          </svg>
+        </button>
         <button
           type="button"
           id="open-settings-btn"
@@ -59,6 +73,7 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
           <IconLogout />
         </button>
       </div>
+      {storage && <StoragePage onClose={() => setStorage(false)} />}
       {open && (
         <div
           className="popover"

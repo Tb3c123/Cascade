@@ -88,11 +88,7 @@ pub async fn run_cli_process(
                             }
                             CliEvent::Question(q) => {
                                 res.had_visible_output = true;
-                                if let Ok(raw) = serde_json::to_string(&q) {
-                                    if !res.full_text.contains("[OMNICHAT_QUESTION]") {
-                                        res.full_text.push_str(&format!("\n[OMNICHAT_QUESTION]{raw}[/OMNICHAT_QUESTION]"));
-                                    }
-                                }
+                                crate::runner::question::append_tag(&mut res.full_text, &q);
                                 let _ = out_tx.send(StreamSignal::Question(q));
                             }
                             CliEvent::Tool { tool_id, name, phase, summary } => {
@@ -127,7 +123,7 @@ pub async fn run_cli_process(
         res.fatal = Some(if msg.is_empty() { format!("CLI thoát với mã {}", res.exit_code.unwrap_or(-1)) } else { msg.to_string() });
     }
     if !thinking_buf.is_empty() {
-        res.full_text = format!("[OMNICHAT_THINKING]{thinking_buf}[/OMNICHAT_THINKING]\n{}", res.full_text);
+        res.full_text = format!("[CASCADE_THINKING]{thinking_buf}[/CASCADE_THINKING]\n{}", res.full_text);
     }
     Ok(res)
 }

@@ -86,7 +86,10 @@ export function Composer(p: ComposerProps) {
   const send = async () => {
     if (locked.current || p.busy || p.disabled || (!text.trim() && !items.length)) return;
     locked.current = true; setSending(true); setError("");
+    const prevText = text;
+    const prevItems = items;
     const content = text.trim() || items.map((item) => item.filename).join(", ");
+    setText(""); setItems([]); clearPreviews();
     try {
       const id = p.threadId ?? await p.ensureThread(content);
       const activeCli = p.cli === "auto" ? (p.settings.rotation_order[0] ?? "agy") : p.cli;
@@ -96,9 +99,9 @@ export function Composer(p: ComposerProps) {
       const selected = p.models[activeCli].find((m) => m.id === effModel);
       const eff = selected?.efforts.length ? { effort: selected.efforts.includes(effEffort) ? effEffort : selected.efforts[0] } : {};
       const ok = await p.onSend(id, { content, cli: activeCli, tier: p.tier, auto_failover: autoFailover,
-        ...(effModel ? { model: effModel } : {}), ...eff, attachment_ids: items.map((item) => item.id) });
-      if (ok) { setText(""); setItems([]); clearPreviews(); }
-    } catch (err) { setError(err instanceof Error && err.message ? err.message : vi.chat.sendFailed); }
+        ...(effModel ? { model: effModel } : {}), ...eff, attachment_ids: prevItems.map((item) => item.id) });
+      if (!ok) { setText(prevText); setItems(prevItems); }
+    } catch (err) { setText(prevText); setItems(prevItems); setError(err instanceof Error && err.message ? err.message : vi.chat.sendFailed); }
     finally { locked.current = false; setSending(false); }
   };
   const removeAttachment = (id: string) => {

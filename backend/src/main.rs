@@ -1,9 +1,9 @@
-//! OmniChat server entrypoint binding Axum on port 8098 with graceful shutdown.
+//! Cascade server entrypoint binding Axum on port 8098 with graceful shutdown.
 
-use omnichat_server::api::build_router;
-use omnichat_server::config::AppConfig;
-use omnichat_server::db::Db;
-use omnichat_server::state::AppState;
+use cascade_server::api::build_router;
+use cascade_server::config::AppConfig;
+use cascade_server::db::{cli_session_repo, Db};
+use cascade_server::state::AppState;
 use std::net::SocketAddr;
 use tracing_subscriber::EnvFilter;
 
@@ -27,6 +27,11 @@ async fn main() {
             std::process::exit(1);
         }
     };
+    match db.run(cli_session_repo::fail_interrupted_runs).await {
+        Ok(0) => {}
+        Ok(n) => tracing::warn!("Đánh dấu {n} lượt chat bị ngắt do khởi động lại"),
+        Err(e) => tracing::error!("Không dọn được lượt chat dở: {e}"),
+    }
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     let app = build_router(AppState::new(cfg, db));
     let listener = match tokio::net::TcpListener::bind(addr).await {
@@ -36,7 +41,7 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    tracing::info!("OmniChat server listening on http://{addr}");
+    tracing::info!("Cascade server listening on http://{addr}");
     if let Err(e) = axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await {
         tracing::error!("Server error: {e}");
     }

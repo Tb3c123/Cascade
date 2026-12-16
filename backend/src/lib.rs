@@ -1,4 +1,4 @@
-//! OmniChat library root exposing router, config, database, auth, and discovery.
+//! Cascade library root exposing router, config, database, auth, and discovery.
 
 pub mod api;
 pub mod auth;
@@ -9,4 +9,5 @@ pub mod orchestrator;
 pub mod quota;
 pub mod runner;
 pub mod state;
+pub mod storage;
 pub mod workspace;

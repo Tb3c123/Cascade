@@ -86,7 +86,7 @@ impl QuotaCollector {
             }).await {
                 if micro > 0 && view.cost_day_usd.is_none() {
                     view.cost_day_usd = Some((micro as f64) / 1_000_000.0);
-                    view.source = "omnichat local usage".into();
+                    view.source = "cascade local usage".into();
                 }
             }
             merged.insert(cli.to_string(), view);

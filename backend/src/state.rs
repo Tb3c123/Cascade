@@ -23,7 +23,7 @@ pub struct AppState {
 impl AppState {
     pub fn new(config: AppConfig, db: Db) -> Self {
         let bwrap_ready = probe_bwrap();
-        let internal_token = crate::auth::random_hex::<16>().unwrap_or_else(|_| "omnichat-internal".into());
+        let internal_token = crate::auth::random_hex::<16>().unwrap_or_else(|_| "cascade-internal".into());
         let _ = std::fs::create_dir_all(&config.data_dir);
         let _ = std::fs::write(config.data_dir.join("internal_token"), &internal_token);
         Self {

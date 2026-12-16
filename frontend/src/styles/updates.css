@@ -1,0 +1,22 @@
+/* Cascade — Phiên bản CLI: chấm báo, nút cập nhật, thông báo. */
+.q-new { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+.upd-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.upd .ctl { height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: transparent; color: var(--text); font-size: var(--fs-xs); }
+.upd .ctl.upd-main { background: var(--hover); font-weight: 600; }
+.upd-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 10px 12px;
+  background: var(--elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  font-size: var(--fs-sm);
+}
+.upd-toast button { flex: none; white-space: nowrap; }

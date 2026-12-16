@@ -5,6 +5,7 @@ import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
 import { OverviewHost } from "./overview";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
+import { getStored } from "./shared/alertStorage";
 import { IconX } from "./shared/icons";
 import { useTheme } from "./shared/theme";
 import { useIdeShortcuts } from "./shared/useIdeShortcuts";
@@ -20,15 +21,15 @@ export function App() {
   const { theme, toggle } = useTheme();
   const [authenticated, setAuthenticated] = useState(false); const [authKey, setAuthKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false); const [overviewOpen, setOverviewOpen] = useState(false);
-  const [rightWidth, setRightWidth] = useState(() => Number(localStorage.getItem("omnichat_right_w")) || 380);
+  const [rightWidth, setRightWidth] = useState(() => Number(getStored("cascade_right_w")) || 380);
   const [rightFile, setRightFile] = useState<{ key: number; path: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draftInject, setDraftInject] = useState<{ key: number; text: string } | null>(null);
   const [actionError, setActionError] = useState("");
   const onAuthenticated = useCallback(() => setAuthenticated(true), []);
-  const data = useAppData(authenticated);
-  const controller = useThreadController(data.upsertThread, data.removeLocalThread, authenticated);
   const { workersByMsg, ...chat } = useChatStream();
+  const data = useAppData(authenticated, chat.activeRunThreadId !== null);
+  const controller = useThreadController(data.upsertThread, data.removeLocalThread, authenticated);
   const thread = controller.activeDetail?.thread;
   const mode = thread?.execution_mode ?? controller.draftMode;
   const rawCli = thread?.preferred_cli ?? controller.draftCli;
@@ -97,7 +98,7 @@ export function App() {
             selectedRole: thread?.agent_role ?? controller.draftRole,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
-            nativeSessions: sessions, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId,
+            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId,
             onWrapUp: wrapUp,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {
@@ -110,8 +111,8 @@ export function App() {
             onRevert: (seq, restoreGit) => { if (activeId) void perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))); },
             onEdit: (seq, content) => { if (activeId) void perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))); } }}
           onAnswerQuestion={(qCli, content) => {
-            if (!activeId || chat.streamingMsgId || controller.rollingOver) return;
-            void perform(chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }));
+            if (!activeId || chat.streamingMsgId || controller.rollingOver) return Promise.resolve(false);
+            const sent = chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }); void perform(sent); return sent;
           }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId }}
@@ -136,7 +137,7 @@ export function App() {
       <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces}
         kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()}
         externalFile={rightFile}
-        onResize={(w) => { setRightWidth(w); try { localStorage.setItem("omnichat_right_w", String(w)); } catch { /* ignore */ } }}
+        onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }}
         onClose={() => setOverviewOpen(false)}
         onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />
       {data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models}

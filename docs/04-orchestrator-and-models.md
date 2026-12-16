@@ -8,7 +8,7 @@
   1. **Dự án `HomeNas` (có `departments:` trong `project.yaml`):** map 1:1 các nhân sự vận hành (`director`, `dept-nas-ops`, `dept-media`, `tech-secretary` và vai trò mới thêm qua `setup_home`).
   2. **Dự án phần mềm (`shared_rules: DEV_TEAM_RULES.md`):** map 1:1 đội **11 Micro-Agents** (`dev-pm-lead`, `dev-ba`, `dev-ux-ui`, `dev-architect`, `dev-backend`, `dev-frontend`, `dev-refactor`, `dev-qa-tester`, `dev-security-reviewer`, `dev-devops`, `dev-docs-curator`).
   3. **`__root__` (`/mnt/disk1/Workspace`):** điều phối liên dự án với vai trò `director`.
-  4. **Chat tự do (`workspace_id = null`):** chạy cô lập tại `/DATA/AppData/omnichat/sandbox/<thread_id>`.
+  4. **Chat tự do (`workspace_id = null`):** chạy cô lập tại `/DATA/AppData/cascade/sandbox/<thread_id>`.
 - **Chống tràn context:** mỗi Thread chỉ gắn tối đa **2 Skill** lazy-load từ `/mnt/disk1/Workspace/shared/skills/dept-dev/CATALOG.md`; gói định hướng gọn (`<= 300` token) chỉ bơm ở lượt đầu của mỗi native session.
 
 ## 2. Nạp danh sách Model thật (`GET /api/models`)

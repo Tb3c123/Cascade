@@ -1,6 +1,9 @@
-// Từ điển tiếng Việt duy nhất của OmniChat. Không ghép chuỗi tiếng Việt trong JSX.
+// Từ điển tiếng Việt duy nhất của Cascade. Không ghép chuỗi tiếng Việt trong JSX.
+import { storageVi } from "./vi.storage";
+
 // biome-ignore format: từ điển gom theo dòng để giữ tệp <= 140 dòng
 export const vi = {
+  storage: storageVi,
   app: { name: "Cascade", loading: "Đang tải…", retry: "Thử lại", close: "Đóng", cancel: "Hủy", save: "Lưu", saved: "Đã lưu", delete: "Xóa", rename: "Đổi tên", confirm: "Xác nhận",
     copy: "Sao chép", copied: "Đã chép", none: "Không", free: "Tự do", yes: "Có", no: "Không" },
   auth: {
@@ -33,18 +36,15 @@ export const vi = {
   modes: { plan: "Chỉ đọc, phân tích, lập kế hoạch", edit: "Tự sửa tệp Workspace, hạn chế shell", auto: "Tự duyệt an toàn (mặc định)", turbo: "Bỏ qua hỏi duyệt và sandbox" },
   topbar: { untitled: "Hội thoại mới", themeToggle: "Chuyển giao diện Sáng/Tối", settings: "Cài đặt", quota: "Hạn mức", workspace: "Workspace" },
   context: {
-    role: "Vai trò",
-    skills: "Kỹ năng",
-    noSkills: "Chưa chọn kỹ năng",
-    attachSession: "Gắn phiên CLI",
-    rollover: "Làm mới ngữ cảnh",
-    rolloverDone: "Đã làm mới ngữ cảnh",
-    guardWarn: "Ngữ cảnh đang dài, nên làm mới sớm",
-    guardRollover: "Ngữ cảnh đã quá dài, cần làm mới để tiếp tục ổn định",
-    turns: (n: number) => `${n} lượt`,
-    sessions: "Phiên gốc",
-    attached: "Đã gắn phiên",
-    external: "Phiên ngoài ứng dụng",
+    role: "Vai trò", skills: "Kỹ năng", noSkills: "Chưa chọn kỹ năng", attachSession: "Gắn phiên CLI",
+    rollover: "Làm mới ngữ cảnh", rolloverDone: "Đã làm mới ngữ cảnh",
+    guardWarn: "Ngữ cảnh đang dài, nên làm mới sớm", guardRollover: "Ngữ cảnh đã quá dài, cần làm mới để tiếp tục ổn định",
+    turns: (n: number) => `${n} lượt`, runs: (n: number) => `${n} lượt chạy`, activeBadge: "đang dùng",
+    ctxTurns: (n: number, max: number) => `Ngữ cảnh ${n}/${max} lượt`,
+    activeTip: (cli: string) => `Phiên ${cli} trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${cli}.`,
+    idleTip: (cli: string, next: string) => `Phiên ${cli} đã dùng trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${next}.`,
+    attachExisting: "Gắn phiên có sẵn…", attachHint: "Nối luồng này với một phiên CLI đã có (vd. chạy ở terminal) để giữ nguyên ngữ cảnh",
+    sessions: "Phiên gốc", attached: "Đã gắn phiên", external: "Phiên ngoài ứng dụng",
   },
   composer: {
     placeholder: (cli: string) => `Nhắn cho ${cli}… (Enter để gửi, Shift+Enter xuống dòng)`,
@@ -90,7 +90,8 @@ export const vi = {
     cooldown: "Cooldown",
     cooldownLeft: (m: number) => `Còn ${m} phút`,
     resetAt: (t: string) => `Đặt lại lúc ${t}`,
-    pool3p: "Pool 3P của agy",
+    poolGemini: "Mô hình Gemini", pool3p: "Mô hình Claude và GPT (3P)",
+    tokens5h: "Token của phiên mở trong 5 giờ", win5h: "5h", winWeek: "tuần", empty: "Chưa có dữ liệu hạn mức",
     stale: "Dữ liệu có thể đã cũ",
     unknown: "Chưa rõ",
     refresh: "Làm mới hạn mức",

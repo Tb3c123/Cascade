@@ -2,7 +2,7 @@ use super::*;
 use std::io::Write;
 
 fn write_tmp(name: &str, content: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("omnichat_slash_test_{name}_{}.md", std::process::id()));
+    let path = std::env::temp_dir().join(format!("cascade_slash_test_{name}_{}.md", std::process::id()));
     let mut f = File::create(&path).unwrap();
     f.write_all(content.as_bytes()).unwrap();
     path

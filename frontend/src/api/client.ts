@@ -1,5 +1,5 @@
 // Fetch client dùng chung: CSRF header, lỗi có kiểu, callback 401.
-const CSRF_KEY = "omnichat_csrf";
+const CSRF_KEY = "cascade_csrf";
 let csrf: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 

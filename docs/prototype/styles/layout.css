@@ -1,4 +1,4 @@
-/* OmniChat — Layout (DESIGN.md §5, §8). Desktop 260px + linh hoạt; Mobile <= 768px drawer. */
+/* Cascade — Layout (DESIGN.md §5, §8). Desktop 260px + linh hoạt; Mobile <= 768px drawer. */
 .app {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);

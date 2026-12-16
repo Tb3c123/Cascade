@@ -57,7 +57,7 @@ pub async fn setup(
     check_origin(&headers)?;
     let pw_hash = hash_password(&req.password)?;
     let secret = random_bytes::<20>()?;
-    let uri = otpauth_uri("OmniChat", "po@omnichat.local", &secret);
+    let uri = otpauth_uri("Cascade", "po@cascade.local", &secret);
     let enc = encrypt_secret(&st.config.master_key, &secret)?;
     let secure = st.config.cookie_secure;
     let issued = st.db.run(move |conn| {

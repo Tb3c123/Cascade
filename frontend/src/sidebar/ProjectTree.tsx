@@ -32,7 +32,7 @@ export function ProjectTree(p: ProjectTreeProps) {
       key={t.id}
       thread={t}
       active={t.id === p.activeThreadId}
-      isRunning={t.id === p.activeRunThreadId}
+      isRunning={t.id === p.activeRunThreadId || !!t.has_active_run}
       pinned={p.pinned?.has(t.id)}
       unread={p.unreadIds?.has(t.id)}
       onSelect={p.onSelectThread}

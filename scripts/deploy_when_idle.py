@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Deploy Cascade từ container phụ, chỉ khi không còn lượt chat nào đang chạy.
+
+Không tham số: mở container phụ rồi thoát ngay (gọi được từ trong chat).
+--check: in số lượt đang chạy và phiên bản, không deploy. --worker: dùng nội bộ.
+"""
+import json, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
+from datetime import datetime, timedelta, timezone
+
+sys.dont_write_bytecode = True
+import release_notes  # noqa: E402
+
+ROOT = pathlib.Path("/mnt/disk1/Workspace/Cascade")
+DATA = "/DATA/AppData/cascade"
+APPLY = "/mnt/disk1/Workspace/HomeNas/shared/tools/project_loader/casaos_apply.py"
+LOG = ROOT / ".ai/deploy.log"
+IDLE_WAIT_SECS, HEALTH_WAIT_SECS = 1800, 150
+VN = timezone(timedelta(hours=7))
+
+def log(msg):
+    line = f"{datetime.now(VN):%F %T} +07 {msg}"
+    print(line, flush=True)
+    LOG.parent.mkdir(exist_ok=True)
+    with LOG.open("a", encoding="utf-8") as f: f.write(line + "\n")
+
+def busy():
+    db = sqlite3.connect(f"file:{DATA}/cascade.db?mode=ro", uri=True)
+    try:
+        return db.execute("SELECT COUNT(*) FROM messages WHERE role='assistant' AND status IN ('pending','streaming')").fetchone()[0]
+    finally:
+        db.close()
+
+def wanted():
+    return re.search(r'^version = "([^"]+)"', (ROOT / "backend/Cargo.toml").read_text(), re.M).group(1)
+
+def running():
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8098/api/health", timeout=3) as r:
+            return json.load(r).get("version")
+    except Exception:  # noqa: BLE001 - máy chủ đang khởi động lại
+        return None
+
+def worker():
+    log(f"chờ rảnh để deploy {wanted()} (đang chạy {running()})")
+    deadline, quiet = time.time() + IDLE_WAIT_SECS, 0
+    while quiet < 3:
+        if time.time() > deadline:
+            return log("BỎ DEPLOY: sau 30 phút vẫn còn lượt chat đang chạy")
+        quiet = quiet + 1 if busy() == 0 else 0
+        time.sleep(5)
+    out = subprocess.run([sys.executable, APPLY, "--app", "cascade", "--file", str(ROOT / "casaos-compose.yml"),
+                          "--wait", "30"], capture_output=True, text=True, check=False)
+    log(f"apply: {(out.stdout or out.stderr).strip()[-300:]}")
+    end = time.time() + HEALTH_WAIT_SECS
+    while time.time() < end and running() != wanted():
+        time.sleep(5)
+    if running() != wanted():
+        return log(f"LỖI: vẫn là {running()}, cần {wanted()}")
+    log(f"XONG: đang chạy {running()}")
+    log(release_notes.post_kanboard(wanted(), release_notes.section(ROOT, wanted())))
+
+def helper(*args, detach):
+    mode = ["-d", "--name", "cascade-deployer"] if detach else []
+    subprocess.run(["docker", "run", "--rm", *mode, "--network", "host", "-v", "/mnt/disk1/Workspace:/mnt/disk1/Workspace",
+                    "-v", f"{DATA}:{DATA}", "-v", "/var/run/docker.sock:/var/run/docker.sock", "--entrypoint", "python3", "cascade-app:latest", str(pathlib.Path(__file__).resolve()), *args], check=True)
+
+if __name__ == "__main__":
+    if "--worker" in sys.argv:
+        worker()
+    elif "--inside-check" in sys.argv:
+        print(f"busy={busy()} running={running()} wanted={wanted()}")
+    elif "--check" in sys.argv:
+        helper("--inside-check", detach=False)
+    elif not release_notes.section(ROOT, wanted()):
+        sys.exit(f"CHƯA DEPLOY: CHANGELOG.md thiếu mục [{wanted()}].")
+    else:
+        helper("--worker", detach=True)
+        print(f"Đã giao deploy cho container cascade-deployer. Kết quả ghi ở {LOG}")

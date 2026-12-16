@@ -16,7 +16,7 @@ pub async fn serve_spa(State(st): State<AppState>, uri: Uri) -> Response {
     }
     let Some(root) = st.config.static_dir.clone() else {
         return (StatusCode::NOT_FOUND,
-            "Frontend chưa được cấu hình (OMNICHAT_STATIC_DIR).").into_response();
+            "Frontend chưa được cấu hình (CASCADE_STATIC_DIR).").into_response();
     };
     // File operations run outside the async worker pool.
     tokio::task::spawn_blocking(move || serve_file(&root, uri.path()))
@@ -70,7 +70,7 @@ fn serve_file(root: &Path, request: &str) -> Response {
 
 #[test]
 fn static_assets_and_path_boundaries() {
-    let root = std::env::temp_dir().join(format!("omnichat-static-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("cascade-static-{}", std::process::id()));
     let assets = root.join("assets");
     fs::create_dir_all(&assets).unwrap();
     fs::write(root.join("index.html"), "SPA").unwrap();

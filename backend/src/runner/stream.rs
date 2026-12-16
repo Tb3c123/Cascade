@@ -3,25 +3,16 @@
 use crate::error::AppError;
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
 use tokio::sync::{broadcast, watch};
 
 const MAX_REPLAY_EVENTS: usize = 2048;
 
 #[derive(Clone, Debug)]
-pub struct SseEnvelope {
-    pub id: u64,
-    pub event: String,
-    pub data: Value,
-}
+pub struct SseEnvelope { pub id: u64, pub event: String, pub data: Value }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum StopStatus {
-    Stopping,
-    AlreadyDone,
-    NotFound,
-}
+pub enum StopStatus { Stopping, AlreadyDone, NotFound }
 
 pub struct RunChannel {
     thread_id: String,
@@ -31,6 +22,7 @@ pub struct RunChannel {
     cancel_tx: watch::Sender<bool>,
     finished: AtomicBool,
     workers: Mutex<Vec<Value>>,
+    question: Mutex<Option<Value>>,
 }
 
 impl RunChannel {
@@ -38,17 +30,28 @@ impl RunChannel {
         let (tx, _) = broadcast::channel(512);
         let (cancel_tx, _) = watch::channel(false);
         Self {
-            thread_id,
-            buffer: Mutex::new(VecDeque::with_capacity(128)),
-            next_id: Mutex::new(1),
-            tx,
-            cancel_tx,
-            finished: AtomicBool::new(false),
-            workers: Mutex::new(Vec::new()),
+            thread_id, buffer: Mutex::new(VecDeque::with_capacity(128)), next_id: Mutex::new(1),
+            tx, cancel_tx, finished: AtomicBool::new(false), workers: Mutex::new(Vec::new()), question: Mutex::new(None),
         }
     }
-    pub fn push_worker(&self, w: Value) { self.workers.lock().unwrap_or_else(|e| e.into_inner()).push(w); }
-    pub fn take_workers(&self) -> Vec<Value> { std::mem::take(&mut *self.workers.lock().unwrap_or_else(|e| e.into_inner())) }
+    pub fn upsert_worker(&self, w: Value) {
+        let mut g = self.workers.lock().unwrap_or_else(|e| e.into_inner());
+        let wid = w.get("worker_id").and_then(Value::as_str).unwrap_or("");
+        if let Some(slot) = g.iter_mut().find(|x| x.get("worker_id").and_then(Value::as_str) == Some(wid)) { *slot = w; }
+        else { g.push(w); }
+    }
+    pub fn append_worker_delta(&self, wid: &str, thinking: bool, delta: &str) {
+        let mut g = self.workers.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(slot) = g.iter_mut().find(|x| x.get("worker_id").and_then(Value::as_str) == Some(wid)) {
+            let key = if thinking { "thinking" } else { "text" };
+            let cur = slot.get(key).and_then(Value::as_str).unwrap_or("");
+            slot[key] = Value::String(format!("{cur}{delta}"));
+        }
+    }
+    pub fn snapshot_workers(&self) -> Vec<Value> { self.workers.lock().unwrap_or_else(|e| e.into_inner()).clone() }
+    pub fn set_question(&self, q: Value) { *self.question.lock().unwrap_or_else(|e| e.into_inner()) = Some(q); }
+    pub fn take_question(&self) -> Option<Value> { self.question.lock().unwrap_or_else(|e| e.into_inner()).take() }
+    pub fn is_finished(&self) -> bool { self.finished.load(Ordering::SeqCst) }
 
     pub fn emit(&self, event: &str, mut data: Value, run_id: &str) {
         if let Some(obj) = data.as_object_mut() {

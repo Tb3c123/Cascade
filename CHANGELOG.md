@@ -1,0 +1,28 @@
+# Changelog — Cascade
+
+Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
+
+## [0.3.2] — 16/12/2026
+- Giờ đặt lại hạn mức của cả 3 CLI hiển thị theo giờ Việt Nam.
+- Nhật ký deploy ghi giờ Việt Nam.
+- Deploy bắt buộc có mục CHANGELOG và tự ghi thẻ Kanboard sau khi chạy thành công.
+
+## [0.3.1] — 16/12/2026
+- Bấm vào tên tệp trong chat để xem, mở đúng dòng khi ghi `tệp:dòng`.
+- Tệp `.md` hiện bản đã định dạng; có thẻ tệp cuối câu trả lời.
+- Tìm tệp theo tên, gồm cả thư mục `.ai`; không đi theo liên kết tượng trưng.
+
+## [0.3.0] — 16/12/2026
+- Báo CLI có bản mới; nút cập nhật và lùi bản cho từng CLI.
+- Một kho CLI chung cho mọi container (claude 2.1.348, codex 0.178.0).
+- Sửa `codex` không tiếp tục được hội thoại cũ và lấy sai mã phiên.
+- Danh sách hội thoại `agy` không còn bị giới hạn.
+
+## [0.2.2] — 16/12/2026
+- Xem trước 4 lượt mới nhất trước khi xoá hội thoại.
+- Lượt chat bị ngắt khi khởi động lại được đánh dấu lỗi; deploy chờ lúc rảnh.
+
+## [0.2.1 trở về trước]
+- Trang quản lý lịch sử và dung lượng CLI; chi tiết hạn mức theo từng CLI.
+- Sửa thẻ câu hỏi bị trống; hiện số phiên bản trên giao diện.
+- Đổi tên dự án OmniChat thành Cascade.

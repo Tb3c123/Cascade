@@ -119,6 +119,7 @@ pub async fn list_messages(
     } else {
         None
     };
+    items.iter_mut().filter(|m| m.role == "assistant").for_each(|m| m.content = crate::runner::question::normalize_content(&m.content));
     Ok(Json(json!({ "items": items, "next_cursor": next_cursor })))
 }
 

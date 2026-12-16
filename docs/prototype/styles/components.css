@@ -1,4 +1,4 @@
-/* OmniChat — Components (DESIGN.md §4, §6). Mỗi rule 1 dòng ngắn, gom theo component. */
+/* Cascade — Components (DESIGN.md §4, §6). Mỗi rule 1 dòng ngắn, gom theo component. */
 /* ---- Nút & chip ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; }
 .btn { border: 0; border-radius: var(--r-sm); background: none; font-size: var(--fs-sm); transition: background var(--dur); }

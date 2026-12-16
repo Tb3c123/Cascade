@@ -1,0 +1,75 @@
+//! Gộp 3 CLI với dữ liệu Cascade: liên kết luồng, sổ phiên và khoá xoá.
+
+use super::{agy, scan, Conversation};
+use crate::auth::unix_now;
+use crate::config::AppConfig;
+use crate::db::{ledger_repo, Db};
+use crate::error::AppError;
+use crate::workspace::discovery;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
+
+const RECENT_SECS: i64 = 600;
+
+pub async fn collect(db: &Db, config: &AppConfig) -> Result<Vec<Conversation>, AppError> {
+    let links = db.run(ledger_repo::links).await?;
+    let ledger = db.run(ledger_repo::known).await?;
+    let cfg = config.clone();
+    let mut items = tokio::task::spawn_blocking(move || scan_all(&cfg)).await
+        .map_err(|e| AppError::Internal(format!("scan storage: {e}")))?;
+    let now = unix_now();
+    for c in &mut items {
+        let key = (c.cli.clone(), c.native_id.clone());
+        c.from_cascade = ledger.contains(&key);
+        if let Some(link) = links.get(&key) {
+            c.thread_id = Some(link.thread_id.clone());
+            c.thread_title = Some(link.title.clone());
+            if link.running {
+                c.lock = Some("running");
+            }
+        }
+        if c.lock.is_none() && now - c.modified_at < RECENT_SECS {
+            c.lock = Some("recent");
+        }
+    }
+    items.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    Ok(items)
+}
+
+fn scan_all(config: &AppConfig) -> Vec<Conversation> {
+    let projects = discovery::discover_projects(&config.workspace_root).unwrap_or_default();
+    let mut items = agy::scan_agy(config, &projects);
+    items.extend(scan::scan_claude(config, &projects));
+    items.extend(scan::scan_codex(config, &projects));
+    // Phiên Lead và worker đã ghim chỉ xoá khi mở khoá từng mục.
+    let pinned: String = projects.iter().map(|p| p.dir.clone()).chain([config.workspace_root.clone()])
+        .filter_map(|d| fs::read_to_string(d.join(".state/runs/worker_sessions.json")).ok()).collect();
+    let live = live_claude(&config.claude_home);
+    for c in &mut items {
+        if c.cli == "claude" && live.as_ref().is_none_or(|l| l.contains(&c.native_id)) {
+            c.lock = Some(if live.is_some() { "running" } else { "unknown" });
+        } else if c.lock.is_none() && (pinned.contains(&c.native_id) || (c.title.contains('[') && c.title.contains("] Lead"))) {
+            c.lock = Some("pinned");
+        }
+    }
+    items
+}
+
+/// Nội dung tệp `sessions/<pid>.json` của tiến trình claude còn sống; `None` = không đọc được.
+fn live_claude(home: &Path) -> Option<String> {
+    let rd = match fs::read_dir(home.join("sessions")) {
+        Ok(rd) => rd,
+        Err(e) => return (e.kind() == ErrorKind::NotFound).then(String::new),
+    };
+    let mut out = String::new();
+    for entry in rd {
+        let p = entry.ok()?.path();
+        let alive = p.extension().is_some_and(|x| x == "json")
+            && p.file_stem().and_then(|s| s.to_str()).is_some_and(|pid| Path::new("/proc").join(pid).exists());
+        if alive {
+            out.push_str(&fs::read_to_string(p).ok()?);
+        }
+    }
+    Some(out)
+}

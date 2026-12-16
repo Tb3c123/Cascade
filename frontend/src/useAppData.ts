@@ -19,7 +19,7 @@ import type {
 import { vi } from "./shared/vi";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function useAppData(authenticated: boolean) {
+export function useAppData(authenticated: boolean, runHint = false) {
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [threads, setThreads] = useState<ThreadRow[]>([]);
   const [models, setModels] = useState<ModelCatalog>({ fetched_at: 0, agy: [], claude: [], codex: [] });
@@ -50,12 +50,29 @@ export function useAppData(authenticated: boolean) {
     }, 60_000);
     return () => { alive = false; clearInterval(timer); };
   }, [authenticated, refreshKey]);
+  // Sequential polling only while some thread is running, avoiding overlapping requests.
+  const anyRunning = runHint || threads.some((t) => t.has_active_run);
+  useEffect(() => {
+    if (!authenticated || !anyRunning) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = () => {
+      timer = setTimeout(() => {
+        void listThreads().then((page) => { if (alive) setThreads(page.items); }).catch(() => {}).finally(() => { if (alive) poll(); });
+      }, 3500);
+    };
+    poll();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [authenticated, anyRunning]);
   const refreshQuotas = useCallback(async () => {
     try { setQuotas(await refreshQuota()); }
     catch { setError(vi.errors.network); }
   }, []);
   const upsertThread = useCallback((thread: ThreadRow) => {
-    setThreads((old) => [thread, ...old.filter((t) => t.id !== thread.id)]);
+    setThreads((old) => {
+      const prev = old.find((t) => t.id === thread.id);
+      return [{ ...thread, has_active_run: thread.has_active_run ?? prev?.has_active_run }, ...old.filter((t) => t !== prev)];
+    });
   }, []);
   const removeLocalThread = useCallback((id: string) => setThreads((old) => old.filter((t) => t.id !== id)), []);
   return { workspaces, threads, models, quotas, settings, health, error, clearError: () => setError(""), loading,

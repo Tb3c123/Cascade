@@ -60,11 +60,12 @@ fn walk_files(dir: &Path, prefix: &str, depth: usize, needle: &str, out: &mut Ve
             continue;
         }
         let rel = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
-        let is_dir = e.path().is_dir();
+        // Không đi theo symlink: tránh liệt kê tên tệp ngoài workspace.
+        let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
         if needle.is_empty() || rel.to_lowercase().contains(needle) {
             out.push(json!({ "path": rel, "is_dir": is_dir }));
         }
-        if is_dir && !name.starts_with('.') {
+        if is_dir && (!name.starts_with('.') || name == ".ai" || name == ".agents") {
             walk_files(&e.path(), &rel, depth + 1, needle, out);
         }
     }

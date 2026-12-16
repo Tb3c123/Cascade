@@ -2,7 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::error::AppError;
-use crate::runner::question::{parse_text_question, parse_tool_question};
+use crate::runner::question::parse_tool_question;
 use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
@@ -13,15 +13,9 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
             "Codex sandbox ghi file cần bwrap; hãy chọn chế độ Turbo hoặc đổi CLI khác.".into(),
         ));
     }
-    let mut args = vec!["exec".into()];
     let is_resume = !spec.ephemeral && spec.native_session_id.as_ref().is_some_and(|s| !s.trim().is_empty());
-    if is_resume {
-        args.push("resume".into());
-    }
-    args.extend(["--json".into(), "--skip-git-repo-check".into()]);
-    if spec.ephemeral {
-        args.push("--ephemeral".into());
-    }
+    let mut args = vec!["exec".into()];
+    // Cờ sandbox thuộc `exec`: đặt sau `resume` thì codex từ chối.
     match spec.execution_mode.as_str() {
         "plan" => args.extend(["--sandbox".into(), "read-only".into()]),
         "edit" => args.extend(["--sandbox".into(), "workspace-write".into(), "--approve-for-me".into()]),
@@ -30,6 +24,13 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
             "--sandbox".into(), "workspace-write".into(),
             "-c".into(), "approval_policy=\"never\"".into(),
         ]),
+    }
+    if is_resume {
+        args.push("resume".into());
+    }
+    args.extend(["--json".into(), "--skip-git-repo-check".into()]);
+    if spec.ephemeral {
+        args.push("--ephemeral".into());
     }
     if !is_resume && spec.attach_shared_dir && config.shared_dir.exists() {
         args.extend(["--add-dir".into(), config.shared_dir.to_string_lossy().to_string()]);
@@ -80,10 +81,7 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
             let tid = item.get("id").and_then(Value::as_str).unwrap_or("i0").to_string();
             if itype == "agent_message" && phase == "completed" {
                 if let Some(txt) = item.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                    out.push(match parse_text_question(txt) {
-                        Some(prompt) => CliEvent::Question(prompt),
-                        None => CliEvent::DeltaText(txt.into()),
-                    });
+                    out.push(CliEvent::DeltaText(txt.into()));
                 }
             } else if matches!(itype, "command_execution" | "file_change") {
                 let sum = item.get("command").and_then(Value::as_str).unwrap_or(itype).chars().take(120).collect();

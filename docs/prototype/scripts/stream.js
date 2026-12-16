@@ -1,4 +1,4 @@
-/* OmniChat — Giả lập SSE streaming và nút Dừng cho Prototype. */
+/* Cascade — Giả lập SSE streaming và nút Dừng cho Prototype. */
 (function () {
   const D = OC.data;
   const R = OC.r;

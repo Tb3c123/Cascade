@@ -46,6 +46,7 @@ export interface CliQuotaView {
   cli: CliName; source: string; observed_at: number | null; stale: boolean; cooldown_until: number | null;
   h5_used_pct: number | null; h5_reset_at: string | null; week_used_pct: number | null; week_reset_at: string | null;
   agy_3p_h5_used_pct: number | null; agy_3p_week_used_pct: number | null;
+  agy_3p_h5_reset_at: string | null; agy_3p_week_reset_at: string | null;
   cost_day_usd: number | null; cost_week_usd: number | null; tokens_5h: number | null; plan_type: string | null;
 }
 
@@ -55,6 +56,7 @@ export interface ThreadRow {
   execution_mode: ExecutionMode; agent_role: string; skills: string[];
   preferred_cli: CliPref; preferred_tier: TierName; preferred_model?: string; preferred_effort?: EffortLevel;
   created_at: number; updated_at: number; parent_thread_id: string | null; checkpoint_summary: string | null;
+  has_active_run?: boolean;
 }
 // biome-ignore format: compact
 export interface CliSessionRow {

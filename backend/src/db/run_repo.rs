@@ -88,6 +88,7 @@ pub fn upsert_session_progress(
         params![thread_id, cli, native_id, last_seq, add_bytes.max(0), now],
     )
     .map_err(|e| map_err("upsert_session_progress", e))?;
+    crate::db::ledger_repo::record(conn, thread_id, cli)?;
     conn.query_row(
         "SELECT turn_count, est_bytes FROM thread_cli_sessions WHERE thread_id = ?1 AND cli = ?2",
         params![thread_id, cli],

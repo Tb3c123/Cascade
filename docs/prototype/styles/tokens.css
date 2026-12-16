@@ -1,4 +1,4 @@
-/* OmniChat — Design tokens (DESIGN.md §2, §3, §6). Dark mặc định, Light qua [data-theme="light"]. */
+/* Cascade — Design tokens (DESIGN.md §2, §3, §6). Dark mặc định, Light qua [data-theme="light"]. */
 :root {
   color-scheme: dark;
   --bg: oklch(0.165 0.004 286);

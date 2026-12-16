@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry, WorkerRunEntry } from "../api/types";
+import { clickedFileRef, extractArtifacts } from "../shared/fileRefs";
 import { cliLetter, formatTime } from "../shared/format";
 import { splitMarkdownBlocks } from "../shared/markdown";
 import { vi } from "../shared/vi";
@@ -8,23 +9,8 @@ import { ToolLog } from "./ToolLog";
 import { QuestionCard, SubAgentCard, ThinkingBox } from "./widgets";
 import { extractWorkers } from "./workerRuns";
 
-const T_TAG = /\[OMNICHAT_THINKING\]([\s\S]*?)\[\/OMNICHAT_THINKING\]/g;
-const Q_TAG = /\[OMNICHAT_QUESTION\]([\s\S]*?)\[\/OMNICHAT_QUESTION\]/;
-const ART_RE = /\[([^\]]+)\]\(file:\/\/\/([^)#\s]+(?:#L\d+(?:-L\d+)?)?)\)/g;
-
-function extractArtifacts(text: string): Array<{ label: string; path: string }> {
-  const seen = new Set<string>();
-  const out: Array<{ label: string; path: string }> = [];
-  for (const m of text.matchAll(ART_RE)) {
-    const rawPath = `/${m[2].split("#")[0]}`;
-    if (!/\.(md|tsx?|rs|py|ya?ml|json|html|css|svg)$/i.test(rawPath) || seen.has(rawPath)) continue;
-    seen.add(rawPath);
-    out.push({ label: m[1].trim() || rawPath.split("/").pop() || rawPath, path: rawPath });
-    if (out.length >= 6) break;
-  }
-  return out;
-}
-
+const T_TAG = /\[CASCADE_THINKING\]([\s\S]*?)\[\/CASCADE_THINKING\]/g;
+const Q_TAG = /\[CASCADE_QUESTION\]([\s\S]*?)\[\/CASCADE_QUESTION\]/;
 function extractThinking(content: string): { clean: string; extracted: string } {
   const parts: string[] = [];
   const clean = content
@@ -42,7 +28,7 @@ function extractQuestion(content: string): { text: string; embedded: QuestionPro
   let embedded: QuestionPrompt | null = null;
   try {
     const parsed = JSON.parse(m[1]) as QuestionPrompt;
-    if (parsed && Array.isArray(parsed.questions)) embedded = parsed;
+    if (parsed?.questions?.every((q) => q.options?.every((o) => o.label))) embedded = parsed;
   } catch {
     /* ignore malformed tag */
   }
@@ -53,7 +39,7 @@ function extractQuestion(content: string): { text: string; embedded: QuestionPro
 export function MessageItem({ msg, streaming = false, tools = [], workers: liveWorkers, thinking = "", modelLabel, question, isLastAiBeforeUser = false, busy = false, onAnswerQuestion, onOpenFile, onEdit, onRevert }: {
   msg: MessageRow; streaming?: boolean; tools?: ToolLogEntry[]; workers?: WorkerRunEntry[]; thinking?: string; modelLabel?: string;
   question?: QuestionPrompt; isLastAiBeforeUser?: boolean; busy?: boolean;
-  onAnswerQuestion?: (cli: CliName, text: string) => void; onOpenFile?: (path: string) => void;
+  onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>; onOpenFile?: (path: string) => void;
   onEdit?: (seq: number, content: string) => void; onRevert?: (seq: number, restoreGit: boolean) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -94,8 +80,8 @@ export function MessageItem({ msg, streaming = false, tools = [], workers: liveW
     {(thinkingText || thinkingStreaming) && <ThinkingBox text={thinkingText} streaming={thinkingStreaming} />}
     {/* biome-ignore lint/a11y/useKeyWithClickEvents: Delegate clicks from inner <a> file links. */}
     <div aria-live="polite" aria-atomic="false" onClick={(e) => {
-      const link = (e.target as HTMLElement).closest("a[data-file-link]");
-      if (link) { e.preventDefault(); const p = link.getAttribute("data-file-link"); if (p) onOpenFile?.(p); }
+      const hit = clickedFileRef(e.target);
+      if (hit) { e.preventDefault(); if (hit.ref) onOpenFile?.(hit.ref); }
     }}>
       {workers.map((w) => <SubAgentCard key={w.worker_id} worker={w} />)}
       {splitMarkdownBlocks(text).map((block, index) => block.kind === "html"
@@ -113,7 +99,7 @@ export function MessageItem({ msg, streaming = false, tools = [], workers: liveW
       </div>
     )}
     {activeQuestion && isLastAiBeforeUser && (
-      <QuestionCard prompt={activeQuestion} busy={streaming} onAnswer={(ans) => onAnswerQuestion?.(cli, ans)} />
+      <QuestionCard prompt={activeQuestion} busy={streaming} onAnswer={(ans) => onAnswerQuestion?.(cli, ans) ?? Promise.resolve(false)} />
     )}
     {msg.status === "cancelled" && <div className="stopped">{vi.chat.stoppedByUser}</div>}
   </article>;

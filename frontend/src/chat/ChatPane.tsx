@@ -13,7 +13,7 @@ export interface ChatPaneProps {
   workersByMsg: MessageListProps["workersByMsg"];
   empty: ComponentProps<typeof EmptyState>;
   composer: ComposerProps;
-  onAnswerQuestion?: (cli: CliName, text: string) => void;
+  onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>;
   onOpenFile?: (path: string) => void;
   onEdit?: (seq: number, content: string) => void;
   onRevert?: (seq: number, restoreGit: boolean) => void;

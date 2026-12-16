@@ -1,10 +1,10 @@
-/* OmniChat — Dữ liệu giả lập tiếng Việt cho Prototype (không gọi mạng). */
+/* Cascade — Dữ liệu giả lập tiếng Việt cho Prototype (không gọi mạng). */
 window.OC = window.OC || {};
 
 OC.data = {
   workspaces: [
     { id: "sandbox", name: "Tự do (Sandbox)", path: "~/sandbox", mode: "auto" },
-    { id: "omnichat", name: "OmniChat", path: "/mnt/disk1/Workspace/OmniChat", mode: "auto" },
+    { id: "cascade", name: "Cascade", path: "/mnt/disk1/Workspace/Cascade", mode: "auto" },
     { id: "homenas", name: "HomeNas", path: "/mnt/disk1/Workspace/HomeNas", mode: "plan" },
     { id: "homenas-manager", name: "HomeManager", path: "/mnt/disk1/Workspace/HomeNas-Manager", mode: "auto" },
     { id: "careerflow", name: "CareerFlow", path: "/mnt/disk1/Workspace/CareerFlow", mode: "edit" },
@@ -47,8 +47,8 @@ OC.data = {
 
   threads: [
     { id: "t4", title: "Thử regex tách ngày tháng tiếng Việt", ws: null, cli: "agy", time: "3h" },
-    { id: "t1", title: "Tối ưu parser log HomeNas bằng Rust", ws: "omnichat", cli: "codex", time: "1m" },
-    { id: "t7", title: "[OmniChat] Lead", ws: "omnichat", cli: "agy", time: "2h" },
+    { id: "t1", title: "Tối ưu parser log HomeNas bằng Rust", ws: "cascade", cli: "codex", time: "1m" },
+    { id: "t7", title: "[Cascade] Lead", ws: "cascade", cli: "agy", time: "2h" },
     { id: "t2", title: "[HomeNas] Dept-NasOps", ws: "homenas", cli: "agy", time: "now" },
     { id: "t6", title: "[HomeNas] Main", ws: "homenas", cli: "claude", time: "2h" },
     { id: "t8", title: "[HomeNas] Dept-Media", ws: "homenas", cli: "agy", time: "2d" },
@@ -129,5 +129,5 @@ OC.data = {
     + "từng bước sửa nhỏ, có kiểm tra lại bằng test trước khi ghi. Nếu hạn mức CLI hiện tại sắp hết, "
     + "Auto-Failover sẽ chuyển tiếp ngữ cảnh sang CLI kế tiếp mà không mất lịch sử.",
 
-  auth: { email: "po@omnichat.local", demoCode: "246810", period: 30 }
+  auth: { email: "po@cascade.local", demoCode: "246810", period: 30 }
 };

@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "omnichat_context_mcp.py")
+SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "cascade_context_mcp.py")
 
 
 class ContextMcpTest(unittest.TestCase):
@@ -22,8 +22,9 @@ class ContextMcpTest(unittest.TestCase):
             db.execute("INSERT INTO messages VALUES('t1',?,?,?)", (i, "user", f"msg{i}"))
         db.commit()
         db.close()
-        self.env = dict(os.environ, OMNICHAT_DB_PATH=os.path.join(t, "o.db"), OMNICHAT_DATA_DIR=t,
-                        OMNICHAT_WORKSPACE_ID="w1", OMNICHAT_WORKSPACE_DIR=self.ws, OMNICHAT_THREAD_ID="t1")
+        base = {k: v for k, v in os.environ.items() if not k.startswith("CASCADE_")}
+        self.env = dict(base, CASCADE_DB_PATH=os.path.join(t, "o.db"), CASCADE_DATA_DIR=t,
+                        CASCADE_WORKSPACE_ID="w1", CASCADE_WORKSPACE_DIR=self.ws, CASCADE_THREAD_ID="t1")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -40,7 +41,15 @@ class ContextMcpTest(unittest.TestCase):
     def test_initialize_and_list(self):
         r = self.rpc({"method": "initialize"}, {"method": "tools/list"})
         self.assertEqual(r[0]["result"]["protocolVersion"], "2024-11-05")
-        self.assertEqual(len(r[1]["result"]["tools"]), 3)
+        names = [t["name"] for t in r[1]["result"]["tools"]]
+        self.assertEqual(names, ["get_workspace_context", "get_thread_handoff", "save_handoff_note",
+                                 "save_workspace_context", "delegate_to_cli", "cascade_ask_question"])
+
+    def test_delegate_schema_supports_target_dispatch(self):
+        tools = self.rpc({"method": "tools/list"})[0]["result"]["tools"]
+        schema = next(t for t in tools if t["name"] == "delegate_to_cli")["inputSchema"]["properties"]
+        self.assertEqual(schema["cli"]["enum"], ["auto", "agy", "claude", "codex"])
+        self.assertEqual(schema["workspace_id"], {"type": "string"})
 
     def test_workspace_context(self):
         self.assertIn("luat-goc", self.call("get_workspace_context"))
@@ -53,6 +62,18 @@ class ContextMcpTest(unittest.TestCase):
         self.call("save_handoff_note", summary="xong A", next_steps="làm B")
         note = os.path.join(self.tmp.name, "runs", "t1", "handoff_note.md")
         self.assertIn("làm B", open(note, encoding="utf-8").read())
+
+    def test_save_workspace_context(self):
+        self.call("save_workspace_context", summary="tien do X", decisions="chon Y")
+        ctx = os.path.join(self.tmp.name, "workspaces", "w1", "context.md")
+        self.assertIn("chon Y", open(ctx, encoding="utf-8").read())
+        self.assertIn("tien do X", self.call("get_workspace_context"))
+
+    def test_delegate_and_question_need_internal_url(self):
+        msg = self.call("delegate_to_cli", cli="claude", role="dev", prompt="x")
+        self.assertIn("CASCADE_INTERNAL_URL", msg)
+        self.assertIn("Thiếu", self.call("cascade_ask_question", questions=[]))
+        self.assertIn("CASCADE_INTERNAL_URL", self.call("cascade_ask_question", questions=[{"question": "Q?"}]))
 
 
 if __name__ == "__main__":

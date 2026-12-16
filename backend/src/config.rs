@@ -25,26 +25,26 @@ pub struct AppConfig {
 
 impl AppConfig {
     pub fn from_env() -> Result<Self, AppError> {
-        let data_dir = env_path("OMNICHAT_DATA_DIR", "/DATA/AppData/omnichat");
-        let db_path = env_path_or(&data_dir, "OMNICHAT_DB_PATH", "omnichat.db");
-        let workspace_root = env_path("OMNICHAT_WORKSPACE_ROOT", "/mnt/disk1/Workspace");
-        let shared_dir = env_path_or(&workspace_root, "OMNICHAT_SHARED_DIR", "shared");
-        let claude_home = env_path("CLAUDE_HOME", "/root/.claude");
-        let codex_home = env_path("CODEX_HOME", "/root/.codex");
-        let port = env::var("OMNICHAT_PORT")
+        let data_dir = env_path("DATA_DIR", "/DATA/AppData/cascade");
+        let db_path = env_path_or(&data_dir, "DB_PATH", "cascade.db");
+        let workspace_root = env_path("WORKSPACE_ROOT", "/mnt/disk1/Workspace");
+        let shared_dir = env_path_or(&workspace_root, "SHARED_DIR", "shared");
+        let claude_home = PathBuf::from(env::var("CLAUDE_HOME").unwrap_or_else(|_| "/root/.claude".into()));
+        let codex_home = PathBuf::from(env::var("CODEX_HOME").unwrap_or_else(|_| "/root/.codex".into()));
+        let port = cfg_var("PORT")
             .ok()
             .and_then(|v| v.parse::<u16>().ok())
             .unwrap_or(8098);
-        let agy_bin = env::var("OMNICHAT_AGY_BIN").unwrap_or_else(|_| "agy".to_string());
-        let claude_bin = env::var("OMNICHAT_CLAUDE_BIN").unwrap_or_else(|_| "claude".to_string());
-        let codex_bin = env::var("OMNICHAT_CODEX_BIN").unwrap_or_else(|_| "codex".to_string());
+        let agy_bin = cfg_var("AGY_BIN").unwrap_or_else(|_| "agy".to_string());
+        let claude_bin = cfg_var("CLAUDE_BIN").unwrap_or_else(|_| "claude".to_string());
+        let codex_bin = cfg_var("CODEX_BIN").unwrap_or_else(|_| "codex".to_string());
         let cookie_secure = matches!(
-            env::var("OMNICHAT_COOKIE_SECURE").ok().as_deref(),
+            cfg_var("COOKIE_SECURE").ok().as_deref(),
             Some("1" | "true" | "TRUE")
         );
         fs::create_dir_all(&data_dir).map_err(|e| AppError::Internal(format!("create data_dir: {e}")))?;
         let master_key = load_or_create_master_key(&data_dir)?;
-        let static_dir = env::var("OMNICHAT_STATIC_DIR").ok()
+        let static_dir = cfg_var("STATIC_DIR").ok()
             .map(|v| PathBuf::from(v.trim()))
             .filter(|p| !p.as_os_str().is_empty() && p.is_dir());
         Ok(Self {
@@ -73,19 +73,24 @@ impl AppConfig {
     }
 }
 
-fn env_path(key: &str, default: &str) -> PathBuf {
-    PathBuf::from(env::var(key).unwrap_or_else(|_| default.to_string()))
+/// Reads the `CASCADE_<suffix>` environment variable.
+fn cfg_var(suffix: &str) -> Result<String, env::VarError> {
+    env::var(format!("CASCADE_{suffix}"))
 }
 
-fn env_path_or(base: &Path, key: &str, child: &str) -> PathBuf {
-    match env::var(key) {
+fn env_path(suffix: &str, default: &str) -> PathBuf {
+    PathBuf::from(cfg_var(suffix).unwrap_or_else(|_| default.to_string()))
+}
+
+fn env_path_or(base: &Path, suffix: &str, child: &str) -> PathBuf {
+    match cfg_var(suffix) {
         Ok(v) if !v.trim().is_empty() => PathBuf::from(v),
         _ => base.join(child),
     }
 }
 
 fn load_or_create_master_key(data_dir: &Path) -> Result<[u8; 32], AppError> {
-    if let Ok(raw) = env::var("OMNICHAT_MASTER_KEY") {
+    if let Ok(raw) = cfg_var("MASTER_KEY") {
         if !raw.trim().is_empty() {
             let mut hasher = Sha256::new();
             hasher.update(raw.as_bytes());

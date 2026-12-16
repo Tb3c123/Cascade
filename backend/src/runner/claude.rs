@@ -1,7 +1,7 @@
 //! Claude Code (`claude`) non-interactive CLI builder & stream-json parser.
 
 use crate::config::AppConfig;
-use crate::runner::question::{parse_text_question, parse_tool_question};
+use crate::runner::question::parse_tool_question;
 use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
@@ -46,7 +46,7 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
         }
     } else {
         let short_title: String = spec.thread_title.chars().take(48).collect();
-        let prefix = spec.workspace_id.as_deref().filter(|s| !s.is_empty()).unwrap_or("OmniChat");
+        let prefix = spec.workspace_id.as_deref().filter(|s| !s.is_empty()).unwrap_or("Cascade");
         args.extend(["-n".into(), format!("[{prefix}] {short_title}")]);
     }
     args
@@ -72,10 +72,7 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
     match kind {
         "stream_event" => {
             if let Some(txt) = v.pointer("/event/delta/text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                out.push(match parse_text_question(txt) {
-                    Some(prompt) => CliEvent::Question(prompt),
-                    None => CliEvent::DeltaText(txt.into()),
-                });
+                out.push(CliEvent::DeltaText(txt.into()));
             }
             if let Some(thinking) = v.pointer("/event/delta/thinking").and_then(Value::as_str).filter(|s| !s.is_empty()) {
                 out.push(CliEvent::Thinking(thinking.into()));
@@ -102,10 +99,7 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
                         }
                         Some("text") => {
                             if let Some(t) = item.get("text").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                                out.push(match parse_text_question(t) {
-                                    Some(prompt) => CliEvent::Question(prompt),
-                                    None => CliEvent::FallbackText(t.into()),
-                                });
+                                out.push(CliEvent::FallbackText(t.into()));
                             }
                         }
                         _ => {}
@@ -115,10 +109,7 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
         }
         "result" => {
             if let Some(t) = v.get("result").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                out.push(match parse_text_question(t) {
-                    Some(prompt) => CliEvent::Question(prompt),
-                    None => CliEvent::FallbackText(t.into()),
-                });
+                out.push(CliEvent::FallbackText(t.into()));
             }
             let is_err = v.get("is_error").and_then(Value::as_bool) == Some(true);
             if v.get("api_error_status").and_then(Value::as_u64) == Some(429) || (is_err && looks_rate_limited(trimmed)) {

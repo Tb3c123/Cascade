@@ -1,4 +1,4 @@
-/* OmniChat — Render các khối UI từ OC.data (thuần DOM, không framework). */
+/* Cascade — Render các khối UI từ OC.data (thuần DOM, không framework). */
 (function () {
   const D = OC.data;
   const $ = (s) => document.querySelector(s);

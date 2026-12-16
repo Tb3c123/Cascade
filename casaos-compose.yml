@@ -1,9 +1,9 @@
-name: omnichat
+name: cascade
 
 services:
-  omnichat:
-    image: omnichat-app:latest
-    container_name: omnichat
+  cascade:
+    image: cascade-app:latest
+    container_name: cascade
     restart: unless-stopped
     privileged: true
     ports:
@@ -14,12 +14,12 @@ services:
     security_opt: [apparmor=unconfined, seccomp=unconfined, systempaths=unconfined]
     environment:
       HOME: /root
-      OMNICHAT_PORT: "8098"
-      OMNICHAT_DATA_DIR: /DATA/AppData/omnichat
-      OMNICHAT_WORKSPACE_ROOT: /mnt/disk1/Workspace
-      OMNICHAT_STATIC_DIR: /app/static
-      OMNICHAT_COOKIE_SECURE: "false"
-      OMNICHAT_BUILD_REV: "20"
+      CASCADE_PORT: "8098"
+      CASCADE_DATA_DIR: /DATA/AppData/cascade
+      CASCADE_WORKSPACE_ROOT: /mnt/disk1/Workspace
+      CASCADE_STATIC_DIR: /app/static
+      CASCADE_COOKIE_SECURE: "false"
+      CASCADE_BUILD_REV: "3"
       CLAUDE_HOME: /root/.claude
       CODEX_HOME: /root/.codex
       PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -41,15 +41,15 @@ services:
       envs:
         - container: HOME
           description: { en_us: CLI user home }
-        - container: OMNICHAT_PORT
+        - container: CASCADE_PORT
           description: { en_us: Web UI listen port }
-        - container: OMNICHAT_DATA_DIR
+        - container: CASCADE_DATA_DIR
           description: { en_us: Persistent SQLite and master key directory }
-        - container: OMNICHAT_WORKSPACE_ROOT
+        - container: CASCADE_WORKSPACE_ROOT
           description: { en_us: Shared workspace root }
-        - container: OMNICHAT_STATIC_DIR
+        - container: CASCADE_STATIC_DIR
           description: { en_us: Bundled frontend directory }
-        - container: OMNICHAT_COOKIE_SECURE
+        - container: CASCADE_COOKIE_SECURE
           description: { en_us: Set true when accessing over HTTPS }
         - container: CLAUDE_HOME
           description: { en_us: Persistent Claude configuration }
@@ -59,7 +59,7 @@ services:
           description: { en_us: Official CLI executable search path }
       ports:
         - container: "8098"
-          description: { en_us: OmniChat Web UI and API }
+          description: { en_us: Cascade Web UI and API }
       volumes:
         - container: /root/.gemini
           description: { en_us: Antigravity CLI authentication and configuration }
@@ -94,8 +94,8 @@ x-casaos:
   icon: http://localhost:8098/icon.svg?v=2
   index: /
   is_uncontrolled: false
-  main: omnichat
+  main: cascade
   port_map: "8098"
   scheme: http
-  store_app_id: omnichat
+  store_app_id: cascade
   title: { en_us: Cascade, custom: Cascade }

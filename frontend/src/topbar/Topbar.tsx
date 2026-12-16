@@ -3,6 +3,9 @@ import type { CliName, CliPref, CliQuotaView, ExecutionMode } from "../api";
 import { IconAlert, IconBolt, IconEdit, IconLock, IconMenu, IconMoon, IconSun } from "../shared/icons";
 import { formatModeTooltip, getMode } from "../shared/modeFlags";
 import { vi } from "../shared/vi";
+import { updatesVi } from "../updates/text";
+import { useCliUpdates } from "../updates/useCliUpdates";
+import { VersionSection } from "../updates/VersionSection";
 import { QuotaChip } from "./QuotaChip";
 import { QuotaPopover } from "./QuotaPopover";
 
@@ -28,9 +31,9 @@ const MODE_ICONS = { lock: IconLock, edit: IconEdit, bolt: IconBolt, alert: Icon
 export function Topbar(p: TopbarProps) {
   const [openCli, setOpenCli] = useState<CliName | null>(null);
   const close = useCallback(() => setOpenCli(null), []);
+  const updates = useCliUpdates();
   const info = getMode(p.executionMode);
   const ModeIcon = MODE_ICONS[info.icon];
-  const active = p.quotas.find((q) => q.cli === openCli);
 
   return (
     <header className="topbar">
@@ -72,15 +75,21 @@ export function Topbar(p: TopbarProps) {
       </div>
       <div className="quota-bar" role="group" aria-label={vi.topbar.quota}>
         {p.quotas.map((q) => (
-          <QuotaChip
-            key={q.cli}
-            quota={q}
-            expanded={openCli === q.cli}
-            onToggle={() => setOpenCli(openCli === q.cli ? null : q.cli)}
-          />
+          <div className="q-slot" key={q.cli}>
+            <QuotaChip
+              quota={q}
+              hasUpdate={updates.items.some((u) => u.cli === q.cli && u.update_available)}
+              expanded={openCli === q.cli}
+              onToggle={() => setOpenCli(openCli === q.cli ? null : q.cli)}
+            />
+            {openCli === q.cli && (
+              <QuotaPopover quota={q} onClose={close} onRefreshQuota={p.onRefreshQuota}>
+                <VersionSection cli={q.cli} info={updates.items.find((u) => u.cli === q.cli)} onRefresh={updates.refresh} />
+              </QuotaPopover>
+            )}
+          </div>
         ))}
       </div>
-      {active && <QuotaPopover quota={active} onClose={close} onRefreshQuota={p.onRefreshQuota} />}
       <button
         type="button"
         id="overview-toggle"
@@ -105,6 +114,12 @@ export function Topbar(p: TopbarProps) {
       >
         {p.theme === "dark" ? <IconSun /> : <IconMoon />}
       </button>
+      {updates.toast && (
+        <div className="upd-toast" role="status">
+          <span>{updatesVi.toast(updates.toast)}</span>
+          <button type="button" className="btn ghost" onClick={updates.dismiss}>{updatesVi.dismiss}</button>
+        </div>
+      )}
     </header>
   );
 }

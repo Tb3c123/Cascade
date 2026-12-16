@@ -1,47 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { loadMap, loadSet, saveJson } from "./alertStorage";
 
-const PIN_KEY = "omnichat_pinned";
-const UNREAD_KEY = "omnichat_unread";
-const READ_KEY = "omnichat_read_at";
-
-function loadSet(key: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed) ? new Set(parsed.filter((x): x is string => typeof x === "string")) : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-function loadMap(key: string): Record<string, number> {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, number>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveJson(key: string, val: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(val));
-  } catch {
-    /* ignore */
-  }
-}
+const PIN_KEY = "cascade_pinned";
+const UNREAD_KEY = "cascade_unread";
+const READ_KEY = "cascade_read_at";
 
 export type NotifPerm = NotificationPermission | "unsupported";
 
 export function useThreadAlerts(
   activeThreadId: string | null,
   activeRunThreadId: string | null,
-  threads: { id: string; title: string; updated_at: number }[],
+  threads: { id: string; title: string; updated_at: number; has_active_run?: boolean }[],
 ) {
   const [pinned, setPinned] = useState<Set<string>>(() => loadSet(PIN_KEY));
   const [unreadIds, setUnreadIds] = useState<Set<string>>(() => loadSet(UNREAD_KEY));
   const prevRunRef = useRef<string | null>(null);
+  const prevBgRef = useRef<Set<string>>(new Set());
+  const doneAtRef = useRef<Record<string, number>>({});
+  const runRef = useRef(activeRunThreadId);
+  runRef.current = activeRunThreadId;
   const activeRef = useRef(activeThreadId);
   const threadsRef = useRef(threads);
   const readAtRef = useRef<Record<string, number>>(loadMap(READ_KEY));
@@ -90,21 +67,40 @@ export function useThreadAlerts(
     if (mapChanged) saveJson(READ_KEY, readAtRef.current);
   }, [threads, markUnread]);
 
-  useEffect(() => {
-    const prevRun = prevRunRef.current;
-    prevRunRef.current = activeRunThreadId;
-    if (!prevRun || prevRun === activeRunThreadId) return;
-    if (prevRun === activeRef.current && !document.hidden) return;
-    markUnread(prevRun);
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-      const title = threadsRef.current.find((t) => t.id === prevRun)?.title ?? "Cascade";
+  // Unread + desktop notification when a run finishes; deduped across SSE and polling sources.
+  const notifyDone = useCallback(
+    (id: string) => {
+      if (id === activeRef.current && !document.hidden) return;
+      if (Date.now() - (doneAtRef.current[id] ?? 0) < 15_000) return;
+      doneAtRef.current[id] = Date.now();
+      markUnread(id);
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      const title = threadsRef.current.find((t) => t.id === id)?.title ?? "Cascade";
       try {
-        new Notification("Cascade", { body: `${title} đã trả lời xong`, tag: `omnichat-${prevRun}` });
+        new Notification("Cascade", { body: `${title} đã trả lời xong`, tag: `cascade-${id}` });
       } catch {
         /* ignore */
       }
+    },
+    [markUnread],
+  );
+
+  useEffect(() => {
+    const prevRun = prevRunRef.current;
+    prevRunRef.current = activeRunThreadId;
+    const stillBg = prevRun ? threadsRef.current.some((t) => t.id === prevRun && t.has_active_run) : false;
+    if (prevRun && prevRun !== activeRunThreadId && !stillBg) notifyDone(prevRun);
+  }, [activeRunThreadId, notifyDone]);
+
+  useEffect(() => {
+    const running = new Set(threads.filter((t) => t.has_active_run).map((t) => t.id));
+    for (const id of running) delete doneAtRef.current[id];
+    for (const id of prevBgRef.current) {
+      if (running.has(id) || id === runRef.current || !threads.some((t) => t.id === id)) continue;
+      notifyDone(id);
     }
-  }, [activeRunThreadId, markUnread]);
+    prevBgRef.current = running;
+  }, [threads, notifyDone]);
 
   useEffect(() => {
     if (activeThreadId) markRead(activeThreadId);

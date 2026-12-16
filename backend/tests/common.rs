@@ -2,12 +2,12 @@ use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use axum::Router;
 use http_body_util::BodyExt;
-use omnichat_server::api::build_router;
-use omnichat_server::auth::totp::totp_at_step;
-use omnichat_server::auth::unix_now;
-use omnichat_server::config::AppConfig;
-use omnichat_server::db::Db;
-use omnichat_server::state::AppState;
+use cascade_server::api::build_router;
+use cascade_server::auth::totp::totp_at_step;
+use cascade_server::auth::unix_now;
+use cascade_server::config::AppConfig;
+use cascade_server::db::Db;
+use cascade_server::state::AppState;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
@@ -30,14 +30,14 @@ impl Drop for TestApp {
 
 pub fn new_test_app() -> TestApp {
     let n = SEQ.fetch_add(1, Ordering::Relaxed);
-    let root = PathBuf::from(format!("/tmp/omnichat_test_{}_{}", std::process::id(), n));
+    let root = PathBuf::from(format!("/tmp/cascade_test_{}_{}", std::process::id(), n));
     let data = root.join("data");
     let ws = root.join("Workspace");
     let shared = ws.join("shared");
     let codex_home = root.join("codex");
     let claude_home = root.join("claude");
     fs::create_dir_all(ws.join("HomeNas")).unwrap();
-    fs::create_dir_all(ws.join("OmniChat")).unwrap();
+    fs::create_dir_all(ws.join("Cascade")).unwrap();
     fs::create_dir_all(shared.join("skills/dept-dev")).unwrap();
     fs::create_dir_all(&codex_home).unwrap();
     fs::create_dir_all(&claude_home).unwrap();
@@ -49,11 +49,11 @@ pub fn new_test_app() -> TestApp {
     .unwrap();
     fs::write(ws.join("HomeNas/AGENTS.md"), "# HomeNas").unwrap();
     fs::write(
-        ws.join("OmniChat/project.yaml"),
-        "project:\n  id: omnichat\n  name: OmniChat\n",
+        ws.join("Cascade/project.yaml"),
+        "project:\n  id: cascade\n  name: Cascade\n",
     )
     .unwrap();
-    fs::write(ws.join("OmniChat/AGENTS.md"), "# OmniChat").unwrap();
+    fs::write(ws.join("Cascade/AGENTS.md"), "# Cascade").unwrap();
     fs::write(
         shared.join("skills/dept-dev/CATALOG.md"),
         "## Architecture\n| `rust-pro` | Rust ownership & Tokio |\n| `security-auditor` | OWASP & STRIDE |\n| `grill-me` | Interview spec |\n",
@@ -67,7 +67,7 @@ pub fn new_test_app() -> TestApp {
 
     let cfg = AppConfig {
         port: 8098,
-        db_path: data.join("omnichat.db"),
+        db_path: data.join("cascade.db"),
         data_dir: data.clone(),
         workspace_root: ws,
         shared_dir: shared,
@@ -77,7 +77,7 @@ pub fn new_test_app() -> TestApp {
         claude_bin: "nonexistent-claude-bin".to_string(),
         codex_bin: "nonexistent-codex-bin".to_string(),
         cookie_secure: false,
-        static_dir: std::env::var("OMNICHAT_STATIC_DIR").ok().map(PathBuf::from).filter(|p| p.is_dir()),
+        static_dir: std::env::var("CASCADE_STATIC_DIR").ok().map(PathBuf::from).filter(|p| p.is_dir()),
         master_key: [7u8; 32],
     };
     let db = Db::open(&cfg.db_path).unwrap();

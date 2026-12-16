@@ -1,4 +1,4 @@
-//! Axum HTTP router and health endpoint for OmniChat.
+//! Axum HTTP router and health endpoint for Cascade.
 
 pub mod attachment_routes;
 pub mod auth_routes;
@@ -7,8 +7,10 @@ pub mod integrations;
 pub mod quota_routes;
 pub mod settings_routes;
 pub mod static_files;
+pub mod storage_routes;
 pub mod thread_actions;
 pub mod thread_routes;
+pub mod update_routes;
 pub mod workspace_routes;
 
 use crate::state::AppState;
@@ -33,6 +35,12 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/models", get(workspace_routes::get_models))
         .route("/api/models/refresh", post(workspace_routes::refresh_models))
         .route("/api/native-sessions", get(workspace_routes::list_native_sessions))
+        .route("/api/storage/inventory", get(storage_routes::get_inventory))
+        .route("/api/storage/preview", get(storage_routes::preview_conversation))
+        .route("/api/storage/delete", post(storage_routes::delete_conversations))
+        .route("/api/updates", get(update_routes::get_updates))
+        .route("/api/updates/:cli/update", post(update_routes::update_cli))
+        .route("/api/updates/:cli/rollback", post(update_routes::rollback_cli))
         .route("/api/slash-items", get(workspace_routes::list_slash_items))
         .route(
             "/api/settings/orchestrator",
@@ -77,6 +85,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/stitch/screens", get(integrations::stitch::list_screens))
         .route("/api/stitch/link", axum::routing::put(integrations::stitch::put_link))
         .route("/internal/delegate", post(integrations::delegate::delegate_cli))
+        .route("/internal/question", post(integrations::question_api::emit_question))
         .route("/internal/threads/ensure-lead", post(integrations::init_project::ensure_lead))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .fallback(static_files::serve_spa)
@@ -96,7 +105,7 @@ async fn health(State(st): State<AppState>) -> (StatusCode, Json<Value>) {
             "ok": db_ok,
             "db": if db_ok { "ready" } else { "error" },
             "bwrap_ready": st.bwrap_ready,
-            "workspace_root": st.config.workspace_root,
+            "version": env!("CARGO_PKG_VERSION"), "workspace_root": st.config.workspace_root,
         })),
     )
 }

@@ -1,0 +1,29 @@
+/* Cascade — Trang quản lý hội thoại CLI. */
+.st-page { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: var(--bg); overflow: hidden; }
+.st-head { display: flex; align-items: center; gap: 8px; }
+.st-head h2 { flex: 1; margin: 0; font-size: 1.1rem; }
+.st-cards, .st-tools { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+.st-card { display: grid; gap: 2px; min-width: 150px; padding: 10px 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.st-card small { color: var(--text-3); font-size: var(--fs-xs); }
+.st-page .ctl { height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: transparent; color: var(--text); font-size: var(--fs-xs); }
+.st-page .ctl[aria-pressed="true"] { background: var(--hover); border-color: var(--text-2); font-weight: 600; }
+.st-notice { margin: 0; white-space: pre-wrap; font-size: var(--fs-sm); }
+.st-tree { flex: 1; min-height: 0; overflow: auto; }
+.st-tree summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+.st-project { margin-left: 16px; }
+.st-tree ul { list-style: none; margin: 0 0 0 16px; padding: 0; }
+.st-row { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.st-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-row .st-meta, .st-row .st-tags { grid-column: 2; }
+.st-meta { color: var(--text-3); font-size: var(--fs-xs); }
+.st-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--fs-xs); }
+.st-tags em { font-style: normal; color: var(--text-3); }
+.st-tags em.warn { color: var(--warn); }
+.st-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.st-foot > span { flex: 1; min-width: 200px; display: grid; font-size: var(--fs-sm); }
+.st-foot small { color: var(--text-3); font-size: var(--fs-xs); }
+.btn.primary.st-danger { background: var(--danger); }
+.st-preview { grid-column: 2; display: grid; gap: 6px; max-height: 220px; overflow: auto; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); }
+.st-preview p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.st-preview b { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+.st-names { display: grid; max-height: 90px; overflow: auto; }

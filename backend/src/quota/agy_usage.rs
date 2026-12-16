@@ -46,11 +46,34 @@ pub fn parse_agy_usage_json(raw: &str, now: i64) -> Option<CliQuotaView> {
                     view.week_used_pct = Some(used);
                     view.week_reset_at = reset;
                 }
-                "3p-5h" => view.agy_3p_h5_used_pct = Some(used),
-                "3p-weekly" => view.agy_3p_week_used_pct = Some(used),
+                "3p-5h" => {
+                    view.agy_3p_h5_used_pct = Some(used);
+                    view.agy_3p_h5_reset_at = reset;
+                }
+                "3p-weekly" => {
+                    view.agy_3p_week_used_pct = Some(used);
+                    view.agy_3p_week_reset_at = reset;
+                }
                 _ => {}
             }
         }
     }
     Some(view)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_third_party_pool_with_reset_times() {
+        let raw = r#"{"command":{"data":{"groups":[{"buckets":[
+            {"id":"3p-weekly","remaining_fraction":0.52,"reset_time":"2026-12-17T13:41:21Z"},
+            {"id":"3p-5h","remaining_fraction":1}]}]}}}"#;
+        let v = parse_agy_usage_json(raw, 1000).unwrap();
+        assert_eq!(v.agy_3p_week_used_pct, Some(48.0));
+        assert_eq!(v.agy_3p_week_reset_at.as_deref(), Some("2026-12-17T13:41:21Z"));
+        assert_eq!(v.agy_3p_h5_used_pct, Some(0.0));
+        assert_eq!(v.agy_3p_h5_reset_at, None);
+    }
 }

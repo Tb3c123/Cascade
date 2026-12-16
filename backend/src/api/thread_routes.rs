@@ -58,9 +58,12 @@ pub async fn list_threads(
     Query(q): Query<ListThreadsQuery>,
 ) -> Result<Json<Value>, AppError> {
     let limit = q.limit.unwrap_or(40).clamp(1, 100);
-    let mut items = st
+    let (mut items, running) = st
         .db
-        .run(move |conn| thread_repo::list_threads(conn, q.q.as_deref(), q.cursor, limit))
+        .run(move |conn| {
+            let rows = thread_repo::list_threads(conn, q.q.as_deref(), q.cursor, limit)?;
+            Ok((rows, cli_session_repo::active_run_thread_ids(conn)?))
+        })
         .await?;
     let next_cursor = if items.len() > limit {
         items.truncate(limit);
@@ -68,6 +71,15 @@ pub async fn list_threads(
     } else {
         None
     };
+    let items: Vec<Value> = items
+        .into_iter()
+        .map(|t| {
+            let active = running.contains(&t.id);
+            let mut v = json!(t);
+            v["has_active_run"] = json!(active);
+            v
+        })
+        .collect();
     Ok(Json(json!({ "items": items, "next_cursor": next_cursor })))
 }
 

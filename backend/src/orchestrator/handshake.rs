@@ -103,11 +103,11 @@ fn compact_role_header(thread: &ThreadRow) -> String {
         thread.skills.iter().map(|s| format!("dev_skills/{s}/SKILL.md")).collect::<Vec<_>>().join(", ")
     };
     let delegate_hint = format!(
-        "\nĐang chạy trong OmniChat UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli (hoặc cli_dispatch) để stream SubAgentCard & ThinkingBox lên UI. Không tự spawn agy -p tạo hội thoại rỗng; nếu cần chuyển việc sang dự án/hội thoại khác, gửi đúng conversation/thread đích hoặc báo người dùng đổi CLI trên Composer.",
+        "\nĐang chạy trong Cascade UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli để stream SubAgentCard & ThinkingBox lên UI. Khi cần hỏi người dùng (như /grill-me), KHÔNG dùng ask_question/AskUserQuestion nội bộ (trả rỗng ở headless); hãy gọi MCP tool cascade_ask_question (hoặc xuất [CASCADE_QUESTION]{{\"id\":\"q1\",\"questions\":[...]}}[/CASCADE_QUESTION]) rồi kết thúc lượt chờ trả lời.",
         thread.id
     );
     format!(
-        "[OmniChat Context]\nWorkspace: {ws} | Role: {} | Mode: {}\n\
+        "[Cascade Context]\nWorkspace: {ws} | Role: {} | Mode: {}\n\
          Tuân thủ AGENTS.md trong workspace. Skills (lazy-load nếu cần): {skills}{delegate_hint}",
         thread.agent_role, thread.execution_mode
     )

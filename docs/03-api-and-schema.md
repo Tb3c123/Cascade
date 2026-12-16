@@ -107,7 +107,7 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 | `GET /api/slash-items` | Quét 0-token trả lệnh built-in (`agy`/`claude`/`codex`) + skills/workflows (`ws`, 3 CLI, `CATALOG.md`) kèm `group`. |
 | `GET/POST/PATCH /api/kanboard/tasks` | Đọc, tạo, sửa, chuyển cột task Kanboard (`:8085`) theo `project_id` (`comments` + `PUT /api/kanboard/config`). |
 | `GET /api/files/read`, `/api/files/raw` | Đọc file Read-Only an toàn trong `/mnt/disk1/Workspace` & `brain` (tối đa `256 KB / 1500 dòng`, chặn `.env`/`.sqlite`). |
-- Chi tiết mở rộng cho `orchestrator_settings`, `threads` (`agent_role`, `skills_json`), `/api/models`, `/api/settings/orchestrator` và `/api/native-sessions` xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/OmniChat/docs/04-orchestrator-and-models.md).
+- Chi tiết mở rộng cho `orchestrator_settings`, `threads` (`agent_role`, `skills_json`), `/api/models`, `/api/settings/orchestrator` và `/api/native-sessions` xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/Cascade/docs/04-orchestrator-and-models.md).
 - `GET /api/health` | Trả `200` khi ứng dụng sẵn sàng (kèm `bwrap_ready`) hoặc `503` khi lỗi thành phần bắt buộc. Probe CLI phải ephemeral. |
 
 ## SSE
@@ -121,7 +121,7 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 | --- | --- |
 | `token` | `message_id`, `text` chứa đoạn văn bản mới |
 | `tool` | `tool_id`, `name`, `phase`, `summary` đã lọc |
-| `question` | `message_id`, `cli`, `question` (`AskUserQuestion` / `ask_question` / `[OMNICHAT_QUESTION]`) |
+| `question` | `message_id`, `cli`, `question` (`AskUserQuestion` / `ask_question` / `[CASCADE_QUESTION]`) |
 | `handoff` | `from_cli`, `to_cli`, `context_messages` |
 | `failover` | `from_cli`, `to_cli`, `reason`, `cooldown_until` |
 | `usage` | `cli`, `input_tokens`, `output_tokens`, `cost_micro_usd` nếu có |

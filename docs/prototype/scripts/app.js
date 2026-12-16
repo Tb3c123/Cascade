@@ -1,4 +1,4 @@
-/* OmniChat — Tương tác Prototype: theme, 2FA, drawer, lọc thread, composer. */
+/* Cascade — Tương tác Prototype: theme, 2FA, drawer, lọc thread, composer. */
 (function () {
   const D = OC.data;
   const R = OC.r;
@@ -6,7 +6,7 @@
   const ST = OC.stream;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
-  const S = { thread: "t1", query: "", ws: "omnichat", cli: "codex", mode: "auto", effort: "medium", pop: "", collapsed: new Set() };
+  const S = { thread: "t1", query: "", ws: "cascade", cli: "codex", mode: "auto", effort: "medium", pop: "", collapsed: new Set() };
 
   function flip(el, attr) {
     const on = el.getAttribute(attr) !== "true";

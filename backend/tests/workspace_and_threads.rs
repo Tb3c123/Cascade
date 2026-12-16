@@ -16,13 +16,13 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
     ).await;
     assert_eq!(st, StatusCode::OK);
     let ws_ids: Vec<&str> = ws["items"].as_array().unwrap().iter().filter_map(|v| v["id"].as_str()).collect();
-    assert!(ws_ids.contains(&"__root__") && ws_ids.contains(&"homenas") && ws_ids.contains(&"omnichat"));
+    assert!(ws_ids.contains(&"__root__") && ws_ids.contains(&"homenas") && ws_ids.contains(&"cascade"));
     let (_, _, hn_roles) = send(&app.router,
         Request::get("/api/workspaces/homenas/roles").header(header::COOKIE, &cookie).body(Body::empty()).unwrap(),
     ).await;
     assert_eq!(hn_roles["items"].as_array().unwrap().len(), 4);
     let (_, _, oc_roles) = send(&app.router,
-        Request::get("/api/workspaces/omnichat/roles").header(header::COOKIE, &cookie).body(Body::empty()).unwrap(),
+        Request::get("/api/workspaces/cascade/roles").header(header::COOKIE, &cookie).body(Body::empty()).unwrap(),
     ).await;
     assert_eq!(oc_roles["items"].as_array().unwrap().len(), 11);
     let (_, _, mods) = send(&app.router,
@@ -48,7 +48,7 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
     let bad_skills = Request::post("/api/threads")
         .header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf)
         .body(Body::from(json!({
-            "title": "T", "workspace_id": "omnichat",
+            "title": "T", "workspace_id": "cascade",
             "skills": ["rust-pro", "security-auditor", "grill-me"]
         }).to_string())).unwrap();
     assert_eq!(send(&app.router, bad_skills).await.0, StatusCode::BAD_REQUEST);
@@ -59,7 +59,7 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
     let create = Request::post("/api/threads")
         .header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf)
         .body(Body::from(json!({
-            "title": "Build API", "workspace_id": "omnichat",
+            "title": "Build API", "workspace_id": "cascade",
             "agent_role": "dev-backend", "skills": ["rust-pro", "security-auditor"]
         }).to_string())).unwrap();
     let (cst, _, thr) = send(&app.router, create).await;
@@ -74,11 +74,11 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
         .body(Body::from(json!({ "cli": "agy", "native_id": "existing-conv-1" }).to_string()))
         .unwrap();
     assert_eq!(send(&app.router, att_sess).await.0, StatusCode::OK);
-    let boundary = "----OmniChatTestBoundary";
+    let boundary = "----CascadeTestBoundary";
     let mp_body = format!(
         "--{boundary}\r\nContent-Disposition: form-data; name=\"thread_id\"\r\n\r\n{tid}\r\n\
          --{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"note.txt\"\r\n\
-         Content-Type: text/plain\r\n\r\nhello omnichat\r\n--{boundary}--\r\n"
+         Content-Type: text/plain\r\n\r\nhello cascade\r\n--{boundary}--\r\n"
     );
     let up = Request::post("/api/attachments")
         .header(header::CONTENT_TYPE, format!("multipart/form-data; boundary={boundary}"))
@@ -92,7 +92,7 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
     ).await.unwrap();
     assert_eq!(dl_resp.status(), StatusCode::OK);
     let dl_bytes = dl_resp.into_body().collect().await.unwrap().to_bytes();
-    assert_eq!(&dl_bytes[..], b"hello omnichat");
+    assert_eq!(&dl_bytes[..], b"hello cascade");
     let del = Request::delete(format!("/api/threads/{tid}?cleanup_native=true"))
         .header(header::COOKIE, &cookie).header("x-csrf-token", &csrf)
         .body(Body::empty()).unwrap();
@@ -102,18 +102,18 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
 }
 #[tokio::test]
 async fn spa_and_unknown_api() {
-    let dir = std::env::temp_dir().join(format!("omnichat-spa-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("cascade-spa-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("index.html"), "<html>OmniChat</html>").unwrap();
-    std::env::set_var("OMNICHAT_STATIC_DIR", &dir);
+    std::fs::write(dir.join("index.html"), "<html>Cascade</html>").unwrap();
+    std::env::set_var("CASCADE_STATIC_DIR", &dir);
     let app = new_test_app();
-    std::env::remove_var("OMNICHAT_STATIC_DIR");
+    std::env::remove_var("CASCADE_STATIC_DIR");
     for path in ["/", "/threads/reloaded", "/index.html"] {
         let res = app.router.clone().oneshot(Request::get(path).body(Body::empty()).unwrap()).await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
         assert_eq!(res.headers()[header::CONTENT_TYPE], "text/html; charset=utf-8");
         assert_eq!(res.headers()[header::CACHE_CONTROL], "no-cache");
-        assert_eq!(&res.into_body().collect().await.unwrap().to_bytes()[..], b"<html>OmniChat</html>");
+        assert_eq!(&res.into_body().collect().await.unwrap().to_bytes()[..], b"<html>Cascade</html>");
     }
     let (status, _, body) = send(&app.router, Request::get("/api/unknown").body(Body::empty()).unwrap()).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -122,7 +122,7 @@ async fn spa_and_unknown_api() {
 }
 #[test]
 fn agy_grouping_and_existing_schema_migration() {
-    use omnichat_server::{db::schema::init_schema, workspace::models::{group_agy_models, parse_agy_models, ModelItem}};
+    use cascade_server::{db::schema::init_schema, workspace::models::{group_agy_models, parse_agy_models, ModelItem}};
     let raw = "opus-xhigh\tOpus (XHIGH)\nplain\tPlain\nopus-low\tOpus (Low)\nopus-high\tOpus (HIGH)\nopus-medium\tOpus (medium)\nopus-low\tOpus (Low)\n";
     let grouped = group_agy_models(raw.lines().map(|l| {
         let (id, label) = l.split_once('\t').unwrap();

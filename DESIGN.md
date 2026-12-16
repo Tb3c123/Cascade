@@ -1,6 +1,6 @@
-# OmniChat — DESIGN.md
+# Cascade — DESIGN.md
 
-> Hệ thống thiết kế nguồn chân lý cho OmniChat: giao diện chat hợp nhất điều phối 3 CLI AI
+> Hệ thống thiết kế nguồn chân lý cho Cascade: giao diện chat hợp nhất điều phối 3 CLI AI
 > (**agy**, **claude**, **codex**) trên các Workspace của PO. Mọi UI (Prototype, React/Tailwind)
 > PHẢI bám tệp này. Prototype tham chiếu: `docs/prototype/`.
 
@@ -134,7 +134,7 @@ dấu chồng (ặ, ữ, ỗ). Bật `font-feature-settings: "cv11", "ss01"` cho
 
 ### 4.1 Sidebar (Cây Dự án / Hội thoại kiểu Antigravity)
 - Rộng 260px, nền `--surface`, viền phải hairline.
-- Trên cùng: logo chữ "OmniChat" (16/600).
+- Trên cùng: logo chữ "Cascade" (16/600).
 - Nút toàn chiều ngang **"+ Cuộc trò chuyện mới"** (`#new-thread`, cao 34px, viền `--border`): tạo hội thoại **tự do** (`ws = null`) không gắn với bất kỳ dự án nào.
 - Ô **Tìm kiếm** 32px: icon kính lúp, placeholder "Tìm dự án hoặc hội thoại…", lọc tức thì cả tên dự án lẫn tiêu đề.
 - **Nhóm "Tự do"**: hiển thị các hội thoại độc lập ở phía trên mục Dự án khi có hội thoại tự do.
@@ -192,7 +192,7 @@ dấu chồng (ặ, ữ, ỗ). Bật `font-feature-settings: "cv11", "ss01"` cho
 
 ### 4.7 Thẻ / Modal Đăng nhập + TOTP 2FA
 - Modal 400px, nền `--elevated`, bo 16px, bóng `--shadow-lg`, backdrop `rgb(0 0 0 / 55%)` + blur 4px.
-- Bước 1: "Đăng nhập OmniChat" — Email, Mật khẩu, nút "Tiếp tục".
+- Bước 1: "Đăng nhập Cascade" — Email, Mật khẩu, nút "Tiếp tục".
 - Bước 2: "Xác thực 2 lớp" — mô tả "Nhập mã 6 số từ ứng dụng Authenticator", **6 ô** 44×52px mono
   22px tabular, tự nhảy ô, dán cả 6 số, Backspace lùi ô; dòng đếm ngược "Mã mới sau 24 giây".
 - Lỗi: viền ô `--danger` + thông báo "Mã không đúng, vui lòng thử lại" (`role="alert"`).

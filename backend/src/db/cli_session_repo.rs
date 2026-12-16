@@ -3,6 +3,7 @@
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
+use std::collections::HashSet;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct CliSessionRow {
@@ -30,6 +31,26 @@ pub fn active_run_id(conn: &Connection, thread_id: &str) -> Result<Option<String
          AND status IN ('pending','streaming') ORDER BY seq DESC LIMIT 1",
         params![thread_id], |r| r.get(0),
     ).optional().map_err(|e| map_err("active_run_id", e))
+}
+
+/// All thread ids that currently have a pending/streaming assistant message.
+pub fn active_run_thread_ids(conn: &Connection) -> Result<HashSet<String>, AppError> {
+    let mut stmt = conn
+        .prepare("SELECT DISTINCT thread_id FROM messages WHERE role = 'assistant' AND status IN ('pending','streaming')")
+        .map_err(|e| map_err("prepare active_run_thread_ids", e))?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0)).map_err(|e| map_err("query active_run_thread_ids", e))?;
+    rows.collect::<Result<HashSet<_>, _>>().map_err(|e| map_err("collect active_run_thread_ids", e))
+}
+
+pub const INTERRUPTED_NOTE: &str = "⚠️ Lượt này bị ngắt vì máy chủ khởi động lại. Nhắn \"tiếp tục\" để làm tiếp.";
+
+/// Chỉ gọi lúc khởi động: không tiến trình CLI nào sống sót qua restart.
+pub fn fail_interrupted_runs(conn: &Connection) -> Result<usize, AppError> {
+    conn.execute(
+        "UPDATE messages SET status = 'failed', content = TRIM(content || char(10, 10) || ?1, char(10))
+         WHERE role = 'assistant' AND status IN ('pending','streaming')",
+        params![INTERRUPTED_NOTE],
+    ).map_err(|e| map_err("fail_interrupted_runs", e))
 }
 
 pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSessionRow>, AppError> {

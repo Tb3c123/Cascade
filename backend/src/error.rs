@@ -1,4 +1,4 @@
-//! Typed HTTP error mapping for OmniChat JSON API responses.
+//! Typed HTTP error mapping for Cascade JSON API responses.
 
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};

@@ -3,11 +3,13 @@
 pub mod attempt_repo;
 pub mod auth_repo;
 pub mod cli_session_repo;
+pub mod ledger_repo;
 pub mod run_repo;
 pub mod schema;
 pub mod settings_repo;
 pub mod thread_repo;
 pub mod usage_repo;
+pub mod worker_repo;
 
 use crate::error::AppError;
 use rusqlite::Connection;

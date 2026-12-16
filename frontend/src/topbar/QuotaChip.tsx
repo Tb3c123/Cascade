@@ -1,6 +1,15 @@
 import type { CliQuotaView } from "../api";
 import { cliLabel, quotaLevel } from "../shared/format";
 import { IconClock } from "../shared/icons";
+import { vi } from "../shared/vi";
+import { updatesVi } from "../updates/text";
+
+/** Cửa sổ căng nhất (5 giờ hoặc tuần) để chip không báo thấp hơn thực tế. */
+export function tightestWindow(q: CliQuotaView): { pct: number | null; label: string } {
+  const { h5_used_pct: h5, week_used_pct: wk } = q;
+  if (wk !== null && (h5 === null || wk > h5)) return { pct: wk, label: vi.quota.winWeek };
+  return { pct: h5, label: h5 === null ? "" : vi.quota.win5h };
+}
 
 export function cooldownMinutes(q: CliQuotaView): number {
   if (!q.cooldown_until) return 0;
@@ -18,11 +27,13 @@ export function Meter({ pct, level }: { pct: number | null; level: string }) {
 export interface QuotaChipProps {
   quota: CliQuotaView;
   expanded: boolean;
+  hasUpdate?: boolean;
   onToggle: () => void;
 }
 
-export function QuotaChip({ quota: q, expanded, onToggle }: QuotaChipProps) {
-  const level = quotaLevel(q.h5_used_pct, q.cooldown_until);
+export function QuotaChip({ quota: q, expanded, hasUpdate = false, onToggle }: QuotaChipProps) {
+  const { pct, label } = tightestWindow(q);
+  const level = quotaLevel(pct, q.cooldown_until);
   const mins = cooldownMinutes(q);
   return (
     <button
@@ -34,14 +45,18 @@ export function QuotaChip({ quota: q, expanded, onToggle }: QuotaChipProps) {
     >
       <span className={`dot c-${q.cli}`} />
       <span className="q-name">{cliLabel(q.cli)}</span>
-      <Meter pct={mins > 0 ? 100 : q.h5_used_pct} level={level} />
+      {hasUpdate && <span className="q-new" title={updatesVi.update} />}
+      <Meter pct={mins > 0 ? 100 : pct} level={level} />
       {mins > 0 ? (
         <span className="q-pct num" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
           <IconClock />
           {mins}m
         </span>
       ) : (
-        <span className="q-pct num">{q.h5_used_pct === null ? "—" : `${Math.round(q.h5_used_pct)}%`}</span>
+        <>
+          <span className="q-pct num">{pct === null ? "—" : `${Math.round(pct)}%`}</span>
+          {label && <small className="q-win">{label}</small>}
+        </>
       )}
     </button>
   );

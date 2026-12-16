@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
+import { getStored } from "./alertStorage";
 
 export function useIdeShortcuts(onCloseMenu: () => void, onToggleOverview: () => void) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("omnichat_sb_collapsed") === "1");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => getStored("cascade_sb_collapsed") === "1");
 
   const toggleSidebar = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("omnichat_sb_collapsed", next ? "1" : "0");
+        localStorage.setItem("cascade_sb_collapsed", next ? "1" : "0");
       } catch {
         /* Storage optional */
       }
@@ -33,7 +34,7 @@ export function useIdeShortcuts(onCloseMenu: () => void, onToggleOverview: () =>
         e.preventDefault();
         setSidebarCollapsed(false);
         try {
-          localStorage.setItem("omnichat_sb_collapsed", "0");
+          localStorage.setItem("cascade_sb_collapsed", "0");
         } catch {
           /* ignore */
         }

@@ -1,10 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import pkg from "./package.json";
 
-const outDir = process.env.OMNICHAT_DIST_DIR || "/tmp/omnichat-dist";
+const outDir = process.env.CASCADE_DIST_DIR || "/tmp/cascade-dist";
 
 export default defineConfig({
   plugins: [react()],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   server: {
     host: "0.0.0.0",
     port: 5173,

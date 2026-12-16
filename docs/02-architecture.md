@@ -1,14 +1,14 @@
-# Kiến trúc OmniChat
+# Kiến trúc Cascade
 
 ## Một container CasaOS
 
 - Backend viết bằng Rust, dùng Axum cho HTTP/SSE, Tokio cho I/O và tiến trình, rusqlite cho SQLite.
-- SQLite chạy WAL tại `/DATA/AppData/omnichat/omnichat.db`. Mở foreign keys trên từng kết nối và cấu hình thời gian chờ khi DB bận.
+- SQLite chạy WAL tại `/DATA/AppData/cascade/cascade.db`. Mở foreign keys trên từng kết nối và cấu hình thời gian chờ khi DB bận.
 - Chạy truy vấn rusqlite trên luồng blocking. Dùng `CARGO_TARGET_DIR=/tmp/cargo-target` khi build Rust.
 - React/Vite, TypeScript và Tailwind CSS build thành tài nguyên tĩnh. Axum phục vụ frontend và API cùng origin trên cổng 8098.
 - `docker-compose.yml` định nghĩa bước build. `casaos-compose.yml` dùng image đã build và không có `build:`.
 - Image chứa sẵn ba binary chính chủ `agy`, `claude`, `codex`. Cố định phiên bản và kiểm tra cờ CLI trên image trước khi phát hành.
-- Mount `/DATA/AppData/{antigravity-cli,claude-cli,codex-cli,omnichat}` và `/mnt/disk1/Workspace` tại cùng đường dẫn trong container.
+- Mount `/DATA/AppData/{antigravity-cli,claude-cli,codex-cli,cascade}` và `/mnt/disk1/Workspace` tại cùng đường dẫn trong container.
 - Cấu hình từng CLI dùng thư mục trạng thái được mount của chính nó. Container không mount `docker.sock` và ứng dụng không đọc hay trích xuất OAuth token.
 
 ## Đường đi của một lượt chat
@@ -28,7 +28,7 @@ flowchart LR
 
 1. **Smart Draft:** Chọn Project ở Sidebar chỉ vào màn hình nháp (`startDraft`); chỉ khi gửi tin đầu tiên mới gọi `POST /api/threads` (không tạo thread rỗng).
 2. API xác thực phiên, chuẩn hóa `cwd`, kiểm tra tệp đính kèm và ghi lượt vào SQLite.
-3. `plan_route` chọn CLI/Model/Effort; `handshake.rs` tiêm `[OmniChat Context]`, `[Slash Skills]`, và `handoff` nếu đổi CLI; `context_bridge.rs` gắn MCP `omnichat_context_mcp.py` 1:1 theo Workspace.
+3. `plan_route` chọn CLI/Model/Effort; `handshake.rs` tiêm `[Cascade Context]`, `[Slash Skills]`, và `handoff` nếu đổi CLI; `context_bridge.rs` gắn MCP `cascade_context_mcp.py` 1:1 theo Workspace.
 4. `process.rs` chạy binary chính chủ trong process group (`setsid`), chuẩn hóa JSON stream thành sự kiện SSE (`token`, `tool`, `question`, `usage`), ghi `native_session_id` và tích lũy usage.
 5. Stop hủy độc lập với kết nối SSE, kết thúc nhóm tiến trình và lưu trạng thái `cancelled`. Sau HTTP `429`, Runner cập nhật cooldown và thử CLI kế tiếp nếu chưa có đầu ra hiển thị hay tác dụng phụ.
 
@@ -37,7 +37,7 @@ flowchart LR
 | CLI | Lượt mới | Tiếp tục và tác vụ nền |
 | --- | --- | --- |
 | agy | `agy -p --output-format stream-json` cùng model và effort `low` hoặc `medium` | Thêm `-r <cid>` khi resume. Tác vụ nền chỉ dùng lệnh không tạo session hoặc chuyển adapter. |
-| claude | `claude -p --output-format stream-json -n "[OmniChat] <Title>"` | Thêm `-r <session_id>` khi resume. Tác vụ nền dùng `--no-session-persistence`. |
+| claude | `claude -p --output-format stream-json -n "[Cascade] <Title>"` | Thêm `-r <session_id>` khi resume. Tác vụ nền dùng `--no-session-persistence`. |
 | codex | `codex exec --json --skip-git-repo-check` | Dùng `codex exec resume <thread_id>` với các tùy chọn phù hợp lệnh resume. Tác vụ nền dùng `codex exec --ephemeral`. |
 
 | Mức thực thi | `agy` | `claude` | `codex` |
@@ -74,7 +74,7 @@ Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứn
 ## Promote-to-Package
 
 - `backend/src/{auth,db,workspace,runner,orchestrator,quota,api}/` (kèm sub-package `api/integrations/`, `workspace/slash/`)
-- Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/OmniChat/docs/04-orchestrator-and-models.md); UI, Slash Menu, QuestionCard, Kanboard & FileReader xem tại [06-integrations-and-ui.md](file:///mnt/disk1/Workspace/OmniChat/docs/06-integrations-and-ui.md).
+- Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/Cascade/docs/04-orchestrator-and-models.md); UI, Slash Menu, QuestionCard, Kanboard & FileReader xem tại [06-integrations-and-ui.md](file:///mnt/disk1/Workspace/Cascade/docs/06-integrations-and-ui.md).
 - `frontend/src/{auth,chat,composer,settings,sidebar,topbar,shared}/` (kèm `chat/widgets/`)
 - Mỗi tệp tối đa 150 dòng và mỗi thư mục tối đa 10 tệp.
 - Khi mô-đun vượt giới hạn, tách theo trách nhiệm thành thư mục con và giữ điểm vào công khai hiện có.

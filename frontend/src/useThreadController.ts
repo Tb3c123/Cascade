@@ -12,6 +12,7 @@ import {
 import type { PatchThreadReq } from "./api/threads";
 // biome-ignore format: compact
 import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
+import { getStored } from "./shared/alertStorage";
 import { vi } from "./shared/vi";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
@@ -45,7 +46,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     const version = ++selection.current;
     current.current = id;
     setActiveId(id);
-    try { if (id) localStorage.setItem("omnichat_thread", id); else localStorage.removeItem("omnichat_thread"); } catch { /* Storage is optional. */ }
+    try { if (id) localStorage.setItem("cascade_thread", id); else localStorage.removeItem("cascade_thread"); } catch { /* Storage is optional. */ }
     setDetail(null);
     setError("");
     if (!id) return;
@@ -56,13 +57,13 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
       if (version !== selection.current) return;
       if (err instanceof ApiError && err.status === 404) {
         current.current = null; setActiveId(null); setDetail(null); setError("");
-        try { localStorage.removeItem("omnichat_thread"); } catch { /* Storage is optional. */ }
+        try { localStorage.removeItem("cascade_thread"); } catch { /* Storage is optional. */ }
       } else setError(err instanceof ApiError && err.status > 0 && err.message ? err.message : vi.errors.network);
     }
   }, [upsert]);
   useEffect(() => {
     if (!authenticated) return;
-    try { const id = localStorage.getItem("omnichat_thread"); if (id) void selectThread(id); } catch { /* Storage is optional. */ }
+    try { const id = getStored("cascade_thread"); if (id) void selectThread(id); } catch { /* Storage is optional. */ }
   }, [authenticated, selectThread]);
   const startDraft = useCallback((workspaceId: string | null) => {
     setDraftWorkspaceId(workspaceId);
@@ -77,7 +78,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     if (selection.current === version) {
       current.current = row.id;
       setActiveId(row.id);
-      try { localStorage.setItem("omnichat_thread", row.id); } catch { /* Storage is optional. */ }
+      try { localStorage.setItem("cascade_thread", row.id); } catch { /* Storage is optional. */ }
       setDetail({ thread: row, native_sessions: [], has_active_run: false, active_run_id: null });
     }
     return row.id;

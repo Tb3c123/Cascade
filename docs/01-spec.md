@@ -1,8 +1,8 @@
-# Đặc tả MVP OmniChat
+# Đặc tả MVP Cascade
 
 ## Tầm nhìn và mục tiêu
 
-OmniChat là Unified Web Chat cho ba CLI chính chủ `agy`, `claude` và `codex`.
+Cascade là Unified Web Chat cho ba CLI chính chủ `agy`, `claude` và `codex`.
 Người dùng có thể đổi CLI trong cùng một Thread và tiếp tục công việc từ một giao diện Web.
 
 ## Chế độ làm việc
@@ -17,10 +17,10 @@ Người dùng có thể đổi CLI trong cùng một Thread và tiếp tục c�
 - Mỗi Thread giữ tối đa một native session cho mỗi CLI. SQLite lưu ánh xạ theo cặp `(thread_id, cli)`.
 - Khi quay về CLI đã có session, tiếp tục bằng cờ resume tương ứng (`--resume`, `-r` hoặc `codex exec resume`).
 - Khi đổi CLI giữa chừng, đính kèm bản tóm tắt và các lượt gần nhất trong ngân sách ngữ cảnh. Nếu CLI đích đã có session, chỉ chuyển phần hội thoại còn thiếu.
-- Đặt tên native session Claude bằng `-n "[OmniChat] <Tiêu đề>"`.
+- Đặt tên native session Claude bằng `-n "[Cascade] <Tiêu đề>"`.
 - Tóm tắt khi chuyển mạch, đặt tiêu đề và healthcheck đều chạy ephemeral. Claude dùng `--no-session-persistence`, Codex dùng `codex exec --ephemeral`.
 - Với agy, tác vụ nền chỉ dùng lệnh không tạo native session hoặc chuyển sang adapter hỗ trợ ephemeral.
-- Khi xóa Thread, mặc định giữ native session. Tùy chọn dọn chỉ áp dụng cho ID do OmniChat tạo và ghi nhận quyền sở hữu. Session mở tay được giữ nguyên.
+- Khi xóa Thread, mặc định giữ native session. Tùy chọn dọn chỉ áp dụng cho ID do Cascade tạo và ghi nhận quyền sở hữu. Session mở tay được giữ nguyên.
 - Nếu resume thất bại vì thiếu native session, báo lỗi và yêu cầu người dùng xác nhận đặt lại ánh xạ trước khi tạo session thay thế.
 
 ## Failover và quota

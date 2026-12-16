@@ -20,7 +20,7 @@ fn cfg(root: &Path) -> AppConfig {
 
 #[test]
 fn rejects_path_traversal() {
-    let dir = std::env::temp_dir().join("omnichat_fr_test_root");
+    let dir = std::env::temp_dir().join("cascade_fr_test_root");
     fs::create_dir_all(&dir).unwrap();
     let err = resolve_safe_path(&cfg(&dir), "../../../../../../etc/passwd", None);
     assert!(err.is_err());
@@ -28,7 +28,7 @@ fn rejects_path_traversal() {
 
 #[test]
 fn rejects_env_file() {
-    let dir = std::env::temp_dir().join("omnichat_fr_test_env");
+    let dir = std::env::temp_dir().join("cascade_fr_test_env");
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join(".env"), "SECRET=1").unwrap();
     let err = resolve_safe_path(&cfg(&dir), ".env", None);
@@ -37,7 +37,7 @@ fn rejects_env_file() {
 
 #[test]
 fn truncates_long_file() {
-    let dir = std::env::temp_dir().join("omnichat_fr_test_trunc");
+    let dir = std::env::temp_dir().join("cascade_fr_test_trunc");
     fs::create_dir_all(&dir).unwrap();
     let big = "line\n".repeat(MAX_LINES + 10);
     fs::write(dir.join("big.txt"), big).unwrap();

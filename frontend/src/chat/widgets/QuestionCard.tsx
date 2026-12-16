@@ -4,7 +4,7 @@ import type { QuestionPrompt } from "../../api/types";
 export interface QuestionCardProps {
   prompt: QuestionPrompt;
   busy?: boolean;
-  onAnswer: (text: string) => void;
+  onAnswer: (text: string) => Promise<boolean>;
 }
 
 export function QuestionCard({ prompt, busy = false, onAnswer }: QuestionCardProps) {
@@ -29,7 +29,7 @@ export function QuestionCard({ prompt, busy = false, onAnswer }: QuestionCardPro
 
   const hasAnswer = prompt.questions.some((_, i) => (selected[i]?.length ?? 0) > 0 || Boolean(custom[i]?.trim()));
 
-  const submit = () => {
+  const submit = async () => {
     if (answered || busy || !hasAnswer) return;
     const lines = prompt.questions
       .map((q, i) => {
@@ -42,7 +42,7 @@ export function QuestionCard({ prompt, busy = false, onAnswer }: QuestionCardPro
       .filter((line): line is string => line !== null);
     if (lines.length === 0) return;
     setAnswered(true);
-    onAnswer(lines.join("\n"));
+    if (!(await onAnswer(lines.join("\n")))) setAnswered(false);
   };
 
   return (

@@ -1,6 +1,6 @@
 [package]
-name = "omnichat-server"
-version = "0.1.0"
+name = "cascade-server"
+version = "0.3.2"
 edition = "2021"
 
 [dependencies]

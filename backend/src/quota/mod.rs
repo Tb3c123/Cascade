@@ -20,6 +20,8 @@ pub struct CliQuotaView {
     pub week_reset_at: Option<String>,
     pub agy_3p_h5_used_pct: Option<f64>,
     pub agy_3p_week_used_pct: Option<f64>,
+    pub agy_3p_h5_reset_at: Option<String>,
+    pub agy_3p_week_reset_at: Option<String>,
     pub cost_day_usd: Option<f64>,
     pub cost_week_usd: Option<f64>,
     pub tokens_5h: Option<u64>,

@@ -1,4 +1,4 @@
-/* OmniChat — Markdown, highlight.js, Settings & tiện ích. Tailwind: chỉ nạp utilities
+/* Cascade — Markdown, highlight.js, Settings & tiện ích. Tailwind: chỉ nạp utilities
    (KHÔNG nạp base/preflight để không ghi đè reset của tokens.css). */
 @tailwind utilities;
 
@@ -81,3 +81,8 @@ pre code.hljs { display: block; background: none; padding: 0; color: var(--text)
   .thread-acts { display: inline-flex; position: static; transform: none; background: none; }
   .thread-row .thread-time { display: none; }
 }
+.md-body a.file-ref { text-decoration: underline dotted; cursor: pointer; }
+.md-body a.file-ref > code::before, .md-body a.file-ref:not(:has(> code))::before { content: "📄 "; font-size: 0.85em; }
+.code-line.target { background: var(--hover); }
+.file-choices { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; }
+.file-doc { padding: 12px 16px; }

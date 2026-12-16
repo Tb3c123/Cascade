@@ -12,6 +12,7 @@ import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 import yaml from "highlight.js/lib/languages/yaml";
 import { Marked, type Token, type Tokens, type TokensList } from "marked";
+import { fileLinkHtml, hrefToFileRef, parseFileRef } from "./fileRefs";
 
 export type MdSegment =
   | { kind: "html"; html: string }
@@ -40,22 +41,27 @@ const md = new Marked({
     // Bảng tự cuộn ngang trong khối, không làm tràn trang (DESIGN.md §7).
     table: (header: string, body: string) =>
       `<div class="md-table"><table><thead>${header}</thead><tbody>${body}</tbody></table></div>`,
+    // Trả false = dùng cách dựng mặc định của marked.
+    codespan: (text: string) => {
+      const ref = parseFileRef(text);
+      return ref ? fileLinkHtml(ref, `<code>${text}</code>`) : false;
+    },
+    link: (href: string, _title: string | null | undefined, text: string) => {
+      const ref = hrefToFileRef(href);
+      // Bỏ thẻ <a> do codespan tạo bên trong để không lồng liên kết.
+      const inner = text.replace(/<\/?a\b[^>]*>/g, "");
+      if (ref) return fileLinkHtml(ref, inner);
+      // DOMPurify vẫn lọc href ở bước sau.
+      return inner === text ? false : `<a href="${href.replace(/"/g, "%22")}">${inner}</a>`;
+    },
   },
 });
 
 DOMPurify.addHook("afterSanitizeAttributes", (node) => {
-  if (node.tagName === "A") {
-    const href = node.getAttribute("href") ?? "";
-    if (href.startsWith("file://") || href.startsWith("/mnt/disk1/") || href.startsWith("/root/.gemini/")) {
-      node.setAttribute("data-file-link", href);
-      node.removeAttribute("target");
-      node.removeAttribute("rel");
-      node.setAttribute("href", "#");
-    } else {
-      node.setAttribute("target", "_blank");
-      node.setAttribute("rel", "noopener noreferrer");
-    }
-  }
+  if (node.tagName !== "A") return;
+  if (node.hasAttribute("data-file-link")) return;
+  node.setAttribute("target", "_blank");
+  node.setAttribute("rel", "noopener noreferrer");
 });
 
 const clean = (html: string): string => DOMPurify.sanitize(html);

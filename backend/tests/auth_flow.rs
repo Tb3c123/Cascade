@@ -3,8 +3,8 @@ mod common;
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use common::{cookie_val, new_test_app, send, setup_active_session};
-use omnichat_server::auth::totp::totp_at_step;
-use omnichat_server::auth::unix_now;
+use cascade_server::auth::totp::totp_at_step;
+use cascade_server::auth::unix_now;
 use serde_json::json;
 
 #[tokio::test]
@@ -119,7 +119,7 @@ async fn setup_csrf_survives_reload() {
 
 #[test]
 fn attachment_links_are_scoped_to_thread() {
-    use omnichat_server::db::settings_repo::{format_attachment_prompt, link_attachments};
+    use cascade_server::db::settings_repo::{format_attachment_prompt, link_attachments};
     let conn = rusqlite::Connection::open_in_memory().unwrap();
     conn.execute_batch("CREATE TABLE attachments (
         id TEXT, thread_id TEXT, message_seq INTEGER, storage_key TEXT,

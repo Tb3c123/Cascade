@@ -60,7 +60,7 @@ pub async fn probe_codex_quota(codex_bin: &str, now: i64) -> Option<CliQuotaView
     let mut stdin = child.stdin.take()?;
     let stdout = child.stdout.take()?;
     let rpc = concat!(
-        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"omnichat\",\"version\":\"0.1\"}}}\n",
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"cascade\",\"version\":\"0.1\"}}}\n",
         "{\"jsonrpc\":\"2.0\",\"method\":\"initialized\"}\n",
         "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
     );
