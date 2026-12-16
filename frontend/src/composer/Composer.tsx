@@ -6,6 +6,7 @@ import { vi } from "../shared/vi";
 import { AttachmentBar, extractClipboardFiles } from "./AttachmentBar";
 import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelPicker";
 import { MentionMenu } from "./MentionMenu";
+import { modeHint } from "../shared/modeFlags";
 import { ModeSegmented } from "./ModeSegmented";
 import { SlashMenu } from "./SlashMenu";
 import { useMentionMenu } from "./useMentionMenu";
@@ -136,7 +137,7 @@ export function Composer(p: ComposerProps) {
         else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); }
       }} />
     <input ref={input} type="file" hidden multiple onChange={(e) => void upload(e.target.files)} />
-    <div className="controls"><div className="ctl-scroll">
+    <small className="mode-hint" aria-live="polite">{modeHint(p.mode, p.cli)}</small><div className="controls"><div className="ctl-scroll">
       <ModeSegmented mode={p.mode} activeCli={p.cli} onChange={p.onChangeMode} />
       <CliModelPicker {...p} />
       <button type="button" className="switch-wrap" role="switch" aria-checked={autoFailover} onClick={() => setAutoFailover(!autoFailover)}><span className="switch" />{vi.composer.failover}</button>

@@ -8,6 +8,8 @@ import json, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend/scripts"))
+import cli_gate  # noqa: E402
 import release_notes  # noqa: E402
 
 ROOT = pathlib.Path("/mnt/disk1/Workspace/Cascade")
@@ -40,6 +42,13 @@ def running():
     except Exception:  # noqa: BLE001 - máy chủ đang khởi động lại
         return None
 
+def check_access():
+    try:
+        cli_gate.probe_access(["docker", "exec", "cascade"], "codex")
+    except cli_gate.Failed as e:
+        return f"LỖI quyền CLI: {e}"
+    return "Quyền codex (Auto): gọi được Docker và mạng."
+
 def worker():
     log(f"chờ rảnh để deploy {wanted()} (đang chạy {running()})")
     deadline, quiet = time.time() + IDLE_WAIT_SECS, 0
@@ -59,7 +68,10 @@ def worker():
     if running() != wanted():
         return log(f"LỖI: vẫn là {running()}, cần {wanted()}")
     log(f"XONG: đang chạy {running()}")
-    log(release_notes.post_kanboard(wanted(), release_notes.section(ROOT, wanted())))
+    access = check_access()
+    log(access)
+    log(release_notes.post_kanboard(wanted(), f"{release_notes.section(ROOT, wanted())}\n\n{access}",
+                                   "Ready" if access.startswith("LỖI") else "Done"))  # hỏng quyền thì còn việc phải làm
 
 def helper(*args, detach):
     mode = ["-d", "--name", "cascade-deployer"] if detach else []

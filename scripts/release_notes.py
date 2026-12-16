@@ -10,10 +10,10 @@ def section(root, version):
     m = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return (m.group(1).strip() or None) if m else None
 
-def post_kanboard(version, body):
+def post_kanboard(version, body, column="Done"):
     # Không truyền --author: project 6 không có thành viên, gán người thì Kanboard từ chối.
     out = subprocess.run([*KANBOARD, "create", "--title", f"Phát hành v{version}", "--desc", body,
-                          "--col", "Done", "--dedup-key", f"cascade-v{version}"],
+                          "--col", column, "--dedup-key", f"cascade-v{version}"],
                          capture_output=True, text=True, timeout=60, check=False)
     result = (out.stdout or out.stderr).strip()
     ok = out.returncode == 0 and re.match(r"(CREATED #\d|DEDUP_UPDATED|QUEUED_OFFLINE)", result)

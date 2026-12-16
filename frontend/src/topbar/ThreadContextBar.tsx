@@ -17,6 +17,7 @@ export interface ThreadContextBarProps {
   turnCount?: number;
   rolloverTurns?: number;
   wrapUpBusy?: boolean;
+  wrapUpRunning?: boolean;
   kanboardProjectId?: number | null;
   onInjectTask?: (text: string) => void;
   onWrapUp?: () => void;
@@ -60,7 +61,10 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
         </span>
       ) : null}
       {p.threadId !== null && p.onWrapUp && (
-        <button type="button" className="wrapup-btn" disabled={p.wrapUpBusy} onClick={p.onWrapUp}>{vi.wrapUpBtn}</button>
+        <button type="button" className="wrapup-btn" disabled={p.wrapUpBusy} aria-busy={p.wrapUpRunning} onClick={p.onWrapUp}>
+          {p.wrapUpRunning && <span className="spin" aria-hidden="true" />}
+          <span aria-live="polite">{p.wrapUpRunning ? vi.wrapUpRunning : vi.wrapUpBtn}</span>
+        </button>
       )}
       {kanboardOpen && <KanboardDrawer key={p.kanboardProjectId ?? 0} projectId={p.kanboardProjectId ?? 0}
         workspaces={p.workspaces} onClose={closeKanboard} onInjectTask={p.onInjectTask} />}

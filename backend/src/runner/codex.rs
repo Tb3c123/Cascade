@@ -7,8 +7,7 @@ use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
 pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, AppError> {
-    let uses_sandbox = matches!(spec.execution_mode.as_str(), "plan" | "edit" | "auto");
-    if !spec.ephemeral && uses_sandbox && spec.execution_mode != "plan" && !spec.bwrap_ready {
+    if !spec.ephemeral && spec.execution_mode == "edit" && !spec.bwrap_ready {
         return Err(AppError::Conflict(
             "Codex sandbox ghi file cần bwrap; hãy chọn chế độ Turbo hoặc đổi CLI khác.".into(),
         ));
@@ -18,8 +17,10 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
     // Cờ sandbox thuộc `exec`: đặt sau `resume` thì codex từ chối.
     match spec.execution_mode.as_str() {
         "plan" => args.extend(["--sandbox".into(), "read-only".into()]),
-        "edit" => args.extend(["--sandbox".into(), "workspace-write".into(), "--approve-for-me".into()]),
         "turbo" => args.push("--dangerously-bypass-approvals-and-sandbox".into()),
+        // Auto ngang quyền agy/claude: sandbox của codex chặn mạng, Docker và ghi tệp (PO chọn 16/12).
+        "auto" => args.extend(["--sandbox".into(), "danger-full-access".into(), "-c".into(), "approval_policy=\"never\"".into()]),
+        // edit: ghi trong dự án, không hỏi duyệt. `--approve-for-me` xung đột với `--sandbox`.
         _ => args.extend([
             "--sandbox".into(), "workspace-write".into(),
             "-c".into(), "approval_policy=\"never\"".into(),

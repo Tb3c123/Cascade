@@ -98,7 +98,7 @@ export function App() {
             selectedRole: thread?.agent_role ?? controller.draftRole,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
-            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId,
+            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, wrapUpBusy: controller.rollingOver || !!chat.streamingMsgId, wrapUpRunning: controller.rollingOver,
             onWrapUp: wrapUp,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {

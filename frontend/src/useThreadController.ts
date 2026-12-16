@@ -28,7 +28,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const [draftRole, setDraftRole] = useState("dev-pm-lead");
   const [roles, setRoles] = useState<AgentRoleInfo[]>([]);
   const [error, setError] = useState("");
-  const [rollingOver, setRollingOver] = useState(false);
+  const [rollingOver, setRollingOver] = useState(false); const rollingRef = useRef(false); // chặn bấm dồn trước khi vẽ lại
   const selection = useRef(0);
   const current = useRef<string | null>(null);
   const creating = useRef<Promise<string> | null>(null);
@@ -127,8 +127,8 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   };
   const doRollover = async () => {
     const id = current.current;
-    if (!id || rollingOver) return false;
-    setRollingOver(true);
+    if (!id || rollingRef.current) return false;
+    rollingRef.current = true; setRollingOver(true);
     try {
       const res = await rolloverThread(id);
       if (res.new_thread) {
@@ -140,7 +140,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
       if (current.current === id) setDetail(detail);
       return current.current === id;
     } catch { setError(vi.errors.generic); return false; }
-    finally { setRollingOver(false); }
+    finally { rollingRef.current = false; setRollingOver(false); }
   };
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,

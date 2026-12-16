@@ -4,5 +4,6 @@ pub mod context_bridge;
 pub mod failover;
 pub mod handshake;
 pub mod rollover;
+pub mod rollover_guard;
 pub mod router;
 pub mod settings;

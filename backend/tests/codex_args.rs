@@ -23,6 +23,20 @@ fn sandbox_flags_stay_before_resume() {
         assert!(args.iter().skip(resume).all(|a| !["--sandbox", "--approve-for-me", "--add-dir"].contains(&a.as_str())), "{args:?}");
         assert_eq!(&args[args.len() - 2..], ["sid", "hi"]);
     }
+    // Khóa quyền: đổi các cờ này là làm phiên codex bị chặn trở lại.
+    for (mode, sandbox) in [("plan", "read-only"), ("edit", "workspace-write"), ("auto", "danger-full-access")] {
+        spec.execution_mode = mode.into();
+        let args = codex::build_args(&cfg, &spec).unwrap();
+        assert!(args.windows(2).any(|a| a[0] == "--sandbox" && a[1] == sandbox), "{mode}: {args:?}");
+    }
+    for mode in ["plan", "edit", "auto", "turbo"] {
+        spec.execution_mode = mode.into();
+        let args = codex::build_args(&cfg, &spec).unwrap();
+        assert!(!args.iter().any(|a| a == "--approve-for-me"), "codex không nhận cờ này cùng --sandbox");
+    }
+    spec.bwrap_ready = false;
+    spec.execution_mode = "auto".into();
+    assert!(codex::build_args(&cfg, &spec).is_ok(), "auto không cần bwrap");
     spec.native_session_id = None;
     assert!(!codex::build_args(&cfg, &spec).unwrap().iter().any(|a| a == "resume"));
 }

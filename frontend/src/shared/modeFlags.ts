@@ -34,7 +34,7 @@ const FLAGS: Record<CliName, Record<ExecutionMode, string>> = {
   codex: {
     plan: "codex --sandbox read-only",
     edit: "codex --sandbox workspace-write",
-    auto: "codex --sandbox workspace-write",
+    auto: "codex --sandbox danger-full-access",
     turbo: "codex --dangerously-bypass-approvals-and-sandbox",
   },
 };
@@ -47,7 +47,12 @@ export function modeFlag(mode: ExecutionMode, cli: CliName): string {
   return FLAGS[cli][mode];
 }
 
+/** Câu mô tả đúng hành vi của CLI đang chọn. */
+export function modeHint(mode: ExecutionMode, cli: CliPref): string {
+  return cli === "auto" ? getMode(mode).description : vi.modes.notes[cli][mode];
+}
+
 export function formatModeTooltip(mode: ExecutionMode, cli: CliPref): string {
   const flag = cli === "auto" ? `Auto · ${modeFlag(mode, "agy")}` : modeFlag(mode, cli);
-  return `${getMode(mode).description} · ${flag}`;
+  return `${modeHint(mode, cli)} · ${flag}`;
 }

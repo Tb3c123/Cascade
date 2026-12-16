@@ -5,10 +5,16 @@ CONTAINERS = ("claude-cli", "codex-cli")
 SEMVER = re.compile(r"\d+\.\d+\.\d+")
 CLAUDE_FLAGS = ("--print", "--output-format", "--verbose", "--include-partial-messages", "--permission-mode", "--permission-prompts",
                 "--disallowedTools", "--model", "--effort", "--add-dir", "--no-session-persistence", "--resume", "--mcp-config", "--name")
-CODEX_PARSE = (["exec", "--sandbox", "read-only", "resume", "--json", "--skip-git-repo-check", "--help"],
-               ["exec", "--sandbox", "workspace-write", "--approve-for-me", "--add-dir", "/tmp", "--json", "--skip-git-repo-check",
-                "--ephemeral", "-m", "x", "-c", "k=\"v\"", "--help"],
-               ["exec", "--dangerously-bypass-approvals-and-sandbox", "resume", "--json", "--help"], ["app-server", "--help"])
+# Đúng cờ của 4 chế độ. Không kèm prompt nên không gọi model; cờ đúng thì codex thoát mã 1 (thiếu prompt), khác là hỏng.
+CODEX_PARSE = tuple(["exec", *flags, *tail, "--json", "--skip-git-repo-check"]
+                    for flags in (["--sandbox", "read-only"], ["--sandbox", "workspace-write", "-c", "approval_policy=\"never\""],
+                                  ["--sandbox", "danger-full-access", "-c", "approval_policy=\"never\""],
+                                  ["--dangerously-bypass-approvals-and-sandbox"])
+                    for tail in ([], ["resume"]))
+
+# Đúng quyền mà chế độ Auto cấp cho codex; phải gọi được Docker và mạng.
+ACCESS_PROBE = ["sandbox", "-c", "sandbox_mode=\"danger-full-access\"", "--", "sh", "-c",
+                "docker ps -q >/dev/null && python3 -c 'import socket;socket.create_connection((\"127.0.0.1\",8098),3)'"]
 
 class Failed(Exception): pass
 
@@ -38,6 +44,11 @@ def present():
         names.append(name)
     return names
 
+def probe_access(prefix, path):
+    out = run([*prefix, path, *ACCESS_PROBE])
+    if out.returncode != 0:
+        raise Failed(f"codex ở Auto bị chặn Docker hoặc mạng: {out.stderr.strip()[-200:]}")
+
 def gate(cli, path, want):
     """Bản mới phải chạy được ở mọi container và còn đủ cờ Cascade dùng (không gọi model)."""
     for prefix in [[], *[["docker", "exec", c] for c in present()]]:
@@ -51,7 +62,10 @@ def gate(cli, path, want):
             raise Failed(f"Bản mới thiếu cờ: {', '.join(missing)}")
         return
     for args in CODEX_PARSE:
-        if run([path, *args]).returncode != 0:
+        if run([path, *args]).returncode != 1:
             raise Failed(f"Bản mới không nhận: {' '.join(args)}")
+    if run([path, "app-server", "--help"]).returncode != 0:
+        raise Failed("Bản mới không còn `app-server`")
     if "--force" not in run([path, "delete", "--help"]).stdout:
         raise Failed("Bản mới không còn `delete --force`")
+    probe_access([], path)

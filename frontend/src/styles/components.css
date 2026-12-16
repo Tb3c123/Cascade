@@ -127,3 +127,8 @@
   .composer textarea { min-height: 44px; padding-bottom: 10px; }
   .otp input { width: 40px; height: 48px; }
 }
+.wrapup-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.wrapup-btn[aria-busy="true"] { display: inline-flex; align-items: center; gap: 6px; opacity: 1; cursor: progress; color: var(--text); }
+.spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--text); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.mode-hint { display: block; padding: 0 2px; color: var(--text-3); font-size: var(--fs-xs); }

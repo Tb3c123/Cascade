@@ -33,7 +33,12 @@ export const vi = {
     renameThread: "Đổi tên hội thoại", deleteThread: "Xóa hội thoại", deleteConfirm: "Xóa hội thoại này? Không thể hoàn tác.",
     cleanupNative: "Dọn cả phiên gốc của CLI", loadMore: "Tải thêm", openMenu: "Mở menu", closeMenu: "Đóng menu", now: "now",
   },
-  modes: { plan: "Chỉ đọc, phân tích, lập kế hoạch", edit: "Tự sửa tệp Workspace, hạn chế shell", auto: "Tự duyệt an toàn (mặc định)", turbo: "Bỏ qua hỏi duyệt và sandbox" },
+  modes: { plan: "Chỉ đọc, phân tích, lập kế hoạch", edit: "Tự sửa tệp Workspace, hạn chế shell", auto: "Tự duyệt an toàn (mặc định)", turbo: "Bỏ qua hỏi duyệt và sandbox",
+    notes: {
+      agy: { plan: "agy: lập kế hoạch, không sửa tệp", edit: "agy: tự duyệt sửa tệp", auto: "agy: tự duyệt theo chế độ auto", turbo: "agy: bỏ mọi hỏi duyệt" },
+      claude: { plan: "claude: chỉ đọc, không chạy lệnh", edit: "claude: sửa tệp; lệnh cần duyệt bị từ chối", auto: "claude: tự làm, chặn thao tác rủi ro", turbo: "claude: toàn quyền, không hỏi" },
+      codex: { plan: "codex: chỉ đọc, không Docker", edit: "codex: ghi trong dự án, không mạng, không Docker", auto: "codex: toàn quyền, gồm Docker và mạng", turbo: "codex: toàn quyền, gồm Docker và mạng" },
+    } },
   topbar: { untitled: "Hội thoại mới", themeToggle: "Chuyển giao diện Sáng/Tối", settings: "Cài đặt", quota: "Hạn mức", workspace: "Workspace" },
   context: {
     role: "Vai trò", skills: "Kỹ năng", noSkills: "Chưa chọn kỹ năng", attachSession: "Gắn phiên CLI",
@@ -124,7 +129,7 @@ export const vi = {
   tierNames: { light: "Nhẹ", balanced: "Cân bằng", deep: "Sâu", orchestrator: "Điều phối" },
   guardPresets: { compact: "Gọn (8 lượt)", standard: "Chuẩn (12 lượt)", long: "Dài (20 lượt)" },
   autoWrapUp: "Tự động Wrap-up & Mở chat mới khi đầy",
-  wrapUpBtn: "Wrap-up → Chat mới",
+  wrapUpBtn: "Wrap-up → Chat mới", wrapUpRunning: "Đang tóm tắt và tạo chat mới…",
   handoffFrom: "Tiếp nối ngữ cảnh từ chat trước",
   contextShared: "Ngữ cảnh chung 1:1",
   advanced: "Tùy chỉnh nâng cao (MB)",

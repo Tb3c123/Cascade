@@ -2,6 +2,16 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.3.5] — 16/12/2026
+- Wrap-up hiện vòng xoay và trạng thái; bấm dồn hoặc bấm từ nhiều tab chỉ ra một chat mới.
+- Sửa `claude` Turbo và `codex` Edit thoát lỗi ngay khi chạy.
+- Ghi rõ dưới ô nhập: chế độ đang chọn cho phép CLI làm gì.
+
+## [0.3.4] — 16/12/2026
+- `codex` ở Auto có toàn quyền như `agy` và `claude`: hết bị chặn Docker, mạng và ghi tệp.
+- Kiểm tra quyền này sau mỗi lần deploy và cập nhật CLI; hỏng thì ghi LỖI vào log và Kanboard.
+- Chú thích chế độ ghi rõ quyền của `codex`.
+
 ## [0.3.3] — 16/12/2026
 - Sửa không đổi được trạng thái, không sửa được và không bình luận được task Kanboard trong Cascade.
 - Báo lỗi khi Kanboard từ chối thao tác; đổi địa chỉ Kanboard phải nhập lại token.

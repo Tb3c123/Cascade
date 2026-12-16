@@ -42,6 +42,8 @@ pub async fn run_cli_process(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // claude từ chối bỏ hỏi duyệt khi chạy root, trừ khi biết mình nằm trong container.
+    if spec.cli == "claude" && spec.execution_mode == "turbo" { cmd.env("IS_SANDBOX", "1"); }
     #[cfg(unix)]
     unsafe { cmd.pre_exec(|| { libc::setsid(); Ok(()) }); }
     let mut child = cmd.spawn().map_err(|e| AppError::Internal(format!("spawn {bin}: {e}")))?;

@@ -23,3 +23,6 @@
 - [2026-12-16] [PO] Không tự chạy casaos_apply trong lượt chat (restart làm đứt phiên). Sau khi build image, gọi python3 scripts/deploy_when_idle.py: container ngoài đợi hết lượt chat rồi mới deploy, ghi .ai/deploy.log; lượt sau đọc log để xác nhận.
 - [2026-12-16] Cascade: trước deploy phải thêm mục ## [version] vào CHANGELOG.md (deploy_when_idle tự ghi Kanboard); tạo task Kanboard #6 không dùng --author; giờ hiển thị cho PO theo giờ VN (UTC+7).
 - [2026-12-16] Trong container cascade, CASCADE_DIST_DIR=/app/static: vite build sẽ ghi đè UI đang chạy. Luôn đặt CASCADE_DIST_DIR=/tmp/cascade-dist khi build thử.
+- [2026-12-16] [PO 16/12] codex chế độ Auto trong Cascade phải toàn quyền (danger-full-access) như agy/claude; kiểm tra CLI phải thử cả quyền (Docker, mạng), không chỉ chạy được.
+- [2026-12-16] Cascade: đổi cờ quyền của CLI phải chạy thử THẬT đủ Plan/Edit/Auto/Turbo (--help không bắt được cờ xung đột; claude Turbo chạy root cần IS_SANDBOX=1).
+- [2026-12-16] Phiên mới của Cascade đọc .ai/HANDOFF.md để biết việc dở dang (bàn giao 16/12, v0.3.5).

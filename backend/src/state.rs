@@ -2,6 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::db::Db;
+use crate::orchestrator::rollover_guard::RolloverLocks;
 use crate::quota::collector::QuotaCollector;
 use crate::runner::stream::RunHub;
 use crate::workspace::models::ModelCache;
@@ -17,6 +18,7 @@ pub struct AppState {
     pub runs: Arc<RunHub>,
     pub quota: Arc<QuotaCollector>,
     pub bwrap_ready: bool,
+    pub rollovers: RolloverLocks,
     pub internal_token: String,
 }
 
@@ -33,6 +35,7 @@ impl AppState {
             runs: Arc::new(RunHub::default()),
             quota: Arc::new(QuotaCollector::new()),
             bwrap_ready,
+            rollovers: RolloverLocks::default(),
             internal_token,
         }
     }

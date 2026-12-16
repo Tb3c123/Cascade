@@ -3,7 +3,7 @@ use crate::auth::{middleware::AuthSession, random_hex, unix_now};
 use crate::db::{run_repo, settings_repo, thread_repo};
 use crate::error::AppError;
 use crate::orchestrator::failover::{spawn_turn, TurnJob};
-use crate::orchestrator::rollover::execute_rollover;
+use crate::orchestrator::rollover_guard::rollover_once;
 use crate::orchestrator::router::{plan_route, RouteRequest};
 use crate::orchestrator::settings::load_settings;
 use crate::runner::stream::StopStatus;
@@ -140,8 +140,6 @@ pub async fn stop_run(
 pub async fn rollover_thread(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<RolloverReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let thread = st.db.run(move |conn| {
-        thread_repo::get_thread(conn, &id)?.ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))
-    }).await?;
-    Ok(Json(json!(execute_rollover(&st, &thread, req.cli.as_deref(), req.create_new_thread.unwrap_or(true)).await?)))
+    let create = req.create_new_thread.unwrap_or(true);
+    Ok(Json(rollover_once(&st, id, req.cli.as_deref(), create).await?))
 }
