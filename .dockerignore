@@ -14,3 +14,4 @@ memory
 .env
 .env.*
 **/.master_key
+/workspace

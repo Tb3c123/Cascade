@@ -4,6 +4,7 @@ use cascade_server::api::build_router;
 use cascade_server::config::AppConfig;
 use cascade_server::db::{cli_session_repo, Db};
 use cascade_server::state::AppState;
+use cascade_server::welcome;
 use std::net::SocketAddr;
 use tracing_subscriber::EnvFilter;
 
@@ -31,6 +32,12 @@ async fn main() {
         Ok(0) => {}
         Ok(n) => tracing::warn!("Đánh dấu {n} lượt chat bị ngắt do khởi động lại"),
         Err(e) => tracing::error!("Không dọn được lượt chat dở: {e}"),
+    }
+    if let Some(intro) = std::env::var("CASCADE_WELCOME_FILE").ok().and_then(|p| std::fs::read_to_string(p).ok()) {
+        let root = cfg.workspace_root.clone();
+        if let Err(e) = db.run(move |conn| welcome::seed(conn, &root, &intro)).await {
+            tracing::error!("Không tạo được chat giới thiệu: {e}");
+        }
     }
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     let app = build_router(AppState::new(cfg, db));

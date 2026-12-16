@@ -1,5 +1,5 @@
 """Chạy lệnh và cổng kiểm tra bản CLI mới (không gọi model)."""
-import re, subprocess
+import os, re, subprocess
 
 CONTAINERS = ("claude-cli", "codex-cli")
 SEMVER = re.compile(r"\d+\.\d+\.\d+")
@@ -68,4 +68,5 @@ def gate(cli, path, want):
         raise Failed("Bản mới không còn `app-server`")
     if "--force" not in run([path, "delete", "--help"]).stdout:
         raise Failed("Bản mới không còn `delete --force`")
-    probe_access([], path)
+    if os.path.exists("/var/run/docker.sock"):  # bản cài không gắn Docker thì không có gì để kiểm
+        probe_access([], path)

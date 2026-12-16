@@ -75,7 +75,9 @@ def prune(cli, keep):
 
 def update(cli):
     if cli == "agy":
-        out = run(["docker", "exec", "antigravity-cli", "agy", "update"], 300)
+        # Có container terminal agy (NAS) thì cập nhật ở đó, không thì cập nhật tại chỗ.
+        host = run(["docker", "inspect", "antigravity-cli"], 20).returncode == 0
+        out = run([*(["docker", "exec", "antigravity-cli"] if host else []), "agy", "update"], 300)
         if out.returncode != 0:
             raise Failed((out.stderr or out.stdout).strip()[-300:])
         return {"ok": True, "version": version_of(["agy", "--version"])}

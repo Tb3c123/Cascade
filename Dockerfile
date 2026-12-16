@@ -16,15 +16,19 @@ RUN mkdir -p /app && \
 FROM node:20-bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bubblewrap ca-certificates curl git python3 && \
-    curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz | \
-    tar xz --strip-components=1 -C /usr/local/bin docker/docker && \
+    curl -fsSL -o /tmp/docker.tgz "https://download.docker.com/linux/static/stable/$(uname -m)/docker-27.5.1.tgz" && \
+    tar xzf /tmp/docker.tgz --strip-components=1 -C /usr/local/bin docker/docker && rm -f /tmp/docker.tgz && \
     rm -rf /var/lib/apt/lists/*
 RUN npm install -g @anthropic-ai/claude-code @openai/codex && \
     npm cache clean --force
-RUN ln -sf /root/.local/bin/agy /usr/local/bin/agy
+# Bộ cài chính thức của agy (tự kiểm SHA-512). Máy có sẵn /root/.local/bin/agy thì bản đó đứng trước trong PATH.
+RUN curl -fsSL -o /tmp/agy-install.sh https://antigravity.google/cli/install.sh && \
+    bash /tmp/agy-install.sh --dir /usr/local/bin && /usr/local/bin/agy --version && \
+    rm -f /tmp/agy-install.sh
 COPY --from=backend-builder /app/cascade-server /usr/local/bin/cascade-server
 COPY --from=frontend-builder /app/static /app/static
 COPY backend/scripts /app/scripts
+COPY seed /app/seed
 ENV HOME=/root \
     CASCADE_MCP_SCRIPT=/app/scripts/cascade_context_mcp.py \
     CASCADE_PORT=8098 \

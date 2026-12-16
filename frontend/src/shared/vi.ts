@@ -140,6 +140,6 @@ export const vi = {
     notFound: "Không tìm thấy dữ liệu",
     server: "Máy chủ gặp sự cố",
     invalid: "Dữ liệu chưa hợp lệ",
-    bwrap: "Sandbox bwrap chưa sẵn sàng",
+    bwrap: "Máy này không có sandbox bwrap: codex ở Plan và Edit bị hạn chế, hãy dùng Auto.",
   },
 } as const;

@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.0] — 16/12/2026
+- Bộ cài cho máy bất kỳ: `install/cascade.sh` (Linux, macOS) và `cascade.ps1` (Windows), dùng Docker.
+- Image có sẵn cả `agy`, `claude`, `codex`; đăng nhập lưu trong volume riêng.
+- Bản cài mới có workspace mẫu HomeNas Operations và chat `[HomeNas] Main` giới thiệu hệ thống.
+- Cập nhật `agy` và `codex` không còn đòi container của NAS hay Docker.
+- Tự build image x86 và ARM khi gắn tag phiên bản.
+
 ## [0.3.7] — 16/12/2026
 - Nút đang chờ kết quả có vòng xoay: gửi, dừng, đính kèm, sửa lại và revert tin nhắn, Wrap-up (kể cả nút trong dải cảnh báo).
 - Nút Gửi giữ vòng xoay tới khi máy chủ nhận tin, rồi mới hiện nút Dừng.

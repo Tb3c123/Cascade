@@ -1,0 +1,25 @@
+# Bản cài cho máy bất kỳ (Linux, macOS, Windows). Cấu hình NAS nằm ở casaos-compose.yml.
+name: cascade-app
+
+services:
+  cascade:
+    image: ghcr.io/tb3c123/cascade:${CASCADE_TAG:-latest}
+    build: ..
+    restart: unless-stopped
+    entrypoint: ["sh", "/app/scripts/portable-start.sh"]
+    working_dir: /workspace
+    ports:
+      - "${CASCADE_BIND:-127.0.0.1}:${CASCADE_PORT:-8098}:8098"
+    environment:
+      CASCADE_DATA_DIR: /data
+      CASCADE_WORKSPACE_ROOT: /workspace
+      CASCADE_WELCOME_FILE: /app/seed/intro.md
+      CLI_HUB_DIR: /root/.local/bin
+    volumes:
+      - cascade-home:/root # đăng nhập của agy, claude, codex
+      - cascade-data:/data # hội thoại và khóa mã hóa
+      - ${CASCADE_WORKSPACE:-../workspace}:/workspace
+
+volumes:
+  cascade-home:
+  cascade-data:

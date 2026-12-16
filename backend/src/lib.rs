@@ -10,4 +10,5 @@ pub mod quota;
 pub mod runner;
 pub mod state;
 pub mod storage;
+pub mod welcome;
 pub mod workspace;
