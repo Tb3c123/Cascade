@@ -46,11 +46,13 @@ def worker():
     while quiet < 3:
         if time.time() > deadline:
             return log("BỎ DEPLOY: sau 30 phút vẫn còn lượt chat đang chạy")
-        quiet = quiet + 1 if busy() == 0 else 0
         time.sleep(5)
+        quiet = quiet + 1 if busy() == 0 else 0
     out = subprocess.run([sys.executable, APPLY, "--app", "cascade", "--file", str(ROOT / "casaos-compose.yml"),
                           "--wait", "30"], capture_output=True, text=True, check=False)
     log(f"apply: {(out.stdout or out.stderr).strip()[-300:]}")
+    if out.returncode != 0:
+        return log(f"LỖI: apply thoát mã {out.returncode}")
     end = time.time() + HEALTH_WAIT_SECS
     while time.time() < end and running() != wanted():
         time.sleep(5)

@@ -22,7 +22,7 @@ function parseTime(raw: string, now: number): number | null {
   const claude = parseClaude(raw, now);
   if (claude !== null) return claude;
   // Chỉ tin chuỗi ISO; kiểu chữ khác dễ bị hiểu sai múi giờ.
-  const iso = /^\d{4}-\d{2}-\d{2}T/.test(raw) ? Date.parse(raw) : Number.NaN;
+  const iso = /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})$/.test(raw) ? Date.parse(raw) : Number.NaN;
   return Number.isNaN(iso) ? null : iso;
 }
 

@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.3.3] — 16/12/2026
+- Sửa không đổi được trạng thái, không sửa được và không bình luận được task Kanboard trong Cascade.
+- Báo lỗi khi Kanboard từ chối thao tác; đổi địa chỉ Kanboard phải nhập lại token.
+- Deploy dừng khi apply thất bại; thêm cột Cancel cho bảng Kanboard của dự án.
+
 ## [0.3.2] — 16/12/2026
 - Giờ đặt lại hạn mức của cả 3 CLI hiển thị theo giờ Việt Nam.
 - Nhật ký deploy ghi giờ Việt Nam.

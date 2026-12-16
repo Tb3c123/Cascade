@@ -102,7 +102,7 @@ pub async fn create_task(config: &AppConfig, project_id: i64, title: &str, descr
     if let Some(cid) = column_id {
         params["column_id"] = json!(cid);
     }
-    call_rpc(&cfg, "createTask", params).await
+    accepted(call_rpc(&cfg, "createTask", params).await?)
 }
 
 pub async fn update_task(config: &AppConfig, task_id: i64, title: Option<&str>, description: Option<&str>) -> Result<Value, AppError> {
@@ -114,7 +114,15 @@ pub async fn update_task(config: &AppConfig, task_id: i64, title: Option<&str>, 
     if let Some(d) = description {
         params["description"] = json!(d);
     }
-    call_rpc(&cfg, "updateTask", params).await
+    accepted(call_rpc(&cfg, "updateTask", params).await?)
+}
+
+/// Kanboard báo thất bại bằng `false` chứ không trả lỗi RPC.
+fn accepted(result: Value) -> Result<Value, AppError> {
+    if result == Value::Bool(false) {
+        return Err(AppError::BadRequest("Kanboard từ chối thao tác.".into()));
+    }
+    Ok(result)
 }
 
 fn as_i64(v: &Value) -> i64 {
@@ -128,7 +136,7 @@ pub async fn move_task(config: &AppConfig, task_id: i64, column_id: i64) -> Resu
     let swimlane_id = task.get("swimlane_id").map(as_i64).unwrap_or(0);
     let position = task.get("position").map(as_i64).unwrap_or(1);
     let params = json!({ "project_id": project_id, "task_id": task_id, "column_id": column_id, "position": position, "swimlane_id": swimlane_id });
-    call_rpc(&cfg, "moveTaskPosition", params).await
+    accepted(call_rpc(&cfg, "moveTaskPosition", params).await?)
 }
 
 pub async fn get_comments(config: &AppConfig, task_id: i64) -> Result<Value, AppError> {
@@ -138,5 +146,5 @@ pub async fn get_comments(config: &AppConfig, task_id: i64) -> Result<Value, App
 
 pub async fn add_comment(config: &AppConfig, task_id: i64, content: &str) -> Result<Value, AppError> {
     let cfg = KanboardConfig::load(config);
-    call_rpc(&cfg, "createComment", json!({ "task_id": task_id, "content": content })).await
+    accepted(call_rpc(&cfg, "createComment", json!({ "task_id": task_id, "content": content })).await?)
 }

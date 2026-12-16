@@ -103,6 +103,10 @@ pub async fn put_config(
     Json(cfg): Json<KanboardConfig>,
 ) -> Result<Json<Value>, AppError> {
     let prev = KanboardConfig::load(&st.config);
+    // Không gửi token cũ sang một máy chủ khác.
+    if cfg.token.trim().is_empty() && cfg.url.trim() != prev.url.trim() && !prev.token.is_empty() {
+        return Err(AppError::BadRequest("Đổi địa chỉ Kanboard thì cần nhập lại token.".into()));
+    }
     let next = KanboardConfig {
         url: cfg.url,
         user: cfg.user,

@@ -19,7 +19,7 @@ export function createKanboardTask(req: TaskUpdate & { title: string }) {
 }
 
 export function updateKanboardTask(id: number, req: TaskUpdate) {
-  return apiFetch<unknown>(`${base}/tasks/${id}`, { method: "PUT", body: jsonBody(req) });
+  return apiFetch<unknown>(`${base}/tasks/${id}`, { method: "PATCH", body: jsonBody(req) });
 }
 
 export async function getKanboardComments(taskId: number): Promise<KanboardComment[]> {
@@ -28,7 +28,7 @@ export async function getKanboardComments(taskId: number): Promise<KanboardComme
 }
 
 export function addKanboardComment(taskId: number, text: string) {
-  return apiFetch<unknown>(`${base}/tasks/${taskId}/comments`, { method: "POST", body: jsonBody({ text }) });
+  return apiFetch<unknown>(`${base}/tasks/${taskId}/comments`, { method: "POST", body: jsonBody({ content: text }) });
 }
 
 export interface KanboardConfigResp {

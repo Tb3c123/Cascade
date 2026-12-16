@@ -15,4 +15,5 @@ test("đổi UTC sang giờ VN cho cả 3 kiểu", () => {
   assert.equal(formatVnReset("2026-12-17T13:41:21Z", now), "20:41 17/12");
   assert.equal(formatVnReset(String(Date.UTC(2026, 11, 16, 17, 30) / 1000), now), "00:30 17/12");
   assert.equal(formatVnReset("soon", now), "soon");
+  assert.equal(formatVnReset("2026-12-17T13:41:21", now), "2026-12-17T13:41:21");
 });

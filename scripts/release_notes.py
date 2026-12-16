@@ -15,6 +15,6 @@ def post_kanboard(version, body):
     out = subprocess.run([*KANBOARD, "create", "--title", f"Phát hành v{version}", "--desc", body,
                           "--col", "Done", "--dedup-key", f"cascade-v{version}"],
                          capture_output=True, text=True, timeout=60, check=False)
-    result = (out.stdout or out.stderr).strip()[-200:]
+    result = (out.stdout or out.stderr).strip()
     ok = out.returncode == 0 and re.match(r"(CREATED #\d|DEDUP_UPDATED|QUEUED_OFFLINE)", result)
-    return result if ok else f"LỖI ghi Kanboard: {result}"
+    return result[:200] if ok else f"LỖI ghi Kanboard: {result[-200:]}"
