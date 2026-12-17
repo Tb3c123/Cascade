@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import type { WorkspaceInfo } from "../api";
-import { IconChevron, IconFolder, IconPlus } from "../shared/icons";
+import { IconChevron, IconFolder } from "../shared/icons";
 import { vi } from "../shared/vi";
+import { ProjectMenu } from "./ProjectMenu";
 
 export function ProjectGroup({
   ws,
@@ -40,28 +41,8 @@ export function ProjectGroup({
           <IconFolder />
           <span>{ws.name}</span>
           {running && <i className="proj-run" role="img" aria-label={vi.sidebar.running} title={vi.sidebar.running} />}
-          {count > 0 && <small className="proj-count num" title={vi.sidebar.threadCount(count)}>{count}</small>}
         </button>
-        <button
-          type="button"
-          className="btn icon ghost proj-add"
-          aria-label={`${vi.sidebar.newInProject}: ${ws.name}`}
-          title={vi.sidebar.newInProject}
-          onClick={onCreateThread}
-        >
-          <IconPlus />
-        </button>
-        {onDeleteProject && (
-          <button
-            type="button"
-            className="btn icon ghost proj-add"
-            aria-label={`${vi.sidebar.deleteProject}: ${ws.name}`}
-            title={vi.sidebar.deleteProject}
-            onClick={onDeleteProject}
-          >
-            ×
-          </button>
-        )}
+        <ProjectMenu name={ws.name} count={count} onCreateThread={onCreateThread} onDeleteProject={onDeleteProject} />
       </div>
       {open && <div className="proj-items">{children}</div>}
     </div>

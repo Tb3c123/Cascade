@@ -35,7 +35,7 @@ export const vi = {
     newProject: "Tạo dự án mới", projectName: "Tên dự án", createProject: "Tạo dự án",
     deleteProject: "Xóa dự án", deleteProjectConfirm: "Xóa toàn bộ hội thoại và cấu hình CLI của dự án này khỏi Cascade?",
     deleteProjectFiles: "Xóa luôn thư mục mã nguồn trên đĩa",
-    loadMore: "Tải thêm", openMenu: "Mở menu", closeMenu: "Đóng menu", now: "now", docs: "Tài liệu", searchShort: "Tìm kiếm…", running: "Đang trả lời", threadCount: (n: number) => `${n} hội thoại`,
+    loadMore: "Tải thêm", openMenu: "Mở menu", closeMenu: "Đóng menu", now: "now", searchShort: "Tìm kiếm…", running: "Đang trả lời", threadCount: (n: number) => `${n} hội thoại`,
   },
   modes: { plan: "Chỉ đọc, phân tích, lập kế hoạch", edit: "Tự sửa tệp Workspace, hạn chế shell", auto: "Tự duyệt an toàn (mặc định)", turbo: "Bỏ qua hỏi duyệt và sandbox",
     notes: {

@@ -31,14 +31,20 @@
 .stitch-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
 /* Sidebar: gợi ý phím, số hội thoại, chấm đang chạy. Khối code: tên tệp. */
 .search kbd { flex: none; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-3); font: var(--fs-xs) var(--font-mono); }
-.proj-count { margin-left: auto; color: var(--text-3); font-size: var(--fs-xs); }
+.proj-menu-btn { width: 28px; height: 26px; flex: none; margin-right: 2px; color: var(--text-3); font-size: var(--fs-xs); }
+.proj-menu-btn.zero .proj-count { opacity: 0.55; }
+.proj-dots { display: none; font-size: 16px; }
+.proj-menu-btn:is(:focus-visible, [aria-expanded="true"]) { color: var(--text); }
+.proj-menu-btn:is(:focus-visible, [aria-expanded="true"]) .proj-count { display: none; }
+.proj-menu-btn:is(:focus-visible, [aria-expanded="true"]) .proj-dots { display: inline; }
+@media (hover: hover) { .proj-row:hover .proj-count { display: none; } .proj-row:hover .proj-dots { display: inline; } }
+.thread-menu.proj-menu { width: 192px; }
+.proj-menu .thread { white-space: nowrap; font-size: var(--fs-sm); }
 .proj-run { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .code-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .code-name b { overflow: hidden; text-overflow: ellipsis; color: var(--text-2); font-weight: 500; letter-spacing: 0; }
 @media (hover: none) { .search kbd { display: none; } }
-.sb-foot { flex-wrap: wrap; }
-.sb-docs { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); text-decoration: none; }
-.sb-docs:hover { background: var(--hover); color: var(--text); }
+@media (min-width: 769px) { .sb-foot { gap: 8px; } .sidebar-foot-actions { gap: 0; } .sidebar-foot-actions .btn.icon { width: 28px; } }
 a.btn { color: var(--text-2); text-decoration: none; }
 /* Nhánh Git trên topbar (ẩn khi chỗ cho tiêu đề quá hẹp) và trạng thái artifact. */
 .tb-title { container-type: inline-size; }

@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.19] — 17/12/2026
+- Sidebar: mỗi dự án chỉ còn một nút, mặc định là số hội thoại; bấm mở menu "Cuộc trò chuyện mới" và "Xóa dự án" (trước đây là số, nút + và nút × đứng cạnh nhau).
+- Sửa lỗi danh sách dự án dài đẩy "Chủ Workspace" và ô nhập chat ra khỏi màn hình; nay chỉ danh sách dự án cuộn.
+- Bỏ mục "Tài liệu" ở chân sidebar.
+
 ## [0.4.18] — 17/12/2026
 - Tab Design hiện cả màn hình Stitch vừa sinh: danh sách của Stitch có lúc trễ, nên Cascade bù bằng các màn hình được nhắc trong chat, kể cả khi danh sách không rỗng.
 
@@ -96,55 +101,5 @@ Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ g
 - Cập nhật `agy` và `codex` không còn đòi container của NAS hay Docker.
 - Tự build image x86 và ARM khi gắn tag phiên bản.
 
-## [0.3.7] — 16/12/2026
-- Nút đang chờ kết quả có vòng xoay: gửi, dừng, đính kèm, sửa lại và revert tin nhắn, Wrap-up (kể cả nút trong dải cảnh báo).
-- Nút Gửi giữ vòng xoay tới khi máy chủ nhận tin, rồi mới hiện nút Dừng.
-- Cập nhật, lùi bản và kiểm tra lại CLI xoay đúng nút đang chạy; đóng bảng rồi mở lại vẫn thấy.
-- Kanboard, cài đặt, hạn mức, đăng nhập, đăng xuất, gắn phiên, gắn Stitch, quản lý và xóa hội thoại cũng vậy.
-- Gắn Stitch lỗi thì báo lỗi; kiểm tra bản mới xong thì báo kết quả.
-
-## [0.3.6] — 16/12/2026
-- Wrap-up: CLI đang làm việc tự viết prompt bàn giao ngay trong chat, rồi điền sẵn vào ô nhập của chat mới.
-- Wrap-up không còn ghi đè `context.md` của dự án; ghi chú bàn giao đi theo sang chat mới.
-- Bỏ lượt tóm tắt ngầm chờ tối đa 12 giây; lỗi hoặc hết quota thì ghép ngay bản dự phòng.
-- Tóm tắt của chat trước không còn bị chèn lại ở nhiều lượt.
-
-## [0.3.5] — 16/12/2026
-- Wrap-up hiện vòng xoay và trạng thái; bấm dồn hoặc bấm từ nhiều tab chỉ ra một chat mới.
-- Sửa `claude` Turbo và `codex` Edit thoát lỗi ngay khi chạy.
-- Ghi rõ dưới ô nhập: chế độ đang chọn cho phép CLI làm gì.
-
-## [0.3.4] — 16/12/2026
-- `codex` ở Auto có toàn quyền như `agy` và `claude`: hết bị chặn Docker, mạng và ghi tệp.
-- Kiểm tra quyền này sau mỗi lần deploy và cập nhật CLI; hỏng thì ghi LỖI vào log và Kanboard.
-- Chú thích chế độ ghi rõ quyền của `codex`.
-
-## [0.3.3] — 16/12/2026
-- Sửa không đổi được trạng thái, không sửa được và không bình luận được task Kanboard trong Cascade.
-- Báo lỗi khi Kanboard từ chối thao tác; đổi địa chỉ Kanboard phải nhập lại token.
-- Deploy dừng khi apply thất bại; thêm cột Cancel cho bảng Kanboard của dự án.
-
-## [0.3.2] — 16/12/2026
-- Giờ đặt lại hạn mức của cả 3 CLI hiển thị theo giờ Việt Nam.
-- Nhật ký deploy ghi giờ Việt Nam.
-- Deploy bắt buộc có mục CHANGELOG và tự ghi thẻ Kanboard sau khi chạy thành công.
-
-## [0.3.1] — 16/12/2026
-- Bấm vào tên tệp trong chat để xem, mở đúng dòng khi ghi `tệp:dòng`.
-- Tệp `.md` hiện bản đã định dạng; có thẻ tệp cuối câu trả lời.
-- Tìm tệp theo tên, gồm cả thư mục `.ai`; không đi theo liên kết tượng trưng.
-
-## [0.3.0] — 16/12/2026
-- Báo CLI có bản mới; nút cập nhật và lùi bản cho từng CLI.
-- Một kho CLI chung cho mọi container (claude 2.1.348, codex 0.178.0).
-- Sửa `codex` không tiếp tục được hội thoại cũ và lấy sai mã phiên.
-- Danh sách hội thoại `agy` không còn bị giới hạn.
-
-## [0.2.2] — 16/12/2026
-- Xem trước 4 lượt mới nhất trước khi xoá hội thoại.
-- Lượt chat bị ngắt khi khởi động lại được đánh dấu lỗi; deploy chờ lúc rảnh.
-
-## [0.2.1 trở về trước]
-- Trang quản lý lịch sử và dung lượng CLI; chi tiết hạn mức theo từng CLI.
-- Sửa thẻ câu hỏi bị trống; hiện số phiên bản trên giao diện.
-- Đổi tên dự án OmniChat thành Cascade.
+## Cũ hơn
+- Bản 0.3 trở về trước: `docs/changelog-0.3.md`.

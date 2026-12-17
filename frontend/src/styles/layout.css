@@ -1,5 +1,7 @@
 /* Cascade — Layout (DESIGN.md §5, §8). Desktop 260px + linh hoạt; Mobile <= 768px drawer. */
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
+/* Hàng cao đúng bằng màn hình: danh sách dài tự cuộn, không đẩy chân sidebar và ô nhập ra ngoài. */
+.app { grid-template-rows: minmax(0, 1fr); }
 /* Cột phải tự co theo màn hình để khung chat luôn còn ít nhất 360px. */
 .app.has-right { grid-template-columns: var(--sidebar-w) minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - var(--sidebar-w) - 360px)); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
@@ -28,6 +30,7 @@
 .sb-foot { display: flex; align-items: center; gap: 10px; padding: 10px 4px 2px; border-top: 1px solid var(--border); }
 .sidebar-foot-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 .who { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: var(--fs-sm); line-height: 1.3; }
+.who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who small { color: var(--text-3); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- Topbar + dải ngữ cảnh ---- */

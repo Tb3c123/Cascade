@@ -139,9 +139,9 @@ dấu chồng (ặ, ữ, ỗ). Bật `font-feature-settings: "cv11", "ss01"` cho
 - Ô **Tìm kiếm** 32px: icon kính lúp, placeholder "Tìm dự án hoặc hội thoại…", lọc tức thì cả tên dự án lẫn tiêu đề.
 - **Nhóm "Tự do"**: hiển thị các hội thoại độc lập ở phía trên mục Dự án khi có hội thoại tự do.
 - **Mục "Dự án"** (có nút thu gọn/mở rộng toàn bộ ở bên phải): gom từng Project thật trong `<WORKSPACE_ROOT>/`:
-  - Hàng Project: icon thư mục + tên Project (bấm để đóng/mở) + nút **`+`** bên phải tạo nhanh hội thoại ngay trong Project đó.
+  - Hàng Project: icon thư mục + tên Project (bấm để đóng/mở) + **một nút** bên phải: mặc định là số hội thoại, rê chuột hoặc focus đổi thành `⋮`, bấm mở menu "Cuộc trò chuyện mới" / "Xóa dự án". Không thêm nút thứ hai vào hàng này.
   - Hàng hội thoại thụt lề 1 dòng (30px): chấm màu CLI + tiêu đề (ellipsis) + mốc thời gian ngắn bên phải (`tabular-nums`: `now`, `1m`, `2h`, `2d`). Đang chọn: nền `--hover`, `aria-current="true"`.
-- Chân sidebar: avatar người dùng, tên, nút "Xem trước Đăng nhập 2FA".
+- Chân sidebar: avatar, tên (một dòng), phiên bản và 3 nút (dung lượng, cài đặt, đăng xuất). Luôn nằm trong màn hình; chỉ cây dự án được cuộn.
 
 ### 4.2 Topbar + Thanh Quota 3 CLI
 - Cao **52px**, cố định (sticky), nền `--surface` + viền dưới hairline.
