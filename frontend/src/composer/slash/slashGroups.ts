@@ -1,4 +1,4 @@
-import type { SlashItem } from "../api/types";
+import type { SlashItem } from "../../api/types";
 
 function scoreMatch(item: SlashItem, q: string): number {
   const name = item.name.toLowerCase();

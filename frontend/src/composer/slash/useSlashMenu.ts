@@ -1,9 +1,21 @@
 import { useEffect, useState } from "react";
-import { getSlashItems } from "../api";
-import type { SlashItem } from "../api/types";
+import { getSlashItems } from "../../api";
+import type { SlashItem } from "../../api/types";
 import { filterSlashItems } from "./slashGroups";
 
 const cache = new Map<string, Promise<SlashItem[]>>();
+export function loadSlash(workspaceId: string | null | undefined, cli: string): Promise<SlashItem[]> {
+  const key = `${workspaceId ?? ""}:${cli}`;
+  let request = cache.get(key);
+  if (!request) {
+    request = getSlashItems(workspaceId, cli).catch(() => {
+      cache.delete(key);
+      return [];
+    });
+    cache.set(key, request);
+  }
+  return request;
+}
 const trigger = /(?:^|\s)\/([^\s/]*)$/;
 
 function matchSlash(text: string, cursor: number) {
@@ -28,14 +40,7 @@ export function useSlashMenu(workspaceId: string | null | undefined, cli: string
   useEffect(() => {
     if (!searching) return;
     let current = true;
-    let request = cache.get(key);
-    if (!request) {
-      request = getSlashItems(workspaceId, cli).catch(() => {
-        cache.delete(key);
-        return [];
-      });
-      cache.set(key, request);
-    }
+    const request = loadSlash(workspaceId, cli);
     void request.then((items) => {
       if (current) setLoaded({ key, items });
     });

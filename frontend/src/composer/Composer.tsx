@@ -2,16 +2,17 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type FileSearchItem, uploadAttachment } from "../api";
 import type { AttachmentRow, ExecutionMode, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
 import { IconFolder, IconPaperclip } from "../shared/icons";
+import { modeHint } from "../shared/modeFlags";
 import { vi } from "../shared/vi";
 import { AttachmentBar, extractClipboardFiles } from "./AttachmentBar";
 import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelPicker";
 import { MentionMenu } from "./MentionMenu";
-import { modeHint } from "../shared/modeFlags";
 import { ModeSegmented } from "./ModeSegmented";
 import { SendStopButton } from "./SendStopButton";
-import { SlashMenu } from "./SlashMenu";
+import { SlashMenu } from "./slash/SlashMenu";
+import { SlashMirror } from "./slash/SlashText";
+import { useSlashMenu } from "./slash/useSlashMenu";
 import { useMentionMenu } from "./useMentionMenu";
-import { useSlashMenu } from "./useSlashMenu";
 // biome-ignore format: Keep the props within the agreed file line cap.
 export interface ComposerProps extends CliModelPickerProps {
   threadId: string | null;
@@ -31,15 +32,13 @@ export function Composer(p: ComposerProps) {
   const [cursor, setCursor] = useState<number | null>(null); const menuId = useId();
   const slash = useSlashMenu(p.workspaceId, p.cli, text, cursor);
   const mention = useMentionMenu(p.workspaceId, text, cursor);
-  const [autoFailover, setAutoFailover] = useState(true);
-  const [items, setItems] = useState<AttachmentRow[]>([]);
+  const [autoFailover, setAutoFailover] = useState(true); const [items, setItems] = useState<AttachmentRow[]>([]);
   const [uploading, setUploading] = useState(false); const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
-  const [previews, setPreviews] = useState<Record<string, string>>({});
-  const previewUrls = useRef<Record<string, string>>({});
-  const mounted = useRef(true);
+  const [error, setError] = useState(""); const [previews, setPreviews] = useState<Record<string, string>>({});
+  const previewUrls = useRef<Record<string, string>>({}); const mounted = useRef(true);
   const clearPreviews = () => { Object.values(previewUrls.current).forEach(URL.revokeObjectURL); previewUrls.current = {}; setPreviews({}); };
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; Object.values(previewUrls.current).forEach(URL.revokeObjectURL); }; }, []);
+  const hlCli = p.cli === "auto" ? (p.settings.rotation_order[0] ?? "agy") : p.cli; const mirror = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null); const area = useRef<HTMLTextAreaElement>(null);
   const pendingCursor = useRef<number | null>(null);
   useEffect(() => { if (!p.draftInject?.text) return; setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${p.draftInject?.text}` : p.draftInject?.text ?? "")); area.current?.focus(); }, [p.draftInject]);
@@ -94,7 +93,7 @@ export function Composer(p: ComposerProps) {
     setText(""); setItems([]); clearPreviews();
     try {
       const id = p.threadId ?? await p.ensureThread(content);
-      const activeCli = p.cli === "auto" ? (p.settings.rotation_order[0] ?? "agy") : p.cli;
+      const activeCli = hlCli;
       const mapped = p.settings.tier_map[p.tier]?.[activeCli];
       const effModel = p.model || (mapped ? baseModel(p.models[activeCli], mapped.model) : (p.models[activeCli][0]?.id ?? ""));
       const effEffort = p.model ? p.effort : (mapped?.effort ?? p.effort);
@@ -122,7 +121,8 @@ export function Composer(p: ComposerProps) {
       ) : <span className="composer-loc-name">{activeWs ? activeWs.name : vi.app.free}</span>}
       {activeWs?.dir && <span className="composer-loc-path" title={activeWs.dir}>{activeWs.dir}</span>}
     </div>}
-    <textarea ref={area} rows={1} disabled={sending} value={text} aria-label={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} placeholder={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} aria-controls={slash.open ? menuId : undefined} aria-activedescendant={slash.open ? `${menuId}-${slash.activeIndex}` : undefined}
+    <div className={`composer-input c-${hlCli}`}><SlashMirror ref={mirror} text={text} workspaceId={p.workspaceId} cli={hlCli} />
+    <textarea ref={area} onScroll={(e) => { if (mirror.current) mirror.current.scrollTop = e.currentTarget.scrollTop; }} rows={1} disabled={sending} value={text} aria-label={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} placeholder={vi.composer.placeholder(p.cli === "auto" ? "Auto" : p.cli)} aria-controls={slash.open ? menuId : undefined} aria-activedescendant={slash.open ? `${menuId}-${slash.activeIndex}` : undefined}
       onFocus={(e) => setCursor(e.currentTarget.selectionStart)} onBlur={() => setCursor(null)}
       onPaste={(e) => { const f = extractClipboardFiles(e); if (f.length) { e.preventDefault(); void upload(f); } }}
       onSelect={(e) => setCursor(e.currentTarget.selectionStart)} onChange={(e) => { setText(e.currentTarget.value); setCursor(e.currentTarget.selectionStart); }}
@@ -136,7 +136,7 @@ export function Composer(p: ComposerProps) {
           if (slash.open) selectSlash(slash.options[slash.activeIndex]); else selectMention(mention.options[mention.activeIndex]);
         } else if (popup && e.key === "Escape") { e.preventDefault(); popup.close(); }
         else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); }
-      }} />
+      }} /></div>
     <input ref={input} type="file" hidden multiple onChange={(e) => void upload(e.target.files)} />
     <small className="mode-hint" aria-live="polite">{modeHint(p.mode, p.cli)}</small><div className="controls"><div className="ctl-scroll">
       <ModeSegmented mode={p.mode} activeCli={p.cli} onChange={p.onChangeMode} />

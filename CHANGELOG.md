@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.2] — 17/12/2026
+- Chuỗi hỏi–đáp (thẻ câu hỏi, câu trả lời, phần AI tiếp theo) của cùng một CLI nằm trong một khung trả lời, không tách thành nhiều tin nhỏ.
+- Lệnh `/` trong ô nhập và trong tin đã gửi được tô nền theo màu CLI; đổi CLI thì màu đổi, lệnh CLI đó không có thì không tô.
+- Tách mã chat và ô nhập thành thư mục con `reply/` và `slash/`.
+
 ## [0.4.1] — 17/12/2026
 - Bản cài mới có bố cục giống `/mnt/disk1/Workspace`: workspace `Main` (vai trò Main, Assistant, Dev Lead) và `shared/` đầy đủ.
 - `shared/` gồm `dev_skills/` (kèm `CATALOG.md`), `templates/` quy tắc làm việc và `memory/USER.md`; đã bỏ chi tiết riêng của NAS.

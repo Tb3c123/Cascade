@@ -1,0 +1,11 @@
+/* Lệnh "/" được đánh dấu theo màu CLI đang dùng. */
+.slash-hl { padding: 0 3px; margin: 0 -3px; border-radius: 5px; background: var(--cbg, var(--hover)); color: var(--c, inherit); box-shadow: inset 0 0 0 1px var(--cl, var(--border)); font-weight: 600; }
+.composer-input { position: relative; }
+.composer-input .slash-mirror { position: absolute; inset: 0; overflow: hidden; padding: 4px 6px 8px; line-height: 24px; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; }
+.composer-input .slash-mirror .slash-hl { color: transparent; }
+.composer-input textarea { position: relative; }
+@media (max-width: 720px) { .composer-input .slash-mirror { padding-bottom: 10px; } }
+.composer-input .slash-mirror .slash-hl { color: transparent; font-weight: inherit; }
+.qa-answer { margin: 10px 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); overflow-wrap: anywhere; }
+.qa-answer .qa-who { display: block; margin-bottom: 2px; color: var(--text-3); font-size: var(--fs-xs); }
+.qa-answer .md-body > :last-child { margin-bottom: 0; }

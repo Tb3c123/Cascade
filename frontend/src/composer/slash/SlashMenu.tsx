@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { SlashItem } from "../api/types";
+import type { SlashItem } from "../../api/types";
 
 interface SlashMenuProps {
   id: string;

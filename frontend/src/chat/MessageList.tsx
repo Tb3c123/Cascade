@@ -5,6 +5,8 @@ import { vi } from "../shared/vi";
 import { ContextGuardBanner } from "./ContextGuardBanner";
 import { MessageItem } from "./MessageItem";
 import { SwitchBanner } from "./SwitchBanner";
+import { QaGroup } from "./reply/QaGroup";
+import { groupMessages, replyCli } from "./reply/groupMessages";
 
 export interface MessageListProps {
   messages: MessageRow[];
@@ -38,19 +40,30 @@ export function MessageList(props: MessageListProps) {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners, props.contextGuard]);
   const busy = props.rollingOver || props.streamingMsgId !== null;
+  const lastUser = props.messages.map((m) => m.role).lastIndexOf("user");
+  const openIds = new Set(props.messages.slice(lastUser + 1).filter((m) => m.role === "assistant").map((m) => m.id));
   const handoff = props.activeThread?.checkpoint_summary;
   return <div className="chat" ref={box}><div className="chat-col">
     {handoff && <details className="handoff-card"><summary>{vi.handoffFrom}</summary><p>{handoff}</p></details>}
-    {props.messages.map((msg, idx) => <Fragment key={msg.id}>
-      {props.banners.filter((banner) => positions.current.get(banner) === msg.id).map((banner, index) =>
+    {groupMessages(props.messages, props.questionsByMsg).map((group) => {
+      const msg = group[0];
+      const idx = props.messages.indexOf(msg);
+      return <Fragment key={msg.id}>
+      {props.banners.filter((banner) => group.some((m) => positions.current.get(banner) === m.id)).map((banner, index) =>
         <SwitchBanner key={`${msg.id}-${index}`} banner={banner} />)}
-      <MessageItem msg={msg} streaming={msg.id === props.streamingMsgId}
+      {group.length > 1 ? <QaGroup parts={group} openIds={openIds} streamingMsgId={props.streamingMsgId}
+        toolsByMsg={props.toolsByMsg} thinkingByMsg={props.thinkingByMsg} workersByMsg={props.workersByMsg}
+        questionsByMsg={props.questionsByMsg} modelByMsg={props.modelByMsg}
+        onAnswerQuestion={props.onAnswerQuestion} onOpenFile={props.onOpenFile} />
+      : <MessageItem msg={msg} streaming={msg.id === props.streamingMsgId}
         tools={props.toolsByMsg[msg.id]} thinking={props.thinkingByMsg?.[msg.id]} modelLabel={props.modelByMsg[msg.id]}
         workers={props.workersByMsg?.[msg.id]} question={props.questionsByMsg?.[msg.id]} busy={busy}
-        isLastAiBeforeUser={msg.role === "assistant" && !props.messages.slice(idx + 1).some((m) => m.role === "user")}
+        workspaceId={props.activeThread?.workspace_id} slashCli={msg.role === "user" ? replyCli(props.messages, idx) ?? undefined : undefined}
+        isLastAiBeforeUser={openIds.has(msg.id)}
         onAnswerQuestion={props.onAnswerQuestion} onOpenFile={props.onOpenFile}
-        onEdit={props.onEdit} onRevert={props.onRevert} />
-    </Fragment>)}
+        onEdit={props.onEdit} onRevert={props.onRevert} />}
+    </Fragment>;
+    })}
     {props.contextGuard !== "none" && <ContextGuardBanner level={props.contextGuard}
       busy={props.rollingOver || props.streamingMsgId !== null} running={props.rollingOver} onRollover={props.onRollover} />}
   </div></div>;
