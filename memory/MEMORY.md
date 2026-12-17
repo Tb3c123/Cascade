@@ -27,3 +27,6 @@
 - [2026-12-16] Cascade: đổi cờ quyền của CLI phải chạy thử THẬT đủ Plan/Edit/Auto/Turbo (--help không bắt được cờ xung đột; claude Turbo chạy root cần IS_SANDBOX=1).
 - [2026-12-16] Phiên mới của Cascade đọc .ai/HANDOFF.md để biết việc dở dang (bàn giao 16/12, v0.3.5).
 - [2026-12-16] [PO 16/12] Cascade: xong việc thì tự build, test, commit và push origin main (github.com/Tb3c123/Cascade, công khai) — không cần hỏi lại; cấm đưa bí mật/dữ liệu cá nhân vào commit.
+- [2026-12-17] [2026-12-17] 0.4.6 live trên NAS. scripts/deploy_when_idle.py KHÔNG build image: phải docker build -t cascade-app:latest . trước rồi mới deploy (nếu không NAS vẫn chạy bản cũ).
+- [2026-12-17] [2026-12-17] Container có CASCADE_DIST_DIR=/app/static nên npm run build ghi đè giao diện đang chạy; build thử phải đặt CASCADE_DIST_DIR=/tmp/... Host không có cargo: test Rust trong image cascade-rust-dev:local (copy backend/ vào .cache/, mount ghi được).
+- [2026-12-17] [2026-12-17] Đã dọn CLI Project của agy (xoá 10 phiên, gỡ 7 liên kết thread_cli_sessions). Xoá Thread giờ xoá luôn phiên CLI do Cascade tạo (cleanup_native mặc định true).
