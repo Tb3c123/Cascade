@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 // biome-ignore format: compact
-import { type StitchScreensResp, getStitchScreens, linkStitchProject, listStitchProjects, rawWorkspaceFileUrl } from "../api";
+import { type StitchScreensResp, getStitchScreens, linkStitchProject, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchProjectId } from "../api";
 import { useBusy } from "../shared/busy/useBusy";
 import { DesignSwatches } from "./DesignSwatches";
 
@@ -49,11 +49,11 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
     try {
       const res = await getStitchScreens(workspaceId);
       setData(res);
-      setLinkId(res.link?.stitch_project_id ?? "");
+      setLinkId(stitchProjectId(res.link?.stitch_project_id ?? ""));
       if (res.configured) {
         const pr = await listStitchProjects().catch(() => null);
         const list = (pr?.projects as { projects?: Array<{ name?: string; id?: string; title?: string }> } | undefined)?.projects;
-        if (Array.isArray(list)) setProjects(list.map((p) => ({ id: p.id ?? p.name ?? "", title: p.title ?? p.name ?? "" })));
+        if (Array.isArray(list)) setProjects(list.map((p) => ({ id: stitchProjectId(p.id ?? p.name ?? ""), title: p.title ?? stitchProjectId(p.name ?? "") })));
       }
     } catch { setErr("Không tải được dữ liệu Design / Stitch."); }
   }, [workspaceId]);
@@ -64,7 +64,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
   const saveLink = async () => {
     if (!workspaceId) return;
     try {
-      await linkStitchProject(workspaceId, linkId, data?.link?.stitch_url ?? "");
+      await linkStitchProject(workspaceId, stitchProjectId(linkId), data?.link?.stitch_url ?? "");
       await load();
     } catch { setErr("Không gắn được Stitch."); }
   };
@@ -110,7 +110,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
           {active.html ? (
             <iframe className={`design-frame${mobile ? " mobile" : ""}`} sandbox="allow-same-origin" title={active.title} srcDoc={active.html} />
           ) : (
-            <img className="design-frame" style={{ objectFit: "contain" }} alt={active.title} src={active.path ? rawWorkspaceFileUrl(active.path, workspaceId) : active.url} referrerPolicy="no-referrer" />
+            <img className="design-frame" style={{ objectFit: "contain" }} alt={active.title} src={active.path ? rawWorkspaceFileUrl(active.path, workspaceId) : stitchAssetUrl(active.url)} referrerPolicy="no-referrer" />
           )}
         </div>
       ) : screens.length === 0 ? (
@@ -121,7 +121,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
             <button key={s.id} type="button" className="design-card" onClick={() => setActive(s)}>
               {s.kind === "image" && s.path ? <img className="design-thumb" alt={s.title} src={rawWorkspaceFileUrl(s.path, workspaceId)} />
                 : s.html ? <iframe className="design-thumb" sandbox="" title={s.title} srcDoc={s.html} />
-                : s.url ? <img className="design-thumb" style={{ objectFit: "cover", objectPosition: "top" }} alt={s.title} src={s.url} referrerPolicy="no-referrer" />
+                : s.url ? <img className="design-thumb" style={{ objectFit: "cover", objectPosition: "top" }} alt={s.title} src={stitchAssetUrl(s.url)} referrerPolicy="no-referrer" />
                 : <div className="design-thumb" style={{ display: "grid", placeItems: "center", color: "#555" }}>Stitch Screen</div>}
               <strong>{s.title}</strong>
               <span className="ov-empty" style={{ padding: 0 }}>{s.path ?? s.id}</span>

@@ -1,5 +1,8 @@
 //! Google Stitch MCP HTTP proxy & local DESIGN.md/.stitch workspace scanner.
 mod autolink;
+mod local;
+mod project;
+pub mod proxy;
 use crate::auth::middleware::AuthSession;
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -9,7 +12,7 @@ use axum::extract::{Query, State};
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{env, fs, path::{Path, PathBuf}, process::Stdio, time::Duration};
+use std::{env, fs, path::PathBuf, process::Stdio, time::Duration};
 use tokio::{io::AsyncWriteExt, process::Command};
 
 #[derive(Deserialize)]
@@ -58,7 +61,7 @@ pub async fn put_link(State(st): State<AppState>, AuthSession(_): AuthSession, J
     }
     let dir = st.config.data_dir.join("workspaces").join(&req.workspace_id);
     fs::create_dir_all(&dir).map_err(|e| AppError::Internal(e.to_string()))?;
-    let link = StitchLink { stitch_project_id: req.stitch_project_id.trim().into(), stitch_url: req.stitch_url.trim().into() };
+    let link = StitchLink { stitch_project_id: project::normalize_id(&req.stitch_project_id), stitch_url: req.stitch_url.trim().into() };
     fs::write(dir.join("stitch.json"), serde_json::to_string(&link).unwrap_or_default()).map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(Json(json!({ "ok": true, "link": link })))
 }
@@ -72,7 +75,7 @@ pub async fn list_projects(State(st): State<AppState>, AuthSession(_): AuthSessi
 
 pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSession, Query(q): Query<WsQuery>) -> Result<Json<Value>, AppError> {
     let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
-    let (design_md, local_screens) = (fs::read_to_string(dir.join("DESIGN.md")).ok(), scan_local_designs(&dir));
+    let (design_md, local_screens) = (fs::read_to_string(dir.join("DESIGN.md")).ok(), local::scan_local_designs(&dir));
     let mut link = load_stitch_link(&st.config, q.workspace_id.as_deref());
     let key = load_stitch_key(&st.config);
     let mut remote = Value::Array(vec![]);
@@ -80,13 +83,15 @@ pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSessio
     if link.is_none() && !key.is_empty() {
         if let Some((l, v)) = autolink::try_autolink(&st, q.workspace_id.as_deref(), &key).await { link = Some(l); remote = v; }
     }
-    if !key.is_empty() && remote.as_array().is_some_and(Vec::is_empty) {
-        if let Some(l) = &link {
-            if !l.stitch_project_id.is_empty() {
-                match call_stitch_mcp(&key, "list_screens", json!({ "projectId": l.stitch_project_id })).await {
-                    Ok(v) => remote = v,
-                    Err(e) => remote_error = Some(e.to_string()),
-                }
+    if !key.is_empty() && project::screens_of(&remote).is_empty() {
+        if let Some(l) = link.as_ref().filter(|l| !l.stitch_project_id.is_empty()) {
+            let id = project::normalize_id(&l.stitch_project_id);
+            match call_stitch_mcp(&key, "list_screens", json!({ "projectId": id })).await {
+                Ok(v) => remote = Value::Array(project::screens_of(&v)),
+                Err(e) => remote_error = Some(e.to_string()),
+            }
+            if project::screens_of(&remote).is_empty() && remote_error.is_none() {
+                remote = project::thumbnail_screens(&key, &id).await;
             }
         }
     }
@@ -96,29 +101,7 @@ pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSessio
     })))
 }
 
-fn scan_local_designs(dir: &Path) -> Vec<Value> {
-    let mut out = Vec::new();
-    for sub in [".stitch", "docs/design"] {
-        let p = dir.join(sub);
-        let Ok(rd) = fs::read_dir(&p) else { continue };
-        for entry in rd.flatten().take(32) {
-            let path = entry.path();
-            if !path.is_file() { continue; }
-            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
-            let rel = format!("{sub}/{}", entry.file_name().to_string_lossy());
-            let name = entry.file_name().to_string_lossy().to_string();
-            if ext == "html" || ext == "htm" {
-                let html = fs::read_to_string(&path).unwrap_or_default();
-                out.push(json!({ "id": rel, "title": name, "kind": "html", "path": rel, "html": html }));
-            } else if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "svg") {
-                out.push(json!({ "id": rel, "title": name, "kind": "image", "path": rel }));
-            }
-        }
-    }
-    out
-}
-
-async fn call_stitch_mcp(key: &str, tool: &str, args: Value) -> Result<Value, AppError> {
+pub(super) async fn call_stitch_mcp(key: &str, tool: &str, args: Value) -> Result<Value, AppError> {
     let py = r#"import json, sys, urllib.request
 p = json.loads(sys.stdin.read())
 body = json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":p["tool"],"arguments":p["args"]}}).encode()

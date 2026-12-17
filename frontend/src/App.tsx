@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
-import { attachSession, createWorkspace, deleteWorkspace, getThread, revertThreadMessages } from "./api";
+import { attachSession, createWorkspace, deleteWorkspace, getThread } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
@@ -15,6 +15,7 @@ import { vi } from "./shared/vi";
 import { Sidebar } from "./sidebar/Sidebar";
 import { Topbar } from "./topbar/Topbar";
 import { useAppData } from "./useAppData";
+import { useRevert } from "./useRevert";
 import { useThreadController } from "./useThreadController";
 import { useWrapUp } from "./useWrapUp";
 
@@ -64,6 +65,7 @@ export function App() {
     setActionError("");
     return job.then(() => {}).catch(() => setActionError(vi.errors.generic));
   };
+  const onRevert = useRevert(chat, activeId, perform, (text) => setDraftInject({ key: Date.now(), text }));
   const loggedOut = () => {
     setAuthenticated(false);
     setAuthKey((k) => k + 1);
@@ -107,8 +109,7 @@ export function App() {
             } }}
           list={{ ...chat, rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
             onOpenFile: openRight,
-            onRevert: (seq, restoreGit) => activeId ? perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))) : undefined,
-            onEdit: (seq, content) => activeId ? perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))) : undefined }}
+            onRevert }}
           onAnswerQuestion={(qCli, content) => {
             if (!activeId || chat.streamingMsgId || wrap.busy) return Promise.resolve(false);
             const sent = chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }); void perform(sent); return sent;

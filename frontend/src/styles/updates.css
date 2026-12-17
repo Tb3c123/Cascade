@@ -1,4 +1,4 @@
-/* Cascade — Phiên bản CLI: chấm báo, nút cập nhật, thông báo. */
+/* Cascade — Phiên bản CLI: chấm báo, nút cập nhật, thông báo; cuối tệp là khung cuộn chat. */
 .q-new { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
 .upd-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .upd .ctl { height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: transparent; color: var(--text); font-size: var(--fs-xs); }
@@ -6,7 +6,7 @@
 .upd-toast {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  top: calc(var(--topbar-h) + 10px);
   z-index: 80;
   display: flex;
   align-items: center;
@@ -20,3 +20,11 @@
   font-size: var(--fs-sm);
 }
 .upd-toast button { flex: none; white-space: nowrap; }
+/* Cascade — khung cuộn của chat và nút "Xuống cuối". */
+.chat-wrap { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.to-bottom {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5;
+  padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--elevated); color: var(--text); font-size: var(--fs-xs); box-shadow: var(--shadow-md); cursor: pointer;
+}
+.to-bottom:hover { background: var(--hover); }

@@ -120,10 +120,6 @@
 .msg-actions button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .msg-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
 .msg-git { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); cursor: pointer; }
-.msg-edit-box {
-  width: 100%; padding: 6px 8px; border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm); background: var(--bg); color: var(--text); resize: vertical;
-}
 
 
 .worker-card {

@@ -15,11 +15,10 @@ export interface ChatPaneProps {
   composer: ComposerProps;
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>;
   onOpenFile?: (path: string) => void;
-  onEdit?: (seq: number, content: string) => unknown;
-  onRevert?: (seq: number, restoreGit: boolean) => unknown;
+  onRevert?: (seq: number, restoreGit: boolean, content: string) => unknown;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function ChatPane({ threadId, context, list, workersByMsg, empty, composer, onAnswerQuestion, onOpenFile, onEdit, onRevert }: ChatPaneProps) {
+export function ChatPane({ threadId, context, list, workersByMsg, empty, composer, onAnswerQuestion, onOpenFile, onRevert }: ChatPaneProps) {
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [dropped, setDropped] = useState<ComposerProps["droppedFiles"]>(null);
@@ -30,7 +29,7 @@ export function ChatPane({ threadId, context, list, workersByMsg, empty, compose
     onDrop={(e) => { e.preventDefault(); dragDepth.current = 0; setDragging(false); if (e.dataTransfer.files.length) setDropped({ key: Date.now(), files: e.dataTransfer.files }); }}>
     {dragging && <div className="drop-overlay">{vi.composer.dropHint}</div>}
     <ThreadContextBar {...context} />
-    {!threadId && list.messages.length === 0 ? <EmptyState {...empty} /> : <MessageList {...list} workersByMsg={workersByMsg} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} onEdit={onEdit ?? list.onEdit} onRevert={onRevert ?? list.onRevert} />}
+    {!threadId && list.messages.length === 0 ? <EmptyState {...empty} /> : <MessageList {...list} workersByMsg={workersByMsg} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} onRevert={onRevert ?? list.onRevert} />}
     <Composer {...composer} droppedFiles={dropped} />
   </div>;
 }

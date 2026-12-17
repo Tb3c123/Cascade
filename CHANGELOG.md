@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.11] — 17/12/2026
+- Revert: một nút duy nhất trên tin nhắn của bạn, bấm được cả khi CLI đang nghĩ. Nó dừng CLI ngay, xóa từ tin nhắn đó trở đi và đưa nguyên văn đoạn chat về thanh nhập để sửa rồi gửi lại. Bỏ nút Sửa vì trùng việc.
+- Máy chủ chờ CLI dừng hẳn rồi mới xóa tin nhắn, nên CLI không thể ghi đè lên phần vừa revert.
+- Chat chỉ tự cuộn xuống đáy khi bạn đang ở gần đáy hoặc vừa gửi tin; cuộn lên đọc thì có nút "Xuống cuối". Thông báo cập nhật CLI dời lên góc trên, không đè nút Gửi.
+- Stitch: chọn dự án từ danh sách không còn gắn ID dạng `projects/…` làm tab Design trống; dự án chưa có màn hình thì hiện ảnh đại diện; ảnh Stitch được máy chủ tải hộ qua `/api/stitch/asset` (chỉ host Google cho phép, khóa API không gửi sang host ảnh).
+
 ## [0.4.10] — 17/12/2026
 - Cột phải chỉ tự mở báo cáo `.ai/*.html` được tạo hoặc sửa trong chính lượt vừa xong. Nhắc tên tệp cũ không còn làm nó bật lên; nhắc nhiều tệp thì mở tệp mới nhất.
 - Báo cáo đang mở mà bị ghi đè thì tab tải lại nội dung mới, không giữ bản cũ.

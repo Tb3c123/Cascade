@@ -6,6 +6,7 @@ pub mod claude;
 pub mod codex;
 pub mod process;
 pub mod question;
+pub mod stop_wait;
 pub mod stream;
 
 use crate::config::AppConfig;

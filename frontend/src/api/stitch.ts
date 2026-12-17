@@ -60,6 +60,17 @@ export function getStitchScreens(workspaceId?: string | null) {
   return apiFetch<StitchScreensResp>(`/api/stitch/screens${q}`);
 }
 
+/** Ảnh Stitch cần máy chủ tải hộ vì trình duyệt không có khóa API. */
+export function stitchAssetUrl(url?: string) {
+  return url && /^https:\/\//.test(url) ? `/api/stitch/asset?url=${encodeURIComponent(url)}` : url;
+}
+
+/** Chấp nhận `123`, `projects/123` hoặc đường dẫn dự án; trả về đúng ID số. */
+export function stitchProjectId(raw: string) {
+  const tail = raw.trim().split("projects/").pop() ?? "";
+  return tail.split(/[/?#\s]/)[0] ?? "";
+}
+
 export function getProjectOverview(workspaceId?: string | null) {
   const q = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : "";
   return apiFetch<OverviewResp>(`/api/overview${q}`);
