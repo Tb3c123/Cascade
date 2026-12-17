@@ -24,12 +24,19 @@ export interface StitchScreensResp {
   remote_screens: unknown;
   remote_error?: string | null;
 }
+export interface ArtifactItem {
+  name: string;
+  path: string;
+  kind: string;
+  modified_at?: number | null;
+  status?: "writing" | "done" | null;
+}
 export interface OverviewResp {
   workspace_dir: string;
   git_changes: Array<{ status: string; path: string }>;
   git_stats?: { added: number; deleted: number };
   git_diff: string;
-  artifacts: Array<{ name: string; path: string; kind: string }>;
+  artifacts: ArtifactItem[];
   files: Array<{ name: string; path: string; is_dir: boolean }>;
   stitch_link?: StitchLink | null;
 }
@@ -80,4 +87,8 @@ export function stitchProjectId(raw: string) {
 export function getProjectOverview(workspaceId?: string | null) {
   const q = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : "";
   return apiFetch<OverviewResp>(`/api/overview${q}`);
+}
+
+export function getGitBranch(workspaceId: string) {
+  return apiFetch<{ branch: string | null }>(`/api/git/branch?workspace_id=${encodeURIComponent(workspaceId)}`);
 }

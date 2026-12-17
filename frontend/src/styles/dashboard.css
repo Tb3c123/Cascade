@@ -40,3 +40,13 @@
 .sb-docs { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); text-decoration: none; }
 .sb-docs:hover { background: var(--hover); color: var(--text); }
 a.btn { color: var(--text-2); text-decoration: none; }
+/* Nhánh Git trên topbar (ẩn khi chỗ cho tiêu đề quá hẹp) và trạng thái artifact. */
+.tb-title { container-type: inline-size; }
+.branch-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 160px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-2); font: var(--fs-xs) var(--font-mono); }
+.branch-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.branch-chip .i { flex: none; width: 13px; height: 13px; }
+@container (max-width: 380px) { .branch-chip { display: none; } }
+.art-meta { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--text-3); font-size: var(--fs-xs); }
+.art-status.ok { color: var(--ok); }
+.art-status.warn { color: var(--warn); }
+.art-status.view { color: var(--primary); }

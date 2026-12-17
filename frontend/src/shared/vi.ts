@@ -43,7 +43,7 @@ export const vi = {
       claude: { plan: "claude: chỉ đọc, không chạy lệnh", edit: "claude: sửa tệp; lệnh cần duyệt bị từ chối", auto: "claude: tự làm, chặn thao tác rủi ro", turbo: "claude: toàn quyền, không hỏi" },
       codex: { plan: "codex: chỉ đọc, không Docker", edit: "codex: ghi trong dự án, không mạng, không Docker", auto: "codex: toàn quyền, gồm Docker và mạng", turbo: "codex: toàn quyền, gồm Docker và mạng" },
     } },
-  topbar: { untitled: "Hội thoại mới", themeToggle: "Chuyển giao diện Sáng/Tối", settings: "Cài đặt", quota: "Hạn mức", workspace: "Workspace" },
+  topbar: { untitled: "Hội thoại mới", themeToggle: "Chuyển giao diện Sáng/Tối", settings: "Cài đặt", quota: "Hạn mức", workspace: "Workspace", branch: "Nhánh Git" },
   context: {
     role: "Vai trò", skills: "Kỹ năng", noSkills: "Chưa chọn kỹ năng", attachSession: "Gắn phiên CLI",
     rollover: "Làm mới ngữ cảnh", rolloverDone: "Đã làm mới ngữ cảnh",

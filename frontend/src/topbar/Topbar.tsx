@@ -6,11 +6,14 @@ import { vi } from "../shared/vi";
 import { updatesVi } from "../updates/text";
 import { useCliUpdates } from "../updates/useCliUpdates";
 import { VersionSection } from "../updates/VersionSection";
+import { BranchChip } from "./BranchChip";
 import { QuotaChip } from "./QuotaChip";
 import { QuotaPopover } from "./QuotaPopover";
 
 export interface TopbarProps {
   workspaceName: string;
+  workspaceId?: string | null;
+  running: boolean;
   threadTitle: string;
   executionMode: ExecutionMode;
   activeCli: CliPref;
@@ -64,6 +67,7 @@ export function Topbar(p: TopbarProps) {
       <div className="tb-title">
         <span className="crumb">{p.workspaceName} /</span>
         <h1>{p.threadTitle}</h1>
+        <BranchChip workspaceId={p.workspaceId} running={p.running} />
         <span
           id="ws-badge"
           className={`perm ${info.className}`}

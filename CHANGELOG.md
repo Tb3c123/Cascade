@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.17] — 17/12/2026
+- Thanh trên cùng hiện nhánh Git của dự án; tự đọc lại khi một lượt chạy bắt đầu hoặc kết thúc và khi quay lại cửa sổ. Chỗ hẹp thì tự ẩn để nhường tiêu đề.
+- Artifacts hiện giờ sửa gần nhất; Plan, Report và tệp trong `.ai/artifacts` có trạng thái "Đang viết", "Đã xong" hoặc "Đang xem".
+- Cột phải tự cập nhật khi lượt chạy kết thúc, không phải đóng rồi mở lại.
+- Bấm tệp trong `.ai/artifacts` mở đúng tệp đó (trước đây mở nhầm tab Design trống).
+
 ## [0.4.16] — 17/12/2026
 - Nhật ký công cụ hiện thời gian chạy thật của từng lệnh và tổng thời gian (trước đây luôn ghi "0,1 giây"); công cụ của `claude` có dấu ✓ hoặc × khi chạy xong.
 - Khối code hiện tên tệp khi CLI có ghi (```` ```ts:src/a.ts ````, `title="…"` hoặc chú thích ở dòng đầu).

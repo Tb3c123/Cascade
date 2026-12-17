@@ -81,6 +81,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/files/read", get(integrations::files::read_file))
         .route("/api/files/raw", get(integrations::files::read_raw))
         .route("/api/files/search", get(integrations::overview::search_files))
+        .route("/api/git/branch", get(integrations::overview::branch::get_branch))
         .route("/api/overview", get(integrations::overview::get_overview))
         .route("/api/stitch/config", get(integrations::stitch::get_config).put(integrations::stitch::put_config))
         .route("/api/stitch/projects", get(integrations::stitch::list_projects))

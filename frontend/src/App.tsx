@@ -88,7 +88,7 @@ export function App() {
         onDeleteProject={async (id, deleteFiles) => { await deleteWorkspace(id, deleteFiles); if (activeWsId === id) await controller.selectThread(null); data.refresh(); }}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} />
       <main className="main">
-        <Topbar workspaceName={activeWs?.name ?? vi.app.free} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
+        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
           theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen}
           onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar}
           onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
@@ -136,7 +136,7 @@ export function App() {
       </main>
       <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces}
         kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()}
-        externalFile={rightFile}
+        externalFile={rightFile} running={!!chat.streamingMsgId}
         onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }}
         onClose={() => setOverviewOpen(false)}
         onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />

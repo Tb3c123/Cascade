@@ -1,26 +1,20 @@
 import type { OverviewResp, WorkerRunEntry } from "../api";
+import { ArtifactList } from "./artifacts/ArtifactList";
 
 export interface OverviewDrawerProps {
   overview: OverviewResp | null;
   workers: WorkerRunEntry[];
+  viewing: string;
   onOpenDesign: () => void;
   onOpenReview: () => void;
   onOpenKanboard: () => void;
   onOpenFile: (path: string) => void;
 }
 
-const ARTIFACT_GROUPS = ["Plan", "Report", "Design", "Docs"] as const;
-function artifactGroup(a: { name: string; path: string; kind: string }): (typeof ARTIFACT_GROUPS)[number] {
-  const n = a.path.toUpperCase();
-  if (a.kind === "design" || n.includes("DESIGN")) return "Design";
-  if (n.includes("PLAN")) return "Plan";
-  if (n.includes("REPORT") || n.includes("REVIEW")) return "Report";
-  return "Docs";
-}
-
 export function OverviewDrawer({
   overview,
   workers,
+  viewing,
   onOpenDesign,
   onOpenReview,
   onOpenKanboard,
@@ -72,29 +66,7 @@ export function OverviewDrawer({
           ))
         )}
       </div>
-      <div className="ov-sec">
-        <div className="ov-sec-title">
-          <span>Artifacts</span>
-          <span className="ov-badge">{artifacts.length}</span>
-        </div>
-        {artifacts.length === 0 ? (
-          <p className="ov-empty">Không có artifact.</p>
-        ) : (
-          ARTIFACT_GROUPS.map((g) => {
-            const items = artifacts.filter((a) => artifactGroup(a) === g);
-            return items.length === 0 ? null : (
-              <div key={g} className="ov-group">
-                <div className="ov-group-title">{g}</div>
-                {items.map((a) => (
-                  <button key={a.path} type="button" className="ov-row" onClick={() => (a.kind === "design" ? onOpenDesign() : onOpenFile(a.path))}>
-                    <span>{a.name}</span>
-                  </button>
-                ))}
-              </div>
-            );
-          })
-        )}
-      </div>
+      <ArtifactList items={artifacts} viewing={viewing} onOpenDesign={onOpenDesign} onOpenFile={onOpenFile} />
       <div className="ov-sec">
         <div className="ov-sec-title">
           <span>Files</span>

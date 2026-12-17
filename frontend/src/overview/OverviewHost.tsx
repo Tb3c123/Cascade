@@ -16,6 +16,7 @@ export interface OverviewHostProps {
   workspaces: WorkspaceInfo[];
   kanboardProjectId: number;
   workers: WorkerRunEntry[];
+  running: boolean;
   externalFile?: { key: number; path: string } | null;
   onResize: (w: number) => void;
   onClose: () => void;
@@ -61,10 +62,12 @@ export function OverviewHost(p: OverviewHostProps) {
     setActive("file");
   }, [p.externalFile]);
 
+  // Lượt bắt đầu hoặc kết thúc làm đổi tệp, nên đọc lại để trạng thái artifact và số dòng sửa không bị cũ.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `running` chỉ dùng để kích hoạt đọc lại.
   useEffect(() => {
     if (!p.open) return;
     void getProjectOverview(p.workspaceId).then(setOverview).catch(() => {});
-  }, [p.open, p.workspaceId]);
+  }, [p.open, p.workspaceId, p.running]);
 
   if (!p.open) return null;
 
@@ -113,7 +116,7 @@ export function OverviewHost(p: OverviewHostProps) {
         <button type="button" className="btn icon ghost" aria-label="Đóng Overview" onClick={p.onClose}><IconX /></button>
       </div>
       {active === "overview" && (
-        <OverviewDrawer overview={overview} workers={p.workers}
+        <OverviewDrawer overview={overview} workers={p.workers} viewing={tabs.includes("file") ? filePath : ""}
           onOpenDesign={() => openTab("design")} onOpenReview={() => openTab("review")}
           onOpenKanboard={() => openTab("kanboard")} onOpenFile={(fp) => { setFilePath(fp); openTab("file"); }} />
       )}

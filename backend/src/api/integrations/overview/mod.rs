@@ -1,4 +1,7 @@
 //! Project Overview API: git diff summary/stats, recursive file search & artifacts.
+mod artifacts;
+pub mod branch;
+
 use crate::api::integrations::stitch::{load_stitch_link, resolve_ws_dir};
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
@@ -22,7 +25,9 @@ pub async fn get_overview(
 ) -> Result<Json<Value>, AppError> {
     let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
     let (changes, diff_text, added, deleted) = git_review(&dir);
-    let artifacts = collect_artifacts(&st.config.data_dir, &dir, q.workspace_id.as_deref());
+    let ws = q.workspace_id.clone();
+    let running_since = st.db.run(move |c| artifacts::running_since(c, ws.as_deref())).await.unwrap_or_default();
+    let artifacts = artifacts::collect(&st.config.data_dir, &dir, q.workspace_id.as_deref(), running_since);
     let files = list_top_files(&dir);
     let stitch_link = load_stitch_link(&st.config, q.workspace_id.as_deref());
     Ok(Json(json!({
@@ -99,31 +104,6 @@ fn git_review(dir: &Path) -> (Vec<Value>, String, usize, usize) {
         diff.push_str("\n... (truncated)");
     }
     (changes, diff, added, deleted)
-}
-
-fn collect_artifacts(data_dir: &Path, ws_dir: &Path, ws_id: Option<&str>) -> Vec<Value> {
-    let mut items = Vec::new();
-    for rel in ["DESIGN.md", "AGENTS.md", "memory/MEMORY.md", ".ai/PLAN.md", ".ai/REVIEW.md", ".ai/PLAN.html", ".ai/REPORT.html", ".state/runs/adhoc/checkpoint.md"] {
-        if ws_dir.join(rel).is_file() {
-            items.push(json!({ "name": rel, "path": rel, "kind": if rel == "DESIGN.md" { "design" } else { "doc" } }));
-        }
-    }
-    if let Some(id) = ws_id.filter(|s| !s.is_empty()) {
-        if data_dir.join("workspaces").join(id).join("context.md").is_file() {
-            items.push(json!({ "name": "context.md (shared)", "path": "context.md", "kind": "context" }));
-        }
-    }
-    for sub in [".stitch", "docs/design", ".ai/artifacts"] {
-        if let Ok(rd) = fs::read_dir(ws_dir.join(sub)) {
-            for e in rd.flatten().take(12) {
-                if e.path().is_file() {
-                    let rel = format!("{sub}/{}", e.file_name().to_string_lossy());
-                    items.push(json!({ "name": rel, "path": rel, "kind": "design" }));
-                }
-            }
-        }
-    }
-    items
 }
 
 fn list_top_files(dir: &Path) -> Vec<Value> {
