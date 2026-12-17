@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.5] — 17/12/2026
+- Hội thoại mới của `agy` vào đúng project của workspace thay vì `CLI Project` chung: Cascade truyền `--project` cho phiên mới.
+- Tìm project `agy` theo thư mục workspace; chưa có thì tự tạo tệp project (dùng được trên bản cài mới). Lỗi ghi tệp thì bỏ qua, chat vẫn chạy.
+- Phiên đang chạy (resume `-r`), phiên tạm và chat tự do giữ nguyên. `claude` và `codex` không đổi.
+
 ## [0.4.4] — 17/12/2026
 - Mở tab Screens của workspace chưa gắn Stitch: nếu chat của workspace có link hoặc ID dự án Stitch thì tự gắn và hiện màn hình, không cần bấm Gắn.
 

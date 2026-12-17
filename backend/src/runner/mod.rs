@@ -1,6 +1,7 @@
 //! Multi-CLI non-interactive runner adapters (agy, claude, codex) & SSE hub.
 
 pub mod agy;
+pub mod agy_project;
 pub mod claude;
 pub mod codex;
 pub mod process;
