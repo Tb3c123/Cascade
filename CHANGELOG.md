@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.3] — 17/12/2026
+- Tab Screens hiện ảnh các màn hình từ Stitch Project đã gắn: trước đây Stitch trả ảnh dạng đối tượng nên thẻ chỉ ghi "Stitch Screen" và xem trước trống.
+
 ## [0.4.2] — 17/12/2026
 - Chuỗi hỏi–đáp (thẻ câu hỏi, câu trả lời, phần AI tiếp theo) của cùng một CLI nằm trong một khung trả lời, không tách thành nhiều tin nhỏ.
 - Lệnh `/` trong ô nhập và trong tin đã gửi được tô nền theo màu CLI; đổi CLI thì màu đổi, lệnh CLI đó không có thì không tô.

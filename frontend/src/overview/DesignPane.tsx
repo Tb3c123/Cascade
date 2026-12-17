@@ -23,12 +23,12 @@ function normalizeRemote(raw: unknown): ScreenCard[] {
   if (!Array.isArray(arr)) return [];
   return arr.map((s, i) => {
     const r = (s ?? {}) as Record<string, unknown>;
+    const file = (v: unknown) => (typeof v === "string" ? v : (v as { downloadUrl?: string } | null)?.downloadUrl);
     return {
       id: String(r.name ?? r.id ?? `remote-${i}`),
       title: String(r.title ?? r.displayName ?? `Screen ${i + 1}`),
-      kind: r.htmlCode || r.html ? "html" : "remote",
-      html: typeof r.htmlCode === "string" ? r.htmlCode : typeof r.html === "string" ? r.html : undefined,
-      url: typeof r.screenshotUrl === "string" ? r.screenshotUrl : typeof r.url === "string" ? r.url : undefined,
+      kind: "remote",
+      url: file(r.screenshot) ?? file(r.screenshotUrl) ?? file(r.url),
     };
   });
 }
@@ -110,7 +110,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
           {active.html ? (
             <iframe className={`design-frame${mobile ? " mobile" : ""}`} sandbox="allow-same-origin" title={active.title} srcDoc={active.html} />
           ) : (
-            <img className="design-frame" style={{ objectFit: "contain" }} alt={active.title} src={active.path ? rawWorkspaceFileUrl(active.path, workspaceId) : active.url} />
+            <img className="design-frame" style={{ objectFit: "contain" }} alt={active.title} src={active.path ? rawWorkspaceFileUrl(active.path, workspaceId) : active.url} referrerPolicy="no-referrer" />
           )}
         </div>
       ) : screens.length === 0 ? (
@@ -121,6 +121,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
             <button key={s.id} type="button" className="design-card" onClick={() => setActive(s)}>
               {s.kind === "image" && s.path ? <img className="design-thumb" alt={s.title} src={rawWorkspaceFileUrl(s.path, workspaceId)} />
                 : s.html ? <iframe className="design-thumb" sandbox="" title={s.title} srcDoc={s.html} />
+                : s.url ? <img className="design-thumb" style={{ objectFit: "cover", objectPosition: "top" }} alt={s.title} src={s.url} referrerPolicy="no-referrer" />
                 : <div className="design-thumb" style={{ display: "grid", placeItems: "center", color: "#555" }}>Stitch Screen</div>}
               <strong>{s.title}</strong>
               <span className="ov-empty" style={{ padding: 0 }}>{s.path ?? s.id}</span>
