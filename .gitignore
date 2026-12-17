@@ -16,3 +16,15 @@ __pycache__/
 .DS_Store
 .ai/
 /workspace/
+
+# Cấu hình agent và ghi nhớ riêng của từng máy
+/AGENTS.local.md
+/memory/
+/.agent/
+/.agents/
+/.claude/agents
+/.claude/commands
+/.claude/rules
+/.claude/skills
+/.claude/settings.local.json
+/project.yaml

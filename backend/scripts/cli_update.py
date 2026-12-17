@@ -6,9 +6,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from cli_gate import SEMVER, Failed, gate, run, version_of  # noqa: E402
 from cli_versions import CLIS, PKG, installed, latest  # noqa: E402
 
-HOST_BIN = pathlib.Path(os.environ.get("CLI_HUB_DIR", "/DATA/AppData/antigravity-cli/local-bin"))
+HOST_BIN = pathlib.Path(os.environ.get("CLI_HUB_DIR") or pathlib.Path.home() / ".local/bin")
 SHARED_BIN = "/root/.local/bin"  # đường dẫn của HOST_BIN bên trong mọi container
-CACHE = pathlib.Path(os.environ.get("CASCADE_DATA_DIR", "/DATA/AppData/cascade")) / "cli_updates.json"
+CACHE = pathlib.Path(os.environ.get("CASCADE_DATA_DIR") or pathlib.Path.home() / ".cascade") / "cli_updates.json"
 CACHE_SECS, KEEP_SECS = 6 * 3600, 7 * 86400
 ENTRY = {"claude": "node_modules/@anthropic-ai/claude-code/bin/claude.exe", "codex": "node_modules/@openai/codex/bin/codex.js"}
 def link_path(cli): return HOST_BIN / cli

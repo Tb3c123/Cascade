@@ -6,6 +6,7 @@ services:
     container_name: cascade
     restart: unless-stopped
     privileged: true
+    working_dir: /mnt/disk1/Workspace
     ports:
       - target: 8098
         published: "8098"
@@ -20,6 +21,7 @@ services:
       CASCADE_STATIC_DIR: /app/static
       CASCADE_COOKIE_SECURE: "false"
       CASCADE_BUILD_REV: "3"
+      CLI_HUB_DIR: /DATA/AppData/antigravity-cli/local-bin
       CLAUDE_HOME: /root/.claude
       CODEX_HOME: /root/.codex
       PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -51,6 +53,8 @@ services:
           description: { en_us: Bundled frontend directory }
         - container: CASCADE_COOKIE_SECURE
           description: { en_us: Set true when accessing over HTTPS }
+        - container: CLI_HUB_DIR
+          description: { en_us: Writable host path of the shared CLI binaries }
         - container: CLAUDE_HOME
           description: { en_us: Persistent Claude configuration }
         - container: CODEX_HOME

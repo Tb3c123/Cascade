@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.8] — 17/12/2026
+- Bỏ giá trị mặc định của NAS: không đặt biến môi trường thì dữ liệu nằm ở `~/.cascade`, workspace ở `~/Cascade-workspace`; image dùng `/data` và `/workspace`. `casaos-compose.yml` ghi rõ đường dẫn NAS.
+- Mở repo bằng Claude Code trên máy khác không còn bị hook chặn lệnh: hook tự bỏ qua khi máy không có `pre_tool_guard.py`.
+- `AGENTS.md` dùng chung được; quy trình, ghi nhớ và cấu hình agent của từng máy tách ra tệp không commit.
+- `docker compose up -d` ở gốc repo giờ chạy bản cài chung thay vì cấu hình NAS.
+
 ## [0.4.7] — 17/12/2026
 - Tab phải xem được tệp `.html`: hiển thị trong khung `iframe` cô lập (`sandbox="allow-scripts"`), có nút chuyển sang mã nguồn.
 - Tự mở tab phải khi lượt trả lời vừa xong có nhắc `.ai/*.html`; bấm liên kết `.html` trong chat cũng mở được.

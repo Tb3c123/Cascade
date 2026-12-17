@@ -1,5 +1,7 @@
 # Triển khai Cascade và vận hành Cloudflare
 
+> Tài liệu này dành cho NAS chạy CasaOS, nên dùng đường dẫn của máy đó. Máy khác xem mục Cài đặt trong `README.md`.
+
 ## 1. Chuẩn bị trên HomeNas
 
 Chạy các lệnh dưới đây trên host có Docker và CasaOS khi đến lịch triển khai.
@@ -16,14 +18,13 @@ Container dùng `SYS_ADMIN` cùng `apparmor/seccomp/systempaths=unconfined` cho 
 
 ## 2. Build và đăng ký CasaOS Native
 
-`docker-compose.yml` dùng để build image; `casaos-compose.yml` đăng ký ứng dụng Native.
+`docker build` tạo image; `casaos-compose.yml` đăng ký ứng dụng Native.
 Không chạy `docker compose up -d`: thao tác này tạo CasaOS Legacy App.
 
 ```bash
 cd /mnt/disk1/Workspace/Cascade
-docker compose config --quiet
 docker compose -f casaos-compose.yml config --quiet
-docker compose build
+docker build -t cascade-app:latest .
 python3 /mnt/disk1/Workspace/shared/tools/project_loader/casaos_apply.py \
   --app cascade \
   --file /mnt/disk1/Workspace/Cascade/casaos-compose.yml --wait 10

@@ -4,12 +4,10 @@ window.OC = window.OC || {};
 OC.data = {
   workspaces: [
     { id: "sandbox", name: "Tự do (Sandbox)", path: "~/sandbox", mode: "auto" },
-    { id: "cascade", name: "Cascade", path: "/mnt/disk1/Workspace/Cascade", mode: "auto" },
-    { id: "homenas", name: "HomeNas", path: "/mnt/disk1/Workspace/HomeNas", mode: "plan" },
-    { id: "homenas-manager", name: "HomeManager", path: "/mnt/disk1/Workspace/HomeNas-Manager", mode: "auto" },
-    { id: "careerflow", name: "CareerFlow", path: "/mnt/disk1/Workspace/CareerFlow", mode: "edit" },
-    { id: "oracleagent", name: "OracleAgent", path: "/mnt/disk1/Workspace/OracleAgent", mode: "auto" },
-    { id: "stochastic-matrix-lab", name: "stochastic-matrix-lab", path: "/mnt/disk1/Workspace/stochastic-matrix-lab", mode: "plan" }
+    { id: "cascade", name: "Cascade", path: "/workspace/Cascade", mode: "auto" },
+    { id: "ops", name: "Home Ops", path: "/workspace/home-ops", mode: "plan" },
+    { id: "shop", name: "Shop", path: "/workspace/shop", mode: "edit" },
+    { id: "lab", name: "Data Lab", path: "/workspace/data-lab", mode: "auto" }
   ],
 
   modes: {
@@ -47,21 +45,21 @@ OC.data = {
 
   threads: [
     { id: "t4", title: "Thử regex tách ngày tháng tiếng Việt", ws: null, cli: "agy", time: "3h" },
-    { id: "t1", title: "Tối ưu parser log HomeNas bằng Rust", ws: "cascade", cli: "codex", time: "1m" },
+    { id: "t1", title: "Tối ưu parser log máy chủ bằng Rust", ws: "cascade", cli: "codex", time: "1m" },
     { id: "t7", title: "[Cascade] Lead", ws: "cascade", cli: "agy", time: "2h" },
-    { id: "t2", title: "[HomeNas] Dept-NasOps", ws: "homenas", cli: "agy", time: "now" },
-    { id: "t6", title: "[HomeNas] Main", ws: "homenas", cli: "claude", time: "2h" },
-    { id: "t8", title: "[HomeNas] Dept-Media", ws: "homenas", cli: "agy", time: "2d" },
-    { id: "t9", title: "[HomeManager] Lead", ws: "homenas-manager", cli: "codex", time: "20h" },
-    { id: "t3", title: "[CareerFlow] Lead", ws: "careerflow", cli: "claude", time: "1d" },
-    { id: "t10", title: "[OracleAgent] Lead", ws: "oracleagent", cli: "agy", time: "2d" },
-    { id: "t11", title: "[stochastic-matrix-lab] Lead", ws: "stochastic-matrix-lab", cli: "codex", time: "20h" }
+    { id: "t2", title: "[Home Ops] Giám sát", ws: "ops", cli: "agy", time: "now" },
+    { id: "t6", title: "[Home Ops] Main", ws: "ops", cli: "claude", time: "2h" },
+    { id: "t8", title: "[Home Ops] Sao lưu", ws: "ops", cli: "agy", time: "2d" },
+    { id: "t9", title: "[Shop] Thanh toán", ws: "shop", cli: "codex", time: "20h" },
+    { id: "t3", title: "[Shop] Lead", ws: "shop", cli: "claude", time: "1d" },
+    { id: "t10", title: "[Data Lab] Lead", ws: "lab", cli: "agy", time: "2d" },
+    { id: "t11", title: "[Data Lab] Mô phỏng", ws: "lab", cli: "codex", time: "20h" }
   ],
 
   messages: {
     t1: [
       { role: "user", time: "10:31",
-        text: "Viết giúp mình hàm Rust đọc file log HomeNas và đếm số dòng lỗi theo từng service. File có thể nặng vài GB." },
+        text: "Viết giúp mình hàm Rust đọc file log máy chủ và đếm số dòng lỗi theo từng service. File có thể nặng vài GB." },
       { role: "ai", cli: "agy", model: "gemini-3-pro", effort: "medium", time: "10:31", parts: [
         { type: "text", text: "Được. Mình sẽ đọc theo luồng bằng `BufReader` để không nạp cả file vào RAM, rồi gom số lỗi vào `HashMap`." },
         { type: "text", text: "Trước tiên mình xem định dạng dòng log hiện tại trong workspace…" }

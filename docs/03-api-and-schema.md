@@ -85,7 +85,7 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 | `POST /api/auth/logout` | Thu hồi phiên hiện tại, xóa cookie, trả `204`. |
 | `POST /api/auth/logout-all` | Thu hồi mọi phiên, xóa cookie hiện tại, trả `204`. |
 | `GET /api/auth/me` | Trả trạng thái setup, giai đoạn phiên và CSRF token khi có phiên hợp lệ. |
-| `GET /api/workspaces` | Trả các Project cho phép phát hiện trong `/mnt/disk1/Workspace/` với `id` và `name` để gom nhóm cây Sidebar. |
+| `GET /api/workspaces` | Trả các Project cho phép phát hiện trong `<WORKSPACE_ROOT>/` với `id` và `name` để gom nhóm cây Sidebar. |
 
 ## Thread, tệp và quota
 
@@ -106,8 +106,8 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 | `GET /api/quota/refresh` | Làm mới quota sống 3 CLI (`agy usage`, `claude /usage`, `codex app-server`). |
 | `GET /api/slash-items` | Quét 0-token trả lệnh built-in (`agy`/`claude`/`codex`) + skills/workflows (`ws`, 3 CLI, `CATALOG.md`) kèm `group`. |
 | `GET/POST/PATCH /api/kanboard/tasks` | Đọc, tạo, sửa, chuyển cột task Kanboard (`:8085`) theo `project_id` (`comments` + `PUT /api/kanboard/config`). |
-| `GET /api/files/read`, `/api/files/raw` | Đọc file Read-Only an toàn trong `/mnt/disk1/Workspace` & `brain` (tối đa `256 KB / 1500 dòng`, chặn `.env`/`.sqlite`). |
-- Chi tiết mở rộng cho `orchestrator_settings`, `threads` (`agent_role`, `skills_json`), `/api/models`, `/api/settings/orchestrator` và `/api/native-sessions` xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/Cascade/docs/04-orchestrator-and-models.md).
+| `GET /api/files/read`, `/api/files/raw` | Đọc file Read-Only an toàn trong `<WORKSPACE_ROOT>` & `brain` (tối đa `256 KB / 1500 dòng`, chặn `.env`/`.sqlite`). |
+- Chi tiết mở rộng cho `orchestrator_settings`, `threads` (`agent_role`, `skills_json`), `/api/models`, `/api/settings/orchestrator` và `/api/native-sessions` xem tại [04-orchestrator-and-models.md](04-orchestrator-and-models.md).
 - `GET /api/health` | Trả `200` khi ứng dụng sẵn sàng (kèm `bwrap_ready`) hoặc `503` khi lỗi thành phần bắt buộc. Probe CLI phải ephemeral. |
 
 ## SSE

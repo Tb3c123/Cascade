@@ -32,15 +32,15 @@ COPY seed /app/seed
 ENV HOME=/root \
     CASCADE_MCP_SCRIPT=/app/scripts/cascade_context_mcp.py \
     CASCADE_PORT=8098 \
-    CASCADE_DATA_DIR=/DATA/AppData/cascade \
-    CASCADE_WORKSPACE_ROOT=/mnt/disk1/Workspace \
+    CASCADE_DATA_DIR=/data \
+    CASCADE_WORKSPACE_ROOT=/workspace \
     CASCADE_STATIC_DIR=/app/static \
     CASCADE_DIST_DIR=/app/static \
     CASCADE_COOKIE_SECURE=false \
     CLAUDE_HOME=/root/.claude \
     CODEX_HOME=/root/.codex \
     PATH="/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-WORKDIR /mnt/disk1/Workspace
+WORKDIR /workspace
 EXPOSE 8098
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
     CMD curl -fsS http://127.0.0.1:8098/api/health >/dev/null || exit 1

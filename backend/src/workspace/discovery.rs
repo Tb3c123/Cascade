@@ -1,4 +1,4 @@
-//! Dynamic project discovery scanning /mnt/disk1/Workspace/*/project.yaml.
+//! Dynamic project discovery scanning <CASCADE_WORKSPACE_ROOT>/*/project.yaml.
 
 use crate::error::AppError;
 use serde::Serialize;

@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 /mnt/disk1/Workspace/shared/tools/guardrails/pre_tool_guard.py"
+            "command": "[ ! -f /mnt/disk1/Workspace/shared/tools/guardrails/pre_tool_guard.py ] || python3 /mnt/disk1/Workspace/shared/tools/guardrails/pre_tool_guard.py"
           }
         ]
       }

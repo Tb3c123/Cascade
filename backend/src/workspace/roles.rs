@@ -48,7 +48,7 @@ pub fn list_roles_for_workspace(
             id: "director".to_string(),
             display_name: "Alex (Director — Toàn Workspace)".to_string(),
             group: "Cross-Project".to_string(),
-            responsibility: "Điều phối liên dự án trên /mnt/disk1/Workspace.".to_string(),
+            responsibility: format!("Điều phối liên dự án trên {}.", config.workspace_root.display()),
             memory_file: Some("./shared/memory/USER.md".to_string()),
         }]),
         Some(id) => {

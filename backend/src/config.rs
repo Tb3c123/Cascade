@@ -25,12 +25,14 @@ pub struct AppConfig {
 
 impl AppConfig {
     pub fn from_env() -> Result<Self, AppError> {
-        let data_dir = env_path("DATA_DIR", "/DATA/AppData/cascade");
+        let home = PathBuf::from(env::var("HOME").or_else(|_| env::var("USERPROFILE")).unwrap_or_else(|_| ".".into()));
+        let data_dir = env_path_or(&home, "DATA_DIR", ".cascade");
         let db_path = env_path_or(&data_dir, "DB_PATH", "cascade.db");
-        let workspace_root = env_path("WORKSPACE_ROOT", "/mnt/disk1/Workspace");
+        let workspace_root = env_path_or(&home, "WORKSPACE_ROOT", "Cascade-workspace");
+        let _ = fs::create_dir_all(&workspace_root); // chạy tay lần đầu chưa có thư mục này
         let shared_dir = env_path_or(&workspace_root, "SHARED_DIR", "shared");
-        let claude_home = PathBuf::from(env::var("CLAUDE_HOME").unwrap_or_else(|_| "/root/.claude".into()));
-        let codex_home = PathBuf::from(env::var("CODEX_HOME").unwrap_or_else(|_| "/root/.codex".into()));
+        let claude_home = env::var("CLAUDE_HOME").map_or_else(|_| home.join(".claude"), PathBuf::from);
+        let codex_home = env::var("CODEX_HOME").map_or_else(|_| home.join(".codex"), PathBuf::from);
         let port = cfg_var("PORT")
             .ok()
             .and_then(|v| v.parse::<u16>().ok())
@@ -76,10 +78,6 @@ impl AppConfig {
 /// Reads the `CASCADE_<suffix>` environment variable.
 fn cfg_var(suffix: &str) -> Result<String, env::VarError> {
     env::var(format!("CASCADE_{suffix}"))
-}
-
-fn env_path(suffix: &str, default: &str) -> PathBuf {
-    PathBuf::from(cfg_var(suffix).unwrap_or_else(|_| default.to_string()))
 }
 
 fn env_path_or(base: &Path, suffix: &str, child: &str) -> PathBuf {

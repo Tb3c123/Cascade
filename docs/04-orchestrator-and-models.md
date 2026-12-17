@@ -1,15 +1,15 @@
 # Orchestrator, Discovery 1:1 HomeNas và Model Selection
 
-## 1. Thư mục gốc `/mnt/disk1/Workspace` & Map 1:1 HomeNas
+## 1. Thư mục gốc `<WORKSPACE_ROOT>` & Map 1:1 HomeNas
 
-- `WORKSPACE_ROOT = /mnt/disk1/Workspace`: tự quét động mọi thư mục con có `project.yaml` (bỏ qua `.git`, `shared`).
-- Luồng gắn Workspace được truyền `--add-dir /mnt/disk1/Workspace/shared` (chỉ đọc) để dùng chung `DEV_TEAM_RULES.md`, `USER.md` và `CATALOG.md`.
+- `WORKSPACE_ROOT` (biến `CASCADE_WORKSPACE_ROOT`): tự quét động mọi thư mục con có `project.yaml` (bỏ qua `.git`, `shared`).
+- Luồng gắn Workspace được truyền `--add-dir <WORKSPACE_ROOT>/shared` (chỉ đọc) để dùng chung `DEV_TEAM_RULES.md`, `USER.md` và `CATALOG.md`.
 - Bốn phạm vi làm việc:
   1. **Dự án `HomeNas` (có `departments:` trong `project.yaml`):** map 1:1 các nhân sự vận hành (`director`, `dept-nas-ops`, `dept-media`, `tech-secretary` và vai trò mới thêm qua `setup_home`).
   2. **Dự án phần mềm (`shared_rules: DEV_TEAM_RULES.md`):** map 1:1 đội **11 Micro-Agents** (`dev-pm-lead`, `dev-ba`, `dev-ux-ui`, `dev-architect`, `dev-backend`, `dev-frontend`, `dev-refactor`, `dev-qa-tester`, `dev-security-reviewer`, `dev-devops`, `dev-docs-curator`).
-  3. **`__root__` (`/mnt/disk1/Workspace`):** điều phối liên dự án với vai trò `director`.
-  4. **Chat tự do (`workspace_id = null`):** chạy cô lập tại `/DATA/AppData/cascade/sandbox/<thread_id>`.
-- **Chống tràn context:** mỗi Thread chỉ gắn tối đa **2 Skill** lazy-load từ `/mnt/disk1/Workspace/shared/skills/dept-dev/CATALOG.md`; gói định hướng gọn (`<= 300` token) chỉ bơm ở lượt đầu của mỗi native session.
+  3. **`__root__` (`<WORKSPACE_ROOT>`):** điều phối liên dự án với vai trò `director`.
+  4. **Chat tự do (`workspace_id = null`):** chạy cô lập tại `<DATA_DIR>/sandbox/<thread_id>`.
+- **Chống tràn context:** mỗi Thread chỉ gắn tối đa **2 Skill** lazy-load từ `<WORKSPACE_ROOT>/shared/skills/dept-dev/CATALOG.md`; gói định hướng gọn (`<= 300` token) chỉ bơm ở lượt đầu của mỗi native session.
 
 ## 2. Nạp danh sách Model thật (`GET /api/models`)
 

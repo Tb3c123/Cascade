@@ -1,3 +1,3 @@
 # Cascade — Workspace Entrypoint
 
-Tuân thủ đầy đủ quy định dự án tại @[AGENTS.md](AGENTS.md) và hiến pháp dùng chung `/mnt/disk1/Workspace/shared/templates/DEV_TEAM_RULES.md`.
+Tuân thủ @[AGENTS.md](AGENTS.md). Nếu có `AGENTS.local.md` thì đọc thêm tệp đó.

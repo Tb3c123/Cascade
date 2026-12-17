@@ -3,12 +3,12 @@
 ## Một container CasaOS
 
 - Backend viết bằng Rust, dùng Axum cho HTTP/SSE, Tokio cho I/O và tiến trình, rusqlite cho SQLite.
-- SQLite chạy WAL tại `/DATA/AppData/cascade/cascade.db`. Mở foreign keys trên từng kết nối và cấu hình thời gian chờ khi DB bận.
+- SQLite chạy WAL tại `<DATA_DIR>/cascade.db`. Mở foreign keys trên từng kết nối và cấu hình thời gian chờ khi DB bận.
 - Chạy truy vấn rusqlite trên luồng blocking. Dùng `CARGO_TARGET_DIR=/tmp/cargo-target` khi build Rust.
 - React/Vite, TypeScript và Tailwind CSS build thành tài nguyên tĩnh. Axum phục vụ frontend và API cùng origin trên cổng 8098.
-- `docker-compose.yml` định nghĩa bước build. `casaos-compose.yml` dùng image đã build và không có `build:`.
+- `docker-compose.yml` trỏ tới bản cài chung `install/compose.yml`. `casaos-compose.yml` (riêng cho NAS) dùng image đã build và không có `build:`.
 - Image chứa sẵn ba binary chính chủ `agy`, `claude`, `codex`. Cố định phiên bản và kiểm tra cờ CLI trên image trước khi phát hành.
-- Mount `/DATA/AppData/{antigravity-cli,claude-cli,codex-cli,cascade}` và `/mnt/disk1/Workspace` tại cùng đường dẫn trong container.
+- Mount `/DATA/AppData/{antigravity-cli,claude-cli,codex-cli,cascade}` và `<WORKSPACE_ROOT>` tại cùng đường dẫn trong container.
 - Cấu hình từng CLI dùng thư mục trạng thái được mount của chính nó. Container không mount `docker.sock` và ứng dụng không đọc hay trích xuất OAuth token.
 
 ## Đường đi của một lượt chat
@@ -47,7 +47,7 @@ flowchart LR
 | `auto` *(Mặc định)* | `--mode auto` | `--permission-mode auto` | `--sandbox workspace-write -c 'approval_policy="never"'` |
 | `turbo` (Toàn quyền) | `--dangerously-skip-permissions` | `--permission-mode bypassPermissions --dangerously-skip-permissions` | `--dangerously-bypass-approvals-and-sandbox` |
 
-Runner dùng chế độ không tương tác, đóng stdin sau khi truyền prompt và chuẩn hóa `cwd` theo allowlist `/mnt/disk1/Workspace/*` trong Rust.
+Runner dùng chế độ không tương tác, đóng stdin sau khi truyền prompt và chuẩn hóa `cwd` theo allowlist `<WORKSPACE_ROOT>/*` trong Rust.
 Trong container CasaOS chuẩn không có user namespace (`bwrap` không khả dụng), `plan` chặn ghi qua cờ CLI và `codex` ghi file có thể chọn `turbo` trong `cwd` đã khóa allowlist; chừa sẵn luồng 2 chiều `request` (`agy acp` / `--permission-prompts host` / `codex app-server`) cho bản sau MVP.
 Mỗi lượt chỉ thấy vùng làm việc đã chọn, tệp đính kèm được cấp và trạng thái của CLI đang chạy.
 Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứng dụng. Chat tự do có thư mục riêng theo Thread.
@@ -65,7 +65,7 @@ Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứn
 | Nhóm | Biện pháp |
 | --- | --- |
 | Giả mạo | Mật khẩu Argon2id, TOTP, session ngẫu nhiên, thu hồi toàn bộ session khi đăng xuất mọi thiết bị. |
-| Sửa đổi | Kiểm tra Origin và CSRF. Resolve đường dẫn thật, xác thực cwd thuộc Project allowlist `/mnt/disk1/Workspace/*` và chặn symlink thoát phạm vi. |
+| Sửa đổi | Kiểm tra Origin và CSRF. Resolve đường dẫn thật, xác thực cwd thuộc Project allowlist `<WORKSPACE_ROOT>/*` và chặn symlink thoát phạm vi. |
 | Chối bỏ | Ghi kết quả đăng nhập, chuyển CLI và hủy lượt theo mã định danh. Không ghi mật khẩu, seed TOTP hoặc token. |
 | Lộ dữ liệu | Cookie HttpOnly, CORS cùng origin, tệp đính kèm chỉ truy cập sau xác thực. Cách ly thư mục trạng thái của các adapter. |
 | Từ chối dịch vụ | Khóa sau 5 lần sai, rate-limit theo nguồn, giới hạn upload, thời gian chạy và số tiến trình đồng thời. |
@@ -74,7 +74,7 @@ Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứn
 ## Promote-to-Package
 
 - `backend/src/{auth,db,workspace,runner,orchestrator,quota,api}/` (kèm sub-package `api/integrations/`, `workspace/slash/`)
-- Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](file:///mnt/disk1/Workspace/Cascade/docs/04-orchestrator-and-models.md); UI, Slash Menu, QuestionCard, Kanboard & FileReader xem tại [06-integrations-and-ui.md](file:///mnt/disk1/Workspace/Cascade/docs/06-integrations-and-ui.md).
+- Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](04-orchestrator-and-models.md); UI, Slash Menu, QuestionCard, Kanboard & FileReader xem tại [06-integrations-and-ui.md](06-integrations-and-ui.md).
 - `frontend/src/{auth,chat,composer,settings,sidebar,topbar,shared}/` (kèm `chat/widgets/`)
 - Mỗi tệp tối đa 150 dòng và mỗi thư mục tối đa 10 tệp.
 - Khi mô-đun vượt giới hạn, tách theo trách nhiệm thành thư mục con và giữ điểm vào công khai hiện có.

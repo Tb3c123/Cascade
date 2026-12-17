@@ -8,7 +8,7 @@ Người dùng có thể đổi CLI trong cùng một Thread và tiếp tục c�
 ## Chế độ làm việc
 
 - **Chat tự do** chạy trong sandbox riêng của Thread, tách khỏi cây Workspace.
-- **Chat gắn Project** chạy tại một thư mục con đã xác thực trong `/mnt/disk1/Workspace/*`.
+- **Chat gắn Project** chạy tại một thư mục con đã xác thực trong `<WORKSPACE_ROOT>/*`.
 - Thread gắn Project mặc định dùng mức thực thi **`Auto`**; hỗ trợ **4 nấc thống nhất (`Plan` / `Edit` / `Auto` / `Turbo`)** đồng bộ qua 3 CLI (`agy`, `claude`, `codex`) ngay trên thanh chat, kèm tooltip hiển thị đúng cờ CLI đang áp dụng.
 - Chế độ thực thi được chốt khi bắt đầu lượt và giữ nguyên qua các lần failover của lượt đó; enum **`Request`** (hỏi duyệt từng lệnh 2 chiều) được chừa sẵn trong lược đồ cho bản mở rộng sau MVP.
 
