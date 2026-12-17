@@ -98,7 +98,8 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
         .body(Body::empty()).unwrap();
     let (dst, _, dbody) = send(&app.router, del).await;
     assert_eq!(dst, StatusCode::OK);
-    assert_eq!(dbody["cleanup_candidates"].as_array().unwrap().len(), 0);
+    assert_eq!(dbody["deleted"], true);
+    assert!(dbody["cleanup"].is_object());
 }
 #[tokio::test]
 async fn spa_and_unknown_api() {

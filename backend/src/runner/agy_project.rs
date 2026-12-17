@@ -62,6 +62,29 @@ pub fn resolve_or_create(config: &AppConfig, cwd: &Path, workspace_id: Option<&s
     resolve_in(&projects_dir(config), cwd)
 }
 
+/// Xoá tệp project JSON của `agy` ứng với `cwd` (bỏ qua `default-cli-project`).
+pub fn remove_in(dir: &Path, cwd: &Path) -> bool {
+    let Ok(real) = fs::canonicalize(cwd) else { return false };
+    let uri = norm_uri(&format!("file://{}", real.display()));
+    let Ok(_guard) = CREATE_LOCK.lock() else { return false };
+    let mut removed = false;
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") { continue; }
+        let Some(v) = fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) else { continue };
+        let id = v.get("id").and_then(Value::as_str).unwrap_or_default();
+        if id.is_empty() || id == DEFAULT_ID { continue; }
+        if project_uris(&v).contains(&uri) && fs::remove_file(&path).is_ok() {
+            removed = true;
+        }
+    }
+    removed
+}
+
+pub fn remove_project(config: &AppConfig, cwd: &Path) -> bool {
+    remove_in(&projects_dir(config), cwd)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

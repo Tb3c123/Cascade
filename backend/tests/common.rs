@@ -20,6 +20,8 @@ static SEQ: AtomicU64 = AtomicU64::new(1);
 pub struct TestApp {
     pub router: Router,
     pub root: PathBuf,
+    pub config: AppConfig,
+    pub db: Db,
 }
 
 impl Drop for TestApp {
@@ -81,8 +83,7 @@ pub fn new_test_app() -> TestApp {
         master_key: [7u8; 32],
     };
     let db = Db::open(&cfg.db_path).unwrap();
-    TestApp { router: build_router(AppState::new(cfg, db)), root,
-    }
+    TestApp { router: build_router(AppState::new(cfg.clone(), db.clone())), root, config: cfg, db }
 }
 
 pub async fn send(

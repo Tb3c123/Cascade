@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
-import { attachSession, getThread, revertThreadMessages } from "./api";
+import { attachSession, createWorkspace, deleteWorkspace, getThread, revertThreadMessages } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
@@ -79,6 +79,8 @@ export function App() {
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
         onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
+        onCreateProject={async (name) => { const ws = await createWorkspace(name); data.refresh(); controller.startDraft(ws.id); }}
+        onDeleteProject={async (id, deleteFiles) => { await deleteWorkspace(id, deleteFiles); if (activeWsId === id) await controller.selectThread(null); data.refresh(); }}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} />
       <main className="main">
         <Topbar workspaceName={data.workspaces.find((w) => w.id === (thread ? thread.workspace_id : controller.draftWorkspaceId))?.name ?? vi.app.free}

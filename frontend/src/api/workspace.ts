@@ -17,6 +17,15 @@ export async function listWorkspaces(): Promise<WorkspaceInfo[]> {
   return (await apiFetch<Items<WorkspaceInfo>>("/api/workspaces")).items;
 }
 
+export function createWorkspace(name: string): Promise<WorkspaceInfo> {
+  return apiFetch<WorkspaceInfo>("/api/workspaces", { method: "POST", body: jsonBody({ name }) });
+}
+
+export function deleteWorkspace(id: string, deleteFiles = false) {
+  const qs = deleteFiles ? "?delete_files=true" : "";
+  return apiFetch<{ deleted: boolean }>(`/api/workspaces/${encodeURIComponent(id)}${qs}`, { method: "DELETE" });
+}
+
 export async function listRoles(workspaceId: string): Promise<AgentRoleInfo[]> {
   const path = `/api/workspaces/${encodeURIComponent(workspaceId)}/roles`;
   return (await apiFetch<Items<AgentRoleInfo>>(path)).items;

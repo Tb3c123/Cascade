@@ -20,6 +20,8 @@ export interface SidebarProps {
   onCreateThread: (workspaceId: string | null) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
+  onCreateProject?: (name: string) => Promise<void>;
+  onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
   onOpenSettings: () => void;
   onLoggedOut: () => void;
@@ -77,6 +79,8 @@ export function Sidebar(p: SidebarProps) {
           onCreateThread={createThread}
           onRenameThread={p.onRenameThread}
           onDeleteThread={p.onDeleteThread}
+          onCreateProject={p.onCreateProject}
+          onDeleteProject={p.onDeleteProject}
           onTogglePin={p.onTogglePin}
         />
         <SidebarFooter onOpenSettings={p.onOpenSettings} onLoggedOut={p.onLoggedOut} />

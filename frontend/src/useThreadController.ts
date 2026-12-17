@@ -101,7 +101,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     upsert(row);
     if (current.current === id) setDetail((d) => d ? { ...d, thread: row } : d);
   };
-  const removeThread = async (id: string, cleanupNative = false) => {
+  const removeThread = async (id: string, cleanupNative = true) => {
     await deleteThread(id, cleanupNative);
     remove(id);
     if (current.current === id) await selectThread(null);

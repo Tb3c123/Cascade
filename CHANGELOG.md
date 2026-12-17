@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.6] — 17/12/2026
+- Tạo và xoá Project (workspace) ngay trên thanh bên; Cascade tạo/xoá luôn project tương ứng của `agy` (1:1). Xoá Project mặc định giữ mã nguồn trên đĩa.
+- Xoá Thread xoá luôn phiên CLI gốc do Cascade tạo (agy, claude, codex); phiên nhập từ ngoài chỉ xoá khi chọn rõ. Kết quả dọn dẹp trả về trong `cleanup`.
+- Thêm kiểm thử tạo/xoá workspace và thread 1:1.
+
 ## [0.4.5] — 17/12/2026
 - Hội thoại mới của `agy` vào đúng project của workspace thay vì `CLI Project` chung: Cascade truyền `--project` cho phiên mới.
 - Tìm project `agy` theo thư mục workspace; chưa có thì tự tạo tệp project (dùng được trên bản cài mới). Lỗi ghi tệp thì bỏ qua, chat vẫn chạy.

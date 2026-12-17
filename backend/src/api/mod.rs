@@ -11,6 +11,7 @@ pub mod storage_routes;
 pub mod thread_actions;
 pub mod thread_routes;
 pub mod update_routes;
+pub mod workspace_crud;
 pub mod workspace_routes;
 
 use crate::state::AppState;
@@ -29,7 +30,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/auth/verify-totp", post(auth_routes::verify_totp))
         .route("/api/auth/logout", post(auth_routes::logout))
         .route("/api/auth/logout-all", post(auth_routes::logout_all))
-        .route("/api/workspaces", get(workspace_routes::list_workspaces))
+        .route("/api/workspaces", get(workspace_routes::list_workspaces).post(workspace_crud::create_workspace))
+        .route("/api/workspaces/:id", axum::routing::delete(workspace_crud::delete_workspace))
         .route("/api/workspaces/:id/roles", get(workspace_routes::list_workspace_roles))
         .route("/api/skills", get(workspace_routes::list_skills))
         .route("/api/models", get(workspace_routes::get_models))

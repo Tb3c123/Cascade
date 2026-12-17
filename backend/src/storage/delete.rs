@@ -88,7 +88,7 @@ fn wipe(root: &Path, paths: &[PathBuf]) -> Result<(), String> {
 }
 
 /// Trả số byte đã giải phóng; chỉ thành công khi không còn tệp nào của phiên.
-async fn remove(config: &AppConfig, c: &Conversation) -> Result<u64, String> {
+pub(crate) async fn remove(config: &AppConfig, c: &Conversation) -> Result<u64, String> {
     let id = c.native_id.as_str();
     match c.cli.as_str() {
         "agy" => {

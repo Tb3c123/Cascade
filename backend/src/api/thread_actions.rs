@@ -25,7 +25,10 @@ pub struct PatchThreadReq {
 }
 
 #[derive(Deserialize)]
-pub struct DeleteQuery { pub cleanup_native: Option<bool> }
+pub struct DeleteQuery {
+    pub cleanup_native: Option<bool>,
+    pub include_imported: Option<bool>,
+}
 
 #[derive(Deserialize)]
 pub struct AttachSessionReq { pub cli: String, pub native_id: String }
@@ -82,7 +85,8 @@ pub async fn delete_thread(
     Path(id): Path<String>,
     Query(q): Query<DeleteQuery>,
 ) -> Result<Json<Value>, AppError> {
-    let cleanup = q.cleanup_native.unwrap_or(false);
+    let cleanup = q.cleanup_native.unwrap_or(true);
+    let include_imported = q.include_imported.unwrap_or(false);
     let owned = st.db.run(move |conn| {
         let _ = thread_repo::get_thread(conn, &id)?
             .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
@@ -93,12 +97,12 @@ pub async fn delete_thread(
         thread_repo::delete_thread(conn, &id)?;
         Ok(sessions)
     }).await?;
-    let cleanup_candidates: Vec<String> = if cleanup {
-        owned.into_iter().filter(|s| s.created_by_app).map(|s| format!("{}:{}", s.cli, s.native_id)).collect()
+    let report = if cleanup {
+        crate::storage::native_cleanup::cleanup_thread_sessions(&st.db, &st.config, &owned, include_imported).await
     } else {
-        vec![]
+        Default::default()
     };
-    Ok(Json(json!({ "deleted": true, "cleanup_candidates": cleanup_candidates })))
+    Ok(Json(json!({ "deleted": true, "cleanup": report })))
 }
 
 pub async fn list_messages(

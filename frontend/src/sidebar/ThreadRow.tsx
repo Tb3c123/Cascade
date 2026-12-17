@@ -24,7 +24,7 @@ export function ThreadItem(p: ThreadItemProps) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(t.title);
   const [confirm, setConfirm] = useState(false);
-  const [cleanup, setCleanup] = useState(false);
+  const [cleanup, setCleanup] = useState(true);
   const [busy, setBusy] = useState(false);
   const cli = t.preferred_cli === "auto" ? "agy" : t.preferred_cli;
 
