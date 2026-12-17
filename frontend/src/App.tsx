@@ -57,7 +57,7 @@ export function App() {
     inject: (text) => setDraftInject({ key: Date.now(), text }), onError: setActionError });
   const onCloseMenu = useCallback(() => setMenuOpen(false), []);
   const openRight = useCallback((path: string) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); }, []);
-  useAutoOpenArtifact(chat.messages, chat.streamingMsgId, openRight);
+  useAutoOpenArtifact(chat.messages, chat.streamingMsgId, activeWsId, openRight);
   const onToggleOv = useCallback(() => setOverviewOpen((o) => !o), []);
   const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, onToggleOv);
   const perform = (job: Promise<unknown>) => {

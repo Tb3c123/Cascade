@@ -53,4 +53,8 @@ fn html_file_has_html_kind() {
     fs::write(dir.join("PLAN.html"), "<h1>Plan</h1>").unwrap();
     let preview = read_file_preview(&cfg(&dir), "PLAN.html", None).unwrap();
     assert_eq!(preview.kind, "html");
+    assert!(preview.age_secs < 60);
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(7200);
+    fs::File::options().write(true).open(dir.join("PLAN.html")).unwrap().set_modified(old).unwrap();
+    assert!(read_file_preview(&cfg(&dir), "PLAN.html", None).unwrap().age_secs >= 7200);
 }

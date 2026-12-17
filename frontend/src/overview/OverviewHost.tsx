@@ -119,7 +119,8 @@ export function OverviewHost(p: OverviewHostProps) {
       )}
       {active === "design" && <DesignPane workspaceId={p.workspaceId} onInsertPrompt={p.onInsertPrompt} />}
       {active === "review" && <ReviewPane changes={overview?.git_changes ?? []} diff={overview?.git_diff ?? ""} />}
-      {active === "file" && filePath && <FilePane key={`${p.workspaceId}:${filePath}`} filePath={filePath} workspaceId={p.workspaceId} onAddComment={p.onInsertPrompt} onOpenFile={setFilePath} />}
+      {/* key có lần mở: mở lại cùng đường dẫn phải tải nội dung mới. */}
+      {active === "file" && filePath && <FilePane key={`${p.workspaceId}:${p.externalFile?.key}:${filePath}`} filePath={filePath} workspaceId={p.workspaceId} onAddComment={p.onInsertPrompt} onOpenFile={setFilePath} />}
       {active === "kanboard" && (
         <KanboardDrawer inline projectId={p.kanboardProjectId} workspaces={p.workspaces}
           onClose={() => closeTab("kanboard")} onInjectTask={p.onInsertPrompt} />

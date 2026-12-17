@@ -61,3 +61,10 @@ export function extractArtifacts(text: string): Array<{ label: string; path: str
   }
   return [...seen.values()];
 }
+
+const AI_HTML = /(?:\/[\p{L}\p{N}_.~@+/-]*\/)?\.ai\/[\p{L}\p{N}_./-]*\.html?(?![\p{L}\p{N}_])/giu;
+
+/** Mọi báo cáo `.ai/*.html` được nhắc tới, không trùng, theo thứ tự xuất hiện. */
+export function extractHtmlReports(text: string): string[] {
+  return [...new Set((text.match(AI_HTML) ?? []).map((p) => p.replace(/^\/+/, "/")))];
+}

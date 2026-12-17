@@ -23,3 +23,10 @@ test("thẻ tệp: chỉ .md và file://, bỏ khối mã, không trùng", () =>
   const out = m.extractArtifacts("`.ai/PLAN.md` `.ai/PLAN.md` `a.rs` [mã](file:///x/a.rs)\n```\n`b.md`\n```");
   assert.deepEqual(out.map((a) => a.path), [".ai/PLAN.md", "/x/a.rs"]);
 });
+
+test("lấy đủ báo cáo HTML trong .ai, không trùng", () => {
+  const text = "Cũ .ai/PLAN.html. Mới [x](file:///mnt/a/Dự án/.ai/REPORT.html), `.ai/artifacts/báo-cáo.html` và .ai/PLAN.html";
+  assert.deepEqual(m.extractHtmlReports(text), [".ai/PLAN.html", ".ai/REPORT.html", ".ai/artifacts/báo-cáo.html"]);
+  assert.deepEqual(m.extractHtmlReports("[x](file:///mnt/a/.ai/REPORT.html)"), ["/mnt/a/.ai/REPORT.html"]);
+  assert.deepEqual(m.extractHtmlReports("src/index.html, .ai/PLAN.md, .ai/a.htmlx"), []);
+});

@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.10] — 17/12/2026
+- Cột phải chỉ tự mở báo cáo `.ai/*.html` được tạo hoặc sửa trong chính lượt vừa xong. Nhắc tên tệp cũ không còn làm nó bật lên; nhắc nhiều tệp thì mở tệp mới nhất.
+- Báo cáo đang mở mà bị ghi đè thì tab tải lại nội dung mới, không giữ bản cũ.
+
 ## [0.4.9] — 17/12/2026
 - `codex` ở chế độ Edit dùng được Git: mở mạng và cho ghi `.git` của dự án, cả khi tiếp tục phiên cũ. Thư mục ngoài dự án vẫn bị khóa.
 - Cả ba CLI nhận cùng thư mục ngữ cảnh (`shared` và workspace), cùng biến `CASCADE_WORKSPACE_ROOT`, `CASCADE_SHARED_DIR`, và cùng cấu hình Git từ `shared/git/gitconfig` nếu có.
