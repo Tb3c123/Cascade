@@ -103,7 +103,7 @@ fn git_review(dir: &Path) -> (Vec<Value>, String, usize, usize) {
 
 fn collect_artifacts(data_dir: &Path, ws_dir: &Path, ws_id: Option<&str>) -> Vec<Value> {
     let mut items = Vec::new();
-    for rel in ["DESIGN.md", "AGENTS.md", "memory/MEMORY.md", ".ai/PLAN.md", ".ai/REVIEW.md", ".state/runs/adhoc/checkpoint.md"] {
+    for rel in ["DESIGN.md", "AGENTS.md", "memory/MEMORY.md", ".ai/PLAN.md", ".ai/REVIEW.md", ".ai/PLAN.html", ".ai/REPORT.html", ".state/runs/adhoc/checkpoint.md"] {
         if ws_dir.join(rel).is_file() {
             items.push(json!({ "name": rel, "path": rel, "kind": if rel == "DESIGN.md" { "design" } else { "doc" } }));
         }
@@ -113,7 +113,7 @@ fn collect_artifacts(data_dir: &Path, ws_dir: &Path, ws_id: Option<&str>) -> Vec
             items.push(json!({ "name": "context.md (shared)", "path": "context.md", "kind": "context" }));
         }
     }
-    for sub in [".stitch", "docs/design"] {
+    for sub in [".stitch", "docs/design", ".ai/artifacts"] {
         if let Ok(rd) = fs::read_dir(ws_dir.join(sub)) {
             for e in rd.flatten().take(12) {
                 if e.path().is_file() {

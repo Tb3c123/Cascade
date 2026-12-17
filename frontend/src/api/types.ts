@@ -122,7 +122,7 @@ export interface KanboardComment { id: number; username?: string; comment: strin
 // biome-ignore format: compact
 export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; error?: string | null }
 // biome-ignore format: compact
-export interface FileReadResp { path: string; name: string; kind: "markdown" | "code" | "image"; lang: string; content: string; total_lines: number; truncated: boolean }
+export interface FileReadResp { path: string; name: string; kind: "markdown" | "html" | "code" | "image"; lang: string; content: string; total_lines: number; truncated: boolean }
 // biome-ignore format: compact
 export interface QuestionOption { label: string; description?: string | null }
 // biome-ignore format: compact

@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.7] — 17/12/2026
+- Tab phải xem được tệp `.html`: hiển thị trong khung `iframe` cô lập (`sandbox="allow-scripts"`), có nút chuyển sang mã nguồn.
+- Tự mở tab phải khi lượt trả lời vừa xong có nhắc `.ai/*.html`; bấm liên kết `.html` trong chat cũng mở được.
+- Mục Artifacts ở Tổng quan thêm `.ai/PLAN.html`, `.ai/REPORT.html` và `.ai/artifacts/`.
+- Quy ước chung (HomeNas): Plan/Report mặc định xuất HTML artifact thay cho Markdown.
+
 ## [0.4.6] — 17/12/2026
 - Tạo và xoá Project (workspace) ngay trên thanh bên; Cascade tạo/xoá luôn project tương ứng của `agy` (1:1). Xoá Project mặc định giữ mã nguồn trên đĩa.
 - Xoá Thread xoá luôn phiên CLI gốc do Cascade tạo (agy, claude, codex); phiên nhập từ ngoài chỉ xoá khi chọn rõ. Kết quả dọn dẹp trả về trong `cleanup`.

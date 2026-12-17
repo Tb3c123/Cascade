@@ -18,7 +18,8 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
   const { data, error, busy, choices, pick, resolved } = useFileContent(path, workspaceId);
   const [source, setSource] = useState(line !== null);
   const rawUrl = rawWorkspaceFileUrl(resolved, workspaceId);
-  const isDoc = data?.kind === "markdown";
+  const isHtml = data?.kind === "html";
+  const isDoc = data?.kind === "markdown" || isHtml;
 
   return (
     <div className="rp-scroll">
@@ -49,7 +50,9 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
       {data && data.kind !== "image" && (
         <>
           {data.truncated && <p className="ov-empty">{t.truncated}</p>}
-          {isDoc && !source ? (
+          {isHtml && !source ? (
+            <iframe className="design-frame" style={{ height: "78vh" }} sandbox="allow-scripts" title={resolved} srcDoc={data.content ?? ""} />
+          ) : isDoc && !source ? (
             <FileDoc path={data.path} content={data.content ?? ""} onOpenFile={onOpenFile} />
           ) : (
             <FileLines path={resolved} content={data.content ?? ""} line={line} onAddComment={onAddComment} />

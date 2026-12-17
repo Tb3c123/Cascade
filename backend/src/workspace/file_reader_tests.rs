@@ -45,3 +45,12 @@ fn truncates_long_file() {
     assert!(preview.truncated);
     assert_eq!(preview.total_lines, MAX_LINES + 10);
 }
+
+#[test]
+fn html_file_has_html_kind() {
+    let dir = std::env::temp_dir().join("cascade_fr_test_html");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("PLAN.html"), "<h1>Plan</h1>").unwrap();
+    let preview = read_file_preview(&cfg(&dir), "PLAN.html", None).unwrap();
+    assert_eq!(preview.kind, "html");
+}

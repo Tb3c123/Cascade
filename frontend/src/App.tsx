@@ -4,6 +4,7 @@ import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
 import { OverviewHost } from "./overview";
+import { useAutoOpenArtifact } from "./overview/useAutoOpenArtifact";
 import { OrchestratorModal } from "./settings/OrchestratorModal";
 import { getStored } from "./shared/alertStorage";
 import { IconX } from "./shared/icons";
@@ -55,6 +56,8 @@ export function App() {
     upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
     inject: (text) => setDraftInject({ key: Date.now(), text }), onError: setActionError });
   const onCloseMenu = useCallback(() => setMenuOpen(false), []);
+  const openRight = useCallback((path: string) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); }, []);
+  useAutoOpenArtifact(chat.messages, chat.streamingMsgId, openRight);
   const onToggleOv = useCallback(() => setOverviewOpen((o) => !o), []);
   const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, onToggleOv);
   const perform = (job: Promise<unknown>) => {
@@ -103,7 +106,7 @@ export function App() {
               else await attachSession(id, sessionCli, nativeId);
             } }}
           list={{ ...chat, rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
-            onOpenFile: (path) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); },
+            onOpenFile: openRight,
             onRevert: (seq, restoreGit) => activeId ? perform(revertThreadMessages(activeId, seq, restoreGit).then(() => chat.loadMessages(activeId))) : undefined,
             onEdit: (seq, content) => activeId ? perform(revertThreadMessages(activeId, seq, false).then(() => chat.loadMessages(activeId)).then(() => chat.sendTurn(activeId, { content, cli, tier, auto_failover: true }))) : undefined }}
           onAnswerQuestion={(qCli, content) => {

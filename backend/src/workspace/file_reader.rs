@@ -100,7 +100,7 @@ pub fn read_file_preview(config: &AppConfig, raw_path: &str, workspace_id: Optio
     let total_lines = all_lines.len();
     let line_truncated = total_lines > MAX_LINES;
     let content = if line_truncated { all_lines[..MAX_LINES].join("\n") } else { all_lines.join("\n") };
-    let kind = if ext == "md" || ext == "markdown" { "markdown" } else { "code" };
+    let kind = match ext.as_str() { "md" | "markdown" => "markdown", "html" | "htm" => "html", _ => "code" };
     Ok(FilePreview { path, name, kind: kind.into(), lang: ext, content, total_lines, truncated: byte_truncated || line_truncated })
 }
 

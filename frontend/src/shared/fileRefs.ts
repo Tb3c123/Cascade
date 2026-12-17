@@ -54,7 +54,7 @@ export function extractArtifacts(text: string): Array<{ label: string; path: str
     const ref = hrefToFileRef(target);
     if (!ref) continue;
     const { path } = splitFileRef(ref);
-    if (!target.startsWith("file://") && !/\.(md|markdown)$/i.test(path)) continue;
+    if (!target.startsWith("file://") && !/\.(md|markdown|html?)$/i.test(path)) continue;
     const name = path.split("/").pop() ?? path;
     if (!seen.has(path)) seen.set(path, { label: m[1]?.replace(/`/g, "").trim() || name, path: ref });
     if (seen.size >= MAX_CARDS) break;
