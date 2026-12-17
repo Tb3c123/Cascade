@@ -17,6 +17,7 @@
   cursor: col-resize;
   z-index: 10;
 }
+.right-pane[data-resizing] iframe { pointer-events: none; }
 .right-resizer:hover { background: var(--focus); opacity: 0.45; }
 .right-tabs {
   display: flex;
@@ -133,5 +134,9 @@
 .review-list li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); }
 @media (max-width: 900px) {
   .app.has-right { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+  .app.sb-collapsed.has-right { grid-template-columns: minmax(0, 1fr); }
   .right-pane { position: fixed; right: 0; top: var(--topbar-h); bottom: 0; width: min(92vw, 380px); z-index: 45; box-shadow: var(--shadow-lg); }
+}
+@media (max-width: 768px) {
+  .app.has-right { grid-template-columns: minmax(0, 1fr); }
 }

@@ -2,7 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::runner::question::parse_tool_question;
-use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
+use crate::runner::{context_dirs, looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
 pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
@@ -35,8 +35,8 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     if !spec.effort.is_empty() {
         args.extend(["--effort".into(), spec.effort.clone()]);
     }
-    if spec.attach_shared_dir && config.shared_dir.exists() {
-        args.extend(["--add-dir".into(), config.shared_dir.to_string_lossy().to_string()]);
+    for dir in context_dirs(config, spec) {
+        args.extend(["--add-dir".into(), dir]);
     }
     if spec.ephemeral {
         args.push("--no-session-persistence".into());

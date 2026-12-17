@@ -34,6 +34,13 @@ fn sandbox_flags_stay_before_resume() {
         let args = codex::build_args(&cfg, &spec).unwrap();
         assert!(!args.iter().any(|a| a == "--approve-for-me"), "codex không nhận cờ này cùng --sandbox");
     }
+    spec.execution_mode = "edit".into();
+    let root = std::env::temp_dir().join("cascade_codex_git");
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::create_dir_all(root.join("sub")).unwrap();
+    spec.cwd = root.join("sub");
+    let args = codex::build_args(&cfg, &spec).unwrap().join(" ");
+    assert!(args.contains("network_access=true") && args.contains("cascade_codex_git/.git\""), "git cần mạng và .git: {args}");
     spec.bwrap_ready = false;
     spec.execution_mode = "auto".into();
     assert!(codex::build_args(&cfg, &spec).is_ok(), "auto không cần bwrap");

@@ -2,7 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::runner::question::parse_tool_question;
-use crate::runner::{agy_project, looks_rate_limited, CliEvent, RunSpec};
+use crate::runner::{agy_project, context_dirs, looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
 pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
@@ -23,14 +23,8 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     if !combine && !spec.effort.is_empty() {
         args.extend(["--effort".into(), spec.effort.clone()]);
     }
-    if spec.attach_shared_dir && config.shared_dir.exists() {
-        args.extend(["--add-dir".into(), config.shared_dir.to_string_lossy().to_string()]);
-    }
-    if spec.attach_shared_dir {
-        let dir = config.data_dir.join("workspaces").join(spec.workspace_id.as_deref().unwrap_or("sandbox"));
-        if dir.is_dir() {
-            args.extend(["--add-dir".into(), dir.to_string_lossy().into_owned()]);
-        }
+    for dir in context_dirs(config, spec) {
+        args.extend(["--add-dir".into(), dir]);
     }
     match spec.native_session_id.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
         Some(cid) => args.extend(["-r".into(), cid.to_string()]),

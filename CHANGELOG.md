@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.9] — 17/12/2026
+- `codex` ở chế độ Edit dùng được Git: mở mạng và cho ghi `.git` của dự án, cả khi tiếp tục phiên cũ. Thư mục ngoài dự án vẫn bị khóa.
+- Cả ba CLI nhận cùng thư mục ngữ cảnh (`shared` và workspace), cùng biến `CASCADE_WORKSPACE_ROOT`, `CASCADE_SHARED_DIR`, và cùng cấu hình Git từ `shared/git/gitconfig` nếu có.
+- `codex` kết nối Stitch kèm khóa, lấy từ biến môi trường.
+- Kéo rộng cột phải không còn làm vỡ khung chat: khung chat luôn rộng ít nhất 360px, thanh hạn mức tự rút gọn thay vì đè lên tab, và kéo qua vùng xem HTML không bị kẹt.
+- Mở cột phải trên màn hình nhỏ không còn bóp hẹp khung chat.
+
 ## [0.4.8] — 17/12/2026
 - Bỏ giá trị mặc định của NAS: không đặt biến môi trường thì dữ liệu nằm ở `~/.cascade`, workspace ở `~/Cascade-workspace`; image dùng `/data` và `/workspace`. `casaos-compose.yml` ghi rõ đường dẫn NAS.
 - Mở repo bằng Claude Code trên máy khác không còn bị hook chặn lệnh: hook tự bỏ qua khi máy không có `pre_tool_guard.py`.

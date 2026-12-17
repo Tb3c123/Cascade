@@ -1,6 +1,7 @@
 /* Cascade — Layout (DESIGN.md §5, §8). Desktop 260px + linh hoạt; Mobile <= 768px drawer. */
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
-.app.has-right { grid-template-columns: var(--sidebar-w) minmax(360px, 1fr) var(--right-w, 380px); }
+/* Cột phải tự co theo màn hình để khung chat luôn còn ít nhất 360px. */
+.app.has-right { grid-template-columns: var(--sidebar-w) minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - var(--sidebar-w) - 360px)); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 
 /* ---- Sidebar ---- */
@@ -69,7 +70,7 @@
 @media (min-width: 769px) {
   .scrim { display: none; }
   .app.sb-collapsed { grid-template-columns: minmax(0, 1fr); }
-  .app.sb-collapsed.has-right { grid-template-columns: minmax(360px, 1fr) var(--right-w, 380px); }
+  .app.sb-collapsed.has-right { grid-template-columns: minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - 360px)); }
   .app.sb-collapsed .sidebar { display: none; }
 }
 .chat-drop-zone {

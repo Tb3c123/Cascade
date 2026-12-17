@@ -46,6 +46,13 @@ pub enum CliEvent {
     ErrorText(String),
 }
 
+/// Thư mục ngoài dự án mà cả ba CLI đều được dùng: `shared` và ngữ cảnh của workspace.
+pub fn context_dirs(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
+    if !spec.attach_shared_dir { return vec![]; }
+    let ws = config.data_dir.join("workspaces").join(spec.workspace_id.as_deref().unwrap_or("sandbox"));
+    [config.shared_dir.clone(), ws].iter().filter(|d| d.is_dir()).map(|d| d.to_string_lossy().into_owned()).collect()
+}
+
 pub fn build_command(config: &AppConfig, spec: &RunSpec) -> Result<(String, Vec<String>), AppError> {
     match spec.cli.as_str() {
         "agy" => Ok((config.agy_bin.clone(), agy::build_args(config, spec))),

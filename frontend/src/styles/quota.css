@@ -20,6 +20,15 @@
 .q-slot { position: relative; display: flex; }
 .q-win { color: var(--text-3); font-size: var(--fs-xs); }
 .pop-group { padding: 10px 0 2px; border-top: 1px solid var(--border); color: var(--text-3); font-size: var(--fs-xs); font-weight: 600; }
+/* Khung chat bị thu hẹp khi kéo rộng cột phải: rút gọn theo bề rộng thanh trên, không theo màn hình. */
+.topbar { container: topbar / inline-size; }
+@container topbar (max-width: 680px) {
+  .q-chip .q-name, .q-chip .meter, .q-chip .q-win, .tb-title #ws-badge { display: none; }
+  .q-chip { padding: 0 6px; }
+  .q-slot { position: static; }
+  .popover { top: calc(var(--topbar-h) - 4px); left: 12px; right: 12px; width: auto; max-width: 360px; margin-left: auto; }
+  .tb-title .crumb { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+}
 @media (max-width: 768px) {
   .q-chip .q-name, .q-chip .meter, .q-chip .q-win { display: none; }
   .q-chip { padding: 0 6px; }

@@ -3,7 +3,7 @@
 use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::runner::question::parse_tool_question;
-use crate::runner::{looks_rate_limited, CliEvent, RunSpec};
+use crate::runner::{context_dirs, looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
 pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, AppError> {
@@ -21,10 +21,18 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
         // Auto ngang quyền agy/claude: sandbox của codex chặn mạng, Docker và ghi tệp (PO chọn 16/12).
         "auto" => args.extend(["--sandbox".into(), "danger-full-access".into(), "-c".into(), "approval_policy=\"never\"".into()]),
         // edit: ghi trong dự án, không hỏi duyệt. `--approve-for-me` xung đột với `--sandbox`.
-        _ => args.extend([
-            "--sandbox".into(), "workspace-write".into(),
-            "-c".into(), "approval_policy=\"never\"".into(),
-        ]),
+        // Codex khóa `.git` và mạng theo mặc định, nên phải mở thì git commit/fetch/push mới chạy.
+        // Dùng `-c` thay `--add-dir` vì `resume` không nhận `--add-dir`.
+        _ => {
+            let mut roots = context_dirs(config, spec);
+            roots.extend(spec.cwd.ancestors().map(|d| d.join(".git")).find(|d| d.is_dir()).map(|d| d.to_string_lossy().into_owned()));
+            args.extend([
+                "--sandbox".into(), "workspace-write".into(),
+                "-c".into(), "approval_policy=\"never\"".into(),
+                "-c".into(), "sandbox_workspace_write.network_access=true".into(),
+                "-c".into(), format!("sandbox_workspace_write.writable_roots={}", serde_json::json!(roots)),
+            ]);
+        }
     }
     if is_resume {
         args.push("resume".into());
@@ -32,9 +40,6 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
     args.extend(["--json".into(), "--skip-git-repo-check".into()]);
     if spec.ephemeral {
         args.push("--ephemeral".into());
-    }
-    if !is_resume && spec.attach_shared_dir && config.shared_dir.exists() {
-        args.extend(["--add-dir".into(), config.shared_dir.to_string_lossy().to_string()]);
     }
     if !spec.model.is_empty() {
         args.extend(["-m".into(), spec.model.clone()]);

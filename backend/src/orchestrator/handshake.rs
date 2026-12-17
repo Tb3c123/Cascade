@@ -30,6 +30,11 @@ pub fn build_turn_prompt(
     let dir = config.data_dir.join("workspaces").join(thread.workspace_id.as_deref().unwrap_or("sandbox"));
     if target_sess.is_none() || dir.join("context.md").is_file() || dir.join("checkpoint.md").is_file() {
         let mut header = compact_role_header(thread);
+        let has_agents = thread.workspace_path.as_deref().is_some_and(|p| Path::new(p).join("AGENTS.md").is_file());
+        let rules = config.shared_dir.join("templates/DEV_TEAM_RULES.md");
+        if !has_agents && thread.workspace_id.is_some() && rules.is_file() {
+            header.push_str(&format!("\nWorkspace này chưa có AGENTS.md; quy tắc chung: {}", rules.display()));
+        }
         for name in ["context.md", "checkpoint.md"] {
             let path = dir.join(name);
             if path.is_file() { header.push_str(&format!("\nWorkspace context: {}", path.display())); }

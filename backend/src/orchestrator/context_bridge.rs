@@ -29,6 +29,8 @@ fn mcp_env(config: &AppConfig, spec: &RunSpec) -> Value {
     json!({
         "CASCADE_DB_PATH": config.db_path.to_string_lossy(),
         "CASCADE_DATA_DIR": config.data_dir.to_string_lossy(),
+        "CASCADE_WORKSPACE_ROOT": config.workspace_root.to_string_lossy(),
+        "CASCADE_SHARED_DIR": config.shared_dir.to_string_lossy(),
         "CASCADE_WORKSPACE_ID": spec.workspace_id.clone().unwrap_or_else(|| "__root__".into()),
         "CASCADE_WORKSPACE_DIR": spec.cwd.to_string_lossy(),
         "CASCADE_THREAD_ID": spec.thread_id,
@@ -98,6 +100,8 @@ pub fn prepare_mcp_and_env(
             ];
             if !stitch_key.is_empty() {
                 overrides.push("mcp_servers.mcp-stitch.url=\"https://stitch.googleapis.com/mcp\"".to_string());
+                // Codex đọc khóa từ biến môi trường, nên khóa không lộ trong danh sách tiến trình.
+                overrides.push("mcp_servers.mcp-stitch.env_http_headers={\"X-Goog-Api-Key\"=\"STITCH_API_KEY\"}".to_string());
             }
             for (i, o) in overrides.into_iter().enumerate() {
                 args.insert(at + i * 2, "-c".into());
