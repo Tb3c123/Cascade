@@ -16,7 +16,7 @@ import { fileLinkHtml, hrefToFileRef, parseFileRef } from "./fileRefs";
 
 export type MdSegment =
   | { kind: "html"; html: string }
-  | { kind: "code"; lang: string; rawCode: string; highlightedHtml: string };
+  | { kind: "code"; lang: string; file?: string; rawCode: string; highlightedHtml: string };
 
 const LANGS = { bash, css, diff, javascript, json, python, rust, sql, typescript, xml, yaml };
 for (const [name, def] of Object.entries(LANGS)) hljs.registerLanguage(name, def);
@@ -78,6 +78,20 @@ export function highlightCode(code: string, lang: string): string {
   return clean(html);
 }
 
+const FILE_NAME = /^[\w@./-]*[\w-]\.[a-z][a-z0-9]{0,9}$/i;
+
+/** Ngôn ngữ và tên tệp của khối code: lấy từ dòng ```ts:src/a.ts, ```ts title="a.ts", hoặc chú thích đầu khối. */
+export function codeMeta(info: string, code: string): { lang: string; file?: string } {
+  const titled = /(?:title|file(?:name)?)=["']?([^"'\s]+)/i.exec(info)?.[1];
+  const [head = "", ...rest] = info.trim().split(/\s+/);
+  const [first = "", ...after] = head.split(":");
+  const firstIsFile = first.includes(".") && FILE_NAME.test(first);
+  const lang = firstIsFile ? (first.split(".").pop() ?? "") : first;
+  const comment = /^\s*(?:\/\/|#|--|\/\*|<!--)\s*(?:file:\s*)?(\S+)\s*(?:\*\/|-->)?\s*$/i.exec(code.split("\n", 1)[0] ?? "")?.[1];
+  const file = [titled, firstIsFile ? first : undefined, after[0], rest[0], comment].find((f) => f && FILE_NAME.test(f));
+  return { lang, file };
+}
+
 // Tách code fence thành segment riêng để React dựng CodeBlock (nút Sao chép) mà vẫn an toàn XSS.
 export function splitMarkdownBlocks(src: string): MdSegment[] {
   const tokens: TokensList = md.lexer(src);
@@ -94,8 +108,8 @@ export function splitMarkdownBlocks(src: string): MdSegment[] {
     if (t.type === "code") {
       flush();
       const c = t as Tokens.Code;
-      const lang = (c.lang ?? "").trim().split(/\s+/)[0] ?? "";
-      out.push({ kind: "code", lang, rawCode: c.text, highlightedHtml: highlightCode(c.text, lang) });
+      const { lang, file } = codeMeta(c.lang ?? "", c.text);
+      out.push({ kind: "code", lang, file, rawCode: c.text, highlightedHtml: highlightCode(c.text, lang) });
     } else {
       group.push(t);
     }

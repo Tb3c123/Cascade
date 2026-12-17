@@ -107,6 +107,14 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
                 }
             }
         }
+        // Kết quả công cụ chỉ kèm mã lần gọi: để trống tên, giao diện ghép vào dòng đã có.
+        "user" => {
+            for item in v.pointer("/message/content").and_then(Value::as_array).into_iter().flatten() {
+                let (true, Some(id)) = (item["type"] == "tool_result", item["tool_use_id"].as_str()) else { continue };
+                let phase = if item["is_error"] == true { "error" } else { "completed" };
+                out.push(CliEvent::Tool { tool_id: id.into(), name: String::new(), phase: phase.into(), summary: String::new() });
+            }
+        }
         "result" => {
             if let Some(t) = v.get("result").and_then(Value::as_str).filter(|s| !s.is_empty()) {
                 out.push(CliEvent::FallbackText(t.into()));

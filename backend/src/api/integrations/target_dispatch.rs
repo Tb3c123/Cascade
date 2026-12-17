@@ -129,6 +129,7 @@ fn spawn_forwarder(
                 StreamSignal::Tool { tool_id, name, phase, summary } => {
                     let msg = format!("\n[tool: {name}] {summary}\n");
                     tch.emit("tool", json!({"tool_id": tool_id, "name": name, "phase": phase, "summary": summary}), &trid);
+                    if name.is_empty() { continue; }
                     (true, msg)
                 }
                 _ => continue,

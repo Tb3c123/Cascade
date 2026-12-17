@@ -10,6 +10,7 @@ export interface SidebarFooterProps {
   onLoggedOut: () => void;
 }
 
+const DOCS_URL = "https://github.com/Tb3c123/Cascade/tree/main/docs";
 const ITEM = { width: "100%", justifyContent: "flex-start" } as const;
 const built = new Date(__BUILD_TIME__);
 const two = (n: number) => String(n).padStart(2, "0");
@@ -40,6 +41,12 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
 
   return (
     <div className="sb-foot" ref={ref} style={{ position: "relative" }}>
+      <a className="sb-docs" href={DOCS_URL} target="_blank" rel="noreferrer">
+        <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+          <path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13" />
+        </svg>
+        {vi.sidebar.docs}
+      </a>
       <span className="avatar">{vi.auth.userName.charAt(0)}</span>
       <div className="who">
         {vi.auth.userName}

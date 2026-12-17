@@ -3,7 +3,7 @@ import { clickedFileRef, extractArtifacts } from "../../shared/fileRefs";
 import { splitMarkdownBlocks } from "../../shared/markdown";
 import { vi } from "../../shared/vi";
 import { CodeBlock } from "../CodeBlock";
-import { ToolLog } from "../ToolLog";
+import { ToolLog } from "../tools/ToolLog";
 import { QuestionCard, SubAgentCard, ThinkingBox } from "../widgets";
 import { extractWorkers } from "../workerRuns";
 

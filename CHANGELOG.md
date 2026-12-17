@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.16] — 17/12/2026
+- Nhật ký công cụ hiện thời gian chạy thật của từng lệnh và tổng thời gian (trước đây luôn ghi "0,1 giây"); công cụ của `claude` có dấu ✓ hoặc × khi chạy xong.
+- Khối code hiện tên tệp khi CLI có ghi (```` ```ts:src/a.ts ````, `title="…"` hoặc chú thích ở dòng đầu).
+- Sidebar: số hội thoại và chấm đang chạy ở từng dự án, gợi ý phím Ctrl K / ⌘K trong ô tìm, mục "Tài liệu" ở chân.
+- Sửa nền xám của nút "Gắn phiên có sẵn" và "Kanboard", và liên kết "Stitch ↗" bị gạch chân tím.
+
 ## [0.4.15] — 17/12/2026
 - Design: workspace chưa gắn Stitch thì Cascade tự gắn, theo thứ tự ID trong chat, dự án trùng tên workspace (chỉ khi có đúng một), rồi dự án agent vừa tạo bằng `create_project`. Không rõ thì để bạn chọn.
 - Chọn dự án Stitch trong danh sách là gắn ngay; bỏ nút "Gắn". Dự án đang gắn có nhãn cho biết đã tự gắn bằng cách nào, kèm nút "Đổi project".

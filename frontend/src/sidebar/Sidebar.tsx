@@ -27,6 +27,8 @@ export interface SidebarProps {
   onLoggedOut: () => void;
 }
 
+const SEARCH_KEY = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
+
 export function Sidebar(p: SidebarProps) {
   const [query, setQuery] = useState("");
   const select = (id: string) => {
@@ -60,10 +62,11 @@ export function Sidebar(p: SidebarProps) {
             id="sidebar-search"
             type="search"
             value={query}
-            placeholder={vi.sidebar.search}
+            placeholder={vi.sidebar.searchShort}
             aria-label={vi.sidebar.search}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {!query && <kbd aria-hidden="true">{SEARCH_KEY}</kbd>}
         </label>
         <ProjectTree
           workspaces={p.workspaces}

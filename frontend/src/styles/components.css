@@ -72,6 +72,8 @@
 .ctl-scroll { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .controls .spacer { display: none; }
 .ctl { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 8px; flex: none; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); }
+button.ctl { background: none; }
+button.ctl:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .ctl select { border: 0; background: none; outline: 0; font-size: var(--fs-sm); max-width: 150px; }
 .ctl select option { background: var(--elevated); }
 .seg { display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); }

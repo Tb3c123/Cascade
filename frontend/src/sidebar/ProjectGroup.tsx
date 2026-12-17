@@ -7,6 +7,8 @@ export function ProjectGroup({
   ws,
   open,
   selected,
+  count,
+  running,
   onToggle,
   onSelect,
   onCreateThread,
@@ -16,6 +18,8 @@ export function ProjectGroup({
   ws: WorkspaceInfo;
   open: boolean;
   selected: boolean;
+  count: number;
+  running: boolean;
   onToggle: () => void;
   onSelect: () => void;
   onCreateThread: () => void;
@@ -35,6 +39,8 @@ export function ProjectGroup({
         <button type="button" className="proj-toggle" onClick={onSelect}>
           <IconFolder />
           <span>{ws.name}</span>
+          {running && <i className="proj-run" role="img" aria-label={vi.sidebar.running} title={vi.sidebar.running} />}
+          {count > 0 && <small className="proj-count num" title={vi.sidebar.threadCount(count)}>{count}</small>}
         </button>
         <button
           type="button"

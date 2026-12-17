@@ -33,12 +33,13 @@ export function ProjectTree(p: ProjectTreeProps) {
   const q = p.query.trim().toLowerCase();
   const [collapsed, setCollapsed] = q ? searchCollapse : projectCollapse;
   const hit = (t: ThreadRow) => t.title.toLowerCase().includes(q);
+  const isRunning = (t: ThreadRow) => t.id === p.activeRunThreadId || !!t.has_active_run;
   const row = (t: ThreadRow) => (
     <ThreadItem
       key={t.id}
       thread={t}
       active={t.id === p.activeThreadId}
-      isRunning={t.id === p.activeRunThreadId || !!t.has_active_run}
+      isRunning={isRunning(t)}
       pinned={p.pinned?.has(t.id)}
       unread={p.unreadIds?.has(t.id)}
       onSelect={p.onSelectThread}
@@ -111,6 +112,8 @@ export function ProjectTree(p: ProjectTreeProps) {
             ws={ws}
             open={open}
             selected={selected}
+            count={items.length}
+            running={items.some(isRunning)}
             onToggle={() => setCollapsed((c) => ({ ...c, [ws.id]: !c[ws.id] }))}
             onSelect={() => {
               if (!open) setCollapsed((c) => ({ ...c, [ws.id]: false }));

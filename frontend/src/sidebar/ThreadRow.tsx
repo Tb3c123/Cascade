@@ -86,8 +86,8 @@ export function ThreadItem(p: ThreadItemProps) {
           {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
           <span className="thread-name">{t.title}</span>
           {!showMore &&
-            (!active && isRunning ? (
-              <span className={`thread-loading c-${cli}`} aria-label="Đang trả lời">
+            (isRunning ? (
+              <span className={`thread-loading c-${cli}`} aria-label={vi.sidebar.running}>
                 <i />
                 <i />
                 <i />

@@ -4,6 +4,7 @@ import type { StreamHandle } from "../api/stream";
 // biome-ignore format: Keep the type imports within the file line cap.
 import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
+import { mergeTool } from "./tools/toolTiming";
 import { updateWorkers } from "./workerRuns";
 
 // biome-ignore format: Keep the typed state shape readable within the file line cap.
@@ -42,8 +43,7 @@ export function useChatStream() {
         if (current()) set((s) => ({ ...s, thinkingByMsg: { ...s.thinkingByMsg, [e.message_id]: (s.thinkingByMsg[e.message_id] ?? "") + e.text } }));
       },
       onTool: (e) => {
-        if (current()) set((s) => ({ ...s, toolsByMsg: { ...s.toolsByMsg,
-          [msg]: [...(s.toolsByMsg[msg] ?? []).filter((t) => t.tool_id !== e.tool_id), e] } }));
+        if (current()) set((s) => ({ ...s, toolsByMsg: { ...s.toolsByMsg, [msg]: mergeTool(s.toolsByMsg[msg], e) } }));
       },
       onWorker: (e) => {
         if (current()) set((s) => ({ ...s, workersByMsg: updateWorkers(s.workersByMsg, e) }));

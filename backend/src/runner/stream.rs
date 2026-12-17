@@ -4,6 +4,7 @@ use crate::error::AppError;
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::{broadcast, watch};
 
 const MAX_REPLAY_EVENTS: usize = 2048;
@@ -56,6 +57,8 @@ impl RunChannel {
     pub fn emit(&self, event: &str, mut data: Value, run_id: &str) {
         if let Some(obj) = data.as_object_mut() {
             obj.insert("run_id".into(), Value::String(run_id.to_string()));
+            // Giờ máy chủ, để nối lại luồng (phát lại sự kiện cũ) vẫn tính đúng thời gian chạy công cụ.
+            if event == "tool" { obj.insert("at".into(), Value::from(now_ms())); }
         }
         let id = {
             let mut g = self.next_id.lock().unwrap_or_else(|e| e.into_inner());
@@ -83,6 +86,8 @@ impl RunChannel {
     }
 }
 
+fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64) }
+
 #[derive(Default)]
 pub struct RunHub {
     runs: Mutex<HashMap<String, Arc<RunChannel>>>,
@@ -109,11 +114,7 @@ impl RunHub {
         run_id: &str,
         last_event_id: Option<u64>,
     ) -> Result<(Vec<SseEnvelope>, broadcast::Receiver<SseEnvelope>, bool), AppError> {
-        let ch = {
-            let guard = self.runs.lock().unwrap_or_else(|e| e.into_inner());
-            guard.get(run_id).cloned()
-        }
-        .ok_or_else(|| AppError::NotFound("Không tìm thấy luồng SSE.".into()))?;
+        let ch = self.get(run_id).ok_or_else(|| AppError::NotFound("Không tìm thấy luồng SSE.".into()))?;
         if ch.thread_id != thread_id {
             return Err(AppError::NotFound("run_id không thuộc Thread này.".into()));
         }
@@ -133,11 +134,7 @@ impl RunHub {
     }
 
     pub fn stop(&self, thread_id: &str, run_id: &str) -> StopStatus {
-        let ch = {
-            let guard = self.runs.lock().unwrap_or_else(|e| e.into_inner());
-            guard.get(run_id).cloned()
-        };
-        let Some(ch) = ch else { return StopStatus::NotFound; };
+        let Some(ch) = self.get(run_id) else { return StopStatus::NotFound; };
         if ch.thread_id != thread_id {
             return StopStatus::NotFound;
         }

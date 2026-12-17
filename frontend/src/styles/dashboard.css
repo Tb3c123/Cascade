@@ -29,3 +29,14 @@
 .stitch-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .stitch-link .ctl { max-width: 220px; }
 .stitch-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+/* Sidebar: gợi ý phím, số hội thoại, chấm đang chạy. Khối code: tên tệp. */
+.search kbd { flex: none; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-3); font: var(--fs-xs) var(--font-mono); }
+.proj-count { margin-left: auto; color: var(--text-3); font-size: var(--fs-xs); }
+.proj-run { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.code-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.code-name b { overflow: hidden; text-overflow: ellipsis; color: var(--text-2); font-weight: 500; letter-spacing: 0; }
+@media (hover: none) { .search kbd { display: none; } }
+.sb-foot { flex-wrap: wrap; }
+.sb-docs { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); text-decoration: none; }
+.sb-docs:hover { background: var(--hover); color: var(--text); }
+a.btn { color: var(--text-2); text-decoration: none; }
