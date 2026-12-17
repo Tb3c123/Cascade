@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deploy Cascade từ container phụ, chỉ khi không còn lượt chat nào đang chạy.
 
-Không tham số: mở container phụ rồi thoát ngay (gọi được từ trong chat).
+Không tham số: mở container phụ (tự docker build image rồi chờ rảnh) và thoát ngay (gọi được từ trong chat).
 --check: in số lượt đang chạy và phiên bản, không deploy. --worker: dùng nội bộ.
 """
 import json, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
@@ -49,8 +49,19 @@ def check_access():
         return f"LỖI quyền CLI: {e}"
     return "Quyền codex (Auto): gọi được Docker và mạng."
 
+def build():
+    """Build image từ mã hiện tại trước khi chờ rảnh (apply chỉ khởi động lại, không build)."""
+    out = subprocess.run(["docker", "build", "-t", "cascade-app:latest", str(ROOT)], capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        log(f"LỖI build image (mã {out.returncode}): {(out.stdout + out.stderr).strip()[-300:]}")
+        return False
+    log("build image cascade-app:latest xong")
+    return True
+
 def worker():
-    log(f"chờ rảnh để deploy {wanted()} (đang chạy {running()})")
+    log(f"build rồi chờ rảnh để deploy {wanted()} (đang chạy {running()})")
+    if not build():
+        return log("BỎ DEPLOY: build lỗi, giữ bản đang chạy")
     deadline, quiet = time.time() + IDLE_WAIT_SECS, 0
     while quiet < 3:
         if time.time() > deadline:
