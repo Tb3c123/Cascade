@@ -49,7 +49,7 @@ pub async fn try_autolink(st: &AppState, ws: Option<&str>, key: &str) -> Option<
     for id in ids {
         let Ok(screens) = call_stitch_mcp(key, "list_screens", json!({ "projectId": id })).await else { continue };
         let dir = st.config.data_dir.join("workspaces").join(&ws);
-        let link = StitchLink { stitch_project_id: id.clone(), stitch_url: format!("https://stitch.withgoogle.com/projects/{id}") };
+        let link = StitchLink { stitch_project_id: id.clone(), stitch_url: format!("https://stitch.withgoogle.com/projects/{id}"), ..Default::default() };
         fs::create_dir_all(&dir).ok()?;
         fs::write(dir.join("stitch.json"), serde_json::to_string(&link).ok()?).ok()?;
         return Some((link, screens));

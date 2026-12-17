@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.13] — 17/12/2026
+- Tab Design hiện đủ màn hình Stitch: khi `list_screens` của Stitch trả rỗng, Cascade dò mã màn hình được nhắc trong chat của dự án, hỏi Stitch từng màn hình và nhớ lại những mã còn dùng được.
+
 ## [0.4.12] — 17/12/2026
 - Stitch: ảnh màn hình tải qua công cụ `download_file` của Stitch MCP (`/api/stitch/file`) vì URL ảnh gốc đòi đăng nhập Google nên trước đó hiện ô lỗi.
 

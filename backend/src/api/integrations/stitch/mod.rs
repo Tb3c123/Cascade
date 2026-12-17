@@ -2,6 +2,7 @@
 mod autolink;
 mod local;
 mod project;
+mod screens;
 pub mod proxy;
 use crate::auth::middleware::AuthSession;
 use crate::config::AppConfig;
@@ -20,7 +21,7 @@ pub struct StitchCfgReq { pub api_key: String }
 #[derive(Deserialize)]
 pub struct WsQuery { pub workspace_id: Option<String> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct StitchLink { pub stitch_project_id: String, #[serde(default)] pub stitch_url: String }
+pub struct StitchLink { pub stitch_project_id: String, #[serde(default)] pub stitch_url: String, #[serde(default)] pub screen_ids: Vec<String> }
 #[derive(Deserialize)]
 pub struct LinkReq { pub workspace_id: String, pub stitch_project_id: String, #[serde(default)] pub stitch_url: String }
 pub fn load_stitch_key(config: &AppConfig) -> String {
@@ -61,7 +62,9 @@ pub async fn put_link(State(st): State<AppState>, AuthSession(_): AuthSession, J
     }
     let dir = st.config.data_dir.join("workspaces").join(&req.workspace_id);
     fs::create_dir_all(&dir).map_err(|e| AppError::Internal(e.to_string()))?;
-    let link = StitchLink { stitch_project_id: project::normalize_id(&req.stitch_project_id), stitch_url: req.stitch_url.trim().into() };
+    let id = project::normalize_id(&req.stitch_project_id);
+    let kept = load_stitch_link(&st.config, Some(&req.workspace_id)).filter(|l| l.stitch_project_id == id).map(|l| l.screen_ids).unwrap_or_default();
+    let link = StitchLink { stitch_project_id: id, stitch_url: req.stitch_url.trim().into(), screen_ids: kept };
     fs::write(dir.join("stitch.json"), serde_json::to_string(&link).unwrap_or_default()).map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(Json(json!({ "ok": true, "link": link })))
 }
@@ -89,6 +92,10 @@ pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSessio
             match call_stitch_mcp(&key, "list_screens", json!({ "projectId": id })).await {
                 Ok(v) => remote = Value::Array(project::screens_of(&v)),
                 Err(e) => remote_error = Some(e.to_string()),
+            }
+            if project::screens_of(&remote).is_empty() && remote_error.is_none() {
+                // Stitch có lúc trả danh sách rỗng dù màn hình đã sinh: dò theo mã được nhắc trong chat.
+                remote = Value::Array(screens::discover(&st, q.workspace_id.as_deref(), &key, &id).await);
             }
             if project::screens_of(&remote).is_empty() && remote_error.is_none() {
                 remote = project::thumbnail_screens(&key, &id).await;
