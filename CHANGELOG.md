@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.4] — 17/12/2026
+- Mở tab Screens của workspace chưa gắn Stitch: nếu chat của workspace có link hoặc ID dự án Stitch thì tự gắn và hiện màn hình, không cần bấm Gắn.
+
 ## [0.4.3] — 17/12/2026
 - Tab Screens hiện ảnh các màn hình từ Stitch Project đã gắn: trước đây Stitch trả ảnh dạng đối tượng nên thẻ chỉ ghi "Stitch Screen" và xem trước trống.
 

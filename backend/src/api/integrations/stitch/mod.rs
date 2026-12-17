@@ -1,4 +1,5 @@
 //! Google Stitch MCP HTTP proxy & local DESIGN.md/.stitch workspace scanner.
+mod autolink;
 use crate::auth::middleware::AuthSession;
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -27,7 +28,6 @@ pub fn load_stitch_key(config: &AppConfig) -> String {
     fs::read_to_string(p).ok().and_then(|r| serde_json::from_str::<Value>(&r).ok())
         .and_then(|v| v.get("api_key").and_then(Value::as_str).map(|s| s.trim().to_string())).unwrap_or_default()
 }
-
 pub fn load_stitch_link(config: &AppConfig, ws_id: Option<&str>) -> Option<StitchLink> {
     let ws = ws_id.filter(|s| !s.is_empty() && !s.contains('/') && !s.contains(".."))?;
     let p = config.data_dir.join("workspaces").join(ws).join("stitch.json");
@@ -72,13 +72,15 @@ pub async fn list_projects(State(st): State<AppState>, AuthSession(_): AuthSessi
 
 pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSession, Query(q): Query<WsQuery>) -> Result<Json<Value>, AppError> {
     let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
-    let design_md = fs::read_to_string(dir.join("DESIGN.md")).ok();
-    let local_screens = scan_local_designs(&dir);
-    let link = load_stitch_link(&st.config, q.workspace_id.as_deref());
+    let (design_md, local_screens) = (fs::read_to_string(dir.join("DESIGN.md")).ok(), scan_local_designs(&dir));
+    let mut link = load_stitch_link(&st.config, q.workspace_id.as_deref());
     let key = load_stitch_key(&st.config);
     let mut remote = Value::Array(vec![]);
-    let mut remote_error: Option<String> = None;
-    if !key.is_empty() {
+    let mut remote_error = None;
+    if link.is_none() && !key.is_empty() {
+        if let Some((l, v)) = autolink::try_autolink(&st, q.workspace_id.as_deref(), &key).await { link = Some(l); remote = v; }
+    }
+    if !key.is_empty() && remote.as_array().is_some_and(Vec::is_empty) {
         if let Some(l) = &link {
             if !l.stitch_project_id.is_empty() {
                 match call_stitch_mcp(&key, "list_screens", json!({ "projectId": l.stitch_project_id })).await {
