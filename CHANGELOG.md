@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.1] — 17/12/2026
+- Bản cài mới có bố cục giống `/mnt/disk1/Workspace`: workspace `Main` (vai trò Main, Assistant, Dev Lead) và `shared/` đầy đủ.
+- `shared/` gồm `dev_skills/` (kèm `CATALOG.md`), `templates/` quy tắc làm việc và `memory/USER.md`; đã bỏ chi tiết riêng của NAS.
+- Chat đầu tiên đổi tên thành `Main`; bản đã cài không bị ghi đè.
+
 ## [0.4.0] — 16/12/2026
 - Bộ cài cho máy bất kỳ: `install/cascade.sh` (Linux, macOS) và `cascade.ps1` (Windows), dùng Docker.
 - Image có sẵn cả `agy`, `claude`, `codex`; đăng nhập lưu trong volume riêng.

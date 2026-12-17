@@ -24,7 +24,7 @@ Mở http://localhost:8098, đặt mật khẩu và quét mã xác thực hai b�
 ## Dữ liệu
 | Thứ | Nơi lưu |
 |---|---|
-| Workspace (HomeNas, shared) | thư mục `workspace/` hoặc `CASCADE_WORKSPACE` |
+| Workspace (Main, shared) | thư mục `workspace/` hoặc `CASCADE_WORKSPACE` |
 | Hội thoại, khóa mã hóa | volume `cascade-data` |
 | Đăng nhập CLI | volume `cascade-home` |
 

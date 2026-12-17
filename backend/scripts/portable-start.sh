@@ -3,7 +3,7 @@
 set -eu
 ROOT="${CASCADE_WORKSPACE_ROOT:-/workspace}"
 mkdir -p "$ROOT" "${CASCADE_DATA_DIR:-/data}" /root/.claude /root/.codex /root/.local/bin
-for name in HomeNas shared; do
+for name in Main shared; do
   [ -e "$ROOT/$name" ] || cp -R "/app/seed/$name" "$ROOT/$name"
 done
 # codex lưu đăng nhập vào tệp: trong container không có kho mật khẩu hệ điều hành.

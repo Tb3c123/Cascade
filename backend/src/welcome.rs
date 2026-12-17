@@ -1,4 +1,4 @@
-//! Bản cài mới mở sẵn chat "[HomeNas] Main" giới thiệu hệ thống, không gọi model.
+//! Bản cài mới mở sẵn chat "Main" giới thiệu hệ thống, không gọi model.
 use crate::auth::{random_hex, unix_now};
 use crate::db::thread_repo::{self, ThreadRow};
 use crate::error::AppError;
@@ -16,9 +16,9 @@ pub fn seed(conn: &Connection, workspace_root: &Path, intro: &str) -> Result<boo
     let now = unix_now();
     let thread = ThreadRow {
         id: format!("thr_{}", random_hex::<8>()?),
-        title: "[HomeNas] Main".into(),
-        workspace_id: Some("homenas".into()),
-        workspace_path: Some(workspace_root.join("HomeNas").to_string_lossy().into_owned()),
+        title: "Main".into(),
+        workspace_id: Some("main".into()),
+        workspace_path: Some(workspace_root.join("Main").to_string_lossy().into_owned()),
         execution_mode: "auto".into(),
         agent_role: "main".into(),
         skills: vec![],

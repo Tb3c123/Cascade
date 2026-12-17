@@ -1,0 +1,21 @@
+project:
+  id: main
+  name: "Main"
+  constraints:
+    max_lines_per_file: 150
+
+departments:
+  main:
+    display_name: "Main"
+    swimlane: "Main"
+    memory_file: "./memory/MEMORY.md"
+
+  assistant:
+    display_name: "Assistant"
+    swimlane: "Assistant / General"
+    memory_file: "./memory/MEMORY.md"
+
+  dev-lead:
+    display_name: "Dev Lead"
+    swimlane: "Dev / Code"
+    memory_file: "./memory/MEMORY.md"
