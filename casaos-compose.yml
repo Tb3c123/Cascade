@@ -36,7 +36,7 @@ services:
       - agy-net
       - media-stack_default
     labels:
-      icon: "http://localhost:8098/icon.svg?v=2"
+      icon: "https://raw.githubusercontent.com/Tb3c123/Cascade/main/assets/icon.svg?v=3"
     x-casaos:
       envs:
         - container: HOME
@@ -91,7 +91,7 @@ x-casaos:
   tagline:
     en_us: Multi-CLI chat workspace
   hostname: ""
-  icon: http://localhost:8098/icon.svg?v=2
+  icon: https://raw.githubusercontent.com/Tb3c123/Cascade/main/assets/icon.svg?v=3
   index: /
   is_uncontrolled: false
   main: cascade
