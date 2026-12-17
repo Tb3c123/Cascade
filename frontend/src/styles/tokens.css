@@ -1,14 +1,14 @@
 /* Cascade — Design tokens (DESIGN.md §2, §3, §6). Dark mặc định, Light qua [data-theme="light"]. */
 :root {
   color-scheme: dark;
-  --bg: #000000;
-  --surface: #0A0A0D;
-  --card: #121216;
-  --code-bg: #070709;
-  --elevated: #16161C;
-  --hover: #1D1D25;
-  --border: #1F1F27;
-  --border-strong: #2E2E3A;
+  --bg: #0B0D12;
+  --surface: #11141C;
+  --card: #161B26;
+  --code-bg: #0E1118;
+  --elevated: #1B2130;
+  --hover: #222A3B;
+  --border: #242B3A;
+  --border-strong: #343D52;
 
   --text: #D8DEE9;
   --text-2: #8B94A5;

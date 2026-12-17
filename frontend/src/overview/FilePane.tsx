@@ -17,17 +17,23 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
   const { path, line } = splitFileRef(filePath);
   const { data, error, busy, choices, pick, resolved } = useFileContent(path, workspaceId);
   const [source, setSource] = useState(line !== null);
+  const [zen, setZen] = useState(false);
   const rawUrl = rawWorkspaceFileUrl(resolved, workspaceId);
   const isHtml = data?.kind === "html";
   const isDoc = data?.kind === "markdown" || isHtml;
 
   return (
-    <div className="rp-scroll">
+    <div className={zen ? "rp-scroll zen-preview" : "rp-scroll"}>
       <div className="design-bar">
         <code style={{ fontSize: "var(--fs-xs)", wordBreak: "break-all" }}>{resolved}</code>
         {isDoc && (
           <button type="button" className="btn sm ghost" onClick={() => setSource(!source)}>
             {source ? t.read : t.source}
+          </button>
+        )}
+        {isDoc && (
+          <button type="button" className="btn sm ghost" aria-pressed={zen} onClick={() => setZen(!zen)}>
+            {zen ? "Thu nhỏ" : "Toàn màn hình"}
           </button>
         )}
         <a className="btn sm ghost" href={rawUrl} target="_blank" rel="noreferrer">
@@ -51,7 +57,7 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
         <>
           {data.truncated && <p className="ov-empty">{t.truncated}</p>}
           {isHtml && !source ? (
-            <iframe className="design-frame" style={{ height: "78vh" }} sandbox="allow-scripts" title={resolved} srcDoc={data.content ?? ""} />
+            <iframe className="design-frame" sandbox="allow-scripts" title={resolved} srcDoc={data.content ?? ""} />
           ) : isDoc && !source ? (
             <FileDoc path={data.path} content={data.content ?? ""} onOpenFile={onOpenFile} />
           ) : (

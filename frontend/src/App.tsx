@@ -115,7 +115,8 @@ export function App() {
             const sent = chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }); void perform(sent); return sent;
           }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
-            onSelectWorkspace: controller.setDraftWorkspaceId }}
+            onSelectWorkspace: controller.setDraftWorkspaceId,
+            quotas: data.quotas, onQuickTask: (text) => setDraftInject({ key: Date.now(), text }) }}
           composer={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, onSelectWorkspace: controller.setDraftWorkspaceId, draftInject,
             mode, cli, tier, model: thread ? (thread.preferred_model ?? "") : controller.draftModel,
             effort: (thread?.preferred_effort || controller.draftEffort || "medium") as "low" | "medium" | "high",

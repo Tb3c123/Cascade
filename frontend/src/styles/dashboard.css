@@ -1,0 +1,27 @@
+/* Dashboard Home + tinh chỉnh bong bóng chat (Pha 2). */
+.dash-home { overflow-y: auto; }
+.dash-col { width: min(860px, 100%); margin: 0 auto; padding: 32px 16px; display: grid; gap: 24px; align-content: start; }
+.dash-head { display: flex; align-items: center; gap: 14px; }
+.dash-head img { border-radius: 12px; flex: none; }
+.dash-head h2 { margin: 0; font-size: clamp(1.15rem, 2.5vw, 1.5rem); font-weight: 600; }
+.dash-head p { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
+.dash-title { margin: 0 0 8px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.dash-cli { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.dash-card { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); color: var(--text-2); font-size: var(--fs-sm); text-align: left; }
+.dash-card b { color: var(--c, var(--text)); text-transform: uppercase; font-size: var(--fs-xs); letter-spacing: 0.05em; }
+.dash-ws { color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
+.dash-ws:hover { background: var(--hover); border-color: var(--border-strong); }
+.dash-ws[aria-pressed="true"] { border-color: var(--primary); }
+.dash-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Revert: tinh tế, hiện khi hover/focus; luôn hiện trên màn cảm ứng. */
+.msg-user .msg-actions { opacity: 0.35; transition: opacity 0.15s; }
+.msg-user:hover .msg-actions, .msg-user:focus-within .msg-actions { opacity: 1; }
+@media (hover: none) { .msg-user .msg-actions { opacity: 1; } }
+@media (max-width: 600px) { .dash-col { padding: 20px 12px; } }
+/* Right panel: nhóm artifact + Zen Preview. */
+.ov-group { display: flex; flex-direction: column; gap: 2px; }
+.ov-group-title { padding: 4px 8px 2px; font-size: var(--fs-xs); color: var(--text-3); font-weight: 600; }
+.zen-preview { position: fixed; inset: 0; z-index: 60; background: var(--bg); padding: 12px; display: flex; flex-direction: column; }
+.zen-preview .design-frame { flex: 1; min-height: 0; height: 100%; }
+.rp-scroll:not(.zen-preview) iframe.design-frame { height: 78vh; }

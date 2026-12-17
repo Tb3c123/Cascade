@@ -9,6 +9,15 @@ export interface OverviewDrawerProps {
   onOpenFile: (path: string) => void;
 }
 
+const ARTIFACT_GROUPS = ["Plan", "Report", "Design", "Docs"] as const;
+function artifactGroup(a: { name: string; path: string; kind: string }): (typeof ARTIFACT_GROUPS)[number] {
+  const n = a.path.toUpperCase();
+  if (a.kind === "design" || n.includes("DESIGN")) return "Design";
+  if (n.includes("PLAN")) return "Plan";
+  if (n.includes("REPORT") || n.includes("REVIEW")) return "Report";
+  return "Docs";
+}
+
 export function OverviewDrawer({
   overview,
   workers,
@@ -71,16 +80,19 @@ export function OverviewDrawer({
         {artifacts.length === 0 ? (
           <p className="ov-empty">Không có artifact.</p>
         ) : (
-          artifacts.map((a) => (
-            <button
-              key={a.path}
-              type="button"
-              className="ov-row"
-              onClick={() => (a.kind === "design" ? onOpenDesign() : onOpenFile(a.path))}
-            >
-              <span>{a.name}</span>
-            </button>
-          ))
+          ARTIFACT_GROUPS.map((g) => {
+            const items = artifacts.filter((a) => artifactGroup(a) === g);
+            return items.length === 0 ? null : (
+              <div key={g} className="ov-group">
+                <div className="ov-group-title">{g}</div>
+                {items.map((a) => (
+                  <button key={a.path} type="button" className="ov-row" onClick={() => (a.kind === "design" ? onOpenDesign() : onOpenFile(a.path))}>
+                    <span>{a.name}</span>
+                  </button>
+                ))}
+              </div>
+            );
+          })
         )}
       </div>
       <div className="ov-sec">

@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.14] — 17/12/2026
+- Giao diện tối chuyển từ đen thuần sang tông obsidian/slate dễ nhìn hơn; cập nhật `DESIGN.md` theo.
+- Trang chủ mới (Dashboard): hạn mức 3 CLI, lưới dự án chọn nhanh và hàng tác vụ nhanh đưa thẳng vào thanh chat.
+- Nút Revert trên tin nhắn của bạn mờ đi và chỉ rõ khi rê chuột hoặc focus (luôn rõ trên màn cảm ứng).
+- Cột phải: Artifacts chia nhóm Plan / Report / Design / Docs; tệp HTML/Markdown có nút Toàn màn hình.
+
 ## [0.4.13] — 17/12/2026
 - Tab Design hiện đủ màn hình Stitch: khi `list_screens` của Stitch trả rỗng, Cascade dò mã màn hình được nhắc trong chat của dự án, hỏi Stitch từng màn hình và nhớ lại những mã còn dùng được.
 

@@ -3,7 +3,7 @@ import type { CliName } from "../api/types";
 import { Composer, type ComposerProps } from "../composer/Composer";
 import { vi } from "../shared/vi";
 import { ThreadContextBar } from "../topbar/ThreadContextBar";
-import { EmptyState } from "./EmptyState";
+import { DashboardHome } from "./DashboardHome";
 import { MessageList, type MessageListProps } from "./MessageList";
 
 export interface ChatPaneProps {
@@ -11,7 +11,7 @@ export interface ChatPaneProps {
   context: ComponentProps<typeof ThreadContextBar>;
   list: MessageListProps;
   workersByMsg: MessageListProps["workersByMsg"];
-  empty: ComponentProps<typeof EmptyState>;
+  empty: ComponentProps<typeof DashboardHome>;
   composer: ComposerProps;
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>;
   onOpenFile?: (path: string) => void;
@@ -29,7 +29,7 @@ export function ChatPane({ threadId, context, list, workersByMsg, empty, compose
     onDrop={(e) => { e.preventDefault(); dragDepth.current = 0; setDragging(false); if (e.dataTransfer.files.length) setDropped({ key: Date.now(), files: e.dataTransfer.files }); }}>
     {dragging && <div className="drop-overlay">{vi.composer.dropHint}</div>}
     <ThreadContextBar {...context} />
-    {!threadId && list.messages.length === 0 ? <EmptyState {...empty} /> : <MessageList {...list} workersByMsg={workersByMsg} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} onRevert={onRevert ?? list.onRevert} />}
+    {!threadId && list.messages.length === 0 ? <DashboardHome {...empty} /> : <MessageList {...list} workersByMsg={workersByMsg} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} onRevert={onRevert ?? list.onRevert} />}
     <Composer {...composer} droppedFiles={dropped} />
   </div>;
 }

@@ -6,6 +6,7 @@ import "./styles/layout.css";
 import "./styles/components.css";
 import "./styles/quota.css";
 import "./styles/updates.css";
+import "./styles/dashboard.css";
 import "./styles/composer-extras.css";
 import "./styles/overview.css";
 import "./styles/ide-extras.css";

@@ -32,13 +32,13 @@ cho cả 2 theme; chỉ giá trị thay đổi. Tỷ lệ tương phản ghi the
 
 | Token | Vai trò | Dark (OKLCH / Hex) | Light (OKLCH / Hex) |
 |---|---|---|---|
-| `--bg` | Nền ứng dụng, vùng chat | `oklch(0.165 0.004 286)` `#111113` | `oklch(0.985 0.003 85)` `#FBFAF8` |
-| `--surface` | Sidebar, topbar, composer | `oklch(0.195 0.005 286)` `#17171A` | `oklch(0.965 0.004 85)` `#F4F3F0` |
-| `--card` | Thẻ tin nhắn AI, code, tool log | `oklch(0.225 0.006 286)` `#1D1D21` | `oklch(1 0 0)` `#FFFFFF` |
-| `--elevated` | Popover, modal, menu | `oklch(0.255 0.007 286)` `#242429` | `oklch(1 0 0)` `#FFFFFF` |
-| `--hover` | Nền hover hàng/nút ghost | `oklch(0.27 0.007 286)` `#28282E` | `oklch(0.935 0.004 85)` `#EBEAE6` |
-| `--border` | Viền hairline 1px | `oklch(0.29 0.008 286)` `#2C2C33` | `oklch(0.91 0.005 85)` `#E5E3DE` |
-| `--border-strong` | Viền input focus-within, phân tách mạnh | `oklch(0.36 0.01 286)` `#3D3D46` | `oklch(0.84 0.006 85)` `#D2D0CA` |
+| `--bg` | Nền ứng dụng, vùng chat | `oklch(0.165 0.004 286)` `#0B0D12` | `oklch(0.985 0.003 85)` `#FBFAF8` |
+| `--surface` | Sidebar, topbar, composer | `oklch(0.195 0.005 286)` `#11141C` | `oklch(0.965 0.004 85)` `#F4F3F0` |
+| `--card` | Thẻ tin nhắn AI, code, tool log | `oklch(0.225 0.006 286)` `#161B26` | `oklch(1 0 0)` `#FFFFFF` |
+| `--elevated` | Popover, modal, menu | `oklch(0.255 0.007 286)` `#1B2130` | `oklch(1 0 0)` `#FFFFFF` |
+| `--hover` | Nền hover hàng/nút ghost | `oklch(0.27 0.007 286)` `#222A3B` | `oklch(0.935 0.004 85)` `#EBEAE6` |
+| `--border` | Viền hairline 1px | `oklch(0.29 0.008 286)` `#242B3A` | `oklch(0.91 0.005 85)` `#E5E3DE` |
+| `--border-strong` | Viền input focus-within, phân tách mạnh | `oklch(0.36 0.01 286)` `#343D52` | `oklch(0.84 0.006 85)` `#D2D0CA` |
 
 ### 2.2 Cấp bậc chữ (WCAG AA ≥ 4.5:1)
 
