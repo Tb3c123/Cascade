@@ -86,16 +86,20 @@ pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSessio
     if link.is_none() && !key.is_empty() {
         if let Some((l, v)) = autolink::try_autolink(&st, q.workspace_id.as_deref(), &key).await { link = Some(l); remote = v; }
     }
-    if !key.is_empty() && project::screens_of(&remote).is_empty() {
+    if !key.is_empty() {
         if let Some(l) = link.as_ref().filter(|l| !l.stitch_project_id.is_empty()) {
             let id = project::normalize_id(&l.stitch_project_id);
-            match call_stitch_mcp(&key, "list_screens", json!({ "projectId": id })).await {
-                Ok(v) => remote = Value::Array(project::screens_of(&v)),
-                Err(e) => remote_error = Some(e.to_string()),
+            if project::screens_of(&remote).is_empty() {
+                match call_stitch_mcp(&key, "list_screens", json!({ "projectId": id })).await {
+                    Ok(v) => remote = v,
+                    Err(e) => remote_error = Some(e.to_string()),
+                }
             }
-            if project::screens_of(&remote).is_empty() && remote_error.is_none() {
-                // Stitch có lúc trả danh sách rỗng dù màn hình đã sinh: dò theo mã được nhắc trong chat.
-                remote = Value::Array(screens::discover(&st, q.workspace_id.as_deref(), &key, &id).await);
+            if remote_error.is_none() {
+                // Danh sách của Stitch có lúc trễ hoặc rỗng dù màn hình đã sinh: bù bằng mã được nhắc trong chat.
+                let mut all = project::screens_of(&remote);
+                all.extend(screens::discover(&st, q.workspace_id.as_deref(), &key, &id, &all).await);
+                remote = Value::Array(all);
             }
             if project::screens_of(&remote).is_empty() && remote_error.is_none() {
                 remote = project::thumbnail_screens(&key, &id).await;

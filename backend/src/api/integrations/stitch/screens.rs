@@ -31,12 +31,19 @@ fn recent_ids(conn: &rusqlite::Connection, ws: &str) -> Result<Vec<String>, AppE
     Ok(out)
 }
 
-/// Gộp mã đã lưu với mã mới thấy trong chat, hỏi Stitch từng màn hình, nhớ lại những mã còn dùng được.
-pub async fn discover(st: &AppState, ws: Option<&str>, key: &str, project_id: &str) -> Vec<Value> {
+/// Bỏ những mã đã có trong danh sách Stitch trả về.
+fn missing(ids: Vec<String>, listed: &[Value]) -> Vec<String> {
+    let has = |id: &str| listed.iter().any(|s| s["name"].as_str().is_some_and(|n| n.ends_with(id)));
+    ids.into_iter().filter(|id| !has(id)).collect()
+}
+
+/// Gộp mã đã lưu với mã thấy trong chat, hỏi Stitch từng màn hình chưa được liệt kê, nhớ lại mã còn dùng được.
+pub async fn discover(st: &AppState, ws: Option<&str>, key: &str, project_id: &str, listed: &[Value]) -> Vec<Value> {
     let Some(ws) = ws.filter(|w| !w.is_empty() && !w.contains('/') && !w.contains("..")).map(String::from) else { return vec![] };
     let mut ids = load_stitch_link(&st.config, Some(&ws)).map(|l| l.screen_ids).unwrap_or_default();
     let seen = st.db.run({ let ws = ws.clone(); move |c| recent_ids(c, &ws) }).await.unwrap_or_default();
     for id in seen { if !ids.contains(&id) { ids.push(id); } }
+    let mut ids = missing(ids, listed);
     ids.truncate(MAX_SCREENS);
     let calls = ids.iter().map(|id| call_stitch_mcp(key, "get_screen", json!({ "name": format!("projects/{project_id}/screens/{id}") })));
     let results = join_all(calls).await;
@@ -55,7 +62,15 @@ pub async fn discover(st: &AppState, ws: Option<&str>, key: &str, project_id: &s
 
 #[cfg(test)]
 mod tests {
-    use super::extract_screen_ids;
+    use super::{extract_screen_ids, missing};
+    use serde_json::json;
+
+    #[test]
+    fn keeps_only_unlisted_ids() {
+        let listed = [json!({ "name": "projects/1/screens/aa" })];
+        assert_eq!(missing(vec!["aa".into(), "bb".into()], &listed), vec!["bb"]);
+        assert_eq!(missing(vec!["aa".into()], &[]), vec!["aa"]);
+    }
 
     #[test]
     fn finds_full_screen_ids_only() {

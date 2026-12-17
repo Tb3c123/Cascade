@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.18] — 17/12/2026
+- Tab Design hiện cả màn hình Stitch vừa sinh: danh sách của Stitch có lúc trễ, nên Cascade bù bằng các màn hình được nhắc trong chat, kể cả khi danh sách không rỗng.
+
 ## [0.4.17] — 17/12/2026
 - Thanh trên cùng hiện nhánh Git của dự án; tự đọc lại khi một lượt chạy bắt đầu hoặc kết thúc và khi quay lại cửa sổ. Chỗ hẹp thì tự ẩn để nhường tiêu đề.
 - Artifacts hiện giờ sửa gần nhất; Plan, Report và tệp trong `.ai/artifacts` có trạng thái "Đang viết", "Đã xong" hoặc "Đang xem".
