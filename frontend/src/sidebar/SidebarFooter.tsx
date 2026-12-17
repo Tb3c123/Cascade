@@ -11,11 +11,6 @@ export interface SidebarFooterProps {
 }
 
 const ITEM = { width: "100%", justifyContent: "flex-start" } as const;
-const built = new Date(__BUILD_TIME__);
-const two = (n: number) => String(n).padStart(2, "0");
-const VERSION = `v${__APP_VERSION__} · ${two(built.getDate())}/${two(built.getMonth() + 1)}`;
-const BUILT_AT = `${VERSION} ${two(built.getHours())}:${two(built.getMinutes())}`;
-
 export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProps) {
   const [open, setOpen] = useState(false);
   const [storage, setStorage] = useState(false);
@@ -44,7 +39,6 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
       <span className="avatar">{vi.auth.userName.charAt(0)}</span>
       <div className="who">
         <span>{vi.auth.userName}</span>
-        <small id="app-version" title={BUILT_AT}>{VERSION}</small>
       </div>
       <div className="sidebar-foot-actions">
         <button type="button" id="open-storage-btn" className="btn icon ghost" title={vi.storage.open} aria-label={vi.storage.open} onClick={() => setStorage(true)}>

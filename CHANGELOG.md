@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.20] — 17/12/2026
+- Sidebar chia hai khối: "Dự án" ở trên, "Hội thoại" (không thuộc dự án nào) ở dưới, thay cho nhóm "Tự do". Mỗi khối cuộn riêng nên "Hội thoại" luôn còn thấy khi có nhiều dự án.
+- Đầu sidebar có dòng phụ và số phiên bản; nút "Cuộc trò chuyện mới" tô màu chính; dự án đang chọn có viền. Bảng màu giữ nguyên.
+- Đóng gói phông Inter và JetBrains Mono (đủ dấu tiếng Việt), máy nào cũng hiện giống nhau và không tải từ mạng ngoài.
+
 ## [0.4.19] — 17/12/2026
 - Sidebar: mỗi dự án chỉ còn một nút, mặc định là số hội thoại; bấm mở menu "Cuộc trò chuyện mới" và "Xóa dự án" (trước đây là số, nút + và nút × đứng cạnh nhau).
 - Sửa lỗi danh sách dự án dài đẩy "Chủ Workspace" và ô nhập chat ra khỏi màn hình; nay chỉ danh sách dự án cuộn.

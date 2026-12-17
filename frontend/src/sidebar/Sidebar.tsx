@@ -29,6 +29,10 @@ export interface SidebarProps {
 
 const SEARCH_KEY = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
+const built = new Date(__BUILD_TIME__);
+const two = (n: number) => String(n).padStart(2, "0");
+const BUILT_AT = `Build ${two(built.getDate())}/${two(built.getMonth() + 1)} ${two(built.getHours())}:${two(built.getMinutes())}`;
+
 export function Sidebar(p: SidebarProps) {
   const [query, setQuery] = useState("");
   const select = (id: string) => {
@@ -48,11 +52,15 @@ export function Sidebar(p: SidebarProps) {
       <aside className={p.open ? "sidebar open" : "sidebar"}>
         <div className="sb-head">
           <div className="brand">
-            <img src="/icon.svg" alt="" width={24} height={24} style={{ borderRadius: 7 }} />
-            {vi.app.name}
+            <img src="/icon.svg" alt="" width={28} height={28} style={{ borderRadius: 8 }} />
+            <span>
+              {vi.app.name}
+              <small>{vi.sidebar.tagline}</small>
+            </span>
           </div>
+          <span id="app-version" className="ver num" title={BUILT_AT}>{`v${__APP_VERSION__}`}</span>
         </div>
-        <button type="button" id="new-thread" className="btn new-conv" onClick={() => createThread(null)}>
+        <button type="button" id="new-thread" className="btn primary new-conv" onClick={() => createThread(null)}>
           <IconPlus />
           {vi.sidebar.newThread}
         </button>

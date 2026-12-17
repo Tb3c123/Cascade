@@ -29,11 +29,7 @@ export function ProjectGroup({
 }) {
   return (
     <div className="proj-group">
-      <div
-        className="proj-row"
-        aria-current={selected || undefined}
-        style={selected ? { background: "var(--hover)" } : undefined}
-      >
+      <div className="proj-row" aria-current={selected || undefined}>
         <button type="button" className="btn icon ghost" aria-label={ws.name} aria-expanded={open} onClick={onToggle}>
           <IconChevron style={{ transform: open ? "rotate(90deg)" : undefined }} />
         </button>

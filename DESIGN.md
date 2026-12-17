@@ -106,7 +106,7 @@ Thanh quota: track `--border`, fill màu trạng thái; luôn kèm con số `%` 
              Consolas, "Liberation Mono", monospace;
 ```
 
-Inter dùng nếu máy đã cài (hoặc self-host ở bản React); fallback hệ thống đều hỗ trợ đầy đủ
+Inter và JetBrains Mono đi kèm trong `frontend/src/fonts` (OFL 1.1, bộ Latin và tiếng Việt); fallback hệ thống đều hỗ trợ đầy đủ
 dấu chồng (ặ, ữ, ỗ). Bật `font-feature-settings: "cv11", "ss01"` cho Inter khi có.
 
 ### 3.2 Thang kích thước
@@ -134,14 +134,14 @@ dấu chồng (ặ, ữ, ỗ). Bật `font-feature-settings: "cv11", "ss01"` cho
 
 ### 4.1 Sidebar (Cây Dự án / Hội thoại kiểu Antigravity)
 - Rộng 260px, nền `--surface`, viền phải hairline.
-- Trên cùng: logo chữ "Cascade" (16/600).
-- Nút toàn chiều ngang **"+ Cuộc trò chuyện mới"** (`#new-thread`, cao 34px, viền `--border`): tạo hội thoại **tự do** (`ws = null`) không gắn với bất kỳ dự án nào.
-- Ô **Tìm kiếm** 32px: icon kính lúp, placeholder "Tìm dự án hoặc hội thoại…", lọc tức thì cả tên dự án lẫn tiêu đề.
-- **Nhóm "Tự do"**: hiển thị các hội thoại độc lập ở phía trên mục Dự án khi có hội thoại tự do.
+- Trên cùng: logo, tên "Cascade" (16/600), dòng phụ mono và nhãn phiên bản bên phải (rê chuột xem giờ build).
+- Nút toàn chiều ngang **"+ Cuộc trò chuyện mới"** (`#new-thread`, cao 36px, nền `--primary`, chữ `--primary-fg`; nút màu đậm duy nhất của sidebar): tạo hội thoại **tự do** (`ws = null`) không gắn với bất kỳ dự án nào.
+- Ô **Tìm kiếm** 32px: icon kính lúp, placeholder "Tìm kiếm…", lọc tức thì cả tên dự án lẫn tiêu đề.
 - **Mục "Dự án"** (có nút thu gọn/mở rộng toàn bộ ở bên phải): gom từng Project thật trong `<WORKSPACE_ROOT>/`:
   - Hàng Project: icon thư mục + tên Project (bấm để đóng/mở) + **một nút** bên phải: mặc định là số hội thoại, rê chuột hoặc focus đổi thành `⋮`, bấm mở menu "Cuộc trò chuyện mới" / "Xóa dự án". Không thêm nút thứ hai vào hàng này.
   - Hàng hội thoại thụt lề 1 dòng (30px): chấm màu CLI + tiêu đề (ellipsis) + mốc thời gian ngắn bên phải (`tabular-nums`: `now`, `1m`, `2h`, `2d`). Đang chọn: nền `--hover`, `aria-current="true"`.
-- Chân sidebar: avatar, tên (một dòng), phiên bản và 3 nút (dung lượng, cài đặt, đăng xuất). Luôn nằm trong màn hình; chỉ cây dự án được cuộn.
+- **Mục "Hội thoại"** nằm dưới "Dự án": các hội thoại không thuộc dự án nào. Cuộn riêng và luôn còn thấy, dù cây dự án dài.
+- Chân sidebar: avatar, tên (một dòng) và 3 nút (dung lượng, cài đặt, đăng xuất). Luôn nằm trong màn hình; chỉ cây dự án được cuộn.
 
 ### 4.2 Topbar + Thanh Quota 3 CLI
 - Cao **52px**, cố định (sticky), nền `--surface` + viền dưới hairline.
