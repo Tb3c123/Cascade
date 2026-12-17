@@ -2,11 +2,9 @@
 use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, question::QuestionPrompt, CliEvent, RunSpec};
-use std::process::Stdio;
-use std::time::Duration;
+use std::{process::Stdio, time::Duration};
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
-use tokio::process::Command;
-use tokio::sync::{mpsc, watch};
+use tokio::{process::Command, sync::{mpsc, watch}};
 #[derive(Default, Debug)]
 pub struct ProcessOutcome {
     pub cancelled: bool,
@@ -61,6 +59,7 @@ pub async fn run_cli_process(
     let mut saw_delta = false;
     let mut stderr_tail = String::new();
     let mut kill_started = false;
+    let mut stitch = crate::api::integrations::stitch::created::CreateWatch::default();
     loop {
         tokio::select! {
             maybe = line_rx.recv() => match maybe {
@@ -72,6 +71,7 @@ pub async fn run_cli_process(
                         if stderr_tail.len() < 512 { stderr_tail.push_str(&line); stderr_tail.push('\n'); }
                         continue;
                     }
+                    stitch.record(config, spec.workspace_id.as_deref(), &line);
                     for ev in parse_line(&spec.cli, &line) {
                         match ev {
                             CliEvent::SessionId(sid) => res.session_id = Some(sid),

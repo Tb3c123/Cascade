@@ -25,3 +25,7 @@
 .zen-preview { position: fixed; inset: 0; z-index: 60; background: var(--bg); padding: 12px; display: flex; flex-direction: column; }
 .zen-preview .design-frame { flex: 1; min-height: 0; height: 100%; }
 .rp-scroll:not(.zen-preview) iframe.design-frame { height: 78vh; }
+/* Dự án Stitch đang gắn với workspace. */
+.stitch-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.stitch-link .ctl { max-width: 220px; }
+.stitch-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }

@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.15] — 17/12/2026
+- Design: workspace chưa gắn Stitch thì Cascade tự gắn, theo thứ tự ID trong chat, dự án trùng tên workspace (chỉ khi có đúng một), rồi dự án agent vừa tạo bằng `create_project`. Không rõ thì để bạn chọn.
+- Chọn dự án Stitch trong danh sách là gắn ngay; bỏ nút "Gắn". Dự án đang gắn có nhãn cho biết đã tự gắn bằng cách nào, kèm nút "Đổi project".
+- Đổi dự án Stitch thì nút "Stitch ↗" mở đúng dự án mới, không còn giữ liên kết cũ.
+
 ## [0.4.14] — 17/12/2026
 - Giao diện tối chuyển từ đen thuần sang tông obsidian/slate dễ nhìn hơn; cập nhật `DESIGN.md` theo.
 - Trang chủ mới (Dashboard): hạn mức 3 CLI, lưới dự án chọn nhanh và hàng tác vụ nhanh đưa thẳng vào thanh chat.

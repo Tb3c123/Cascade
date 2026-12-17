@@ -1,11 +1,10 @@
 //! Dò màn hình Stitch theo mã được nhắc trong chat, vì `list_screens` của Stitch có lúc trả rỗng dù màn hình đã có.
-use super::{call_stitch_mcp, load_stitch_link};
+use super::{call_stitch_mcp, load_stitch_link, project::save_link};
 use crate::error::AppError;
 use crate::state::AppState;
 use futures_util::future::join_all;
 use rusqlite::params;
 use serde_json::{json, Value};
-use std::fs;
 
 const MAX_SCREENS: usize = 16;
 
@@ -48,8 +47,7 @@ pub async fn discover(st: &AppState, ws: Option<&str>, key: &str, project_id: &s
     if let Some(mut link) = load_stitch_link(&st.config, Some(&ws)) {
         if link.screen_ids != good {
             link.screen_ids = good;
-            let dir = st.config.data_dir.join("workspaces").join(&ws);
-            if let Ok(text) = serde_json::to_string(&link) { let _ = fs::write(dir.join("stitch.json"), text); }
+            let _ = save_link(&st.config, &ws, &link);
         }
     }
     shown

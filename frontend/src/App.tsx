@@ -88,8 +88,7 @@ export function App() {
         onDeleteProject={async (id, deleteFiles) => { await deleteWorkspace(id, deleteFiles); if (activeWsId === id) await controller.selectThread(null); data.refresh(); }}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} />
       <main className="main">
-        <Topbar workspaceName={data.workspaces.find((w) => w.id === (thread ? thread.workspace_id : controller.draftWorkspaceId))?.name ?? vi.app.free}
-          threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
+        <Topbar workspaceName={activeWs?.name ?? vi.app.free} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
           theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen}
           onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar}
           onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />

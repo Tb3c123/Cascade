@@ -1,6 +1,8 @@
 //! Google Stitch MCP HTTP proxy & local DESIGN.md/.stitch workspace scanner.
 mod autolink;
+pub mod created;
 mod local;
+mod matching;
 mod project;
 mod screens;
 pub mod proxy;
@@ -21,7 +23,7 @@ pub struct StitchCfgReq { pub api_key: String }
 #[derive(Deserialize)]
 pub struct WsQuery { pub workspace_id: Option<String> }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct StitchLink { pub stitch_project_id: String, #[serde(default)] pub stitch_url: String, #[serde(default)] pub screen_ids: Vec<String> }
+pub struct StitchLink { pub stitch_project_id: String, #[serde(default)] pub stitch_url: String, #[serde(default)] pub screen_ids: Vec<String>, #[serde(default)] pub source: String }
 #[derive(Deserialize)]
 pub struct LinkReq { pub workspace_id: String, pub stitch_project_id: String, #[serde(default)] pub stitch_url: String }
 pub fn load_stitch_key(config: &AppConfig) -> String {
@@ -60,12 +62,10 @@ pub async fn put_link(State(st): State<AppState>, AuthSession(_): AuthSession, J
     if req.workspace_id.is_empty() || req.workspace_id.contains('/') || req.workspace_id.contains("..") {
         return Err(AppError::BadRequest("workspace_id không hợp lệ".into()));
     }
-    let dir = st.config.data_dir.join("workspaces").join(&req.workspace_id);
-    fs::create_dir_all(&dir).map_err(|e| AppError::Internal(e.to_string()))?;
     let id = project::normalize_id(&req.stitch_project_id);
     let kept = load_stitch_link(&st.config, Some(&req.workspace_id)).filter(|l| l.stitch_project_id == id).map(|l| l.screen_ids).unwrap_or_default();
-    let link = StitchLink { stitch_project_id: id, stitch_url: req.stitch_url.trim().into(), screen_ids: kept };
-    fs::write(dir.join("stitch.json"), serde_json::to_string(&link).unwrap_or_default()).map_err(|e| AppError::Internal(e.to_string()))?;
+    let link = StitchLink { stitch_project_id: id, stitch_url: req.stitch_url.trim().into(), screen_ids: kept, source: "manual".into() };
+    project::save_link(&st.config, &req.workspace_id, &link).map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(Json(json!({ "ok": true, "link": link })))
 }
 

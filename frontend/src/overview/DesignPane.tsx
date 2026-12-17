@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 // biome-ignore format: compact
-import { type StitchScreensResp, getStitchScreens, linkStitchProject, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchFileUrl, stitchProjectId } from "../api";
-import { useBusy } from "../shared/busy/useBusy";
+import { type StitchScreensResp, getStitchScreens, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchFileUrl, stitchProjectId } from "../api";
 import { DesignSwatches } from "./DesignSwatches";
+import { StitchLinker } from "./stitch/StitchLinker";
 
 interface ScreenCard {
   id: string;
@@ -39,18 +39,15 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
   const [tab, setTab] = useState<"screens" | "md">("screens");
   const [data, setData] = useState<StitchScreensResp | null>(null);
   const [projects, setProjects] = useState<Array<{ id: string; title: string }>>([]);
-  const [linkId, setLinkId] = useState("");
   const [active, setActive] = useState<ScreenCard | null>(null);
   const [mobile, setMobile] = useState(false);
   const [err, setErr] = useState("");
-  const [linking, run] = useBusy();
 
   const load = useCallback(async () => {
     setErr("");
     try {
       const res = await getStitchScreens(workspaceId);
       setData(res);
-      setLinkId(stitchProjectId(res.link?.stitch_project_id ?? ""));
       if (res.configured) {
         const pr = await listStitchProjects().catch(() => null);
         const list = (pr?.projects as { projects?: Array<{ name?: string; id?: string; title?: string }> } | undefined)?.projects;
@@ -62,13 +59,6 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
   useEffect(() => { void load(); }, [load]);
 
   const screens: ScreenCard[] = [...(data?.local_screens ?? []), ...normalizeRemote(data?.remote_screens)];
-  const saveLink = async () => {
-    if (!workspaceId) return;
-    try {
-      await linkStitchProject(workspaceId, stitchProjectId(linkId), data?.link?.stitch_url ?? "");
-      await load();
-    } catch { setErr("Không gắn được Stitch."); }
-  };
   const sendToChat = (s: ScreenCard) => {
     onInsertPrompt?.(`Triển khai giao diện theo màn hình "${s.title}"${s.path ? ` (${s.path})` : ` (Stitch ID: ${s.id})`} và tuân thủ DESIGN.md của dự án.`);
   };
@@ -82,20 +72,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
           </button>
           <button type="button" className={tab === "md" ? "btn sm primary" : "btn sm ghost"} onClick={() => setTab("md")}>DESIGN.md</button>
         </div>
-        {workspaceId && (
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-            {projects.length > 0 ? (
-              <select className="ctl" value={linkId} onChange={(e) => setLinkId(e.target.value)}>
-                <option value="">-- Chọn Stitch --</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.title || p.id}</option>)}
-              </select>
-            ) : (
-              <input className="ctl" style={{ width: 130 }} placeholder="Stitch ID..." value={linkId} onChange={(e) => setLinkId(e.target.value)} />
-            )}
-            <button type="button" className="btn sm" aria-busy={!!linking} disabled={!!linking} onClick={() => void run("link", saveLink)}>Gắn</button>
-            <a className="btn sm ghost" href={data?.link?.stitch_url || "https://stitch.withgoogle.com/"} target="_blank" rel="noreferrer">Stitch ↗</a>
-          </div>
-        )}
+        {workspaceId && data?.configured && <StitchLinker key={workspaceId} workspaceId={workspaceId} link={data.link} projects={projects} onLinked={load} onError={setErr} />}
       </div>
       {err && <p className="err">{err}</p>}
       {data?.remote_error && <p className="ov-empty">Stitch MCP: {data.remote_error}</p>}

@@ -1,10 +1,10 @@
-//! Tự gắn Stitch Project khi agent đã nhắc tới link/ID dự án Stitch trong chat của workspace.
-use super::{call_stitch_mcp, StitchLink};
+//! Tự gắn Stitch Project: theo ID trong chat, rồi tên trùng workspace, rồi dự án agent vừa tạo.
+use super::{call_stitch_mcp, created, matching, project, StitchLink};
 use crate::error::AppError;
 use crate::state::AppState;
+use crate::workspace::discovery::discover_projects;
 use rusqlite::params;
 use serde_json::{json, Value};
-use std::fs;
 
 /// Lấy ID số của dự án Stitch đầu tiên trong `text`: `.../projects/<ID>` (ID từ 10 chữ số).
 pub fn extract_project_id(text: &str) -> Option<String> {
@@ -42,19 +42,31 @@ pub fn recent_ids(conn: &rusqlite::Connection, ws_id: &str) -> Result<Vec<String
     Ok(out)
 }
 
-/// Thử từng ID tìm được; ID đầu tiên Stitch trả được màn hình thì lưu thành liên kết của workspace.
+/// Thử từng cách theo thứ tự; dự án đầu tiên Stitch trả lời được thì lưu thành liên kết của workspace.
 pub async fn try_autolink(st: &AppState, ws: Option<&str>, key: &str) -> Option<(StitchLink, Value)> {
     let ws = ws.filter(|w| !w.is_empty() && !w.contains('/') && !w.contains(".."))?.to_string();
-    let ids = st.db.run({ let ws = ws.clone(); move |c| recent_ids(c, &ws) }).await.ok()?;
+    let ids = st.db.run({ let ws = ws.clone(); move |c| recent_ids(c, &ws) }).await.unwrap_or_default();
     for id in ids {
-        let Ok(screens) = call_stitch_mcp(key, "list_screens", json!({ "projectId": id })).await else { continue };
-        let dir = st.config.data_dir.join("workspaces").join(&ws);
-        let link = StitchLink { stitch_project_id: id.clone(), stitch_url: format!("https://stitch.withgoogle.com/projects/{id}"), ..Default::default() };
-        fs::create_dir_all(&dir).ok()?;
-        fs::write(dir.join("stitch.json"), serde_json::to_string(&link).ok()?).ok()?;
-        return Some((link, screens));
+        if let Some(hit) = link_if_alive(st, &ws, key, &id, "chat").await { return Some(hit); }
     }
-    None
+    if let Some(id) = match_by_name(st, &ws, key).await {
+        if let Some(hit) = link_if_alive(st, &ws, key, &id, "name").await { return Some(hit); }
+    }
+    let id = created::last_created(&st.config, &ws)?;
+    link_if_alive(st, &ws, key, &id, "created").await
+}
+
+async fn link_if_alive(st: &AppState, ws: &str, key: &str, id: &str, source: &str) -> Option<(StitchLink, Value)> {
+    let screens = call_stitch_mcp(key, "list_screens", json!({ "projectId": id })).await.ok()?;
+    let link = StitchLink { stitch_project_id: id.into(), stitch_url: format!("https://stitch.withgoogle.com/projects/{id}"), source: source.into(), ..Default::default() };
+    project::save_link(&st.config, ws, &link).ok()?;
+    Some((link, screens))
+}
+
+async fn match_by_name(st: &AppState, ws: &str, key: &str) -> Option<String> {
+    let info = discover_projects(&st.config.workspace_root).ok()?.into_iter().find(|p| p.id == ws && p.id != "__root__")?;
+    let list = call_stitch_mcp(key, "list_projects", json!({ "pageSize": 100 })).await.ok()?;
+    matching::unique_match(&list, &[&info.id, &info.name])
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@ export interface StitchConfigResp {
 export interface StitchLink {
   stitch_project_id: string;
   stitch_url: string;
+  source?: string;
 }
 export interface LocalDesignScreen {
   id: string;

@@ -1,6 +1,20 @@
 //! Chuẩn hóa ID dự án Stitch và lấy màn hình dự phòng khi dự án chưa có màn hình nào.
-use super::call_stitch_mcp;
+use super::{call_stitch_mcp, StitchLink};
+use crate::config::AppConfig;
 use serde_json::{json, Value};
+use std::{fs, io, path::PathBuf};
+
+/// Tệp riêng của một workspace trong thư mục dữ liệu; từ chối ID có thể thoát ra ngoài.
+pub fn ws_file(config: &AppConfig, ws: Option<&str>, name: &str) -> Option<PathBuf> {
+    let ws = ws.filter(|w| !w.is_empty() && !w.contains('/') && !w.contains(".."))?;
+    Some(config.data_dir.join("workspaces").join(ws).join(name))
+}
+
+pub fn save_link(config: &AppConfig, ws: &str, link: &StitchLink) -> io::Result<()> {
+    let path = ws_file(config, Some(ws), "stitch.json").ok_or_else(|| io::Error::other("workspace_id không hợp lệ"))?;
+    if let Some(dir) = path.parent() { fs::create_dir_all(dir)?; }
+    fs::write(path, serde_json::to_string(link)?)
+}
 
 /// Chấp nhận `123`, `projects/123` hoặc cả đường dẫn có `/projects/123?x=1`; trả về đúng ID.
 pub fn normalize_id(raw: &str) -> String {
