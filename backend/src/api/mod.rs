@@ -86,6 +86,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/stitch/projects", get(integrations::stitch::list_projects))
         .route("/api/stitch/screens", get(integrations::stitch::list_screens))
         .route("/api/stitch/asset", get(integrations::stitch::proxy::asset))
+        .route("/api/stitch/file", get(integrations::stitch::proxy::file))
         .route("/api/stitch/link", axum::routing::put(integrations::stitch::put_link))
         .route("/internal/delegate", post(integrations::delegate::delegate_cli))
         .route("/internal/question", post(integrations::question_api::emit_question))

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 // biome-ignore format: compact
-import { type StitchScreensResp, getStitchScreens, linkStitchProject, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchProjectId } from "../api";
+import { type StitchScreensResp, getStitchScreens, linkStitchProject, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchFileUrl, stitchProjectId } from "../api";
 import { useBusy } from "../shared/busy/useBusy";
 import { DesignSwatches } from "./DesignSwatches";
 
@@ -24,11 +24,12 @@ function normalizeRemote(raw: unknown): ScreenCard[] {
   return arr.map((s, i) => {
     const r = (s ?? {}) as Record<string, unknown>;
     const file = (v: unknown) => (typeof v === "string" ? v : (v as { downloadUrl?: string } | null)?.downloadUrl);
+    const shotName = (r.screenshot as { name?: string } | null | undefined)?.name;
     return {
       id: String(r.name ?? r.id ?? `remote-${i}`),
       title: String(r.title ?? r.displayName ?? `Screen ${i + 1}`),
       kind: "remote",
-      url: file(r.screenshot) ?? file(r.screenshotUrl) ?? file(r.url),
+      url: shotName ? stitchFileUrl(shotName) : (file(r.screenshot) ?? file(r.screenshotUrl) ?? file(r.url)),
     };
   });
 }

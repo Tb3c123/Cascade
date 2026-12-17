@@ -102,6 +102,13 @@ pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSessio
 }
 
 pub(super) async fn call_stitch_mcp(key: &str, tool: &str, args: Value) -> Result<Value, AppError> {
+    let result = call_stitch_raw(key, tool, args).await?;
+    Ok(result.pointer("/content/0/text").and_then(Value::as_str)
+        .and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(result))
+}
+
+/// Trả nguyên `result` của JSON-RPC, dùng cho công cụ trả về ảnh.
+pub(super) async fn call_stitch_raw(key: &str, tool: &str, args: Value) -> Result<Value, AppError> {
     let py = r#"import json, sys, urllib.request
 p = json.loads(sys.stdin.read())
 body = json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":p["tool"],"arguments":p["args"]}}).encode()
@@ -128,6 +135,5 @@ print(raw)"#;
     }
     let v: Value = serde_json::from_slice(&out.stdout).map_err(|e| AppError::Internal(e.to_string()))?;
     if let Some(err) = v.get("error") { return Err(AppError::Internal(err.to_string())); }
-    Ok(v.pointer("/result/content/0/text").and_then(Value::as_str)
-        .and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or_else(|| v["result"].clone()))
+    Ok(v["result"].clone())
 }

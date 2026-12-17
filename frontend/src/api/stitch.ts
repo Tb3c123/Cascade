@@ -65,6 +65,11 @@ export function stitchAssetUrl(url?: string) {
   return url && /^https:\/\//.test(url) ? `/api/stitch/asset?url=${encodeURIComponent(url)}` : url;
 }
 
+/** Ảnh của một tệp Stitch (`projects/<id>/files/<id>`); máy chủ tải qua MCP vì URL gốc đòi đăng nhập. */
+export function stitchFileUrl(name: string) {
+  return `/api/stitch/file?name=${encodeURIComponent(name)}`;
+}
+
 /** Chấp nhận `123`, `projects/123` hoặc đường dẫn dự án; trả về đúng ID số. */
 export function stitchProjectId(raw: string) {
   const tail = raw.trim().split("projects/").pop() ?? "";

@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.12] — 17/12/2026
+- Stitch: ảnh màn hình tải qua công cụ `download_file` của Stitch MCP (`/api/stitch/file`) vì URL ảnh gốc đòi đăng nhập Google nên trước đó hiện ô lỗi.
+
 ## [0.4.11] — 17/12/2026
 - Revert: một nút duy nhất trên tin nhắn của bạn, bấm được cả khi CLI đang nghĩ. Nó dừng CLI ngay, xóa từ tin nhắn đó trở đi và đưa nguyên văn đoạn chat về thanh nhập để sửa rồi gửi lại. Bỏ nút Sửa vì trùng việc.
 - Máy chủ chờ CLI dừng hẳn rồi mới xóa tin nhắn, nên CLI không thể ghi đè lên phần vừa revert.
