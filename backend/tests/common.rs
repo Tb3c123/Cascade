@@ -126,24 +126,25 @@ pub fn decode_b32(s: &str) -> Vec<u8> {
     out
 }
 
+#[allow(dead_code)]
 pub async fn setup_active_session(app: &Router) -> (String, String, Vec<u8>) {
-    let req = Request::post("/api/auth/setup")
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(json!({ "password": "StrongPassword#2026" }).to_string()))
-        .unwrap();
+    let (cookie, csrf, secret, _) = setup_active_session_step(app).await; (cookie, csrf, secret)
+}
+
+/// Như trên, trả thêm bước TOTP vừa dùng để test chống dùng lại gửi đúng mã đó, không phụ thuộc giờ.
+pub async fn setup_active_session_step(app: &Router) -> (String, String, Vec<u8>, u64) {
+    let req = Request::post("/api/auth/setup").header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "password": "StrongPassword#2026" }).to_string())).unwrap();
     let (st, hdr, body) = send(app, req).await;
     assert_eq!(st, StatusCode::CREATED);
     let uri = body["otpauth_uri"].as_str().unwrap();
-    let b32 = uri.split("secret=").nth(1).unwrap().split('&').next().unwrap();
-    let secret = decode_b32(b32);
-    let code = totp_at_step(&secret, (unix_now() as u64) / 30).unwrap();
-    let req2 = Request::post("/api/auth/verify-totp")
-        .header(header::CONTENT_TYPE, "application/json")
-        .header(header::COOKIE, cookie_val(&hdr))
-        .header("x-csrf-token", body["csrf_token"].as_str().unwrap())
-        .body(Body::from(json!({ "code": code }).to_string()))
-        .unwrap();
+    let secret = decode_b32(uri.split("secret=").nth(1).unwrap().split('&').next().unwrap());
+    let step = (unix_now() as u64) / 30;
+    let code = totp_at_step(&secret, step).unwrap();
+    let req2 = Request::post("/api/auth/verify-totp").header(header::CONTENT_TYPE, "application/json")
+        .header(header::COOKIE, cookie_val(&hdr)).header("x-csrf-token", body["csrf_token"].as_str().unwrap())
+        .body(Body::from(json!({ "code": code }).to_string())).unwrap();
     let (st2, hdr2, body2) = send(app, req2).await;
     assert_eq!(st2, StatusCode::OK);
-    (cookie_val(&hdr2), body2["csrf_token"].as_str().unwrap().to_string(), secret)
+    (cookie_val(&hdr2), body2["csrf_token"].as_str().unwrap().to_string(), secret, step)
 }

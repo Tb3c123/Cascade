@@ -2,9 +2,8 @@ mod common;
 
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
-use common::{cookie_val, new_test_app, send, setup_active_session};
-use cascade_server::auth::totp::totp_at_step;
-use cascade_server::auth::unix_now;
+use common::{cookie_val, new_test_app, send, setup_active_session_step};
+use cascade_server::auth::totp::{totp_at_step, verify_totp_code};
 use serde_json::json;
 
 #[tokio::test]
@@ -15,7 +14,7 @@ async fn full_auth_setup_totp_replay_csrf_lockout_and_logout_all() {
     assert_eq!(me["setup_required"], true);
     assert!(me["csrf_token"].is_null());
 
-    let (cookie, csrf, secret) = setup_active_session(&app.router).await;
+    let (cookie, csrf, secret, used_step) = setup_active_session_step(&app.router).await;
     let (_, _, recovered) = send(&app.router, Request::get("/api/auth/me")
         .header(header::COOKIE, &cookie).body(Body::empty()).unwrap()).await;
     assert_eq!(recovered["stage"], "active");
@@ -60,7 +59,8 @@ async fn full_auth_setup_totp_replay_csrf_lockout_and_logout_all() {
     assert_eq!(challenge["stage"], "totp");
     assert_eq!(challenge["csrf_token"], lbody["csrf_token"]);
     assert!(!challenge["csrf_token"].as_str().unwrap().is_empty());
-    let same_code = totp_at_step(&secret, (unix_now() as u64) / 30).unwrap();
+    // Gửi lại đúng mã của bước đã dùng lúc setup; tính theo giờ hiện tại sẽ hỏng khi vừa sang bước 30 giây mới.
+    let same_code = totp_at_step(&secret, used_step).unwrap();
     let replay_req = Request::post("/api/auth/verify-totp")
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::COOKIE, cookie_val(&lhdr))
@@ -95,6 +95,16 @@ async fn full_auth_setup_totp_replay_csrf_lockout_and_logout_all() {
             assert_eq!(code, StatusCode::TOO_MANY_REQUESTS);
             assert!(hdrs.contains_key(header::RETRY_AFTER));
         }
+    }
+}
+
+#[test]
+fn totp_replay_rejected_across_step_boundary() {
+    let (secret, s) = (b"12345678901234567890", 1_000_000_u64);
+    let code = totp_at_step(secret, s).unwrap();
+    assert_eq!(verify_totp_code(secret, &code, s * 30, None).unwrap(), Some(s as i64));
+    for now in [s * 30 + 29, (s + 1) * 30, (s + 1) * 30 + 29] {
+        assert_eq!(verify_totp_code(secret, &code, now, Some(s as i64)).unwrap(), None, "now={now}");
     }
 }
 

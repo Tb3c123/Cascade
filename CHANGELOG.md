@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.7.2] — 18/12/2026
+- Sửa test chống dùng lại mã TOTP (`tests/auth_flow.rs`) bị hỏng ngẫu nhiên khi chạy qua ranh giới bước 30 giây: test gửi lại đúng mã của bước đã dùng lúc setup thay vì tính lại theo giờ hiện tại. Thêm test thuần kiểm tra ranh giới bước, không phụ thuộc đồng hồ.
+- Không đổi hành vi của ứng dụng.
+
 ## [0.7.1] — 18/12/2026
 - Lời nhắc Cascade gắn mỗi lượt nói rõ: xong việc có sửa mã, phát hành, điều tra hoặc sự cố thì viết báo cáo `.ai/REPORT-<việc>.html` trước khi trả lời.
 - Hết lượt, nếu agent đã commit mà không có tệp `.ai/*.html` nào mới, khung chat hiện thẻ **Chưa có báo cáo** với nút **Viết báo cáo**.
