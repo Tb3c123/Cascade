@@ -1,6 +1,7 @@
 //! Sổ phiên gốc do Cascade tạo: không mất khi xoá luồng hay ghi đè, nên nhận ra phiên mồ côi.
 
 use crate::error::AppError;
+use crate::db::cli_session_repo::{list_cli_sessions, CliSessionRow};
 use rusqlite::{params, Connection};
 use std::collections::{HashMap, HashSet};
 
@@ -57,4 +58,22 @@ pub fn forget(conn: &Connection, cli: &str, native_id: &str) -> Result<(), AppEr
         conn.execute(&format!("DELETE FROM {table} WHERE cli = ?1 AND native_id = ?2"), params![cli, native_id]).map_err(map_err)?;
     }
     Ok(())
+}
+
+/// Phiên cần dọn khi xoá thread: phiên đang gắn, cộng phiên sổ ghi cho thread mà không còn gắn ở đâu
+/// (bị Tiếp nối hoặc Revert gỡ). Phiên đang gắn với thread khác thì giữ.
+pub fn owned_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSessionRow>, AppError> {
+    let mut out = list_cli_sessions(conn, thread_id)?;
+    let mut stmt = conn.prepare(
+        "SELECT l.cli, l.native_id FROM native_session_ledger l WHERE l.thread_id = ?1 AND NOT EXISTS
+           (SELECT 1 FROM thread_cli_sessions s WHERE s.cli = l.cli AND s.native_id = l.native_id)",
+    ).map_err(map_err)?;
+    let rows = stmt.query_map(params![thread_id], |r| Ok(CliSessionRow {
+        thread_id: thread_id.to_string(), cli: r.get(0)?, native_id: r.get(1)?, created_by_app: true,
+        last_message_seq: None, turn_count: 0, est_bytes: 0, updated_at: 0,
+    })).map_err(map_err)?;
+    for row in rows {
+        out.push(row.map_err(map_err)?);
+    }
+    Ok(out)
 }

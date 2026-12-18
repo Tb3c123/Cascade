@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.4.21] — 18/12/2026
+- Trang dọn hội thoại: phiên CLI do Cascade tạo mà không còn gắn với hội thoại nào (sót lại sau "Tiếp nối", Revert hoặc xóa hội thoại) không còn bị tự ghim, tích chọn và xóa được ngay. Phiên "Lead" tạo ngoài Cascade vẫn được ghim như cũ.
+- Xóa hội thoại hoặc dự án dọn luôn các phiên CLI cũ của hội thoại đó, không chỉ phiên đang gắn. Phiên đã chuyển sang hội thoại khác được giữ.
+- Hội thoại thuộc dự án được nhắc ghi kế hoạch và báo cáo thành HTML trong `.ai/` rồi chỉ tóm tắt trong chat; câu hỏi thường vẫn trả lời bằng chữ.
+
 ## [0.4.20] — 17/12/2026
 - Sidebar chia hai khối: "Dự án" ở trên, "Hội thoại" (không thuộc dự án nào) ở dưới, thay cho nhóm "Tự do". Mỗi khối cuộn riêng nên "Hội thoại" luôn còn thấy khi có nhiều dự án.
 - Đầu sidebar có dòng phụ và số phiên bản; nút "Cuộc trò chuyện mới" tô màu chính; dự án đang chọn có viền. Bảng màu giữ nguyên.

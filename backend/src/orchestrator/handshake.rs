@@ -102,6 +102,8 @@ pub fn build_turn_prompt(
     (blocks.join("\n\n"), handoff)
 }
 
+pub const HTML_HINT: &str = "\nKế hoạch và báo cáo (kết quả điều tra, đề xuất sửa) ghi thành HTML tự chứa trong .ai/ theo kỹ năng html-report, rồi chỉ tóm tắt và nhắc đường dẫn tệp trong chat. Câu hỏi thường thì trả lời thẳng bằng chữ.";
+
 fn compact_role_header(thread: &ThreadRow) -> String {
     let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
     let skills = if thread.skills.is_empty() {
@@ -115,8 +117,8 @@ fn compact_role_header(thread: &ThreadRow) -> String {
     );
     format!(
         "[Cascade Context]\nWorkspace: {ws} | Role: {} | Mode: {}\n\
-         Tuân thủ AGENTS.md trong workspace. Skills (lazy-load nếu cần): {skills}{delegate_hint}",
-        thread.agent_role, thread.execution_mode
+         Tuân thủ AGENTS.md trong workspace. Skills (lazy-load nếu cần): {skills}{delegate_hint}{}",
+        thread.agent_role, thread.execution_mode, if thread.workspace_id.is_some() { HTML_HINT } else { "" }
     )
 }
 

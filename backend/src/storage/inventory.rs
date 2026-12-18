@@ -29,6 +29,11 @@ pub async fn collect(db: &Db, config: &AppConfig) -> Result<Vec<Conversation>, A
                 c.lock = Some("running");
             }
         }
+        // Phiên Lead ngoài Cascade được ghim; phiên mồ côi do Cascade tạo thì không, để dọn được.
+        let orphan = c.from_cascade && c.thread_id.is_none();
+        if c.lock.is_none() && !orphan && c.title.contains('[') && c.title.contains("] Lead") {
+            c.lock = Some("pinned");
+        }
         if c.lock.is_none() && now - c.modified_at < RECENT_SECS {
             c.lock = Some("recent");
         }
@@ -42,14 +47,14 @@ fn scan_all(config: &AppConfig) -> Vec<Conversation> {
     let mut items = agy::scan_agy(config, &projects);
     items.extend(scan::scan_claude(config, &projects));
     items.extend(scan::scan_codex(config, &projects));
-    // Phiên Lead và worker đã ghim chỉ xoá khi mở khoá từng mục.
+    // Phiên worker đã ghim chỉ xoá khi mở khoá từng mục.
     let pinned: String = projects.iter().map(|p| p.dir.clone()).chain([config.workspace_root.clone()])
         .filter_map(|d| fs::read_to_string(d.join(".state/runs/worker_sessions.json")).ok()).collect();
     let live = live_claude(&config.claude_home);
     for c in &mut items {
         if c.cli == "claude" && live.as_ref().is_none_or(|l| l.contains(&c.native_id)) {
             c.lock = Some(if live.is_some() { "running" } else { "unknown" });
-        } else if c.lock.is_none() && (pinned.contains(&c.native_id) || (c.title.contains('[') && c.title.contains("] Lead"))) {
+        } else if c.lock.is_none() && pinned.contains(&c.native_id) {
             c.lock = Some("pinned");
         }
     }

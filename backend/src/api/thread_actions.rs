@@ -93,7 +93,7 @@ pub async fn delete_thread(
         if cli_session_repo::has_active_run(conn, &id)? {
             return Err(AppError::Conflict("Thread đang chạy, hãy Stop trước khi xóa.".into()));
         }
-        let sessions = cli_session_repo::list_cli_sessions(conn, &id)?;
+        let sessions = crate::db::ledger_repo::owned_sessions(conn, &id)?;
         thread_repo::delete_thread(conn, &id)?;
         Ok(sessions)
     }).await?;

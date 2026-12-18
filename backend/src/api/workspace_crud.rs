@@ -121,8 +121,11 @@ pub async fn delete_workspace(
             }
         }
         let mut all_sess = Vec::new();
+        // Gom hết trước khi xoá: xoá thread trước sẽ gỡ liên kết, làm phiên bị đếm hai lần.
         for tid in &tids {
-            all_sess.extend(cli_session_repo::list_cli_sessions(conn, tid)?);
+            all_sess.extend(crate::db::ledger_repo::owned_sessions(conn, tid)?);
+        }
+        for tid in &tids {
             thread_repo::delete_thread(conn, tid)?;
         }
         Ok((tids.len(), all_sess))
