@@ -1,3 +1,4 @@
+import { authVi } from "../cliauth/text";
 import type { CliQuotaView } from "../api";
 import { cliLabel, quotaLevel } from "../shared/format";
 import { IconClock } from "../shared/icons";
@@ -28,10 +29,11 @@ export interface QuotaChipProps {
   quota: CliQuotaView;
   expanded: boolean;
   hasUpdate?: boolean;
+  loggedOut?: boolean;
   onToggle: () => void;
 }
 
-export function QuotaChip({ quota: q, expanded, hasUpdate = false, onToggle }: QuotaChipProps) {
+export function QuotaChip({ quota: q, expanded, hasUpdate = false, loggedOut = false, onToggle }: QuotaChipProps) {
   const { pct, label } = tightestWindow(q);
   const level = quotaLevel(pct, q.cooldown_until);
   const mins = cooldownMinutes(q);
@@ -43,6 +45,7 @@ export function QuotaChip({ quota: q, expanded, hasUpdate = false, onToggle }: Q
       aria-haspopup="dialog"
       onClick={onToggle}
     >
+      {loggedOut && <span className="q-alert" title={authVi.off} />}
       <span className={`dot c-${q.cli}`} />
       <span className="q-name">{cliLabel(q.cli)}</span>
       {hasUpdate && <span className="q-new" title={updatesVi.update} />}

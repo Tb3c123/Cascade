@@ -28,6 +28,7 @@ RUN curl -fsSL -o /tmp/agy-install.sh https://antigravity.google/cli/install.sh 
 COPY --from=backend-builder /app/cascade-server /usr/local/bin/cascade-server
 COPY --from=frontend-builder /app/static /app/static
 COPY backend/scripts /app/scripts
+RUN ln -s /app/scripts/cascade-login /usr/local/bin/cascade-login
 COPY seed /app/seed
 ENV HOME=/root \
     CASCADE_MCP_SCRIPT=/app/scripts/cascade_context_mcp.py \

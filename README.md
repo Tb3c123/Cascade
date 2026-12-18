@@ -13,12 +13,15 @@ git clone https://github.com/Tb3c123/Cascade.git && cd Cascade
 Mở http://localhost:8098, đặt mật khẩu và quét mã xác thực hai bước **ngay** (ai mở trang đầu tiên sẽ là chủ).
 
 ## Đăng nhập CLI (mỗi máy một lần)
+Bước `install` tự chạy `cascade-login` ở cuối: lệnh này đăng nhập lần lượt các CLI còn thiếu bằng luồng chính chủ của từng CLI. Làm lại về sau:
 ```bash
-./install/cascade.sh login agy      # mở URL, dán mã xác thực
-./install/cascade.sh login claude
-./install/cascade.sh login codex    # nhập mã thiết bị trên trình duyệt
-./install/cascade.sh status
+./install/cascade.sh login           # các CLI còn thiếu
+./install/cascade.sh login claude    # đăng nhập lại một CLI
 ```
+Trong terminal bên trong container (vd console của Docker Desktop): `cascade-login`.
+
+Trên web, bấm vào chip hạn mức trên thanh trên cùng để mở hộp **Quản lý CLI**: xem CLI nào đã đăng nhập, hạn mức, phiên bản. codex đăng nhập ngay trong hộp bằng mã thiết bị (cần bật đăng nhập bằng mã thiết bị trong cài đặt bảo mật ChatGPT; đăng nhập lại sẽ đăng xuất phiên cũ ngay). claude và agy đăng nhập trong terminal, vì điều khoản của nhà cung cấp không cho ứng dụng khác trung chuyển mã đăng nhập; Cascade chỉ đọc trạng thái. Chế độ Tự động bỏ qua CLI chưa đăng nhập.
+
 Đăng nhập nằm trong volume `cascade-home`, cập nhật không mất. Đừng chép token giữa các máy.
 
 ## Dữ liệu

@@ -4,11 +4,11 @@ import { IconAlert, IconBolt, IconEdit, IconLock, IconMenu, IconMoon, IconSun } 
 import { formatModeTooltip, getMode } from "../shared/modeFlags";
 import { vi } from "../shared/vi";
 import { updatesVi } from "../updates/text";
+import { CliBox } from "../cliauth/CliBox";
+import { useCliAuth } from "../cliauth/useCliAuth";
 import { useCliUpdates } from "../updates/useCliUpdates";
-import { VersionSection } from "../updates/VersionSection";
 import { BranchChip } from "./BranchChip";
 import { QuotaChip } from "./QuotaChip";
-import { QuotaPopover } from "./QuotaPopover";
 
 export interface TopbarProps {
   workspaceName: string;
@@ -35,6 +35,7 @@ export function Topbar(p: TopbarProps) {
   const [openCli, setOpenCli] = useState<CliName | null>(null);
   const close = useCallback(() => setOpenCli(null), []);
   const updates = useCliUpdates();
+  const auth = useCliAuth();
   const info = getMode(p.executionMode);
   const ModeIcon = MODE_ICONS[info.icon];
 
@@ -83,16 +84,13 @@ export function Topbar(p: TopbarProps) {
             <QuotaChip
               quota={q}
               hasUpdate={updates.items.some((u) => u.cli === q.cli && u.update_available)}
-              expanded={openCli === q.cli}
+              loggedOut={auth.items.some((a) => a.cli === q.cli && a.logged_in === false)}
+              expanded={openCli !== null}
               onToggle={() => setOpenCli(openCli === q.cli ? null : q.cli)}
             />
-            {openCli === q.cli && (
-              <QuotaPopover quota={q} onClose={close} onRefreshQuota={p.onRefreshQuota}>
-                <VersionSection key={q.cli} info={updates.items.find((u) => u.cli === q.cli)} job={updates.jobs[q.cli]} onAct={(action) => updates.act(q.cli, action)} />
-              </QuotaPopover>
-            )}
           </div>
         ))}
+        {openCli && <CliBox focus={openCli} quotas={p.quotas} auth={auth} updates={updates} onRefreshQuota={p.onRefreshQuota} onClose={close} />}
       </div>
       <button
         type="button"

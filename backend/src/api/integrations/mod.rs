@@ -1,3 +1,4 @@
+pub mod cli_auth_routes;
 pub mod delegate;
 pub mod files;
 pub mod init_project;

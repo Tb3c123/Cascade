@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.6.0] — 18/12/2026
+- Hộp **Quản lý CLI** trên thanh trên cùng (bấm vào chip hạn mức bất kỳ): cả 3 CLI trong một hộp với trạng thái đăng nhập, loại gói, hạn mức, phiên bản và nút cập nhật. Chip của CLI chưa đăng nhập có chấm đỏ.
+- codex đăng nhập ngay trong hộp bằng mã thiết bị: Cascade hiện URL của OpenAI, mã một lần và thời gian còn lại. Đăng nhập lại phải xác nhận vì codex xoá phiên cũ ngay khi bắt đầu; đang có lượt codex chạy thì không cho bắt đầu.
+- claude và agy đăng nhập trong terminal theo điều khoản của nhà cung cấp; hộp hiện sẵn lệnh để sao chép. Lệnh mới `cascade-login` đăng nhập lần lượt các CLI còn thiếu; bộ cài tự chạy nó ở cuối bước `install`.
+- Chế độ Tự động bỏ qua CLI chưa đăng nhập; chọn tay một CLI chưa đăng nhập thì báo ngay thay vì gửi rồi lỗi.
+
 ## [0.5.5] — 18/12/2026
 - Trang Nguồn kiến thức có khối "Thư viện kit" với ba thẻ Agent, Skill, Luật. Skill tìm được theo tên hoặc nội dung; skill có trong CATALOG mà thiếu SKILL.md thì hiện mờ.
 - Bấm một mục thì đóng trang và mở tệp đó ở tab bên phải (trên điện thoại cũng đóng sidebar). Trang chỉ để xem.

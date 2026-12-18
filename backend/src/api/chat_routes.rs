@@ -65,11 +65,11 @@ pub async fn send_message(
     }
     let req_model = req.model.as_deref().filter(|s| !s.trim().is_empty()).or((!thread.preferred_model.trim().is_empty()).then_some(thread.preferred_model.as_str()));
     let req_effort = req.effort.as_deref().filter(|s| !s.trim().is_empty()).or((!thread.preferred_effort.trim().is_empty()).then_some(thread.preferred_effort.as_str()));
-    let candidates = plan_route(&settings, &quotas, &RouteRequest {
+    let candidates = crate::cli_auth::keep_logged_in(&st.config, req_cli, plan_route(&settings, &quotas, &RouteRequest {
         cli: req_cli, model: req_model, effort: req_effort,
         tier: req_tier, agent_role: &thread.agent_role,
         auto_failover: req.auto_failover.unwrap_or(true), now: unix_now(),
-    });
+    })).await?;
     let first = candidates.first().cloned().ok_or_else(|| AppError::TooManyRequests {
         retry_after: 60, message: "Tất cả CLI đều đang trong thời gian chờ cooldown.".into(),
     })?;
