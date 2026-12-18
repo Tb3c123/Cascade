@@ -58,7 +58,7 @@ pub async fn update(config: &AppConfig) -> Result<UpdateResult, AppError> {
 fn forbidden(prefix: &str, c: &Change) -> bool {
     let rel = c.path.strip_prefix(prefix).unwrap_or(&c.path).trim_start_matches('/');
     let name = rel.rsplit('/').next().unwrap_or(rel);
-    rel.starts_with("git/") || rel == "memory/USER.md" || name.starts_with(".env") || name.contains("credentials")
+    rel.starts_with("git/") || rel == "memory/HOST.md" || name.starts_with(".env") || name.contains("credentials")
 }
 
 pub async fn commit(config: &AppConfig, message: &str, push: bool) -> Result<CommitResult, AppError> {

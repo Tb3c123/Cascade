@@ -23,5 +23,5 @@
 
 ## 5. Nguồn kiến thức (kit)
 - Kit là thư mục `CASCADE_SHARED_DIR` (mặc định `<WORKSPACE_ROOT>/shared`): luật, skill, mẫu, tool dùng chung. Kit phải nằm trong một repo git; trên NAS là `cascade/kit`, liên kết tới `HomeNas/shared`, nên repo HomeNas vẫn là nguồn duy nhất.
-- [kit/mod.rs](../backend/src/kit/mod.rs) đọc trạng thái (fetch, số commit lệch, tệp sắp đổi, tệp đang sửa). [kit/actions.rs](../backend/src/kit/actions.rs) cập nhật bằng `merge --ff-only`: từ chối khi hai bên rẽ nhánh hoặc khi tệp đang sửa trùng tệp sắp đổi. Commit chỉ lấy tệp trong kit, chặn `git/`, `.env*`, `credentials`, `memory/USER.md`, rồi đẩy lên.
+- [kit/mod.rs](../backend/src/kit/mod.rs) đọc trạng thái (fetch, số commit lệch, tệp sắp đổi, tệp đang sửa). [kit/actions.rs](../backend/src/kit/actions.rs) cập nhật bằng `merge --ff-only`: từ chối khi hai bên rẽ nhánh hoặc khi tệp đang sửa trùng tệp sắp đổi. Commit chỉ lấy tệp trong kit, chặn `git/`, `.env*`, `credentials`, `memory/HOST.md` (cấu hình máy), rồi đẩy lên.
 - API: `GET /api/kit/status?fetch=true`, `POST /api/kit/update`, `POST /api/kit/commit {message}`. Giao diện: nút sách ở chân sidebar ([KitPage.tsx](../frontend/src/kit/KitPage.tsx)).

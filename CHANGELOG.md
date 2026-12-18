@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.5.1] — 18/12/2026
+- Nguồn kiến thức: được commit `memory/USER.md` (giờ chỉ còn quy tắc PO, là một phần bộ não); thay vào đó chặn `memory/HOST.md`, tệp cấu hình máy chỉ có trên máy.
+
 ## [0.5.0] — 18/12/2026
 - Trang mới "Nguồn kiến thức" (nút sách ở chân sidebar): xem repo chứa luật, skill, mẫu, tool dùng chung (trên NAS là HomeNas), số commit mới trên GitHub và các tệp sẽ đổi. Bấm Cập nhật để lấy về; Cascade chỉ cập nhật kiểu fast-forward, từ chối khi hai bên đã rẽ nhánh hoặc khi tệp đang sửa trên máy cũng sắp bị đổi.
 - Cùng trang: commit và đẩy lên các tệp đã sửa trong kit. Tệp ngoài kit không bị đụng tới; khoá git, `.env` và `memory/USER.md` bị chặn.

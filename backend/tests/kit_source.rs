@@ -82,9 +82,11 @@ async fn kit_follows_homenas_with_fast_forward_only() {
     write(&home.join("shared/skills/new.md"), "kỹ năng mới");
     write(&home.join("platform/outside.txt"), "không thuộc kit");
     write(&home.join("shared/git/credentials"), "khoá");
+    write(&home.join("shared/memory/HOST.md"), "tên máy, ổ đĩa");
     let bad = actions::commit(&cfg, "thêm kỹ năng", true).await;
-    assert!(matches!(bad, Err(AppError::BadRequest(ref m)) if m.contains("shared/git/credentials")), "{bad:?}");
+    assert!(matches!(bad, Err(AppError::BadRequest(ref m)) if m.contains("shared/git/credentials") && m.contains("shared/memory/HOST.md")), "{bad:?}");
     fs::remove_dir_all(home.join("shared/git")).unwrap();
+    fs::remove_dir_all(home.join("shared/memory")).unwrap();
     assert!(matches!(actions::commit(&cfg, "  ", true).await, Err(AppError::BadRequest(_))));
     let done = actions::commit(&cfg, "thêm kỹ năng", true).await.unwrap();
     assert!(done.pushed && done.files == 1, "{done:?}");
