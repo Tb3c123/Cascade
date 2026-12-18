@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dời mã Cascade từ <Workspace>/Cascade sang <Workspace>/cascade/app, kèm phiên CLI.
 Không tham số: chỉ in kế hoạch. --apply / --rollback: container phụ chờ hết lượt chat rồi dời / dời ngược. --worker*: nội bộ.
-Biến môi trường: CASCADE_CLAUDE_PROJECTS, CASCADE_AGY_PROJECTS, CASCADE_DATA_DIR (mặc định theo bố cục NAS)."""
+Biến môi trường: CASCADE_CLAUDE_PROJECTS, CASCADE_AGY_PROJECTS, CASCADE_MOVE_DATA (mặc định theo bố cục NAS)."""
 import json, os, pathlib, re, shutil, sqlite3, subprocess, sys, time
 from dataclasses import dataclass
 from datetime import datetime
@@ -9,7 +9,7 @@ from datetime import datetime
 sys.dont_write_bytecode = True
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WS = ROOT.parents[1] if ROOT.parent.name == "cascade" else ROOT.parent
-DATA = pathlib.Path(os.environ.get("CASCADE_DATA_DIR", "/DATA/AppData/cascade"))
+DATA = pathlib.Path(os.environ.get("CASCADE_MOVE_DATA", "/DATA/AppData/cascade"))  # image đã dùng CASCADE_DATA_DIR
 FIND = "workspace_path = ?1 OR workspace_path LIKE ?1 || '/%'"
 
 @dataclass
