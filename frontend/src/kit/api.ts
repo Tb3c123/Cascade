@@ -24,9 +24,9 @@ export const syncKitProjects = () => apiFetch<ProjectsReport>("/api/kit/projects
 /** Số dự án vừa được ghi lại (bản trả về là trạng thái trước khi ghi). */
 export const touched = (r: ProjectsReport) => r.projects.filter((p) => p.changed.length > 0).length;
 
-export const commitKit = (message: string) =>
+export const commitKit = (message: string, push: boolean) =>
   apiFetch<{ commit: string; files: number; pushed: boolean; push_error: string | null }>("/api/kit/commit", {
-    method: "POST", body: JSON.stringify({ message, push: true }),
+    method: "POST", body: JSON.stringify({ message, push }),
   });
 
 /** Tệp có thuộc kit không (đường dẫn tính từ gốc repo). */

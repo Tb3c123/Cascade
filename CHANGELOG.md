@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.5.4] — 18/12/2026
+- Bản cài mới lấy kit từ `CASCADE_KIT_REPO` (URL git) ở lần chạy đầu; kit nằm trong thư mục con của repo thì đặt thêm `CASCADE_KIT_SUBDIR`. Clone lỗi thì dùng kit mẫu, Cascade vẫn chạy.
+- Kit mẫu đi kèm giờ được tạo thành repo git trên máy, nên trang Nguồn kiến thức mở được và commit được phần sửa. Kit không có remote thì trang không kiểm GitHub, nút đổi thành "Commit trên máy".
+- Test chặn email, IP và đường dẫn của một máy cụ thể trong kit mẫu. Kit đã có thì không bị đụng tới; trên NAS không có gì đổi.
+
 ## [0.5.3] — 18/12/2026
 - Mã Cascade đã ở `Workspace/cascade/app`, hiện ở khối "Hệ thống".
 - Trang Nguồn kiến thức có mục "Luật trong các dự án": so từng dự án với kit, liệt kê tệp luật cũ (`.agents/`, `.claude/`, `.codex/`, `.mcp.json`) và nút "Đồng bộ dự án". Cascade gọi tool của chính kit, không đụng `AGENTS.md` riêng của dự án.

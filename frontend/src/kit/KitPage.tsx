@@ -44,11 +44,13 @@ export function KitPage({ onClose }: { onClose: () => void }) {
     return `${t.updated(r.from, r.to, r.files)} ${synced}`.trim();
   });
   const push = act("commit", async () => {
-    const r = await commitKit(message);
+    const r = await commitKit(message, !local);
     setMessage("");
+    if (local) return t.committedLocal(r.commit, r.files);
     return r.push_error ? t.pushFailed(r.commit, r.push_error) : t.committed(r.commit, r.files);
   });
 
+  const local = !!st && !st.remote;
   const mine = st?.local_changes.filter((c) => inKit(st.kit_prefix, c.path)) ?? [];
   const other = st?.local_changes.filter((c) => !inKit(st.kit_prefix, c.path)) ?? [];
   return createPortal(
@@ -67,7 +69,7 @@ export function KitPage({ onClose }: { onClose: () => void }) {
               <b>{st.remote || st.repo_dir}</b>
               <span className="kit-dim">{t.branch(st.branch, st.head)} · {t.kit}: {st.kit_dir}</span>
               {st.fetch_error && <span className="kit-warn">{t.fetchError(st.fetch_error)}</span>}
-              {!st.upstream && <span className="kit-warn">{t.noUpstream}</span>}
+              {local ? <span className="kit-dim">{t.noRemote}</span> : !st.upstream && <span className="kit-warn">{t.noUpstream}</span>}
               {st.ahead > 0 && <span>{t.ahead(st.ahead)}</span>}
             </section>
             <section aria-label={t.update}>
@@ -89,7 +91,7 @@ export function KitPage({ onClose }: { onClose: () => void }) {
                 <ChangeList items={mine} />
                 <div className="kit-row">
                   <input value={message} placeholder={t.message} aria-label={t.message} maxLength={200} onChange={(e) => setMessage(e.target.value)} />
-                  <button type="button" className="btn primary" aria-busy={busy === "commit"} disabled={!!busy || !message.trim() || st.behind > 0} onClick={push}>{t.commit}</button>
+                  <button type="button" className="btn primary" aria-busy={busy === "commit"} disabled={!!busy || !message.trim() || st.behind > 0} onClick={push}>{local ? t.commitLocal : t.commit}</button>
                 </div>
                 {st.behind > 0 && <span className="kit-dim">{t.pullFirst}</span>}
               </section>

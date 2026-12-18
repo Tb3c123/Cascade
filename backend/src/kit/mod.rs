@@ -80,7 +80,7 @@ async fn locate(config: &AppConfig) -> Result<(PathBuf, String), AppError> {
     let kit = std::fs::canonicalize(&config.shared_dir)
         .map_err(|_| AppError::NotFound(format!("Không thấy thư mục kit {}.", config.shared_dir.display())))?;
     let top = git(config, &kit, &["rev-parse", "--show-toplevel"], 10).await
-        .map_err(|_| AppError::NotFound("Thư mục kit không nằm trong repo git nào.".into()))?;
+        .map_err(|_| AppError::NotFound("Thư mục kit chưa là repo git. Chạy git init trong thư mục kit, hoặc xoá nó rồi đặt CASCADE_KIT_REPO và khởi động lại Cascade.".into()))?;
     let repo = std::fs::canonicalize(&top).unwrap_or_else(|_| PathBuf::from(&top));
     let prefix = kit.strip_prefix(&repo).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     Ok((repo, prefix))
@@ -98,7 +98,7 @@ pub async fn status(config: &AppConfig, fetch: bool) -> Result<KitStatus, AppErr
         head: run(&["rev-parse", "--short", "HEAD"], 10).await.unwrap_or_default(),
         ..Default::default()
     };
-    if fetch {
+    if fetch && !s.remote.is_empty() {
         s.fetch_error = run(&["fetch", "--quiet", "origin"], 60).await.err();
     }
     s.upstream = run(&["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], 10).await.ok();
