@@ -2,6 +2,7 @@
 //! Chỉ đọc trạng thái ở đây; cập nhật và commit nằm ở `actions`.
 
 pub mod actions;
+pub mod projects;
 
 use crate::config::AppConfig;
 use crate::error::AppError;

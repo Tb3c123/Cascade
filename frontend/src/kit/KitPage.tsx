@@ -5,7 +5,8 @@ import { useBusy } from "../shared/busy/useBusy";
 import { IconRefresh, IconX } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { ChangeList } from "./ChangeList";
-import { commitKit, getKitStatus, inKit, type KitStatus, updateKit } from "./api";
+import { commitKit, getKitStatus, inKit, type KitStatus, touched, updateKit } from "./api";
+import { ProjectSync } from "./ProjectSync";
 import { kitVi as t } from "./text";
 import "../storage/storage.css";
 import "./kit.css";
@@ -17,6 +18,7 @@ export function KitPage({ onClose }: { onClose: () => void }) {
   const [blocker, setBlocker] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [message, setMessage] = useState("");
+  const [rev, setRev] = useState(0);
   const [busy, run] = useBusy();
 
   const load = useCallback(async () => {
@@ -36,7 +38,10 @@ export function KitPage({ onClose }: { onClose: () => void }) {
   });
   const pull = act("update", async () => {
     const r = await updateKit();
-    return r.updated ? t.updated(r.from, r.to, r.files) : t.nothing;
+    setRev((n) => n + 1);
+    if (!r.updated) return t.nothing;
+    const synced = r.sync_error ? t.syncFailed(r.sync_error) : r.sync?.available ? t.synced(touched(r.sync)) : "";
+    return `${t.updated(r.from, r.to, r.files)} ${synced}`.trim();
   });
   const push = act("commit", async () => {
     const r = await commitKit(message);
@@ -89,6 +94,7 @@ export function KitPage({ onClose }: { onClose: () => void }) {
                 {st.behind > 0 && <span className="kit-dim">{t.pullFirst}</span>}
               </section>
             )}
+            <ProjectSync rev={rev} />
             {other.length > 0 && (
               <section>
                 <h3 className="kit-dim">{t.localOther(other.length)}</h3>

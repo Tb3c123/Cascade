@@ -2,7 +2,7 @@
 
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
-use crate::kit::{self, actions};
+use crate::kit::{self, actions, projects};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::Json;
@@ -23,8 +23,25 @@ pub async fn get_status(State(st): State<AppState>, AuthSession(_): AuthSession,
     Ok(Json(json!({ "status": s, "update_blocker": blocker })))
 }
 
+/// Kéo commit mới về rồi đồng bộ luật xuống các dự án ngay, để CLI dùng luật mới ở lượt kế tiếp.
 pub async fn post_update(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
-    Ok(Json(json!(actions::update(&st.config).await?)))
+    let r = actions::update(&st.config).await?;
+    let mut out = json!(r);
+    if r.updated {
+        match projects::projects(&st.config, true).await {
+            Ok(rep) => out["sync"] = json!(rep),
+            Err(e) => out["sync_error"] = json!(e.to_string()),
+        }
+    }
+    Ok(Json(out))
+}
+
+pub async fn get_projects(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
+    Ok(Json(json!(projects::projects(&st.config, false).await?)))
+}
+
+pub async fn post_sync(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
+    Ok(Json(json!(projects::projects(&st.config, true).await?)))
 }
 
 pub async fn post_commit(State(st): State<AppState>, AuthSession(_): AuthSession, Json(req): Json<CommitReq>) -> Result<Json<Value>, AppError> {

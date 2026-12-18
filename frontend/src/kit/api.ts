@@ -11,8 +11,18 @@ export interface KitStatus {
 export const getKitStatus = (fetch: boolean) =>
   apiFetch<{ status: KitStatus; update_blocker: string | null }>(`/api/kit/status?fetch=${fetch}`);
 
+export interface ProjectDrift { name: string; dir: string; changed: string[] }
+export interface ProjectsReport { available: boolean; projects: ProjectDrift[] }
+
 export const updateKit = () =>
-  apiFetch<{ updated: boolean; from: string; to: string; files: number }>("/api/kit/update", { method: "POST" });
+  apiFetch<{ updated: boolean; from: string; to: string; files: number; sync?: ProjectsReport; sync_error?: string }>(
+    "/api/kit/update", { method: "POST" });
+
+export const getKitProjects = () => apiFetch<ProjectsReport>("/api/kit/projects");
+export const syncKitProjects = () => apiFetch<ProjectsReport>("/api/kit/projects/sync", { method: "POST" });
+
+/** Số dự án vừa được ghi lại (bản trả về là trạng thái trước khi ghi). */
+export const touched = (r: ProjectsReport) => r.projects.filter((p) => p.changed.length > 0).length;
 
 export const commitKit = (message: string) =>
   apiFetch<{ commit: string; files: number; pushed: boolean; push_error: string | null }>("/api/kit/commit", {

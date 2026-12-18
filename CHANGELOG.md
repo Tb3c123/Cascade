@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.5.3] — 18/12/2026
+- Mã Cascade đã ở `Workspace/cascade/app`, hiện ở khối "Hệ thống".
+- Trang Nguồn kiến thức có mục "Luật trong các dự án": so từng dự án với kit, liệt kê tệp luật cũ (`.agents/`, `.claude/`, `.codex/`, `.mcp.json`) và nút "Đồng bộ dự án". Cascade gọi tool của chính kit, không đụng `AGENTS.md` riêng của dự án.
+- Bấm Cập nhật xong thì tự đồng bộ luật xuống mọi dự án, nên CLI dùng luật mới ngay ở lượt sau (trước đây các dự án khác vẫn giữ luật cũ, ví dụ viết kế hoạch bằng Markdown thay vì HTML).
+
 ## [0.5.2] — 18/12/2026
 - Chuẩn bị dời mã Cascade sang `Workspace/cascade/app` (chưa dời). Khi có thư mục này, Cascade hiện nó ở khối "Hệ thống" trên sidebar, không cho xoá, và bỏ qua liên kết tên cũ để không thành hai dự án trùng nhau.
 - Script `scripts/move_app.py`: in kế hoạch, dời lúc không có lượt chat (kèm đổi tên thư mục phiên Claude, sửa project agy và đường dẫn trong cơ sở dữ liệu, có sao lưu), và lùi lại theo nhật ký.
