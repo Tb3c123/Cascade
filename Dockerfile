@@ -15,7 +15,7 @@ RUN mkdir -p /app && \
 
 FROM node:20-bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    bubblewrap ca-certificates curl git python3 && \
+    bubblewrap ca-certificates curl git python3 chromium fonts-liberation fonts-noto-core && \
     curl -fsSL -o /tmp/docker.tgz "https://download.docker.com/linux/static/stable/$(uname -m)/docker-27.5.1.tgz" && \
     tar xzf /tmp/docker.tgz --strip-components=1 -C /usr/local/bin docker/docker && rm -f /tmp/docker.tgz && \
     rm -rf /var/lib/apt/lists/*

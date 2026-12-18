@@ -29,7 +29,9 @@ Không dùng gói đăng nhập? Mở "Dùng API key" trên thẻ claude hoặc 
 Đăng nhập nằm trong volume `cascade-home`, cập nhật không mất. Đừng chép token giữa các máy.
 
 ## MCP
-Cài đặt › MCP: bật các MCP gợi ý cho từng CLI, nhập khóa nếu cần và bấm **Kiểm tra** để xem server chạy được không. Khóa được mã hóa; với agy, Cascade thêm vào cấu hình MCP của chính agy bằng `agy mcp add`. Playwright và Chrome DevTools cần cài trình duyệt trong container trước.
+Cài đặt › MCP: bật các MCP gợi ý cho từng CLI, nhập khóa nếu cần và bấm **Kiểm tra** để xem server chạy được không. Khóa được mã hóa; với agy, Cascade thêm vào cấu hình MCP của chính agy bằng `agy mcp add`. Image có sẵn Chromium nên Playwright và Chrome DevTools chạy được ngay. Khóa Stitch cũng nằm trong danh mục này.
+
+Khi agent commit mà không viết báo cáo `.ai/REPORT-<việc>.html`, khung chat hiện thẻ **Chưa có báo cáo** để nhắc.
 
 ## Dữ liệu
 | Thứ | Nơi lưu |

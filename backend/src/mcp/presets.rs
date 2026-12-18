@@ -30,6 +30,9 @@ impl Preset {
     pub fn is_http(&self) -> bool { self.command.is_empty() }
 }
 
+/// Chromium cài trong image (PO 18/12); container chạy root nên cần `--no-sandbox`.
+const CHROMIUM: &str = "/usr/bin/chromium";
+
 pub static PRESETS: &[Preset] = &[
     Preset {
         id: "context7", name: "Context7", purpose: "Tra tài liệu thư viện đúng phiên bản",
@@ -46,15 +49,15 @@ pub static PRESETS: &[Preset] = &[
     },
     Preset {
         id: "playwright", name: "Playwright", purpose: "Mở web, chụp màn hình, kiểm giao diện",
-        command: "npx", args: &["-y", "@playwright/mcp@latest", "--headless", "--isolated"], url: "", env: &[],
-        secret: None, secret_required: false, secret_label: "",
-        needs: "Chromium trong container: npx playwright install --with-deps chromium (vài trăm MB)", license: "Apache-2.0", requires_file: None,
+        command: "npx", args: &["-y", "@playwright/mcp@latest", "--headless", "--isolated", "--no-sandbox", "--executable-path", CHROMIUM],
+        url: "", env: &[], secret: None, secret_required: false, secret_label: "",
+        needs: "Chromium có sẵn trong image (/usr/bin/chromium)", license: "Apache-2.0", requires_file: Some(CHROMIUM),
     },
     Preset {
         id: "chrome-devtools", name: "Chrome DevTools", purpose: "Gỡ lỗi trang: console, mạng, hiệu năng",
-        command: "npx", args: &["-y", "chrome-devtools-mcp@latest", "--headless", "--isolated"], url: "", env: &[],
-        secret: None, secret_required: false, secret_label: "",
-        needs: "Google Chrome trong container", license: "BSD-3-Clause", requires_file: None,
+        command: "npx", args: &["-y", "chrome-devtools-mcp@latest", "--headless", "--isolated", "--executablePath", CHROMIUM, "--chromeArg=--no-sandbox"],
+        url: "", env: &[], secret: None, secret_required: false, secret_label: "",
+        needs: "Chromium có sẵn trong image (/usr/bin/chromium)", license: "BSD-3-Clause", requires_file: Some(CHROMIUM),
     },
     Preset {
         id: "memory", name: "Memory", purpose: "Ghi nhớ dạng đồ thị giữa các phiên (trùng phần với memory_manager)",

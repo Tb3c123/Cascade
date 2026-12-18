@@ -6,6 +6,7 @@ pub mod attach;
 pub mod presets;
 pub mod probe;
 pub mod routes;
+pub mod stitch_key;
 
 use crate::auth::totp::{decrypt_secret, encrypt_secret};
 use crate::config::AppConfig;

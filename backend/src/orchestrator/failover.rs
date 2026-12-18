@@ -3,6 +3,7 @@ use crate::auth::unix_now;
 use crate::db::{cli_session_repo, run_repo, thread_repo::ThreadRow, usage_repo};
 use crate::orchestrator::handshake::build_turn_prompt;
 use crate::orchestrator::router::RouteCandidate;
+use crate::orchestrator::turn_end;
 use crate::orchestrator::settings::ContextGuardConfig;
 use crate::runner::{process::{run_cli_process, StreamSignal}, stream::RunChannel, RunSpec};
 use crate::state::AppState;
@@ -37,6 +38,7 @@ async fn run_turn_loop(
         Ok((cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, None, 16)?))
     }).await.unwrap_or_default();
     let cwd = PathBuf::from(thread.workspace_path.as_deref().unwrap_or("/tmp"));
+    let snap = if thread.workspace_id.is_some() { Some(turn_end::snapshot(&cwd).await) } else { None };
     let total = candidates.len();
     let mut carry_text = String::new();
     for (idx, cand) in candidates.into_iter().enumerate() {
@@ -80,12 +82,7 @@ async fn run_turn_loop(
                 let status = if out.cancelled { "cancelled" } else { "complete" };
                 let mut full_text = if carry_text.is_empty() { out.full_text } else { format!("{carry_text}\n\n{}", out.full_text) };
                 if status == "complete" {
-                    if let Some(q) = ch.take_question() { crate::runner::question::append_tag(&mut full_text, &q); }
-                    full_text = crate::runner::question::normalize_content(&full_text);
-                    if let Some((_, q)) = crate::runner::question::find_in_text(&full_text) { ch.emit("question", json!({ "message_id": msg_id, "cli": cand.cli, "question": q }), &run_id); }
-                    let workers = ch.snapshot_workers();
-                    if !workers.is_empty() { full_text.push_str(&format!("\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", json!(workers))); }
-                    crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), &cand.cli, &full_text);
+                    full_text = turn_end::complete_text(&st, &ch, thread.workspace_id.as_deref(), &cand.cli, &msg_id, &run_id, full_text, snap.as_ref(), &cwd).await;
                 }
                 let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
                 ch.emit("done", json!({ "message_id": msg_id, "cli": cand.cli, "model": cand.model, "status": status, "context_guard": guard, "turn_count": turns, "rollover_turns": roll_t }), &run_id);

@@ -1,0 +1,8 @@
+/* Thẻ "Chưa có báo cáo" dưới tin trả lời. */
+.report-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 10px 12px;
+  border: 1px solid var(--warn); border-radius: var(--r-md); color: var(--text-2); font-size: var(--fs-sm);
+}
+.report-card span { flex: 1 1 220px; min-width: 0; }
+.report-card b { color: var(--warn); }
+.report-card .btn { border: 1px solid var(--border-strong); }

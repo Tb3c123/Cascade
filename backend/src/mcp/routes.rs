@@ -26,7 +26,8 @@ pub fn view(cfg: &AppConfig) -> Value {
         "items": items,
         "builtin": [
             { "id": "cascade_context", "name": "Cascade context", "purpose": "Hỏi người dùng, giao việc cho CLI khác, ngữ cảnh workspace", "enabled": true },
-            { "id": "stitch", "name": "Stitch", "purpose": "Sinh và sửa màn hình thiết kế (khóa đặt ở mục Stitch)", "enabled": stitch },
+            { "id": "stitch", "name": "Stitch", "purpose": "Sinh và sửa màn hình thiết kế (khóa mã hóa, đặt ở tab Kết nối)", "enabled": stitch,
+              "hint": super::stitch_key::hint(cfg) },
         ],
     })
 }

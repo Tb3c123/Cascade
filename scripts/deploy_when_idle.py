@@ -83,7 +83,9 @@ def worker():
     log(f"XONG: đang chạy {running()}")
     access = check_access()
     log(access)
-    log(release_notes.post_kanboard(wanted(), f"{release_notes.section(ROOT, wanted())}\n\n{access}",
+    report = release_notes.report_line(ROOT, wanted())
+    log(report)
+    log(release_notes.post_kanboard(wanted(), f"{release_notes.section(ROOT, wanted())}\n\n{report}\n{access}",
                                    "Ready" if access.startswith("LỖI") else "Done"))  # hỏng quyền thì còn việc phải làm
 
 def helper(*args, detach):
@@ -101,5 +103,7 @@ if __name__ == "__main__":
     elif not release_notes.section(ROOT, wanted()):
         sys.exit(f"CHƯA DEPLOY: CHANGELOG.md thiếu mục [{wanted()}].")
     else:
+        if not release_notes.report_for(ROOT, wanted()):
+            print(release_notes.warn_missing_report(ROOT, wanted(), WS / "shared/tools/memory_manager/cli.py"))
         helper("--worker", detach=True)
         print(f"Đã giao deploy cho container cascade-deployer. Kết quả ghi ở {LOG}")

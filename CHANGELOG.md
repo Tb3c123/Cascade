@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.7.1] — 18/12/2026
+- Lời nhắc Cascade gắn mỗi lượt nói rõ: xong việc có sửa mã, phát hành, điều tra hoặc sự cố thì viết báo cáo `.ai/REPORT-<việc>.html` trước khi trả lời.
+- Hết lượt, nếu agent đã commit mà không có tệp `.ai/*.html` nào mới, khung chat hiện thẻ **Chưa có báo cáo** với nút **Viết báo cáo**.
+- `deploy_when_idle.py` cảnh báo khi phiên bản chưa có báo cáo HTML (không chặn), ghi một dòng vào memory dự án và kèm tình trạng báo cáo vào thẻ Kanboard.
+- Khóa Stitch chuyển vào danh mục MCP, mã hóa bằng khóa chủ; tệp `stitch_config.json` cũ được chuyển tự động lần đầu đọc.
+- Image cài sẵn Chromium: Playwright và Chrome DevTools dùng được ngay (chạy headless, `--no-sandbox`).
+
 ## [0.7.0] — 18/12/2026
 - Cài đặt có tab **MCP**: danh sách MCP gợi ý (Context7, GitHub, Playwright, Chrome DevTools, Memory, SQLite chỉ đọc) để bật, tắt, chọn CLI dùng và nhập khóa. Bật toàn cục cho mọi dự án, áp dụng từ lượt chạy sau. Cascade context và Stitch hiện ở đầu danh sách như trước.
 - Khóa mã hóa bằng khóa chủ, giao diện chỉ hiện 4 ký tự cuối. claude nhận MCP qua tệp `--mcp-config` tạm (quyền 600, xóa khi xong); codex qua `-c`, khóa đi bằng biến môi trường nên không nằm trong dòng lệnh; agy được đồng bộ bằng `agy mcp add/remove`, chỉ gỡ phần Cascade đã thêm.

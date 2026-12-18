@@ -15,7 +15,7 @@ use axum::extract::{Query, State};
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{env, fs, path::PathBuf, process::Stdio, time::Duration};
+use std::{fs, path::PathBuf, process::Stdio, time::Duration};
 use tokio::{io::AsyncWriteExt, process::Command};
 
 #[derive(Deserialize)]
@@ -26,14 +26,8 @@ pub struct WsQuery { pub workspace_id: Option<String> }
 pub struct StitchLink { pub stitch_project_id: String, #[serde(default)] pub stitch_url: String, #[serde(default)] pub screen_ids: Vec<String>, #[serde(default)] pub source: String }
 #[derive(Deserialize)]
 pub struct LinkReq { pub workspace_id: String, pub stitch_project_id: String, #[serde(default)] pub stitch_url: String }
-pub fn load_stitch_key(config: &AppConfig) -> String {
-    if let Ok(v) = env::var("STITCH_API_KEY") {
-        if !v.trim().is_empty() { return v.trim().to_string(); }
-    }
-    let p = config.data_dir.join("stitch_config.json");
-    fs::read_to_string(p).ok().and_then(|r| serde_json::from_str::<Value>(&r).ok())
-        .and_then(|v| v.get("api_key").and_then(Value::as_str).map(|s| s.trim().to_string())).unwrap_or_default()
-}
+/// Khóa Stitch giờ nằm trong danh mục MCP, mã hóa (xem `mcp::stitch_key`).
+pub fn load_stitch_key(config: &AppConfig) -> String { crate::mcp::stitch_key::load_key(config) }
 pub fn load_stitch_link(config: &AppConfig, ws_id: Option<&str>) -> Option<StitchLink> {
     let ws = ws_id.filter(|s| !s.is_empty() && !s.contains('/') && !s.contains(".."))?;
     let p = config.data_dir.join("workspaces").join(ws).join("stitch.json");
@@ -47,14 +41,13 @@ pub fn resolve_ws_dir(config: &AppConfig, ws_id: Option<&str>) -> PathBuf {
 
 pub async fn get_config(State(st): State<AppState>, AuthSession(_): AuthSession) -> Json<Value> {
     let key = load_stitch_key(&st.config);
-    let masked = if key.len() > 8 { format!("{}...{}", &key[..4], &key[key.len()-4..]) } else if !key.is_empty() { "****".into() } else { String::new() };
+    let masked = if key.is_empty() { String::new() } else { crate::mcp::stitch_key::hint(&st.config).unwrap_or_else(|| "****".into()) };
     Json(json!({ "configured": !key.is_empty(), "masked": masked }))
 }
 
 pub async fn put_config(State(st): State<AppState>, AuthSession(_): AuthSession, Json(req): Json<StitchCfgReq>) -> Result<Json<Value>, AppError> {
     fs::create_dir_all(&st.config.data_dir).map_err(|e| AppError::Internal(e.to_string()))?;
-    let p = st.config.data_dir.join("stitch_config.json");
-    fs::write(&p, json!({ "api_key": req.api_key.trim() }).to_string()).map_err(|e| AppError::Internal(e.to_string()))?;
+    crate::mcp::stitch_key::save_key(&st.config, &req.api_key)?;
     Ok(Json(json!({ "ok": true, "configured": !req.api_key.trim().is_empty() })))
 }
 

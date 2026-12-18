@@ -102,8 +102,8 @@ pub fn build_turn_prompt(
     (blocks.join("\n\n"), handoff)
 }
 
-pub const HTML_HINT: &str = "\nKế hoạch và báo cáo (kết quả điều tra, đề xuất sửa) ghi thành HTML tự chứa trong .ai/ theo kỹ năng html-report, rồi chỉ tóm tắt và nhắc đường dẫn tệp trong chat. Câu hỏi thường thì trả lời thẳng bằng chữ.";
-
+// Câu cũ chỉ kể "điều tra, đề xuất" nên việc code xong bị coi là trả lời thường: nói rõ khi nào bắt buộc có báo cáo.
+pub const HTML_HINT: &str = "\nXong việc có sửa mã, phát hành, điều tra hoặc sự cố thì viết báo cáo .ai/REPORT-<việc>.html (kế hoạch: .ai/PLAN-<việc>.html) theo kỹ năng html-report TRƯỚC khi trả lời, rồi chỉ tóm tắt và nhắc đường dẫn trong chat. Chỉ hỏi đáp ngắn mới trả lời thẳng bằng chữ.";
 fn compact_role_header(thread: &ThreadRow) -> String {
     let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
     let skills = if thread.skills.is_empty() {

@@ -18,3 +18,29 @@ def post_kanboard(version, body, column="Done"):
     result = (out.stdout or out.stderr).strip()
     ok = out.returncode == 0 and re.match(r"(CREATED #\d|DEDUP_UPDATED|QUEUED_OFFLINE)", result)
     return result[:200] if ok else f"LỖI ghi Kanboard: {result[-200:]}"
+
+def report_for(root, version):
+    """Tệp .ai/**/REPORT*.html có nhắc đúng bản này (kế hoạch không tính); None nếu chưa có."""
+    ai = root / ".ai"
+    pat = re.compile(rf"(?<![\d.]){re.escape(version)}(?![\d])")
+    for p in sorted(ai.rglob("REPORT*.html")) if ai.is_dir() else []:
+        try:
+            if pat.search(p.read_text(encoding="utf-8", errors="replace")):
+                return p.relative_to(root)
+        except OSError:
+            continue
+    return None
+
+def report_line(root, version):
+    p = report_for(root, version)
+    return f"Báo cáo: {p}" if p else f"⚠ Thiếu báo cáo HTML cho bản {version}"
+
+def warn_missing_report(root, version, memory_cli):
+    """Chỉ cảnh báo, không chặn deploy (PO 18/12); ghi vào memory để agent nhớ lần sau."""
+    msg = (f"CẢNH BÁO: chưa có .ai/REPORT*.html nhắc bản {version}. "
+           "Viết báo cáo HTML theo skill html-report rồi nhắc đường dẫn trong chat; deploy vẫn chạy.")
+    if memory_cli.is_file():
+        fact = f"Bản {version} được deploy khi chưa có báo cáo HTML; xong việc phải viết .ai/REPORT-<việc>.html trước khi deploy."
+        subprocess.run(["python3", str(memory_cli), "add", "--dept", "cascade", "--fact", fact],
+                       capture_output=True, text=True, timeout=60, check=False)
+    return msg
