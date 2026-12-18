@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.7.0] — 18/12/2026
+- Cài đặt có tab **MCP**: danh sách MCP gợi ý (Context7, GitHub, Playwright, Chrome DevTools, Memory, SQLite chỉ đọc) để bật, tắt, chọn CLI dùng và nhập khóa. Bật toàn cục cho mọi dự án, áp dụng từ lượt chạy sau. Cascade context và Stitch hiện ở đầu danh sách như trước.
+- Khóa mã hóa bằng khóa chủ, giao diện chỉ hiện 4 ký tự cuối. claude nhận MCP qua tệp `--mcp-config` tạm (quyền 600, xóa khi xong); codex qua `-c`, khóa đi bằng biến môi trường nên không nằm trong dòng lệnh; agy được đồng bộ bằng `agy mcp add/remove`, chỉ gỡ phần Cascade đã thêm.
+- Nút **Kiểm tra** khởi động server, gọi `tools/list` và báo số tool hoặc lỗi (lỗi không lộ khóa).
+- Playwright và Chrome DevTools cần trình duyệt trong container; image không cài sẵn để giữ nhẹ, thẻ ghi rõ lệnh cài.
+
 ## [0.6.2] — 18/12/2026
 - Thẻ claude và codex trong hộp Quản lý CLI có mục **Dùng API key**. agy không có cách đăng nhập này.
 - claude: Cascade giữ key đã mã hóa bằng khóa chủ (tệp quyền 600), chỉ đưa vào `ANTHROPIC_API_KEY` khi chạy claude và khi kiểm trạng thái; giao diện chỉ hiện 4 ký tự cuối. Gỡ key là quay lại gói đăng nhập.

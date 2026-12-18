@@ -11,6 +11,7 @@ import {
   loadConnections,
   saveConnections,
 } from "./ConnectionsEditor";
+import { McpTab } from "../mcp/McpTab";
 import { ContextGuardEditor } from "./ContextGuardEditor";
 import { RoleRouteEditor } from "./RoleRouteEditor";
 import { TierMapEditor } from "./TierMapEditor";
@@ -24,7 +25,7 @@ export interface OrchestratorModalProps {
   onModelsRefreshed: (next: ModelCatalog) => void;
 }
 
-type Tab = "guard" | "tiers" | "roles" | "connections";
+type Tab = "guard" | "tiers" | "roles" | "connections" | "mcp";
 type Status = "idle" | "saved" | "invalid" | "failed";
 
 function isValid(s: OrchestratorSettings): boolean {
@@ -85,10 +86,8 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
     }
   };
   const tabs: [Tab, string][] = [
-    ["guard", vi.settings.tabGuard],
-    ["tiers", vi.settings.tabTiers],
-    ["roles", vi.settings.tabRoles],
-    ["connections", vi.settings.tabConnections],
+    ["guard", vi.settings.tabGuard], ["tiers", vi.settings.tabTiers], ["roles", vi.settings.tabRoles],
+    ["connections", vi.settings.tabConnections], ["mcp", "MCP"],
   ];
   const msg = { idle: "", saved: vi.app.saved, invalid: vi.errors.invalid, failed: vi.settings.saveFailed }[status];
 
@@ -112,6 +111,7 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
         {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
         {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} />}
         {tab === "roles" && <RoleRouteEditor draft={draft} onChange={change} />}
+        {tab === "mcp" && <McpTab />}
         {tab === "connections" && (
           <ConnectionsEditor
             draft={conn}

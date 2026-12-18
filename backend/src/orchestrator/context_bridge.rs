@@ -17,6 +17,18 @@ impl Drop for McpTempGuard {
     }
 }
 
+/// Tệp cấu hình tạm chứa khóa: chỉ chủ tiến trình đọc được.
+fn write_private(path: &std::path::Path, body: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    #[cfg(unix)]
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    o.mode(0o600);
+    o.open(path)?.write_all(body.as_bytes())
+}
+
 fn find_script() -> Option<PathBuf> {
     let env = std::env::var("CASCADE_MCP_SCRIPT").ok();
     let n = "cascade_context_mcp.py";
@@ -80,8 +92,8 @@ pub fn prepare_mcp_and_env(
             if !stitch_key.is_empty() {
                 servers["mcp-stitch"] = json!({"type": "http", "url": "https://stitch.googleapis.com/mcp", "headers": {"X-Goog-Api-Key": stitch_key}});
             }
-            let cfg = json!({"mcpServers": servers});
-            if std::fs::write(&path, cfg.to_string()).is_err() {
+            if let Some(map) = servers.as_object_mut() { map.extend(crate::mcp::attach::claude_servers(config)); }
+            if write_private(&path, &json!({"mcpServers": servers}).to_string()).is_err() {
                 return McpTempGuard(None);
             }
             args.insert(0, path.to_string_lossy().into_owned());
@@ -103,6 +115,7 @@ pub fn prepare_mcp_and_env(
                 // Codex đọc khóa từ biến môi trường, nên khóa không lộ trong danh sách tiến trình.
                 overrides.push("mcp_servers.mcp-stitch.env_http_headers={\"X-Goog-Api-Key\"=\"STITCH_API_KEY\"}".to_string());
             }
+            overrides.extend(crate::mcp::attach::codex_overrides(config, cmd));
             for (i, o) in overrides.into_iter().enumerate() {
                 args.insert(at + i * 2, "-c".into());
                 args.insert(at + i * 2 + 1, o);

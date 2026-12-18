@@ -7,6 +7,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod kit;
+pub mod mcp;
 pub mod orchestrator;
 pub mod quota;
 pub mod runner;
