@@ -107,6 +107,7 @@ pub async fn delete_workspace(
         .into_iter()
         .find(|p| p.id.eq_ignore_ascii_case(&id))
         .ok_or_else(|| AppError::NotFound(format!("Không tìm thấy project '{id}'.")))?;
+    if proj.kind == "system" { return Err(AppError::BadRequest("Không xoá được dự án hệ thống (mã Cascade).".into())); }
     let pid = proj.id.clone();
     let (thread_count, sessions) = st.db.run(move |conn| {
         let mut stmt = conn.prepare("SELECT id FROM threads WHERE LOWER(workspace_id) = LOWER(?1)")

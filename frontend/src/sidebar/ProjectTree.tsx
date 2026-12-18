@@ -60,6 +60,30 @@ export function ProjectTree(p: ProjectTreeProps) {
   const toggleAll = () => setCollapsed(Object.fromEntries(p.workspaces.map((w) => [w.id, !allCollapsed])));
   const toggleLabel = allCollapsed ? vi.sidebar.expandAll : vi.sidebar.collapseAll;
   const pinnedThreads = p.pinned?.size ? p.threads.filter((t) => p.pinned?.has(t.id) && hit(t)) : [];
+  const group = ({ ws, items }: (typeof groups)[number]) => {
+    const open = !collapsed[ws.id];
+    const selected = ws.id === p.activeWorkspaceId && !p.activeThreadId;
+    return (
+      <ProjectGroup
+        key={ws.id}
+        ws={ws}
+        open={open}
+        selected={selected}
+        count={items.length}
+        running={items.some(isRunning)}
+        onToggle={() => setCollapsed((c) => ({ ...c, [ws.id]: !c[ws.id] }))}
+        onSelect={() => {
+          if (!open) setCollapsed((c) => ({ ...c, [ws.id]: false }));
+          p.onSelectProject?.(ws.id);
+        }}
+        onCreateThread={() => p.onCreateThread(ws.id)}
+        onDeleteProject={ws.id !== "__root__" && ws.kind !== "system" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
+      >
+        {items.map(row)}
+      </ProjectGroup>
+    );
+  };
+  const system = groups.filter((g) => g.ws.kind === "system");
   return (
     <div className="sb-lists">
       <div className="thread-list">
@@ -69,6 +93,12 @@ export function ProjectTree(p: ProjectTreeProps) {
               <span>{vi.sidebar.pinnedGroup}</span>
             </div>
             {pinnedThreads.map(row)}
+          </section>
+        )}
+        {system.length > 0 && (
+          <section>
+            <div className="sec-head"><span>{vi.sidebar.systemGroup}</span></div>
+            {system.map(group)}
           </section>
         )}
         <div className="sec-head">
@@ -85,40 +115,12 @@ export function ProjectTree(p: ProjectTreeProps) {
                 <IconPlus />
               </button>
             )}
-            <button
-              type="button"
-              className="btn icon ghost"
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              onClick={toggleAll}
-            >
+            <button type="button" className="btn icon ghost" aria-label={toggleLabel} title={toggleLabel} onClick={toggleAll}>
               <IconChevron style={{ transform: allCollapsed ? undefined : "rotate(90deg)" }} />
             </button>
           </div>
         </div>
-        {groups.map(({ ws, items }) => {
-          const open = !collapsed[ws.id];
-          const selected = ws.id === p.activeWorkspaceId && !p.activeThreadId;
-          return (
-            <ProjectGroup
-              key={ws.id}
-              ws={ws}
-              open={open}
-              selected={selected}
-              count={items.length}
-              running={items.some(isRunning)}
-              onToggle={() => setCollapsed((c) => ({ ...c, [ws.id]: !c[ws.id] }))}
-              onSelect={() => {
-                if (!open) setCollapsed((c) => ({ ...c, [ws.id]: false }));
-                p.onSelectProject?.(ws.id);
-              }}
-              onCreateThread={() => p.onCreateThread(ws.id)}
-              onDeleteProject={ws.id !== "__root__" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
-            >
-              {items.map(row)}
-            </ProjectGroup>
-          );
-        })}
+        {groups.filter((g) => g.ws.kind !== "system").map(group)}
         {q && free.length === 0 && groups.length === 0 && <div className="empty">{vi.sidebar.emptySearch}</div>}
       </div>
       {(free.length > 0 || !q) && (

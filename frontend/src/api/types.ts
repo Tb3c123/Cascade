@@ -16,7 +16,7 @@ export interface AuthStageResp { stage: AuthStage; csrf_token: string; otpauth_u
 
 // biome-ignore format: compact
 export interface WorkspaceInfo {
-  id: string; name: string; dir: string; kind: "root" | "homenas_ops" | "standalone_dev";
+  id: string; name: string; dir: string; kind: "root" | "system" | "homenas_ops" | "standalone_dev";
   has_agents_md: boolean; kanboard_project_id: number | null;
 }
 // biome-ignore format: compact

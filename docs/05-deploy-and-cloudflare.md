@@ -22,14 +22,16 @@ Container dùng `SYS_ADMIN` cùng `apparmor/seccomp/systempaths=unconfined` cho 
 Không chạy `docker compose up -d`: thao tác này tạo CasaOS Legacy App.
 
 ```bash
-cd /mnt/disk1/Workspace/Cascade
+cd <Workspace>/cascade/app   # trước khi dời: <Workspace>/Cascade
 docker compose -f casaos-compose.yml config --quiet
 docker build -t cascade-app:latest .
-python3 /mnt/disk1/Workspace/shared/tools/project_loader/casaos_apply.py \
+python3 <Workspace>/cascade/kit/tools/project_loader/casaos_apply.py \
   --app cascade \
-  --file /mnt/disk1/Workspace/Cascade/casaos-compose.yml --wait 10
+  --file "$PWD/casaos-compose.yml" --wait 10
 ```
 
+Thường chỉ cần `python3 scripts/deploy_when_idle.py`: script tự tìm đường dẫn, build rồi chờ rảnh mới apply.
+Dời mã Cascade sang `cascade/app`: `python3 scripts/move_app.py` (in kế hoạch), `--apply`, lùi bằng `--rollback`.
 Host Keeper xử lý yêu cầu; helper thử apply và chuyển sang install nếu gặp 404.
 Nếu nhận `QUEUED_FOR_HOST_KEEPER`, chờ kết quả trước khi coi là triển khai thành công.
 Nếu Keeper không hoạt động, nhập `casaos-compose.yml` bằng CasaOS Web UI →

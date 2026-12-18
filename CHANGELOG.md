@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.5.2] — 18/12/2026
+- Chuẩn bị dời mã Cascade sang `Workspace/cascade/app` (chưa dời). Khi có thư mục này, Cascade hiện nó ở khối "Hệ thống" trên sidebar, không cho xoá, và bỏ qua liên kết tên cũ để không thành hai dự án trùng nhau.
+- Script `scripts/move_app.py`: in kế hoạch, dời lúc không có lượt chat (kèm đổi tên thư mục phiên Claude, sửa project agy và đường dẫn trong cơ sở dữ liệu, có sao lưu), và lùi lại theo nhật ký.
+- Script deploy tự tìm đường dẫn của mã và kit, không còn ghi cứng.
+
 ## [0.5.1] — 18/12/2026
 - Nguồn kiến thức: được commit `memory/USER.md` (giờ chỉ còn quy tắc PO, là một phần bộ não); thay vào đó chặn `memory/HOST.md`, tệp cấu hình máy chỉ có trên máy.
 

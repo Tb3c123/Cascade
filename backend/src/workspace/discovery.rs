@@ -6,6 +6,9 @@ use serde_yaml::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Thư mục hệ thống trong Workspace: `app` (mã Cascade) và `kit` (nguồn kiến thức).
+pub const SYSTEM_DIR: &str = "cascade";
+
 #[derive(Clone, Debug, Serialize)]
 pub struct WorkspaceInfo {
     pub id: String,
@@ -32,6 +35,14 @@ pub fn discover_projects(workspace_root: &Path) -> Result<Vec<WorkspaceInfo>, Ap
         Ok(e) => e,
         Err(_) => return Ok(out),
     };
+    // Mã Cascade ở <root>/cascade/app là dự án hệ thống, không nằm ngang hàng các dự án khác.
+    let app = workspace_root.join(SYSTEM_DIR).join("app");
+    let mut seen: Vec<PathBuf> = Vec::new();
+    if let Some(mut info) = parse_project_manifest("cascade", &app, &app.join("project.yaml")) {
+        info.kind = "system".to_string();
+        seen.extend(fs::canonicalize(&app));
+        out.push(info);
+    }
     let mut found = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
@@ -39,14 +50,17 @@ pub fn discover_projects(workspace_root: &Path) -> Result<Vec<WorkspaceInfo>, Ap
             continue;
         }
         let fname = entry.file_name().to_string_lossy().to_string();
-        if fname.starts_with('.') || fname == "shared" {
+        if fname.starts_with('.') || fname == "shared" || fname == SYSTEM_DIR {
             continue;
         }
         let manifest = path.join("project.yaml");
-        if !manifest.is_file() {
+        // Liên kết cũ (vd Workspace/Cascade -> cascade/app) không được hiện thành dự án thứ hai.
+        let real = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+        if !manifest.is_file() || seen.contains(&real) {
             continue;
         }
         if let Some(info) = parse_project_manifest(&fname, &path, &manifest) {
+            seen.push(real);
             found.push(info);
         }
     }

@@ -26,7 +26,7 @@ export const vi = {
     userName: "Chủ Workspace",
   },
   sidebar: {
-    newThread: "Cuộc trò chuyện mới", search: "Tìm dự án hoặc hội thoại…", freeGroup: "Hội thoại", pinnedGroup: "Đã ghim", projects: "Dự án",
+    newThread: "Cuộc trò chuyện mới", search: "Tìm dự án hoặc hội thoại…", freeGroup: "Hội thoại", systemGroup: "Hệ thống", pinnedGroup: "Đã ghim", projects: "Dự án",
     pinThread: "Ghim hội thoại", unpinThread: "Bỏ ghim hội thoại", unread: "Chưa đọc",
     collapseAll: "Thu gọn tất cả", expandAll: "Mở rộng tất cả", newInProject: "Tạo hội thoại trong dự án",
     emptyThreads: "Chưa có hội thoại ngoài dự án", emptySearch: "Không tìm thấy kết quả",

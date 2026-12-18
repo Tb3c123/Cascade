@@ -12,9 +12,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend/sc
 import cli_gate  # noqa: E402
 import release_notes  # noqa: E402
 
-ROOT = pathlib.Path("/mnt/disk1/Workspace/Cascade")
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+# Mã Cascade ở <Workspace>/cascade/app (hoặc <Workspace>/Cascade trước khi dời); kit tìm theo thứ tự.
+WS = ROOT.parents[1] if ROOT.parent.name == "cascade" else ROOT.parent
 DATA = "/DATA/AppData/cascade"
-APPLY = "/mnt/disk1/Workspace/HomeNas/shared/tools/project_loader/casaos_apply.py"
+APPLY = next((str(p) for k in ("cascade/kit", "shared") if (p := WS / k / "tools/project_loader/casaos_apply.py").is_file()), "")
 LOG = ROOT / ".ai/deploy.log"
 IDLE_WAIT_SECS, HEALTH_WAIT_SECS = 1800, 150
 VN = timezone(timedelta(hours=7))
@@ -86,7 +88,7 @@ def worker():
 
 def helper(*args, detach):
     mode = ["-d", "--name", "cascade-deployer"] if detach else []
-    subprocess.run(["docker", "run", "--rm", *mode, "--network", "host", "-v", "/mnt/disk1/Workspace:/mnt/disk1/Workspace",
+    subprocess.run(["docker", "run", "--rm", *mode, "--network", "host", "-v", f"{WS}:{WS}",
                     "-v", f"{DATA}:{DATA}", "-v", "/var/run/docker.sock:/var/run/docker.sock", "--entrypoint", "python3", "cascade-app:latest", str(pathlib.Path(__file__).resolve()), *args], check=True)
 
 if __name__ == "__main__":
