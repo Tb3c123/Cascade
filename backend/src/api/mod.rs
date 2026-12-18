@@ -82,6 +82,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/kit/status", get(integrations::kit_routes::get_status))
         .route("/api/kit/update", post(integrations::kit_routes::post_update))
         .route("/api/kit/commit", post(integrations::kit_routes::post_commit))
+        .route("/api/kit/library", get(integrations::kit_routes::get_library))
         .route("/api/kit/projects", get(integrations::kit_routes::get_projects))
         .route("/api/kit/projects/sync", post(integrations::kit_routes::post_sync))
         .route("/api/files/raw", get(integrations::files::read_raw))

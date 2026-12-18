@@ -86,7 +86,7 @@ export function App() {
         onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
         onCreateProject={async (name) => { const ws = await createWorkspace(name); data.refresh(); controller.startDraft(ws.id); }}
         onDeleteProject={async (id, deleteFiles) => { await deleteWorkspace(id, deleteFiles); if (activeWsId === id) await controller.selectThread(null); data.refresh(); }}
-        onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} />
+        onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} onOpenFile={(path) => { setMenuOpen(false); openRight(path); }} />
       <main className="main">
         <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
           theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen}

@@ -9,11 +9,12 @@ import { kitVi } from "../kit/text";
 
 export interface SidebarFooterProps {
   onOpenSettings: () => void;
+  onOpenFile: (path: string) => void;
   onLoggedOut: () => void;
 }
 
 const ITEM = { width: "100%", justifyContent: "flex-start" } as const;
-export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProps) {
+export function SidebarFooter({ onOpenSettings, onLoggedOut, onOpenFile }: SidebarFooterProps) {
   const [open, setOpen] = useState(false);
   const [storage, setStorage] = useState(false);
   const [kit, setKit] = useState(false);
@@ -77,7 +78,7 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
         </button>
       </div>
       {storage && <StoragePage onClose={() => setStorage(false)} />}
-      {kit && <KitPage onClose={() => setKit(false)} />}
+      {kit && <KitPage onClose={() => setKit(false)} onOpenFile={onOpenFile} />}
       {open && (
         <div
           className="popover"

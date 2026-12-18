@@ -17,7 +17,7 @@ pub struct AgentRoleInfo {
     pub memory_file: Option<String>,
 }
 
-const MICRO_AGENTS: &[(&str, &str, &str, &str)] = &[
+pub const MICRO_AGENTS: &[(&str, &str, &str, &str)] = &[
     ("dev-pm-lead", "Lead / PM", "Product & Design", "Điều phối & Spec"),
     ("dev-ba", "BA", "Product & Design", "Nghiệp vụ & Edge cases"),
     ("dev-ux-ui", "UX/UI", "Product & Design", "User flow, Design System, WCAG AA"),

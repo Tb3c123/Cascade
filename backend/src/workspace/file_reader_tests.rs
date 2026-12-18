@@ -58,3 +58,18 @@ fn html_file_has_html_kind() {
     fs::File::options().write(true).open(dir.join("PLAN.html")).unwrap().set_modified(old).unwrap();
     assert!(read_file_preview(&cfg(&dir), "PLAN.html", None).unwrap().age_secs >= 7200);
 }
+
+#[test]
+fn reads_kit_outside_workspace_but_not_credentials() {
+    let base = std::env::temp_dir().join("cascade_fr_test_kit");
+    let (ws, kit) = (base.join("ws"), base.join("kit"));
+    fs::create_dir_all(&ws).unwrap();
+    fs::create_dir_all(kit.join("git")).unwrap();
+    fs::write(kit.join("A.md"), "# A").unwrap();
+    fs::write(kit.join("git/credentials"), "x").unwrap();
+    let mut c = cfg(&ws);
+    assert!(resolve_safe_path(&c, &kit.join("A.md").to_string_lossy(), None).is_err());
+    c.shared_dir = kit.clone();
+    assert!(resolve_safe_path(&c, &kit.join("A.md").to_string_lossy(), None).is_ok());
+    assert!(resolve_safe_path(&c, &kit.join("git/credentials").to_string_lossy(), None).is_err());
+}

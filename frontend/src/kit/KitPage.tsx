@@ -5,6 +5,7 @@ import { useBusy } from "../shared/busy/useBusy";
 import { IconRefresh, IconX } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { ChangeList } from "./ChangeList";
+import { KitLibrary } from "./KitLibrary";
 import { commitKit, getKitStatus, inKit, type KitStatus, touched, updateKit } from "./api";
 import { ProjectSync } from "./ProjectSync";
 import { kitVi as t } from "./text";
@@ -13,7 +14,7 @@ import "./kit.css";
 
 const errText = (e: unknown) => (e instanceof ApiError && e.message ? e.message : t.failed);
 
-export function KitPage({ onClose }: { onClose: () => void }) {
+export function KitPage({ onClose, onOpenFile }: { onClose: () => void; onOpenFile: (path: string) => void }) {
   const [st, setSt] = useState<KitStatus | null>(null);
   const [blocker, setBlocker] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -97,6 +98,7 @@ export function KitPage({ onClose }: { onClose: () => void }) {
               </section>
             )}
             <ProjectSync rev={rev} />
+            <KitLibrary onOpen={(path) => { onOpenFile(path); onClose(); }} />
             {other.length > 0 && (
               <section>
                 <h3 className="kit-dim">{t.localOther(other.length)}</h3>

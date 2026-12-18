@@ -2,7 +2,7 @@
 
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
-use crate::kit::{self, actions, projects};
+use crate::kit::{self, actions, library, projects};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::Json;
@@ -46,4 +46,8 @@ pub async fn post_sync(State(st): State<AppState>, AuthSession(_): AuthSession) 
 
 pub async fn post_commit(State(st): State<AppState>, AuthSession(_): AuthSession, Json(req): Json<CommitReq>) -> Result<Json<Value>, AppError> {
     Ok(Json(json!(actions::commit(&st.config, &req.message, req.push).await?)))
+}
+
+pub async fn get_library(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
+    Ok(Json(json!(library::library(&st.config)?)))
 }

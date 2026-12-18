@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.5.5] — 18/12/2026
+- Trang Nguồn kiến thức có khối "Thư viện kit" với ba thẻ Agent, Skill, Luật. Skill tìm được theo tên hoặc nội dung; skill có trong CATALOG mà thiếu SKILL.md thì hiện mờ.
+- Bấm một mục thì đóng trang và mở tệp đó ở tab bên phải (trên điện thoại cũng đóng sidebar). Trang chỉ để xem.
+- Tab bên phải đọc được tệp trong kit cả khi kit nằm ngoài workspace; tệp `credentials` luôn bị chặn.
+
 ## [0.5.4] — 18/12/2026
 - Bản cài mới lấy kit từ `CASCADE_KIT_REPO` (URL git) ở lần chạy đầu; kit nằm trong thư mục con của repo thì đặt thêm `CASCADE_KIT_SUBDIR`. Clone lỗi thì dùng kit mẫu, Cascade vẫn chạy.
 - Kit mẫu đi kèm giờ được tạo thành repo git trên máy, nên trang Nguồn kiến thức mở được và commit được phần sửa. Kit không có remote thì trang không kiểm GitHub, nút đổi thành "Commit trên máy".

@@ -27,7 +27,7 @@ pub struct FilePreview {
 fn block_sensitive(raw: &str) -> Result<(), AppError> {
     let lower = raw.to_lowercase();
     let name = Path::new(&lower).file_name().and_then(|s| s.to_str()).unwrap_or("");
-    if name == ".env" || name.ends_with(".env") || name == "master.key" {
+    if name == ".env" || name.ends_with(".env") || name == "master.key" || name == "credentials" {
         return Err(AppError::Forbidden("Tệp nhạy cảm bị chặn.".into()));
     }
     if let Some(ext) = Path::new(&lower).extension().and_then(|s| s.to_str()) {
@@ -71,7 +71,10 @@ pub fn resolve_safe_path(config: &AppConfig, raw_path: &str, workspace_id: Optio
     let home = env::var("HOME").unwrap_or_else(|_| "/root".into());
     let brain_dir = PathBuf::from(home).join(".gemini/antigravity-cli/brain");
     let brain = fs::canonicalize(&brain_dir).unwrap_or(brain_dir);
-    if canon.starts_with(&ws_root) || canon.starts_with(&brain) {
+    // Kit có thể nằm ngoài workspace (CASCADE_SHARED_DIR); trang Nguồn kiến thức mở tệp kit ở tab phải.
+    // Chỉ khi kit có thật: đường dẫn rỗng thì `starts_with` đúng với mọi tệp.
+    let in_kit = fs::canonicalize(&config.shared_dir).is_ok_and(|kit| canon.starts_with(kit));
+    if canon.starts_with(&ws_root) || canon.starts_with(&brain) || in_kit {
         Ok(canon)
     } else {
         Err(AppError::Forbidden("Đường dẫn ngoài phạm vi cho phép.".into()))

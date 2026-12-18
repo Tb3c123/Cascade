@@ -31,3 +31,12 @@ export const commitKit = (message: string, push: boolean) =>
 
 /** Tệp có thuộc kit không (đường dẫn tính từ gốc repo). */
 export const inKit = (prefix: string, path: string) => !prefix || path.startsWith(`${prefix}/`);
+
+export interface KitDoc { path: string; title: string }
+export interface KitSkill { slug: string; category: string; summary: string; path: string; exists: boolean }
+export interface KitAgent { id: string; name: string; group: string; duty: string }
+export interface KitLibraryData {
+  kit_dir: string; agents: KitAgent[]; agents_doc: string | null; skills: KitSkill[]; rules: KitDoc[];
+}
+
+export const getKitLibrary = () => apiFetch<KitLibraryData>("/api/kit/library");
