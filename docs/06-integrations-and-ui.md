@@ -20,3 +20,8 @@
 - **Kanboard:** [kanboard.rs](../backend/src/workspace/kanboard.rs) đọc cấu hình từ env hoặc `<DATA_DIR>/kanboard.json` (không lộ token vào Git); [KanboardDrawer.tsx](../frontend/src/topbar/KanboardDrawer.tsx) hiển thị bảng **cột dọc song song** (`Backlog | Ready | Work in progress | Done`), hỗ trợ tạo/sửa/chuyển cột/comment và nút **Giao cho CLI**.
   - Mỗi Project khai `kanboard_project_id` trong `project.yaml` của nó.
 - **Trình đọc File:** [markdown.ts](../frontend/src/shared/markdown.ts) đánh dấu link `file://`, `<WORKSPACE_ROOT>/`, `/root/.gemini/` (`data-file-link`); click mở [FileViewerModal.tsx](../frontend/src/chat/widgets/FileViewerModal.tsx) (render Markdown, Code + số dòng + highlight `#L10-L20`, hoặc xem ảnh) với giới hạn Read-Only `256 KB / 1500 dòng` tại [file_reader.rs](../backend/src/workspace/file_reader.rs).
+
+## 5. Nguồn kiến thức (kit)
+- Kit là thư mục `CASCADE_SHARED_DIR` (mặc định `<WORKSPACE_ROOT>/shared`): luật, skill, mẫu, tool dùng chung. Kit phải nằm trong một repo git; trên NAS là `cascade/kit`, liên kết tới `HomeNas/shared`, nên repo HomeNas vẫn là nguồn duy nhất.
+- [kit/mod.rs](../backend/src/kit/mod.rs) đọc trạng thái (fetch, số commit lệch, tệp sắp đổi, tệp đang sửa). [kit/actions.rs](../backend/src/kit/actions.rs) cập nhật bằng `merge --ff-only`: từ chối khi hai bên rẽ nhánh hoặc khi tệp đang sửa trùng tệp sắp đổi. Commit chỉ lấy tệp trong kit, chặn `git/`, `.env*`, `credentials`, `memory/USER.md`, rồi đẩy lên.
+- API: `GET /api/kit/status?fetch=true`, `POST /api/kit/update`, `POST /api/kit/commit {message}`. Giao diện: nút sách ở chân sidebar ([KitPage.tsx](../frontend/src/kit/KitPage.tsx)).

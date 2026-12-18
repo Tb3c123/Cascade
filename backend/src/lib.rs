@@ -5,6 +5,7 @@ pub mod auth;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod kit;
 pub mod orchestrator;
 pub mod quota;
 pub mod runner;

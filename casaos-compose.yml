@@ -18,6 +18,7 @@ services:
       CASCADE_PORT: "8098"
       CASCADE_DATA_DIR: /DATA/AppData/cascade
       CASCADE_WORKSPACE_ROOT: /mnt/disk1/Workspace
+      CASCADE_SHARED_DIR: /mnt/disk1/Workspace/cascade/kit
       CASCADE_STATIC_DIR: /app/static
       CASCADE_COOKIE_SECURE: "false"
       CASCADE_BUILD_REV: "3"
@@ -49,6 +50,8 @@ services:
           description: { en_us: Persistent SQLite and master key directory }
         - container: CASCADE_WORKSPACE_ROOT
           description: { en_us: Shared workspace root }
+        - container: CASCADE_SHARED_DIR
+          description: { en_us: Knowledge kit (rules, skills, templates, tools) inside a git repo }
         - container: CASCADE_STATIC_DIR
           description: { en_us: Bundled frontend directory }
         - container: CASCADE_COOKIE_SECURE

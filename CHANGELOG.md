@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.5.0] — 18/12/2026
+- Trang mới "Nguồn kiến thức" (nút sách ở chân sidebar): xem repo chứa luật, skill, mẫu, tool dùng chung (trên NAS là HomeNas), số commit mới trên GitHub và các tệp sẽ đổi. Bấm Cập nhật để lấy về; Cascade chỉ cập nhật kiểu fast-forward, từ chối khi hai bên đã rẽ nhánh hoặc khi tệp đang sửa trên máy cũng sắp bị đổi.
+- Cùng trang: commit và đẩy lên các tệp đã sửa trong kit. Tệp ngoài kit không bị đụng tới; khoá git, `.env` và `memory/USER.md` bị chặn.
+- Trên NAS, Cascade đọc kit qua `Workspace/cascade/kit` (liên kết tới `HomeNas/shared`), bước đầu của cấu trúc mới. Không dời tệp hay dự án nào.
+
 ## [0.4.21] — 18/12/2026
 - Trang dọn hội thoại: phiên CLI do Cascade tạo mà không còn gắn với hội thoại nào (sót lại sau "Tiếp nối", Revert hoặc xóa hội thoại) không còn bị tự ghim, tích chọn và xóa được ngay. Phiên "Lead" tạo ngoài Cascade vẫn được ghim như cũ.
 - Xóa hội thoại hoặc dự án dọn luôn các phiên CLI cũ của hội thoại đó, không chỉ phiên đang gắn. Phiên đã chuyển sang hội thoại khác được giữ.

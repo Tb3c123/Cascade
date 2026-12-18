@@ -4,6 +4,8 @@ import { useBusy } from "../shared/busy/useBusy";
 import { IconLogout, IconSettings } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { StoragePage } from "../storage/StoragePage";
+import { KitPage } from "../kit/KitPage";
+import { kitVi } from "../kit/text";
 
 export interface SidebarFooterProps {
   onOpenSettings: () => void;
@@ -14,6 +16,7 @@ const ITEM = { width: "100%", justifyContent: "flex-start" } as const;
 export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProps) {
   const [open, setOpen] = useState(false);
   const [storage, setStorage] = useState(false);
+  const [kit, setKit] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,6 +44,11 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
         <span>{vi.auth.userName}</span>
       </div>
       <div className="sidebar-foot-actions">
+        <button type="button" id="open-kit-btn" className="btn icon ghost" title={kitVi.open} aria-label={kitVi.open} onClick={() => setKit(true)}>
+          <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6" />
+          </svg>
+        </button>
         <button type="button" id="open-storage-btn" className="btn icon ghost" title={vi.storage.open} aria-label={vi.storage.open} onClick={() => setStorage(true)}>
           <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
             <ellipse cx="12" cy="6" rx="7" ry="3" />
@@ -69,6 +77,7 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut }: SidebarFooterProp
         </button>
       </div>
       {storage && <StoragePage onClose={() => setStorage(false)} />}
+      {kit && <KitPage onClose={() => setKit(false)} />}
       {open && (
         <div
           className="popover"

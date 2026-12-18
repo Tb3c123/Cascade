@@ -1,0 +1,11 @@
+/* Cascade — Trang Nguồn kiến thức; khung trang dùng lại lớp st-* của trang dọn hội thoại. */
+.kit-body { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 14px; max-width: 760px; }
+.kit-body section { display: grid; gap: 6px; padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); font-size: var(--fs-sm); }
+.kit-body h3 { margin: 0; font-size: var(--fs-sm); }
+.kit-dim { color: var(--text-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.kit-warn { color: var(--warn); }
+.kit-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 200px; overflow: auto; font-size: var(--fs-xs); }
+.kit-files li { overflow-wrap: anywhere; }
+.kit-files code { display: inline-block; min-width: 2.2em; color: var(--text-3); }
+.kit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kit-row input { flex: 1; min-width: 200px; height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: transparent; color: var(--text); }
