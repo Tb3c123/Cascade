@@ -15,6 +15,7 @@ services:
       CASCADE_WORKSPACE_ROOT: /workspace
       CASCADE_WELCOME_FILE: /app/seed/intro.md
       CASCADE_KIT_REPO: ${CASCADE_KIT_REPO:-} # để trống thì dùng kit mẫu
+      CASCADE_TERMINAL: ${CASCADE_TERMINAL:-} # "off" để khóa hẳn terminal web
       CASCADE_KIT_SUBDIR: ${CASCADE_KIT_SUBDIR:-}
       CLI_HUB_DIR: /root/.local/bin
     volumes:

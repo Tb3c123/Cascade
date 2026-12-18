@@ -1,0 +1,36 @@
+#!/bin/sh
+# Menu cố định của terminal web ở chế độ "Chỉ đăng nhập": chỉ chạy luồng đăng nhập chính chủ, không mở shell.
+# Ctrl-C chỉ hủy lệnh đang chạy rồi quay về menu; thoát menu là đóng terminal.
+set -u
+trap 'echo' INT
+trap '' QUIT TSTP
+ask() { printf "%s [c/K] " "$1"; read -r a || exit 0; [ "$a" = c ] || [ "$a" = C ]; }
+login() {
+  if cascade-login -s "$1" >/dev/null 2>&1; then
+    ask "$1 đã đăng nhập. Đăng nhập lại (đổi tài khoản)?" || return 0
+    [ "$1" = codex ] && { ask "Phiên codex hiện tại bị đăng xuất ngay khi bắt đầu. Tiếp tục?" || return 0; }
+    cascade-login -f "$1"
+  else
+    cascade-login "$1"
+  fi
+}
+while :; do
+  echo ""
+  echo "=== Cascade · Đăng nhập CLI ==="
+  echo "  1) Đăng nhập claude"
+  echo "  2) Đăng nhập agy"
+  echo "  3) Đăng nhập codex (có thể làm ngay trong hộp Quản lý CLI)"
+  echo "  4) Xem trạng thái"
+  echo "  0) Thoát"
+  printf "Chọn: "
+  read -r choice || exit 0
+  case "$choice" in
+    1) login claude ;;
+    2) login agy ;;
+    3) login codex ;;
+    4) cascade-login -s ;;
+    0|q|exit) exit 0 ;;
+    "") ;;
+    *) echo "Chỉ chọn 0–4." ;;
+  esac
+done

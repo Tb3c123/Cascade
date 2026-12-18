@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { CliName, CliQuotaView } from "../api";
 import { IconRefresh, IconX } from "../shared/icons";
+import { TerminalPanel } from "../terminal/TerminalPanel";
+import { useTerminal } from "../terminal/store";
 import type { useCliUpdates } from "../updates/useCliUpdates";
 import { CliCard } from "./CliCard";
 import { authVi as t } from "./text";
@@ -21,11 +23,12 @@ export interface CliBoxProps {
 /** Một hộp cho cả 3 CLI: đăng nhập, hạn mức, phiên bản. */
 export function CliBox(p: CliBoxProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const term = useTerminal();
   const { onClose } = p;
   useEffect(() => {
     const away = (e: MouseEvent) => {
       const el = e.target as Element;
-      if (!ref.current?.contains(el) && !el.closest(".q-chip")) onClose();
+      if (!ref.current?.contains(el) && !el.closest(".q-chip, .tm-window")) onClose();
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("mousedown", away);
@@ -48,9 +51,10 @@ export function CliBox(p: CliBoxProps) {
         {CLIS.map((cli) => (
           <CliCard key={cli} cli={cli} focused={cli === p.focus} quota={p.quotas.find((q) => q.cli === cli)}
             auth={p.auth.items.find((a) => a.cli === cli)} update={p.updates.items.find((u) => u.cli === cli)}
-            job={p.updates.jobs[cli]} onAct={(action) => p.updates.act(cli, action)} onAuthChanged={p.auth.refresh} />
+            job={p.updates.jobs[cli]} onAct={(action) => p.updates.act(cli, action)} onAuthChanged={p.auth.refresh} term={term} />
         ))}
       </div>
+      <TerminalPanel term={term} />
       <p className="cb-dim">{t.tos}</p>
     </div>
   );

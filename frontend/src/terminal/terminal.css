@@ -1,0 +1,33 @@
+/* Cascade — Terminal web (xterm.js) và phần cài đặt trong hộp Quản lý CLI. */
+.tm-panel { display: grid; gap: 8px; padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); font-size: var(--fs-xs); }
+.tm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tm-gap { flex: 1; }
+.tm-totp { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tm-totp label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-2); }
+.tm-totp input {
+  width: 13ch; height: 30px; padding: 0 8px; text-align: center; letter-spacing: .2em;
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--text);
+  font: 600 var(--fs-base) var(--font-mono);
+}
+.tm-audit { margin: 0; padding-left: 16px; display: grid; gap: 2px; color: var(--text-2); font-family: var(--font-mono); font-size: 11px; }
+.tm-window {
+  position: fixed; z-index: 120; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(980px, calc(100vw - 24px)); height: min(640px, calc(100dvh - 48px));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.tm-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--border); background: var(--elevated); }
+.tm-head .cb-dim { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-screen { min-width: 0; min-height: 0; overflow: hidden; padding: 8px 4px 4px 10px; }
+.tm-foot { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--border); background: var(--elevated); font-size: var(--fs-xs); }
+.tm-foot span { flex: 1; }
+.tm-window .ctl {
+  height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--hover); color: var(--text); font-size: var(--fs-xs); font-weight: 600; cursor: pointer;
+}
+@media (max-width: 768px) {
+  .tm-window { inset: 0; transform: none; width: auto; height: 100dvh; border-radius: 0; }
+  .tm-head { flex-wrap: wrap; }
+  .tm-head b { flex: 1; }
+  .tm-head .cb-dim { order: 3; flex-basis: 100%; white-space: normal; }
+}

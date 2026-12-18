@@ -58,6 +58,26 @@ class CascadeLoginTest(unittest.TestCase):
         self.assertEqual(out.returncode, 1)
         self.assertIn("Không biết CLI", out.stdout)
 
+    def test_status_only_never_logs_in(self):
+        (self.dir / "agy.ok").touch()
+        out = self.run_login("-s")
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("✓ agy đã đăng nhập.", out.stdout)
+        self.assertIn("✗ codex chưa đăng nhập.", out.stdout)
+        self.assertFalse(any("login --" in c and "status" not in c for c in self.calls()))
+
+    def test_menu_runs_only_login_flows(self):
+        """Menu chế độ "Chỉ đăng nhập": chọn 1 đăng nhập claude, lựa chọn lạ không chạy gì, 0 thoát."""
+        menu = SCRIPT.with_name("cascade-login-menu")
+        link = self.dir / "cascade-login"
+        link.symlink_to(SCRIPT)
+        env = dict(os.environ, PATH=f"{self.dir}:{os.environ['PATH']}", LOG=str(self.log), DIR=str(self.dir))
+        out = subprocess.run(["sh", str(menu)], input="1\nls /\n0\n", env=env, capture_output=True, text=True, check=False, timeout=20)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("claude auth login", self.calls())
+        self.assertIn("Chỉ chọn 0–4.", out.stdout)
+        self.assertNotIn("etc\n", out.stdout, "lựa chọn lạ không được chạy như lệnh")
+
 
 if __name__ == "__main__":
     unittest.main()

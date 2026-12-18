@@ -22,6 +22,8 @@ Trong terminal bên trong container (vd console của Docker Desktop): `cascade-
 
 Trên web, bấm vào chip hạn mức trên thanh trên cùng để mở hộp **Quản lý CLI**: xem CLI nào đã đăng nhập, hạn mức, phiên bản. codex đăng nhập ngay trong hộp bằng mã thiết bị (cần bật đăng nhập bằng mã thiết bị trong cài đặt bảo mật ChatGPT; đăng nhập lại sẽ đăng xuất phiên cũ ngay). claude và agy đăng nhập trong terminal, vì điều khoản của nhà cung cấp không cho ứng dụng khác trung chuyển mã đăng nhập; Cascade chỉ đọc trạng thái. Chế độ Tự động bỏ qua CLI chưa đăng nhập.
 
+claude và agy cũng đăng nhập được ngay trên web bằng **terminal web** ở cuối hộp: mặc định tắt, bật và mỗi lần mở cần mã TOTP. Chế độ "Chỉ đăng nhập" chỉ có menu đăng nhập, không có shell; "Shell đầy đủ" phải bật riêng. Một phiên cùng lúc, tự đóng sau 10 phút không gõ hoặc 30 phút. Muốn khóa hẳn: đặt `CASCADE_TERMINAL=off`.
+
 Đăng nhập nằm trong volume `cascade-home`, cập nhật không mất. Đừng chép token giữa các máy.
 
 ## Dữ liệu

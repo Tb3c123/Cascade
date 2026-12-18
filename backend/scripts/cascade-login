@@ -1,9 +1,11 @@
 #!/bin/sh
 # Đăng nhập các CLI còn thiếu bằng luồng chính chủ của từng CLI; Cascade không đụng tới mã hay token.
-# Dùng: cascade-login [-f] [agy] [claude] [codex]   (-f: đăng nhập lại cả khi đã đăng nhập)
+# Dùng: cascade-login [-f|-s] [agy] [claude] [codex]   (-f: đăng nhập lại cả khi đã đăng nhập, -s: chỉ xem trạng thái)
 set -u
 force=0
+status_only=0
 [ "${1:-}" = "-f" ] && { force=1; shift; }
+[ "${1:-}" = "-s" ] && { status_only=1; shift; }
 want="${*:-agy claude codex}"
 signed_in() {
   case "$1" in
@@ -24,6 +26,7 @@ fail=0
 for cli in $want; do
   case "$cli" in agy|claude|codex) ;; *) echo "Không biết CLI: $cli (chọn agy, claude, codex)"; fail=1; continue ;; esac
   if [ "$force" = 0 ] && signed_in "$cli"; then echo "✓ $cli đã đăng nhập."; continue; fi
+  if [ "$status_only" = 1 ]; then echo "✗ $cli chưa đăng nhập."; fail=1; continue; fi
   echo ""
   echo "→ Đăng nhập $cli: mở đường dẫn hiện ra bên dưới trên trình duyệt, đăng nhập, rồi làm theo hướng dẫn."
   [ "$cli" = codex ] && echo "  (codex: cần bật đăng nhập bằng mã thiết bị trong cài đặt bảo mật ChatGPT)"

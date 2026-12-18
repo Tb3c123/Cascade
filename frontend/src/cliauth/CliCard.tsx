@@ -1,4 +1,6 @@
 import type { CliName, CliQuotaView } from "../api";
+import type { TermState } from "../terminal/store";
+import { TerminalLogin } from "../terminal/TerminalLogin";
 import type { CliUpdateInfo } from "../api/updates";
 import { cliLabel } from "../shared/format";
 import { QuotaDetails } from "../topbar/QuotaDetails";
@@ -18,6 +20,7 @@ export interface CliCardProps {
   job?: CliJob;
   onAct: (action: CliAction) => unknown;
   onAuthChanged: () => void;
+  term: TermState;
 }
 
 function authLabel(a?: AuthState) {
@@ -40,7 +43,7 @@ export function CliCard(p: CliCardProps) {
       {p.quota && <QuotaDetails quota={p.quota} />}
       <VersionSection info={p.update} job={p.job} onAct={p.onAct} />
       <div className="cb-foot">
-        {p.cli === "codex" ? <CodexLogin loggedIn={loggedIn} onChanged={p.onAuthChanged} /> : <TerminalHint cli={p.cli} loggedIn={loggedIn} />}
+        {p.cli === "codex" ? <CodexLogin loggedIn={loggedIn} onChanged={p.onAuthChanged} /> : <TerminalHint cli={p.cli} loggedIn={loggedIn}><TerminalLogin term={p.term} /></TerminalHint>}
         {p.auth?.logged_in === false && <span className="cb-dim">{t.autoSkip(cliLabel(p.cli))}</span>}
       </div>
     </article>

@@ -6,6 +6,7 @@ import { vi } from "../shared/vi";
 import { updatesVi } from "../updates/text";
 import { CliBox } from "../cliauth/CliBox";
 import { useCliAuth } from "../cliauth/useCliAuth";
+import { TerminalHost } from "../terminal/TerminalHost";
 import { useCliUpdates } from "../updates/useCliUpdates";
 import { BranchChip } from "./BranchChip";
 import { QuotaChip } from "./QuotaChip";
@@ -116,6 +117,7 @@ export function Topbar(p: TopbarProps) {
       >
         {p.theme === "dark" ? <IconSun /> : <IconMoon />}
       </button>
+      <TerminalHost onClosed={auth.refresh} />
       {updates.toast && (
         <div className="upd-toast" role="status">
           <span>{updatesVi.toast(updates.toast)}</span>

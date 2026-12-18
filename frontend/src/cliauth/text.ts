@@ -9,7 +9,7 @@ export const authVi = {
   apiKey: "API key",
   plan: (p: string) => p.charAt(0).toUpperCase() + p.slice(1),
   autoSkip: (cli: string) => `Chế độ Tự động đang bỏ qua ${cli} cho tới khi đăng nhập xong.`,
-  terminalNote: "Đăng nhập trong terminal của máy cài Cascade:",
+  terminalNote: "Hoặc chạy trong terminal của máy cài Cascade:",
   switchAccount: "Đổi tài khoản",
   installer: "Bộ cài",
   inContainer: "Trong container",
@@ -29,6 +29,6 @@ export const authVi = {
   failed: "Đăng nhập chưa xong.",
   cancelled: "Đã huỷ đăng nhập.",
   deviceHint: "Cần bật đăng nhập bằng mã thiết bị trong cài đặt bảo mật ChatGPT.",
-  tos: "claude và agy đăng nhập trong terminal theo điều khoản của nhà cung cấp; Cascade chỉ đọc trạng thái, không giữ mã hay token.",
+  tos: "claude và agy đăng nhập trong terminal (web hoặc của máy) bằng chính CLI, theo điều khoản của nhà cung cấp; Cascade chỉ đọc trạng thái, không giữ mã hay token.",
   failedLoad: "Không đọc được trạng thái đăng nhập.",
 };
