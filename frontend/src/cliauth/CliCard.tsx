@@ -7,6 +7,7 @@ import { QuotaDetails } from "../topbar/QuotaDetails";
 import type { CliAction, CliJob } from "../updates/useCliJobs";
 import { VersionSection } from "../updates/VersionSection";
 import type { AuthState } from "./api";
+import { ApiKey } from "./ApiKey";
 import { CodexLogin } from "./CodexLogin";
 import { TerminalHint } from "./TerminalHint";
 import { authVi as t } from "./text";
@@ -44,6 +45,7 @@ export function CliCard(p: CliCardProps) {
       <VersionSection info={p.update} job={p.job} onAct={p.onAct} />
       <div className="cb-foot">
         {p.cli === "codex" ? <CodexLogin loggedIn={loggedIn} onChanged={p.onAuthChanged} /> : <TerminalHint cli={p.cli} loggedIn={loggedIn}><TerminalLogin term={p.term} /></TerminalHint>}
+        {p.cli !== "agy" && <ApiKey cli={p.cli} loggedIn={loggedIn} onChanged={p.onAuthChanged} />}
         {p.auth?.logged_in === false && <span className="cb-dim">{t.autoSkip(cliLabel(p.cli))}</span>}
       </div>
     </article>

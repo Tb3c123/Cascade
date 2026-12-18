@@ -43,6 +43,11 @@
   border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg);
   font-family: var(--font-mono); font-size: 11.5px;
 }
+.cb-key { min-width: 0; display: flex; gap: 6px; }
+.cb-key input {
+  min-width: 0; flex: 1; height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--text); font: var(--fs-xs) var(--font-mono);
+}
 .cb-term { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .cb-term-row small { color: var(--text-3); }
 .cb-more summary { cursor: pointer; color: var(--text-2); }

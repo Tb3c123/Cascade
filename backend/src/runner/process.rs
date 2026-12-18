@@ -44,8 +44,8 @@ pub async fn run_cli_process(
     let git_cfg = config.shared_dir.join("git/gitconfig");
     let own = std::env::var("HOME").is_ok_and(|h| std::path::Path::new(&h).join(".gitconfig").exists());
     if !own && std::env::var_os("GIT_CONFIG_GLOBAL").is_none() && git_cfg.is_file() { cmd.env("GIT_CONFIG_GLOBAL", git_cfg); }
-    // claude từ chối bỏ hỏi duyệt khi chạy root, trừ khi biết mình nằm trong container.
-    if spec.cli == "claude" && spec.execution_mode == "turbo" { cmd.env("IS_SANDBOX", "1"); }
+    crate::cli_auth::api_key::apply_env(config, &spec.cli, &mut cmd);
+    if spec.cli == "claude" && spec.execution_mode == "turbo" { cmd.env("IS_SANDBOX", "1"); } // claude từ chối bỏ hỏi duyệt khi chạy root, trừ khi biết mình nằm trong container.
     #[cfg(unix)]
     unsafe { cmd.pre_exec(|| { libc::setsid(); Ok(()) }); }
     let mut child = cmd.spawn().map_err(|e| AppError::Internal(format!("spawn {bin}: {e}")))?;

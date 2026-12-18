@@ -1,6 +1,7 @@
 //! Trạng thái đăng nhập của 3 CLI, đọc bằng lệnh status của chính từng CLI; nhớ 60 giây.
 //! Cascade không đọc tệp đăng nhập hay token nào (điều khoản: `.ai/REPORT-tos-cli.html`).
 
+pub mod api_key;
 pub mod codex_login;
 pub mod parse;
 
@@ -20,9 +21,10 @@ static CACHE: Mutex<Option<(Instant, Vec<AuthState>)>> = Mutex::const_new(None);
 
 struct Output { code: Option<i32>, stdout: String, all: String }
 
-async fn run(bin: &str, args: &[&str]) -> Result<Output, String> {
+async fn run(config: &AppConfig, cli: &str, bin: &str, args: &[&str]) -> Result<Output, String> {
     let mut cmd = Command::new(bin);
     cmd.args(args).stdin(Stdio::null()).kill_on_drop(true);
+    api_key::apply_env(config, cli, &mut cmd);
     let out = tokio::time::timeout(TIMEOUT, cmd.output()).await
         .map_err(|_| "Lệnh kiểm tra đăng nhập chạy quá 15 giây.".to_string())?
         .map_err(|e| format!("Không chạy được {bin}: {e}"))?;
@@ -37,9 +39,9 @@ fn unknown(cli: &str, error: String) -> AuthState {
 
 async fn probe(config: &AppConfig) -> Vec<AuthState> {
     let (claude, codex, agy) = tokio::join!(
-        run(&config.claude_bin, &["auth", "status", "--json"]),
-        run(&config.codex_bin, &["login", "status"]),
-        run(&config.agy_bin, &["login", "--status"]),
+        run(config, "claude", &config.claude_bin, &["auth", "status", "--json"]),
+        run(config, "codex", &config.codex_bin, &["login", "status"]),
+        run(config, "agy", &config.agy_bin, &["login", "--status"]),
     );
     vec![
         agy.map_or_else(|e| unknown("agy", e), |o| parse::agy(o.code, &o.all)),

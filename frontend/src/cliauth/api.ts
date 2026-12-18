@@ -23,3 +23,12 @@ export const getCodexLogin = () => apiFetch<CodexLoginView>("/api/cli/auth/codex
 export const startCodexLogin = (confirm: boolean) =>
   apiFetch<CodexLoginView>("/api/cli/auth/codex/login", { method: "POST", body: JSON.stringify({ confirm }) });
 export const cancelCodexLogin = () => apiFetch<CodexLoginView>("/api/cli/auth/codex/login/cancel", { method: "POST" });
+
+export interface KeysView { claude: { set: boolean; hint: string | null } }
+
+export const getKeys = () => apiFetch<KeysView>("/api/cli/keys");
+export const setClaudeKey = (key: string) =>
+  apiFetch<KeysView>("/api/cli/keys/claude", { method: "POST", body: JSON.stringify({ key }) });
+export const deleteClaudeKey = () => apiFetch<KeysView>("/api/cli/keys/claude", { method: "DELETE" });
+export const setCodexKey = (key: string, confirm: boolean) =>
+  apiFetch<{ ok: boolean }>("/api/cli/keys/codex", { method: "POST", body: JSON.stringify({ key, confirm }) });

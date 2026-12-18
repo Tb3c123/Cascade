@@ -24,6 +24,8 @@ Trên web, bấm vào chip hạn mức trên thanh trên cùng để mở hộp 
 
 claude và agy cũng đăng nhập được ngay trên web bằng **terminal web** ở cuối hộp: mặc định tắt, bật và mỗi lần mở cần mã TOTP. Chế độ "Chỉ đăng nhập" chỉ có menu đăng nhập, không có shell; "Shell đầy đủ" phải bật riêng. Một phiên cùng lúc, tự đóng sau 10 phút không gõ hoặc 30 phút. Muốn khóa hẳn: đặt `CASCADE_TERMINAL=off`.
 
+Không dùng gói đăng nhập? Mở "Dùng API key" trên thẻ claude hoặc codex (tính tiền theo API). Key của claude được Cascade giữ mã hóa; key của codex được đưa cho codex tự lưu.
+
 Đăng nhập nằm trong volume `cascade-home`, cập nhật không mất. Đừng chép token giữa các máy.
 
 ## Dữ liệu

@@ -37,7 +37,7 @@ pub fn view() -> LoginView {
     with_job(|j| j.as_ref().map(|j| j.view.clone())).unwrap_or(LoginView { state: "idle".into(), ..Default::default() })
 }
 
-fn running(v: &LoginView) -> bool { matches!(v.state.as_str(), "starting" | "waiting") }
+pub(crate) fn running(v: &LoginView) -> bool { matches!(v.state.as_str(), "starting" | "waiting") }
 
 fn update(f: impl FnOnce(&mut LoginView)) { with_job(|j| if let Some(j) = j.as_mut() { f(&mut j.view) }); }
 
@@ -46,7 +46,7 @@ pub fn cancel() -> LoginView {
     view()
 }
 
-async fn codex_busy(st: &AppState) -> Result<bool, AppError> {
+pub(crate) async fn codex_busy(st: &AppState) -> Result<bool, AppError> {
     st.db.run(|conn| conn.query_row(
         "SELECT COUNT(*) FROM messages WHERE role = 'assistant' AND cli = 'codex' AND status IN ('pending','streaming')",
         [], |r| r.get::<_, i64>(0),

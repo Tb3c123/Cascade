@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.6.2] — 18/12/2026
+- Thẻ claude và codex trong hộp Quản lý CLI có mục **Dùng API key**. agy không có cách đăng nhập này.
+- claude: Cascade giữ key đã mã hóa bằng khóa chủ (tệp quyền 600), chỉ đưa vào `ANTHROPIC_API_KEY` khi chạy claude và khi kiểm trạng thái; giao diện chỉ hiện 4 ký tự cuối. Gỡ key là quay lại gói đăng nhập.
+- codex: key được đưa một lần qua stdin cho `codex login --with-api-key` để codex tự lưu; Cascade không giữ. Đang đăng nhập thì phải xác nhận; đang có lượt codex chạy hoặc đang đăng nhập bằng mã thiết bị thì từ chối. Lỗi trả về không lộ key.
+
 ## [0.6.1] — 18/12/2026
 - **Terminal web** trong hộp Quản lý CLI để đăng nhập claude và agy ngay trên trình duyệt (kể cả qua Cloudflare Tunnel). Mặc định tắt; bật và mỗi lần mở đều cần mã TOTP. Bấm "Đăng nhập trong terminal web" trên thẻ claude hoặc agy thì một mã vừa bật vừa mở.
 - Chế độ mặc định "Chỉ đăng nhập" là menu cố định (claude, agy, codex, xem trạng thái), không có shell. "Shell đầy đủ" phải bật riêng, cũng cần TOTP.
