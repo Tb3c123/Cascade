@@ -59,7 +59,7 @@ export function patchThread(id: string, req: PatchThreadReq): Promise<ThreadRow>
 }
 export function deleteThread(id: string, cleanupNative = true) {
   const path = `${tp(id)}${qs({ cleanup_native: cleanupNative })}`;
-  return apiFetch<{ deleted: boolean }>(path, { method: "DELETE" });
+  return apiFetch<{ deleted: boolean; cleanup?: { failed: string[] } }>(path, { method: "DELETE" });
 }
 export function listMessages(id: string, cursor?: number | null, limit = 100): Promise<Page<MessageRow>> {
   return apiFetch<Page<MessageRow>>(`${tp(id)}/messages${qs({ cursor, limit })}`);

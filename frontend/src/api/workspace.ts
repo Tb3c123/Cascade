@@ -23,7 +23,7 @@ export function createWorkspace(name: string): Promise<WorkspaceInfo> {
 
 export function deleteWorkspace(id: string, deleteFiles = false) {
   const qs = deleteFiles ? "?delete_files=true" : "";
-  return apiFetch<{ deleted: boolean }>(`/api/workspaces/${encodeURIComponent(id)}${qs}`, { method: "DELETE" });
+  return apiFetch<{ deleted: boolean; cleanup?: { failed: string[] } }>(`/api/workspaces/${encodeURIComponent(id)}${qs}`, { method: "DELETE" });
 }
 
 export async function listRoles(workspaceId: string): Promise<AgentRoleInfo[]> {

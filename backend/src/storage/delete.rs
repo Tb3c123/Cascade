@@ -92,7 +92,8 @@ pub(crate) async fn remove(config: &AppConfig, c: &Conversation) -> Result<u64, 
     let id = c.native_id.as_str();
     match c.cli.as_str() {
         "agy" => {
-            run(Command::new(&config.agy_bin).args(["conversations", "clean", id, "--yes"])).await?;
+            // Cờ phải đứng trước mã: agy coi mọi thứ sau mã là mã tiếp theo ("--yes not found").
+            run(Command::new(&config.agy_bin).args(["conversations", "clean", "--yes", id])).await?;
             if c.paths.first().is_some_and(|p| p.exists()) {
                 return Err("agy báo xong nhưng tệp hội thoại vẫn còn.".into());
             }

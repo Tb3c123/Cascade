@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.7.3] — 19/12/2026
+- Sửa lỗi không xóa được hội thoại agy: Cascade đặt `--yes` sau mã hội thoại nên agy báo `conversation "--yes" not found`. Lỗi làm hỏng cả Kho phiên lẫn việc xóa thread, dự án.
+- Xóa thread hoặc dự án mà còn phiên CLI chưa dọn được thì giao diện báo rõ phiên nào, thay vì im lặng.
+
 ## [0.7.2] — 18/12/2026
 - Sửa test chống dùng lại mã TOTP (`tests/auth_flow.rs`) bị hỏng ngẫu nhiên khi chạy qua ranh giới bước 30 giây: test gửi lại đúng mã của bước đã dùng lúc setup thay vì tính lại theo giờ hiện tại. Thêm test thuần kiểm tra ranh giới bước, không phụ thuộc đồng hồ.
 - Không đổi hành vi của ứng dụng.

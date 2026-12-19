@@ -22,7 +22,8 @@ fn put(path: &Path, body: &str, age_secs: u64) {
 
 fn config(root: &Path) -> AppConfig {
     let agy = root.join("agy.sh");
-    let script = format!("#!/bin/sh\nrm \"{}/.gemini/antigravity-cli/conversations/$3.db\"\n", root.display());
+    // Như agy thật: cờ sau mã bị hiểu là mã khác, nên chỉ nhận `conversations clean --yes <mã>`.
+    let script = format!("#!/bin/sh\n[ \"$3\" = --yes ] && [ $# -eq 4 ] || exit 1\nrm \"{}/.gemini/antigravity-cli/conversations/$4.db\"\n", root.display());
     fs::write(&agy, script).unwrap();
     fs::set_permissions(&agy, fs::Permissions::from_mode(0o755)).unwrap();
     AppConfig {

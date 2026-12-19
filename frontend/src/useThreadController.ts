@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, attachSession, createThread, deleteThread, getThread, listRoles, patchThread } from "./api";
+import { ApiError, attachSession, createThread, deleteThread, deleteWorkspace, getThread, listRoles, patchThread } from "./api";
 import type { PatchThreadReq } from "./api/threads";
 // biome-ignore format: compact
 import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
@@ -102,9 +102,17 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     if (current.current === id) setDetail((d) => d ? { ...d, thread: row } : d);
   };
   const removeThread = async (id: string, cleanupNative = true) => {
-    await deleteThread(id, cleanupNative);
+    const failed = (await deleteThread(id, cleanupNative)).cleanup?.failed;
     remove(id);
     if (current.current === id) await selectThread(null);
+    warnCleanup(failed);
+  };
+  /** Gọi sau selectThread vì hàm đó xoá thông báo lỗi. */
+  const warnCleanup = (failed?: string[]) => { if (failed?.length) setError(vi.storage.cleanupFailed(failed)); };
+  const removeProject = async (id: string, deleteFiles: boolean, wasActive: boolean) => {
+    const failed = (await deleteWorkspace(id, deleteFiles)).cleanup?.failed;
+    if (wasActive) await selectThread(null);
+    warnCleanup(failed);
   };
   const attachNativeSession = async (cli: CliName, nativeId: string) => {
     const id = current.current;
@@ -118,6 +126,6 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
     draftRole, setDraftRole,
-    roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread,
+    roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread, removeProject,
     updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

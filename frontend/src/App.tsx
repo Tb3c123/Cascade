@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
-import { attachSession, createWorkspace, deleteWorkspace, getThread } from "./api";
+import { attachSession, createWorkspace, getThread } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
@@ -85,7 +85,7 @@ export function App() {
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
         onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
         onCreateProject={async (name) => { const ws = await createWorkspace(name); data.refresh(); controller.startDraft(ws.id); }}
-        onDeleteProject={async (id, deleteFiles) => { await deleteWorkspace(id, deleteFiles); if (activeWsId === id) await controller.selectThread(null); data.refresh(); }}
+        onDeleteProject={async (id, deleteFiles) => { await controller.removeProject(id, deleteFiles, activeWsId === id); data.refresh(); }}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} onOpenFile={(path) => { setMenuOpen(false); openRight(path); }} />
       <main className="main">
         <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
