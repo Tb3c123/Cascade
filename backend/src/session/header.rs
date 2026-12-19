@@ -1,0 +1,49 @@
+//! Khối `[Cascade Context]`: phần tĩnh mô tả phiên. claude nhận qua system prompt, agy và codex qua tin nhắn.
+
+use crate::config::AppConfig;
+use crate::db::thread_repo::ThreadRow;
+use std::path::Path;
+
+pub const START: &str = "[Cascade Context]";
+pub const END: &str = "[/Cascade Context]";
+
+// Câu cũ chỉ kể "điều tra, đề xuất" nên việc code xong bị coi là trả lời thường: nói rõ khi nào bắt buộc có báo cáo.
+pub const HTML_HINT: &str = "\nXong việc có sửa mã, phát hành, điều tra hoặc sự cố thì viết báo cáo .ai/REPORT-<việc>.html (kế hoạch: .ai/PLAN-<việc>.html) theo kỹ năng html-report TRƯỚC khi trả lời, rồi chỉ tóm tắt và nhắc đường dẫn trong chat. Chỉ hỏi đáp ngắn mới trả lời thẳng bằng chữ.";
+
+pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
+    let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
+    let skills = if thread.skills.is_empty() {
+        "none".to_string()
+    } else {
+        thread.skills.iter().map(|s| format!("dev_skills/{s}/SKILL.md")).collect::<Vec<_>>().join(", ")
+    };
+    let delegate_hint = format!(
+        "\nĐang chạy trong Cascade UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli để stream SubAgentCard & ThinkingBox lên UI. Khi cần hỏi người dùng (như /grill-me), KHÔNG dùng ask_question/AskUserQuestion nội bộ (trả rỗng ở headless); hãy gọi MCP tool cascade_ask_question (hoặc xuất [CASCADE_QUESTION]{{\"id\":\"q1\",\"questions\":[...]}}[/CASCADE_QUESTION]) rồi kết thúc lượt chờ trả lời.",
+        thread.id
+    );
+    let mut out = format!(
+        "{START}\nWorkspace: {ws} | Role: {} | Mode: {}\n\
+         Tuân thủ AGENTS.md trong workspace. Skills (lazy-load nếu cần): {skills}{delegate_hint}{}",
+        thread.agent_role, thread.execution_mode, if thread.workspace_id.is_some() { HTML_HINT } else { "" }
+    );
+    let has_agents = thread.workspace_path.as_deref().is_some_and(|p| Path::new(p).join("AGENTS.md").is_file());
+    let rules = config.shared_dir.join("templates/DEV_TEAM_RULES.md");
+    if !has_agents && thread.workspace_id.is_some() && rules.is_file() {
+        out.push_str(&format!("\nWorkspace này chưa có AGENTS.md; quy tắc chung: {}", rules.display()));
+    }
+    let dir = config.data_dir.join("workspaces").join(ws);
+    for name in ["context.md", "checkpoint.md"] {
+        let path = dir.join(name);
+        if path.is_file() { out.push_str(&format!("\nWorkspace context: {}", path.display())); }
+    }
+    format!("{out}\n{END}")
+}
+
+/// Tách khối ngữ cảnh đứng đầu prompt: `(khối, phần còn lại)`.
+pub fn split(prompt: &str) -> (Option<&str>, &str) {
+    if !prompt.starts_with(START) { return (None, prompt); }
+    match prompt.find(END) {
+        Some(at) => (Some(&prompt[..at + END.len()]), prompt[at + END.len()..].trim_start()),
+        None => (None, prompt),
+    }
+}

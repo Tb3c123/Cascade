@@ -11,6 +11,7 @@ pub mod mcp;
 pub mod orchestrator;
 pub mod quota;
 pub mod runner;
+pub mod session;
 pub mod state;
 pub mod storage;
 pub mod terminal;

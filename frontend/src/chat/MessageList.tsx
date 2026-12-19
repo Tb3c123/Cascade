@@ -19,6 +19,9 @@ export interface MessageListProps {
   rollingOver: boolean;
   onRollover: () => void;
   activeThread?: ThreadRow | null;
+  /** Chat tiếp nối của chat đang mở, nếu đã wrap-up. */
+  continuation?: ThreadRow;
+  onOpenThread?: (id: string) => unknown;
   thinkingByMsg?: Record<string, string>;
   questionsByMsg?: Record<string, QuestionPrompt>;
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>;
@@ -89,6 +92,10 @@ export function MessageList(props: MessageListProps) {
         onRevert={props.onRevert} />}
     </Fragment>;
     })}
+    {props.continuation && <div className="guard-banner warn" role="status">
+      <span>{vi.storage.continued(props.continuation.title)}</span>
+      <button type="button" className="btn outline" onClick={() => props.onOpenThread?.(props.continuation?.id ?? "")}>{vi.storage.openContinued}</button>
+    </div>}
     {props.contextGuard !== "none" && <ContextGuardBanner level={props.contextGuard}
       busy={props.rollingOver || props.streamingMsgId !== null} running={props.rollingOver} onRollover={props.onRollover} />}
   </div></div>

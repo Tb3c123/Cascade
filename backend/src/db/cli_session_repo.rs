@@ -15,6 +15,11 @@ pub struct CliSessionRow {
     pub turn_count: i64,
     pub est_bytes: i64,
     pub updated_at: i64,
+    #[serde(skip)]
+    pub ctx_hash: Option<String>,
+    /// `turn_count` lúc gửi khối ngữ cảnh gần nhất.
+    #[serde(skip)]
+    pub ctx_turn: i64,
 }
 
 fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
@@ -57,7 +62,7 @@ pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSe
     let mut stmt = conn
         .prepare(
             "SELECT thread_id, cli, native_id, created_by_app, last_message_seq,
-                    turn_count, est_bytes, updated_at
+                    turn_count, est_bytes, updated_at, ctx_hash, COALESCE(ctx_turn, 0)
              FROM thread_cli_sessions WHERE thread_id = ?1 ORDER BY cli",
         )
         .map_err(|e| map_err("prepare list_cli_sessions", e))?;
@@ -72,6 +77,8 @@ pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSe
                 turn_count: r.get(5)?,
                 est_bytes: r.get(6)?,
                 updated_at: r.get(7)?,
+                ctx_hash: r.get(8)?,
+                ctx_turn: r.get(9)?,
             })
         })
         .map_err(|e| map_err("query list_cli_sessions", e))?;

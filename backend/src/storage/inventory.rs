@@ -37,6 +37,10 @@ pub async fn collect(db: &Db, config: &AppConfig) -> Result<Vec<Conversation>, A
         if c.lock.is_none() && now - c.modified_at < RECENT_SECS {
             c.lock = Some("recent");
         }
+        // agy không đặt tên cho phiên chạy -p: hiện tên thread (sau luật ghim, để không ghim nhầm).
+        if let Some(name) = c.thread_title.as_ref().filter(|_| c.title == c.native_id) {
+            c.title = name.clone();
+        }
     }
     items.sort_by(|a, b| b.bytes.cmp(&a.bytes));
     Ok(items)

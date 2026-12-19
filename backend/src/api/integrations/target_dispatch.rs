@@ -2,12 +2,12 @@
 use super::delegate::DelegateReq;
 use crate::auth::{random_hex, unix_now};
 use crate::db::thread_repo::ThreadRow;
-use crate::db::{cli_session_repo, run_repo, worker_repo};
+use crate::db::{cli_session_repo, run_repo, worker_repo, Db};
 use crate::error::AppError;
 use crate::orchestrator::handshake;
 use crate::runner::process::{run_cli_process, StreamSignal};
-use crate::runner::stream::RunChannel;
-use crate::runner::RunSpec;
+use crate::runner::{stream::RunChannel, RunSpec};
+use crate::session::{forward, gate, store};
 use crate::state::AppState;
 use axum::Json;
 use serde_json::{json, Value};
@@ -41,7 +41,7 @@ pub async fn run_in_target_thread(
         let (_, asst_id, asst_seq) = run_repo::begin_turn(conn, &tid, &rid, &ut, &cli, now)?;
         Ok((asst_id, asst_seq, cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, None, 16)?))
     }).await;
-    let (asst_id, asst_seq, sessions, recent) = match begun {
+    let (asst_id, asst_seq, mut sessions, recent) = match begun {
         Ok(v) => v,
         Err(e) => {
             finish_worker(st, req, caller_ch, &base, "error", "", &e.to_string()).await;
@@ -52,7 +52,9 @@ pub async fn run_in_target_thread(
     if let Some(c) = caller_ch {
         c.upsert_worker(merge(&base, json!({"status": "running", "thinking": "", "text": "", "target_run_id": target_run_id})));
     }
+    store::drop_lost(&st.db, &st.config, &eff_cli, &mut sessions).await;
     let (prompt, _) = handshake::build_turn_prompt(&target, &st.config, &eff_cli, &sessions, &recent, &user_text);
+    let ctx = gate::sent_hash(&prompt);
     let spec = RunSpec {
         thread_id: target.id.clone(), workspace_id: target.workspace_id.clone(),
         cli: eff_cli.clone(), model: model.clone(), effort, execution_mode: target.execution_mode.clone(),
@@ -63,7 +65,8 @@ pub async fn run_in_target_thread(
         dispatch_depth: 1, internal_token: String::new(), run_id: target_run_id.clone(), message_id: asst_id.clone(),
     };
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-    let fwd = spawn_forwarder(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, &eff_cli, &target_run_id, &asst_id);
+    let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq });
+    let fwd = spawn_forwarder(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id);
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
     let (ok, final_text, sid) = match res {
@@ -81,6 +84,7 @@ pub async fn run_in_target_thread(
         run_repo::finish_assistant_message(conn, &mid, &cli, &txt, status, now)?;
         if let Some(native_id) = sid {
             run_repo::upsert_session_progress(conn, &tid, &cli, &native_id, asst_seq, add_b, now)?;
+            if let Some(hash) = &ctx { store::mark_context(conn, &tid, &cli, hash)?; }
         }
         Ok(())
     }).await;
@@ -94,7 +98,6 @@ pub async fn run_in_target_thread(
     finish_worker(st, req, caller_ch, &base, phase, &think_acc, &final_text).await;
     Ok(Json(json!({ "ok": ok, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text })))
 }
-
 fn merge(base: &Value, extra: Value) -> Value {
     let mut v = base.clone();
     if let (Some(o), Value::Object(e)) = (v.as_object_mut(), extra) { o.extend(e); }
@@ -116,14 +119,15 @@ async fn finish_worker(st: &AppState, req: &DelegateReq, ch: &Option<Arc<RunChan
 #[allow(clippy::too_many_arguments)]
 fn spawn_forwarder(
     mut rx: mpsc::UnboundedReceiver<StreamSignal>, tch: Arc<RunChannel>, cch: Option<Arc<RunChannel>>,
-    req: &DelegateReq, wid: &str, cli: &str, trid: &str, amid: &str,
+    req: &DelegateReq, wid: &str, (db, turn): (Db, forward::Turn), trid: &str, amid: &str,
 ) -> tokio::task::JoinHandle<(String, String)> {
-    let (wid, cli, trid, amid) = (wid.to_string(), cli.to_string(), trid.to_string(), amid.to_string());
+    let (wid, cli, trid, amid) = (wid.to_string(), turn.cli.clone(), trid.to_string(), amid.to_string());
     let (cmid, crid, role) = (req.message_id.clone(), req.run_id.clone(), req.role.clone());
     tokio::spawn(async move {
         let (mut think, mut text) = (String::new(), String::new());
         while let Some(sig) = rx.recv().await {
             let (is_think, delta) = match sig {
+                StreamSignal::Session(id) => { forward::bind(&db, &turn, id).await; continue; }
                 StreamSignal::Token(t) => { tch.emit("token", json!({"message_id": amid, "text": t}), &trid); (false, t) }
                 StreamSignal::Thinking(t) => { tch.emit("thinking", json!({"message_id": amid, "text": t}), &trid); (true, t) }
                 StreamSignal::Tool { tool_id, name, phase, summary } => {

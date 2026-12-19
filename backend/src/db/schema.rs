@@ -117,6 +117,8 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "threads", "checkpoint_summary", "TEXT")?;
     ensure_column(conn, "threads", "preferred_model", "TEXT NOT NULL DEFAULT ''")?;
     ensure_column(conn, "threads", "preferred_effort", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "thread_cli_sessions", "ctx_hash", "TEXT")?;
+    ensure_column(conn, "thread_cli_sessions", "ctx_turn", "INTEGER")?;
     let _ = conn.execute_batch(
         "UPDATE threads SET preferred_model = 'gemini-4-hydrogen', preferred_effort = 'medium' \
          WHERE preferred_model = '' AND preferred_cli IN ('agy', 'auto');",

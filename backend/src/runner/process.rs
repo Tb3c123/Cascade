@@ -22,7 +22,7 @@ pub enum StreamSignal {
     Token(String),
     Thinking(String),
     Tool { tool_id: String, name: String, phase: String, summary: String },
-    Question(QuestionPrompt),
+    Question(QuestionPrompt), Session(String),
     Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
 }
 pub async fn run_cli_process(
@@ -74,7 +74,7 @@ pub async fn run_cli_process(
                     stitch.record(config, spec.workspace_id.as_deref(), &line);
                     for ev in parse_line(&spec.cli, &line) {
                         match ev {
-                            CliEvent::SessionId(sid) => res.session_id = Some(sid),
+                            CliEvent::SessionId(sid) => { if !spec.ephemeral && res.session_id.as_ref() != Some(&sid) { let _ = out_tx.send(StreamSignal::Session(sid.clone())); } res.session_id = Some(sid) }
                             CliEvent::DeltaText(t) => {
                                 saw_delta = true;
                                 res.had_visible_output = true;

@@ -6,14 +6,17 @@ use crate::runner::{context_dirs, looks_rate_limited, CliEvent, RunSpec};
 use serde_json::Value;
 
 pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
+    // Khối ngữ cảnh đi qua system prompt, không lẫn vào tin nhắn của người dùng.
+    let (system, message) = crate::session::header::split(&spec.prompt);
     let mut args = vec![
         "-p".into(),
-        spec.prompt.clone(),
+        message.to_string(),
         "--output-format".into(),
         "stream-json".into(),
         "--verbose".into(),
         "--include-partial-messages".into(),
     ];
+    if let Some(s) = system { args.extend(["--append-system-prompt".into(), s.into()]); }
     match spec.execution_mode.as_str() {
         "plan" => args.extend([
             "--permission-mode".into(), "plan".into(),

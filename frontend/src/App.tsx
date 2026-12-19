@@ -108,7 +108,7 @@ export function App() {
             } }}
           list={{ ...chat, rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
             onOpenFile: openRight,
-            onRevert }}
+            onRevert, continuation: activeId ? data.threads.find((t) => t.parent_thread_id === activeId) : undefined, onOpenThread: (id: string) => perform(controller.selectThread(id)) }}
           onAnswerQuestion={(qCli, content) => {
             if (!activeId || chat.streamingMsgId || wrap.busy) return Promise.resolve(false);
             const sent = chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }); void perform(sent); return sent;

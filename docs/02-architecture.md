@@ -73,7 +73,8 @@ Vùng trạng thái CLI ghi riêng với Project và thư mục dữ liệu ứn
 
 ## Promote-to-Package
 
-- `backend/src/{auth,db,workspace,runner,orchestrator,quota,api}/` (kèm sub-package `api/integrations/`, `workspace/slash/`)
+- `backend/src/{auth,db,workspace,runner,orchestrator,session,quota,api}/` (kèm sub-package `api/integrations/`, `workspace/slash/`)
+- `session/`: vòng đời phiên CLI gốc của một thread (tên hội thoại, khi nào gửi khối `[Cascade Context]`, lưu mã sớm, gỡ liên kết tới hội thoại đã mất).
 - Chi tiết ánh xạ HomeNas 1:1, Model Selection, Orchestrator Settings & Native Session Attach xem tại [04-orchestrator-and-models.md](04-orchestrator-and-models.md); UI, Slash Menu, QuestionCard, Kanboard & FileReader xem tại [06-integrations-and-ui.md](06-integrations-and-ui.md).
 - `frontend/src/{auth,chat,composer,settings,sidebar,topbar,shared}/` (kèm `chat/widgets/`)
 - Mỗi tệp tối đa 150 dòng và mỗi thư mục tối đa 10 tệp.

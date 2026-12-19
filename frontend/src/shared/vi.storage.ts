@@ -10,5 +10,7 @@ export const storageVi = {
   confirmTitle: (n: number, size: string) => `Xoá vĩnh viễn ${n} hội thoại (${size})?`,
   confirmNote: "Không hoàn tác được. Tin nhắn trong Cascade được giữ lại.", confirm: "Xoá vĩnh viễn",
   done: (n: number, size: string) => `Đã xoá ${n} hội thoại, giải phóng ${size}.`, skipped: "Không xoá được:",
+  continued: (title: string) => `Đã tiếp nối sang "${title}". Nhắn ở đây sẽ mở hội thoại CLI mới, chỉ kèm tóm tắt gần nhất.`,
+  openContinued: "Mở chat mới",
   cleanupFailed: (items: string[]) => `Đã xoá trong Cascade, nhưng ${items.length} phiên CLI chưa xoá được (mở Hội thoại CLI để dọn): ${items.join("; ")}`,
 };

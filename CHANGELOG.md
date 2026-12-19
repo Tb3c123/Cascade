@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.7.4] — 19/12/2026
+- Hội thoại agy, codex mới có tên đọc được: dòng đầu là `[dự án] tên chat` thay cho `[Cascade Context]`. Kho phiên hiện tên chat cho phiên agy không tên.
+- Khối ngữ cảnh không còn lặp ở mọi lượt: agy, codex chỉ nhận khi mở phiên, khi nội dung đổi và mỗi 10 lượt; claude nhận qua `--append-system-prompt`, không nằm trong tin nhắn.
+- Mã phiên được lưu ngay khi CLI trả về, nên khởi động lại hoặc đổi CLI giữa lượt không còn mở hội thoại thừa.
+- Hội thoại agy đã bị xóa thì Cascade gỡ liên kết, mở hội thoại mới và báo trên khung chat.
+- Chat đã wrap-up hiện thanh "Đã tiếp nối" kèm nút mở chat mới; chat tiếp nối đánh số `(phần 2)`, `(phần 3)`.
+
 ## [0.7.3] — 19/12/2026
 - Sửa lỗi không xóa được hội thoại agy: Cascade đặt `--yes` sau mã hội thoại nên agy báo `conversation "--yes" not found`. Lỗi làm hỏng cả Kho phiên lẫn việc xóa thread, dự án.
 - Xóa thread hoặc dự án mà còn phiên CLI chưa dọn được thì giao diện báo rõ phiên nào, thay vì im lặng.

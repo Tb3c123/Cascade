@@ -40,7 +40,7 @@ pub async fn execute_rollover(
         let now = unix_now();
         Some(ThreadRow {
             id: format!("thr_{}", random_hex::<8>()?),
-            title: format!("{} (Tiếp nối)", thread.title.trim_end_matches(" (Tiếp nối)")),
+            title: crate::session::title::next_part(&thread.title),
             parent_thread_id: Some(thread.id.clone()), checkpoint_summary: Some(summary.join("\n")),
             created_at: now, updated_at: now, ..thread.clone()
         })

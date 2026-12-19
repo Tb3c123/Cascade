@@ -5,6 +5,7 @@ use crate::orchestrator::handshake::build_turn_prompt;
 use crate::orchestrator::router::RouteCandidate;
 use crate::orchestrator::turn_end;
 use crate::orchestrator::settings::ContextGuardConfig;
+use crate::session::{forward, gate, store};
 use crate::runner::{process::{run_cli_process, StreamSignal}, stream::RunChannel, RunSpec};
 use crate::state::AppState;
 use serde_json::json;
@@ -34,7 +35,7 @@ async fn run_turn_loop(
     user_prompt: String, candidates: Vec<RouteCandidate>, guard_cfg: ContextGuardConfig, ch: Arc<RunChannel>,
 ) {
     let tid = thread.id.clone();
-    let (sessions, recent) = st.db.run(move |conn| {
+    let (mut sessions, recent) = st.db.run(move |conn| {
         Ok((cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, None, 16)?))
     }).await.unwrap_or_default();
     let cwd = PathBuf::from(thread.workspace_path.as_deref().unwrap_or("/tmp"));
@@ -42,11 +43,14 @@ async fn run_turn_loop(
     let total = candidates.len();
     let mut carry_text = String::new();
     for (idx, cand) in candidates.into_iter().enumerate() {
+        let lost = store::drop_lost(&st.db, &st.config, &cand.cli, &mut sessions).await;
+        if lost { ch.emit("token", json!({ "message_id": msg_id, "text": store::LOST_NOTE }), &run_id); }
         let (mut prompt, handoff) = build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt);
         if !carry_text.is_empty() {
             prompt.push_str(&format!("\n\n[Phần đã trả lời trước khi chuyển CLI — hãy tiếp tục hoàn thành phần còn lại, không lặp lại]\n{carry_text}"));
         }
         if let Some(h) = handoff { ch.emit("handoff", json!(h), &run_id); }
+        let ctx = gate::sent_hash(&prompt);
         let native_id = sessions.iter().find(|s| s.cli == cand.cli).map(|s| s.native_id.clone());
         let spec = RunSpec {
             thread_id: thread.id.clone(), workspace_id: thread.workspace_id.clone(),
@@ -57,7 +61,8 @@ async fn run_turn_loop(
             internal_token: st.internal_token.clone(), run_id: run_id.clone(), message_id: msg_id.clone(),
         };
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-        let fwd = spawn_forwarder(sig_rx, Arc::clone(&ch), run_id.clone(), msg_id.clone(), cand.cli.clone());
+        let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq };
+        let fwd = forward::spawn(sig_rx, Arc::clone(&ch), st.db.clone(), turn, run_id.clone(), msg_id.clone());
         let proc_res = run_cli_process(&st.config, &spec, ch.cancel_rx(), sig_tx).await;
         let _ = fwd.await;
         match proc_res {
@@ -81,10 +86,15 @@ async fn run_turn_loop(
                 }
                 let status = if out.cancelled { "cancelled" } else { "complete" };
                 let mut full_text = if carry_text.is_empty() { out.full_text } else { format!("{carry_text}\n\n{}", out.full_text) };
+                if lost { full_text.insert_str(0, store::LOST_NOTE); }
                 if status == "complete" {
                     full_text = turn_end::complete_text(&st, &ch, thread.workspace_id.as_deref(), &cand.cli, &msg_id, &run_id, full_text, snap.as_ref(), &cwd).await;
                 }
                 let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
+                if let (Some(hash), true) = (ctx, out.session_id.is_some()) {
+                    let (tid, cli) = (thread.id.clone(), cand.cli.clone());
+                    let _ = st.db.run(move |conn| store::mark_context(conn, &tid, &cli, &hash)).await;
+                }
                 ch.emit("done", json!({ "message_id": msg_id, "cli": cand.cli, "model": cand.model, "status": status, "context_guard": guard, "turn_count": turns, "rollover_turns": roll_t }), &run_id);
                 return ch.mark_finished();
             }
@@ -127,20 +137,4 @@ async fn persist_finish(
         }
         Ok(("none".into(), turns, roll_t))
     }).await.unwrap_or_else(|_| ("none".into(), 0, roll_t))
-}
-
-fn spawn_forwarder(
-    mut rx: mpsc::UnboundedReceiver<StreamSignal>, ch: Arc<RunChannel>, rid: String, mid: String, cli: String,
-) -> tokio::task::JoinHandle<()> {
-    tokio::spawn(async move {
-        while let Some(sig) = rx.recv().await {
-            match sig {
-                StreamSignal::Token(t) => ch.emit("token", json!({ "message_id": mid, "text": t }), &rid),
-                StreamSignal::Thinking(t) => ch.emit("thinking", json!({ "message_id": mid, "text": t }), &rid),
-                StreamSignal::Tool { tool_id, name, phase, summary } => ch.emit("tool", json!({ "tool_id": tool_id, "name": name, "phase": phase, "summary": summary }), &rid),
-                StreamSignal::Question(question) => ch.emit("question", json!({ "message_id": mid, "cli": cli, "question": question }), &rid),
-                StreamSignal::Usage { in_tok, out_tok, cost_micro_usd } => ch.emit("usage", json!({ "cli": cli, "input_tokens": in_tok, "output_tokens": out_tok, "cost_micro_usd": cost_micro_usd }), &rid),
-            }
-        }
-    })
 }
