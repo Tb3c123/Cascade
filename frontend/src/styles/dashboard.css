@@ -44,7 +44,7 @@
 .code-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .code-name b { overflow: hidden; text-overflow: ellipsis; color: var(--text-2); font-weight: 500; letter-spacing: 0; }
 @media (hover: none) { .search kbd { display: none; } }
-@media (min-width: 769px) { .sb-foot { gap: 8px; } .sidebar-foot-actions { gap: 0; } .sidebar-foot-actions .btn.icon { width: 28px; } }
+@media (min-width: 769px) { .sb-foot { padding-inline: 2px; } }
 a.btn { color: var(--text-2); text-decoration: none; }
 /* Nhánh Git trên topbar (ẩn khi chỗ cho tiêu đề quá hẹp) và trạng thái artifact. */
 .tb-title { container-type: inline-size; }

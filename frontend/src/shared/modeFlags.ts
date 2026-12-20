@@ -39,6 +39,35 @@ const FLAGS: Record<CliName, Record<ExecutionMode, string>> = {
   },
 };
 
+const CLI_MODES: Record<CliPref, readonly ModeInfo[]> = {
+  auto: MODES,
+  agy: [
+    { ...MODES[0], label: "Plan" },
+    { ...MODES[1], label: "Accept edits" },
+    { ...MODES[2], label: "Auto" },
+    { ...MODES[3], label: "Skip perms" },
+  ],
+  claude: [
+    { ...MODES[0], label: "Plan" },
+    { ...MODES[1], label: "Accept edits" },
+    { ...MODES[2], label: "Auto" },
+    { ...MODES[3], label: "Bypass" },
+  ],
+  codex: [
+    { ...MODES[0], label: "Read-only" },
+    { ...MODES[1], label: "Workspace" },
+    { ...MODES[2], label: "Full access" },
+  ],
+};
+
+export function modesForCli(cli: CliPref): readonly ModeInfo[] {
+  return CLI_MODES[cli] ?? MODES;
+}
+
+export function effectiveModeForCli(mode: ExecutionMode, cli: CliPref): ExecutionMode {
+  return cli === "codex" && mode === "turbo" ? "auto" : mode;
+}
+
 export function getMode(mode: ExecutionMode): ModeInfo {
   return MODES.find((m) => m.id === mode) ?? MODES[2];
 }

@@ -42,7 +42,7 @@ export const vi = {
     notes: {
       agy: { plan: "agy: lập kế hoạch, không sửa tệp", edit: "agy: tự duyệt sửa tệp", auto: "agy: tự duyệt theo chế độ auto", turbo: "agy: bỏ mọi hỏi duyệt" },
       claude: { plan: "claude: chỉ đọc, không chạy lệnh", edit: "claude: sửa tệp; lệnh cần duyệt bị từ chối", auto: "claude: tự làm, chặn thao tác rủi ro", turbo: "claude: toàn quyền, không hỏi" },
-      codex: { plan: "codex: chỉ đọc, không Docker", edit: "codex: ghi trong dự án, không mạng, không Docker", auto: "codex: toàn quyền, gồm Docker và mạng", turbo: "codex: toàn quyền, gồm Docker và mạng" },
+      codex: { plan: "codex: chỉ đọc, không Docker", edit: "codex: ghi trong dự án, có mạng và .git, không Docker", auto: "codex: toàn quyền, gồm Docker và mạng", turbo: "codex: toàn quyền, gồm Docker và mạng" },
     } },
   topbar: { untitled: "Hội thoại mới", themeToggle: "Chuyển giao diện Sáng/Tối", settings: "Cài đặt", quota: "Hạn mức", workspace: "Workspace", branch: "Nhánh Git" },
   context: {
