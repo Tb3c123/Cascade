@@ -53,8 +53,8 @@ def check_access():
     return "Quyền codex (Auto): gọi được Docker và mạng."
 
 def cleanup_docker():
-    """Dọn dangling image, chỉ prune build cache cũ >48h (giữ 20GB) và giữ KEEP_ROLLBACKS tag rollback mới nhất."""
-    for cmd in (["docker", "image", "prune", "-f"],
+    """Chỉ dọn dangling image và build cache cũ hơn 48h (tránh xóa cache legacy builder của lần build kế)."""
+    for cmd in (["docker", "image", "prune", "-f", "--filter", "until=48h"],
                 ["docker", "builder", "prune", "-f", "--keep-storage", KEEP_BUILD_CACHE, "--filter", "until=48h"]):
         subprocess.run(cmd, capture_output=True, text=True, check=False)
     listed = subprocess.run(
