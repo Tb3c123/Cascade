@@ -131,3 +131,18 @@ fn sanitize_filename(raw: &str) -> String {
         clean.chars().take(80).collect()
     }
 }
+
+/// Tệp đã gắn vào tin nhắn của thread, theo số thứ tự tin: để lịch sử chat hiện lại ảnh.
+pub fn by_message(conn: &rusqlite::Connection, thread_id: &str) -> Result<serde_json::Map<String, serde_json::Value>, AppError> {
+    let err = |e: rusqlite::Error| AppError::Internal(format!("attachments by message: {e}"));
+    let mut stmt = conn.prepare("SELECT message_seq, id, filename, media_type FROM attachments
+        WHERE thread_id = ?1 AND message_seq IS NOT NULL ORDER BY created_at").map_err(err)?;
+    let mut out = serde_json::Map::new();
+    let rows = stmt.query_map([thread_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?))).map_err(err)?;
+    for row in rows {
+        let (seq, id, filename, media_type) = row.map_err(err)?;
+        let list = out.entry(seq.to_string()).or_insert_with(|| serde_json::json!([]));
+        if let Some(a) = list.as_array_mut() { a.push(serde_json::json!({ "id": id, "filename": filename, "media_type": media_type })); }
+    }
+    Ok(out)
+}

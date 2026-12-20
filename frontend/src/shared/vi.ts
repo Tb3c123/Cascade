@@ -27,7 +27,7 @@ export const vi = {
   },
   sidebar: {
     newThread: "Cuộc trò chuyện mới", search: "Tìm dự án hoặc hội thoại…", freeGroup: "Hội thoại", systemGroup: "Hệ thống", pinnedGroup: "Đã ghim", projects: "Dự án",
-    pinThread: "Ghim hội thoại", unpinThread: "Bỏ ghim hội thoại", unread: "Chưa đọc",
+    pinThread: "Ghim hội thoại", unpinThread: "Bỏ ghim hội thoại", unread: "Chưa đọc", unreadJump: (n: number) => `● ${n} chat chưa đọc, bấm để mở`,
     collapseAll: "Thu gọn tất cả", expandAll: "Mở rộng tất cả", newInProject: "Tạo hội thoại trong dự án",
     emptyThreads: "Chưa có hội thoại ngoài dự án", emptySearch: "Không tìm thấy kết quả",
     renameThread: "Đổi tên hội thoại", deleteThread: "Xóa hội thoại", deleteConfirm: "Xóa hội thoại này? Không thể hoàn tác.",
@@ -76,7 +76,7 @@ export const vi = {
   },
   chat: {
     workerStatus: { running: "Đang chạy...", done: "Hoàn tất", error: "Lỗi" },
-    workerPrompt: "Yêu cầu",
+    workerPrompt: "Yêu cầu", viewImage: (name: string) => `Phóng to hoặc thu nhỏ ảnh ${name}`,
     workerReply: "Trả lời",
     you: "Bạn",
     stoppedByUser: "Đã dừng bởi bạn",

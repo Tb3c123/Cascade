@@ -61,8 +61,11 @@ export function deleteThread(id: string, cleanupNative = true) {
   const path = `${tp(id)}${qs({ cleanup_native: cleanupNative })}`;
   return apiFetch<{ deleted: boolean; cleanup?: { failed: string[] } }>(path, { method: "DELETE" });
 }
-export function listMessages(id: string, cursor?: number | null, limit = 100): Promise<Page<MessageRow>> {
-  return apiFetch<Page<MessageRow>>(`${tp(id)}/messages${qs({ cursor, limit })}`);
+/** Gắn tệp đính kèm (máy chủ trả theo số thứ tự tin) vào từng tin nhắn. */
+export async function listMessages(id: string, cursor?: number | null, limit = 100): Promise<Page<MessageRow>> {
+  type Res = Page<MessageRow> & { attachments?: Record<string, MessageRow["attachments"]> };
+  const page = await apiFetch<Res>(`${tp(id)}/messages${qs({ cursor, limit })}`);
+  return { ...page, items: page.items.map((m) => ({ ...m, attachments: page.attachments?.[String(m.seq)] })) };
 }
 export function sendMessage(id: string, req: SendMessageReq): Promise<SendMessageResp> {
   return apiFetch<SendMessageResp>(`${tp(id)}/messages`, post(req));

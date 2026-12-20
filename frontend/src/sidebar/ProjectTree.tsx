@@ -71,6 +71,7 @@ export function ProjectTree(p: ProjectTreeProps) {
         selected={selected}
         count={items.length}
         running={items.some(isRunning)}
+        unread={items.filter((t) => p.unreadIds?.has(t.id)).length}
         onToggle={() => setCollapsed((c) => ({ ...c, [ws.id]: !c[ws.id] }))}
         onSelect={() => {
           if (!open) setCollapsed((c) => ({ ...c, [ws.id]: false }));

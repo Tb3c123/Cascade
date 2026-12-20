@@ -118,12 +118,12 @@ export function useThreadAlerts(
     };
   }, [markRead]);
 
+  // Chỉ đếm chat còn tồn tại: danh sách lưu trong trình duyệt còn giữ mã của chat đã xoá.
+  const live = threads.length ? new Set([...unreadIds].filter((id) => threads.some((t) => t.id === id))) : new Set<string>();
   useEffect(() => {
-    document.title = unreadIds.size > 0 ? `(${unreadIds.size}) Cascade` : "Cascade";
-    return () => {
-      document.title = "Cascade";
-    };
-  }, [unreadIds.size]);
+    document.title = live.size > 0 ? `(${live.size}) Cascade` : "Cascade";
+    return () => { document.title = "Cascade"; };
+  }, [live.size]);
 
   const togglePin = useCallback((id: string) => {
     setPinned((prev) => {
@@ -135,5 +135,5 @@ export function useThreadAlerts(
     });
   }, []);
 
-  return { pinned, togglePin, unreadIds, markRead };
+  return { pinned, togglePin, unreadIds: live, markRead };
 }

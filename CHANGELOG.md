@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.7.6] — 20/12/2026
+- Ảnh và tệp gửi kèm tin nhắn hiện lại trong lịch sử chat: ảnh thu nhỏ, bấm để phóng to; tệp khác là liên kết tải.
+- Số chưa đọc trên tiêu đề tab chỉ đếm chat còn tồn tại (trước đây đếm cả chat đã xóa). Dự án thu gọn hiện số chat chưa đọc; đầu thanh bên có nút mở chat chưa đọc.
+
 ## [0.7.5] — 20/12/2026
 - Model mới của agy hiện ra không cần tải lại trang: danh mục tự làm mới khi mở ô chọn model hoặc quay lại tab (nếu đã cũ hơn 2 phút). Máy chủ trả bản đang có ngay rồi làm mới ở nền sau 5 phút, và tải lại liền khi agy vừa được cập nhật.
 - Chỉ ghép đuôi mức suy nghĩ (`-medium`…) khi model agy có biến thể đó; model không có biến thể được gửi nguyên tên, mức không có thì chọn mức gần nhất. Thêm nhãn "Rất cao", "Tối đa".

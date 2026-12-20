@@ -3,6 +3,7 @@ import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry, WorkerRunEntry 
 import { SlashText } from "../composer/slash/SlashText";
 import { useSlashNames } from "../composer/slash/useSlashNames";
 import { useBusy } from "../shared/busy/useBusy";
+import { Attachments } from "./Attachments";
 import { AiBody } from "./reply/AiBody";
 import { AiHead } from "./reply/AiHead";
 
@@ -19,6 +20,7 @@ export function MessageItem({ msg, streaming = false, tools = [], workers: liveW
   if (msg.role === "user") {
     return <div className="msg-user">
       <div style={{ whiteSpace: "pre-wrap" }}><SlashText text={msg.content} names={slashNames} cli={slashCli} /></div>
+      {msg.attachments?.length ? <Attachments items={msg.attachments} /> : null}
       <div className="msg-actions">
         <button type="button" title="Dừng CLI, xóa từ tin nhắn này và đưa chữ về thanh chat" aria-busy={pending === "revert"} disabled={!!pending}
           onClick={() => void run("revert", () => onRevert?.(msg.seq, restoreGit, msg.content))}>Revert</button>

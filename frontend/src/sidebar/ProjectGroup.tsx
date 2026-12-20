@@ -10,6 +10,7 @@ export function ProjectGroup({
   selected,
   count,
   running,
+  unread = 0,
   onToggle,
   onSelect,
   onCreateThread,
@@ -21,6 +22,8 @@ export function ProjectGroup({
   selected: boolean;
   count: number;
   running: boolean;
+  /** Số chat chưa đọc, chỉ hiện khi nhóm đang thu gọn. */
+  unread?: number;
   onToggle: () => void;
   onSelect: () => void;
   onCreateThread: () => void;
@@ -36,6 +39,7 @@ export function ProjectGroup({
         <button type="button" className="proj-toggle" onClick={onSelect}>
           <IconFolder />
           <span>{ws.name}</span>
+          {!open && unread > 0 && <b className="proj-unread" title={vi.sidebar.unread}>{unread}</b>}
           {running && <i className="proj-run" role="img" aria-label={vi.sidebar.running} title={vi.sidebar.running} />}
         </button>
         <ProjectMenu name={ws.name} count={count} onCreateThread={onCreateThread} onDeleteProject={onDeleteProject} />

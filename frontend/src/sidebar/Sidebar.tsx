@@ -49,6 +49,7 @@ export function Sidebar(p: SidebarProps) {
     p.onCreateThread(workspaceId);
     p.onClose();
   };
+  const unreadFirst = p.threads.find((t) => p.unreadIds?.has(t.id));
   return (
     <>
       <aside className={p.open ? "sidebar open" : "sidebar"}>
@@ -66,6 +67,9 @@ export function Sidebar(p: SidebarProps) {
           <IconPlus />
           {vi.sidebar.newThread}
         </button>
+        {unreadFirst && <button type="button" className="ctl unread-jump" onClick={() => select(unreadFirst.id)}>
+          {vi.sidebar.unreadJump(p.unreadIds?.size ?? 0)}
+        </button>}
         <label className="search">
           <IconSearch />
           <input

@@ -71,6 +71,7 @@ export interface ThreadDetail {
 export interface MessageRow {
   id: string; thread_id: string; seq: number; run_id: string; role: "user" | "assistant" | "system";
   cli: CliName | null; content: string; status: string; created_at: number;
+  attachments?: { id: string; filename: string; media_type: string }[];
 }
 // biome-ignore format: compact
 export interface AttachmentRow {
