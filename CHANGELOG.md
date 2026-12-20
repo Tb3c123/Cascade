@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.8.1] — 20/12/2026
+- Sửa tab Review: các tệp trong diff bị ép dẹt thành vạch mỏng khi có nhiều tệp, không đọc được. Nay mỗi tệp giữ đủ chiều cao và khung tự cuộn.
+
 ## [0.8.0] — 20/12/2026
 - Tab Review thành bộ xem diff có ghi chú (học cách làm của Orca, tự viết lại, không dùng mã của họ): chọn phạm vi "Lượt này" (từ lúc bắt đầu lượt gần nhất của chat, gồm cả commit trong lượt), "Chưa commit" (gồm tệp mới chưa add) hoặc "Commit gần nhất"; mỗi tệp có số dòng hai bên, thu gọn được.
 - Di chuột vào dòng hiện nút **+**, kéo để chọn nhiều dòng rồi ghi chú. Nút "Gửi N ghi chú" gộp mọi ghi chú chưa gửi thành một tin ghi rõ tệp và dòng trong ô chat để xem lại trước khi gửi. Ghi chú lưu theo chat, đánh dấu Xong được, hiện lại khi diff đổi.

@@ -1,5 +1,7 @@
 /* Tab Review: diff có ghi chú gửi cho agent. */
 .rv-pane { gap: 10px; }
+/* .rp-scroll là cột flex cao cố định: không cho khối tệp co lại, để khung tự cuộn. */
+.rv-pane > * { flex: none; }
 .rv-bar {
   display: flex;
   flex-wrap: wrap;
