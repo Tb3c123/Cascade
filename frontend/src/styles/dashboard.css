@@ -14,10 +14,10 @@
 .dash-ws:hover { background: var(--hover); border-color: var(--border-strong); }
 .dash-ws[aria-pressed="true"] { border-color: var(--primary); }
 .dash-quick { display: flex; flex-wrap: wrap; gap: 8px; }
-/* Revert: tinh tế, hiện khi hover/focus; luôn hiện trên màn cảm ứng. */
-.msg-user .msg-actions { opacity: 0.35; transition: opacity 0.15s; }
-.msg-user:hover .msg-actions, .msg-user:focus-within .msg-actions { opacity: 1; }
-@media (hover: none) { .msg-user .msg-actions { opacity: 1; } }
+/* Revert: ẩn khi chưa cần trên desktop, hiện khi hover/focus; chạm trên cảm ứng. */
+@media (hover: hover) { .msg-user .msg-actions { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+  .msg-user:hover .msg-actions, .msg-user:focus-within .msg-actions { opacity: 1; pointer-events: auto; } }
+@media (hover: none) { .msg-user .msg-actions { opacity: 0.65; } .msg-user:focus-within .msg-actions { opacity: 1; } }
 @media (max-width: 600px) { .dash-col { padding: 20px 12px; } }
 /* Right panel: nhóm artifact + Zen Preview. */
 .ov-group { display: flex; flex-direction: column; gap: 2px; }
@@ -70,3 +70,17 @@ a.btn { color: var(--text-2); text-decoration: none; }
 .dash-worktree input { margin-top: 3px; }
 .dash-worktree span { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
 .dash-worktree small { color: var(--text-2); font-size: var(--fs-xs); }
+/* Viên chọn CLI · Model · Effort + popover; banner bwrap có nút đóng. */
+.cli-picker-wrap { position: relative; flex: none; }
+.cli-pill { gap: 5px; padding: 0 8px; max-width: 260px; }
+.cli-pill-model { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 500; }
+.cli-pill-eff { color: var(--text-3); font-size: var(--fs-xs); flex: none; }
+.cli-pill-chev { color: var(--text-3); font-size: 10px; flex: none; }
+.popover.cli-picker-pop { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; width: min(320px, calc(100vw - 32px)); padding: 10px; display: grid; gap: 8px; z-index: 35; }
+.cli-pop-row { display: grid; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); }
+.cli-pop-row select { height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font-size: var(--fs-sm); }
+.cli-pop-row .seg { display: flex; }
+.cli-pop-row .seg button { flex: 1; justify-content: center; height: 28px; gap: 5px; }
+.guard-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.controls .ctl-scroll { flex-wrap: wrap; overflow: visible; padding-right: 0; mask-image: none; -webkit-mask-image: none; }
+@media (max-width: 480px) { .cli-pill-eff { display: none; } .cli-pill { max-width: 170px; } }

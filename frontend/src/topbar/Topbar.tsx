@@ -14,6 +14,7 @@ import { QuotaChip } from "./QuotaChip";
 export interface TopbarProps {
   workspaceName: string;
   workspaceId?: string | null;
+  worktreeBranch?: string | null;
   running: boolean;
   threadTitle: string;
   executionMode: ExecutionMode;
@@ -69,7 +70,7 @@ export function Topbar(p: TopbarProps) {
       <div className="tb-title">
         <span className="crumb">{p.workspaceName} /</span>
         <h1>{p.threadTitle}</h1>
-        <BranchChip workspaceId={p.workspaceId} running={p.running} />
+        <BranchChip workspaceId={p.workspaceId} worktreeBranch={p.worktreeBranch} running={p.running} />
         <span
           id="ws-badge"
           className={`perm ${info.className}`}

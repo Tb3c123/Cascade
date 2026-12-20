@@ -46,11 +46,13 @@
 /* ---- Topbar + dải ngữ cảnh ---- */
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; height: var(--topbar-h); flex: none; padding: 0 12px 0 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .tb-title { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.tb-title .crumb { color: var(--text-3); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; flex: none; }
-.tb-title h1 { margin: 0; font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-title .crumb { color: var(--text-3); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.tb-title h1 { margin: 0; flex: 1 1 auto; min-width: 72px; font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mobile-menu-btn { display: none; }
-.context-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-height: 38px; flex: none; padding: 5px 20px; background: var(--bg); border-bottom: 1px solid var(--border); }
-.context-strip { min-width: 0; font-size: var(--fs-xs); color: var(--text-2); overflow-x: auto; scrollbar-width: none; }
+.context-bar-wrap { position: relative; flex: none; }
+.context-strip { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 8px; min-height: 38px; padding: 5px 20px; background: var(--bg); border-bottom: 1px solid var(--border); min-width: 0; font-size: var(--fs-xs); color: var(--text-2); overflow-x: auto; scrollbar-width: none; }
+.ctx-more-btn { margin-left: auto; padding: 0 8px; font-weight: 600; }
+.ctx-more-pop { position: absolute; top: calc(100% + 4px); right: 12px; left: auto; z-index: 35; width: 220px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .context-strip .att { border: 1px solid transparent; white-space: nowrap; }
 .att.active { background: var(--cbg, var(--hover)); border-color: var(--cl, var(--border-strong)); color: var(--text); font-weight: 600; }
 .att.idle { background: var(--card); border-color: var(--border); color: var(--text-2); }

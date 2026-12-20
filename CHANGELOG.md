@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.10.0] — 20/12/2026
+- Gọn khung chat theo thiết kế Orca (giai đoạn 1): thanh ngữ cảnh giữ 1 dòng (`Vai trò`, chip phiên CLI, worktree, `Ngữ cảnh`), đưa `Gắn phiên`, `Kanboard`, `Wrap-up` vào menu `⋯`.
+- Gộp `CLI`, `Model`, `Effort` thành 1 viên duy nhất mở bảng chọn; thanh điều khiển tự xếp gọn khi màn hình hẹp.
+- Banner `bwrap` chỉ hiện khi chọn `codex` ở chế độ Plan/Edit và có nút ẩn (lưu trình duyệt).
+- Nút `Revert` và `Git` trên tin nhắn chỉ hiện khi di chuột, focus hoặc chạm; sửa chip nhánh trên topbar hiện đúng nhánh worktree và ưu tiên chỗ cho tiêu đề chat.
+
 ## [0.9.0] — 20/12/2026
 - Mỗi chat làm được trên nhánh git riêng: tick "Làm trên nhánh riêng" ở màn chat mới của một dự án. Cascade tạo worktree ở `CASCADE_DATA_DIR/worktrees/<dự án>/<chat>` với nhánh `cascade/<tên-chat>-<mã>` tách từ nhánh đang checkout; CLI chạy trong worktree nên không đụng thư mục chính.
 - Tệp git bỏ qua mà agent cần (luật riêng máy, `.ai/`, `memory/`, `.claude/…`, `node_modules`, `.env`, thêm đường dẫn trong `.worktreeinclude`) được nối symlink từ thư mục chính; báo cáo `.ai/` vẫn về một chỗ và cả ba CLI được ghi vào đó.

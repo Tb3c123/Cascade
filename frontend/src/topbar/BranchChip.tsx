@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { getGitBranch } from "../api";
 import { vi } from "../shared/vi";
 
-/** Nhánh Git của workspace; đọc lại khi một lượt bắt đầu hoặc kết thúc và khi quay lại cửa sổ. */
-export function BranchChip({ workspaceId, running }: { workspaceId?: string | null; running: boolean }) {
+/** Nhánh Git của workspace (hoặc nhánh worktree của hội thoại nếu đang dùng worktree). */
+export function BranchChip({ workspaceId, worktreeBranch, running }: { workspaceId?: string | null; worktreeBranch?: string | null; running: boolean }) {
   const [found, setFound] = useState<{ ws: string; branch: string | null } | null>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `running` đổi là lúc CLI có thể vừa đổi nhánh.
   useEffect(() => {
-    if (!workspaceId) return;
+    if (!workspaceId || worktreeBranch) return;
     let alive = true;
     const load = () =>
       void getGitBranch(workspaceId)
@@ -20,9 +20,9 @@ export function BranchChip({ workspaceId, running }: { workspaceId?: string | nu
       alive = false;
       window.removeEventListener("focus", load);
     };
-  }, [workspaceId, running]);
+  }, [workspaceId, worktreeBranch, running]);
 
-  const branch = found?.ws === workspaceId ? found?.branch : null;
+  const branch = worktreeBranch || (found?.ws === workspaceId ? found?.branch : null);
   if (!branch) return null;
   return (
     <span className="branch-chip" title={`${vi.topbar.branch}: ${branch}`}>

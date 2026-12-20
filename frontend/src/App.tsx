@@ -73,6 +73,8 @@ export function App() {
     setMenuOpen(false);
     void controller.selectThread(null);
   };
+  const [bwrapHidden, setBwrapHidden] = useState(() => { try { return localStorage.getItem("cascade_hide_bwrap") === "1"; } catch { return false; } });
+  const showBwrap = !bwrapHidden && data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit");
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
     {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
@@ -88,11 +90,8 @@ export function App() {
         onDeleteProject={async (id, deleteFiles) => { await controller.removeProject(id, deleteFiles, activeWsId === id); data.refresh(); }}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} onOpenFile={(path) => { setMenuOpen(false); openRight(path); }} />
       <main className="main">
-        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas}
-          theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen}
-          onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar}
-          onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
-        {data.health && !data.health.bwrap_ready && <div aria-live="polite" className="guard-banner warn">{vi.errors.bwrap}</div>}
+        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
+        {showBwrap && <div aria-live="polite" className="guard-banner warn"><span>{vi.errors.bwrap}</span><button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setBwrapHidden(true); try { localStorage.setItem("cascade_hide_bwrap", "1"); } catch { /* ignore */ } }}><IconX /></button></div>}
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
             selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
