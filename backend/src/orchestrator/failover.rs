@@ -39,7 +39,7 @@ async fn run_turn_loop(
         Ok((cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, None, 16)?))
     }).await.unwrap_or_default();
     let cwd = PathBuf::from(thread.workspace_path.as_deref().unwrap_or("/tmp"));
-    let snap = if thread.workspace_id.is_some() { Some(turn_end::snapshot(&cwd).await) } else { None };
+    let snap = if thread.workspace_id.is_some() { Some(turn_end::snapshot_saved(&st, &thread.id, &cwd).await) } else { None };
     let total = candidates.len();
     let mut carry_text = String::new();
     for (idx, cand) in candidates.into_iter().enumerate() {

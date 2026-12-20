@@ -16,6 +16,7 @@ __pycache__/
 .DS_Store
 .ai/
 /workspace/
+/.cache/
 
 # Cấu hình agent và ghi nhớ riêng của từng máy
 /AGENTS.local.md

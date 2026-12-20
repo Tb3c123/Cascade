@@ -1,0 +1,48 @@
+/* Ghi chú review gắn dưới dòng diff. */
+.rv-note {
+  margin: 4px 10px 6px 82px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+}
+.rv-note.resolved { opacity: 0.55; border-left-color: var(--ok); }
+.rv-note-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  margin-bottom: 4px;
+}
+.rv-note-body {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.rv-note textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.rv-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+}
+.rv-stale { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.rv-stale-title {
+  padding: 0 10px;
+  color: var(--warn);
+  font-size: var(--fs-xs);
+}
+.rv-stale .rv-note { margin-left: 10px; }

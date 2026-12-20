@@ -136,7 +136,7 @@ export function App() {
       </main>
       <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces}
         kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()}
-        externalFile={rightFile} running={!!chat.streamingMsgId}
+        externalFile={rightFile} running={!!chat.streamingMsgId} threadId={activeId}
         onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }}
         onClose={() => setOverviewOpen(false)}
         onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />

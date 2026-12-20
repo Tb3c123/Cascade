@@ -1,6 +1,7 @@
 //! Project Overview API: git diff summary/stats, recursive file search & artifacts.
 mod artifacts;
 pub mod branch;
+pub mod diff;
 
 use crate::api::integrations::stitch::{load_stitch_link, resolve_ws_dir};
 use crate::auth::middleware::AuthSession;

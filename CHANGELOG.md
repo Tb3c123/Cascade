@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.8.0] — 20/12/2026
+- Tab Review thành bộ xem diff có ghi chú (học cách làm của Orca, tự viết lại, không dùng mã của họ): chọn phạm vi "Lượt này" (từ lúc bắt đầu lượt gần nhất của chat, gồm cả commit trong lượt), "Chưa commit" (gồm tệp mới chưa add) hoặc "Commit gần nhất"; mỗi tệp có số dòng hai bên, thu gọn được.
+- Di chuột vào dòng hiện nút **+**, kéo để chọn nhiều dòng rồi ghi chú. Nút "Gửi N ghi chú" gộp mọi ghi chú chưa gửi thành một tin ghi rõ tệp và dòng trong ô chat để xem lại trước khi gửi. Ghi chú lưu theo chat, đánh dấu Xong được, hiện lại khi diff đổi.
+- API mới `GET /api/git/diff`; diff dài được cắt ở ranh giới tệp (400 KB), tệp mới quá lớn chỉ ghi tên.
+
 ## [0.7.6] — 20/12/2026
 - Ảnh và tệp gửi kèm tin nhắn hiện lại trong lịch sử chat: ảnh thu nhỏ, bấm để phóng to; tệp khác là liên kết tải.
 - Số chưa đọc trên tiêu đề tab chỉ đếm chat còn tồn tại (trước đây đếm cả chat đã xóa). Dự án thu gọn hiện số chat chưa đọc; đầu thanh bên có nút mở chat chưa đọc.

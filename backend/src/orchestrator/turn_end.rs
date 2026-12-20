@@ -4,7 +4,9 @@
 //! Áp dụng như nhau cho cả 3 CLI vì Cascade chỉ nhìn git và thư mục `.ai/`.
 
 use crate::runner::stream::RunChannel;
+use crate::error::AppError;
 use crate::state::AppState;
+use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::json;
 use std::path::Path;
 use std::time::SystemTime;
@@ -25,6 +27,27 @@ async fn git(cwd: &Path, args: &[&str]) -> Option<String> {
 
 pub async fn snapshot(cwd: &Path) -> Snapshot {
     Snapshot { head: git(cwd, &["rev-parse", "HEAD"]).await, started: SystemTime::now() }
+}
+
+/// Chụp HEAD đầu lượt và lưu vào thread để tab Review xem được diff "Lượt này".
+pub async fn snapshot_saved(st: &AppState, thread_id: &str, cwd: &Path) -> Snapshot {
+    let snap = snapshot(cwd).await;
+    let (t, head) = (thread_id.to_string(), snap.head.clone());
+    let _ = st.db.run(move |c| save_base(c, &t, head.as_deref())).await;
+    snap
+}
+
+fn save_base(conn: &Connection, thread_id: &str, head: Option<&str>) -> Result<(), AppError> {
+    conn.execute("UPDATE threads SET turn_base_head = ?2 WHERE id = ?1", params![thread_id, head])
+        .map(|_| ())
+        .map_err(|e| AppError::Internal(format!("save turn base: {e}")))
+}
+
+pub fn base_head(conn: &Connection, thread_id: &str) -> Result<Option<String>, AppError> {
+    conn.query_row("SELECT turn_base_head FROM threads WHERE id = ?1", [thread_id], |r| r.get(0))
+        .optional()
+        .map(Option::flatten)
+        .map_err(|e| AppError::Internal(format!("read turn base: {e}")))
 }
 
 /// Có tệp `.ai/**/*.html` sửa từ lúc bắt đầu lượt không.

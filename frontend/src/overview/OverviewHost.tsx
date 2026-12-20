@@ -5,7 +5,7 @@ import { KanboardDrawer } from "../topbar/KanboardDrawer";
 import { DesignPane } from "./DesignPane";
 import { FilePane } from "./FilePane";
 import { OverviewDrawer } from "./OverviewDrawer";
-import { ReviewPane } from "./ReviewPane";
+import { ReviewPane } from "./review/ReviewPane";
 
 export type RightTab = "overview" | "design" | "review" | "kanboard" | "file";
 
@@ -13,6 +13,7 @@ export interface OverviewHostProps {
   open: boolean;
   width: number;
   workspaceId?: string | null;
+  threadId?: string | null;
   workspaces: WorkspaceInfo[];
   kanboardProjectId: number;
   workers: WorkerRunEntry[];
@@ -121,7 +122,7 @@ export function OverviewHost(p: OverviewHostProps) {
           onOpenKanboard={() => openTab("kanboard")} onOpenFile={(fp) => { setFilePath(fp); openTab("file"); }} />
       )}
       {active === "design" && <DesignPane workspaceId={p.workspaceId} onInsertPrompt={p.onInsertPrompt} />}
-      {active === "review" && <ReviewPane changes={overview?.git_changes ?? []} diff={overview?.git_diff ?? ""} />}
+      {active === "review" && <ReviewPane workspaceId={p.workspaceId} threadId={p.threadId} running={p.running} onInsertPrompt={p.onInsertPrompt} />}
       {/* key có lần mở: mở lại cùng đường dẫn phải tải nội dung mới. */}
       {active === "file" && filePath && <FilePane key={`${p.workspaceId}:${p.externalFile?.key}:${filePath}`} filePath={filePath} workspaceId={p.workspaceId} onAddComment={p.onInsertPrompt} onOpenFile={setFilePath} />}
       {active === "kanboard" && (
