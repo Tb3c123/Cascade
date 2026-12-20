@@ -20,10 +20,12 @@ def post_kanboard(version, body, column="Done"):
     return result[:200] if ok else f"LỖI ghi Kanboard: {result[-200:]}"
 
 def report_for(root, version):
-    """Tệp .ai/**/REPORT*.html có nhắc đúng bản này (kế hoạch không tính); None nếu chưa có."""
+    """Tệp .ai/**/REPORT*.html cho bản này (kế hoạch không tính); None nếu chưa có.
+    Ưu tiên tệp mang số bản trong tên, rồi tệp mới sửa nhất: báo cáo bản trước hay nhắc bản sau ở mục "Tiếp theo"."""
     ai = root / ".ai"
     pat = re.compile(rf"(?<![\d.]){re.escape(version)}(?![\d])")
-    for p in sorted(ai.rglob("REPORT*.html")) if ai.is_dir() else []:
+    found = sorted(ai.rglob("REPORT*.html")) if ai.is_dir() else []
+    for p in sorted(found, key=lambda p: (not pat.search(p.name), -p.stat().st_mtime)):
         try:
             if pat.search(p.read_text(encoding="utf-8", errors="replace")):
                 return p.relative_to(root)

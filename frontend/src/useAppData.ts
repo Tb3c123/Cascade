@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getHealth,
   getModels,
@@ -17,6 +17,9 @@ import type {
   WorkspaceInfo,
 } from "./api/types";
 import { vi } from "./shared/vi";
+
+/** Ô chọn model phát sự kiện này khi được mở. */
+export const MODELS_STALE = "cascade:models-stale";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function useAppData(authenticated: boolean, runHint = false) {
@@ -50,6 +53,19 @@ export function useAppData(authenticated: boolean, runHint = false) {
     }, 60_000);
     return () => { alive = false; clearInterval(timer); };
   }, [authenticated, refreshKey]);
+  // Danh mục model: tải lại khi mở ô chọn hoặc quay lại tab, nếu bản đang có cũ hơn 2 phút.
+  const modelsAt = useRef(Date.now());
+  useEffect(() => {
+    if (!authenticated) return;
+    const maybe = () => {
+      if (document.visibilityState !== "visible" || Date.now() - modelsAt.current < 120_000) return;
+      modelsAt.current = Date.now();
+      void getModels().then(setModels).catch(() => {});
+    };
+    window.addEventListener(MODELS_STALE, maybe);
+    document.addEventListener("visibilitychange", maybe);
+    return () => { window.removeEventListener(MODELS_STALE, maybe); document.removeEventListener("visibilitychange", maybe); };
+  }, [authenticated]);
   // Sequential polling only while some thread is running, avoiding overlapping requests.
   const anyRunning = runHint || threads.some((t) => t.has_active_run);
   useEffect(() => {

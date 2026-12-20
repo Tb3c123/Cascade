@@ -14,10 +14,13 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
         _ => args.extend(["--mode".into(), "auto".into()]),
     }
     let combine = !spec.model.is_empty() && !spec.effort.is_empty()
-        && !["-low", "-medium", "-high", "-xhigh"].iter().any(|s| spec.model.ends_with(s))
+        && !["-low", "-medium", "-high", "-xhigh", "-max"].iter().any(|s| spec.model.ends_with(s))
         && !spec.model.starts_with("gemini-pro-orchestrator");
+    // Model không có biến thể thì gửi nguyên tên, không ghép đuôi mức (id ghép sẽ không tồn tại).
+    let fitted = if combine { crate::workspace::model_cache::agy_effort(&spec.model, &spec.effort) } else { None };
+    let combine = fitted.is_some();
     if !spec.model.is_empty() {
-        let model = if combine { format!("{}-{}", spec.model, spec.effort) } else { spec.model.clone() };
+        let model = match &fitted { Some(e) => format!("{}-{e}", spec.model), None => spec.model.clone() };
         args.extend(["--model".into(), model]);
     }
     if !combine && !spec.effort.is_empty() {

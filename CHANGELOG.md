@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.7.5] — 20/12/2026
+- Model mới của agy hiện ra không cần tải lại trang: danh mục tự làm mới khi mở ô chọn model hoặc quay lại tab (nếu đã cũ hơn 2 phút). Máy chủ trả bản đang có ngay rồi làm mới ở nền sau 5 phút, và tải lại liền khi agy vừa được cập nhật.
+- Chỉ ghép đuôi mức suy nghĩ (`-medium`…) khi model agy có biến thể đó; model không có biến thể được gửi nguyên tên, mức không có thì chọn mức gần nhất. Thêm nhãn "Rất cao", "Tối đa".
+- Script deploy gắn đúng báo cáo của bản đang phát hành (trước đây có thể lấy báo cáo bản trước nếu nó nhắc tới bản sau).
+
 ## [0.7.4] — 19/12/2026
 - Hội thoại agy, codex mới có tên đọc được: dòng đầu là `[dự án] tên chat` thay cho `[Cascade Context]`. Kho phiên hiện tên chat cho phiên agy không tên.
 - Khối ngữ cảnh không còn lặp ở mọi lượt: agy, codex chỉ nhận khi mở phiên, khi nội dung đổi và mỗi 10 lượt; claude nhận qua `--append-system-prompt`, không nằm trong tin nhắn.

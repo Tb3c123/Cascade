@@ -66,7 +66,7 @@ export const vi = {
     cli: "CLI",
     model: "Model",
     effort: "Effort",
-    effortLow: "Thấp", effortMedium: "Vừa", effortHigh: "Cao",
+    effortLow: "Thấp", effortMedium: "Vừa", effortHigh: "Cao", effortXhigh: "Rất cao", effortMax: "Tối đa",
     failover: "Tự chuyển CLI",
     tier: "Tầng",
     mode: "Chế độ thực thi",

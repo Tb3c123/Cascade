@@ -1,5 +1,6 @@
 import type { CliPref, EffortLevel, ModelCatalog, ModelItem, OrchestratorSettings, TierName } from "../api/types";
 import { vi } from "../shared/vi";
+import { MODELS_STALE } from "../useAppData";
 
 export interface CliModelPickerProps {
   cli: CliPref;
@@ -27,7 +28,7 @@ export function CliModelPicker(p: CliModelPickerProps) {
   const activeModel = p.model ? baseModel(options, p.model) : fallbackId;
   const selected = options.find((m) => m.id === activeModel) ?? options[0];
   const activeEffort = p.model ? p.effort : (mapped?.effort ?? p.effort);
-  const efforts = { low: vi.composer.effortLow, medium: vi.composer.effortMedium, high: vi.composer.effortHigh };
+  const efforts: Record<string, string> = { low: vi.composer.effortLow, medium: vi.composer.effortMedium, high: vi.composer.effortHigh, xhigh: vi.composer.effortXhigh, max: vi.composer.effortMax };
   return <>
     <label className={`ctl c-${activeCli}`}><span className="dot" />
       <select aria-label={vi.composer.cli} value={activeCli} onChange={(e) => p.onChangeCli(e.target.value as CliPref)}>
@@ -35,7 +36,8 @@ export function CliModelPicker(p: CliModelPickerProps) {
       </select>
     </label>
     <label className="ctl">{vi.composer.model}
-      <select aria-label={vi.composer.model} value={selected?.id ?? activeModel} onChange={(e) => p.onChangeModel(e.target.value)}>
+      <select aria-label={vi.composer.model} value={selected?.id ?? activeModel} onChange={(e) => p.onChangeModel(e.target.value)}
+        onFocus={() => window.dispatchEvent(new Event(MODELS_STALE))}>
         {options.map((m) => <option key={m.id} value={m.id}>{m.label}{m.pool === "3p" ? " [3p]" : ""}{m.heavy ? " ⚠" : ""}</option>)}
       </select>
     </label>

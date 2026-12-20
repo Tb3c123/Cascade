@@ -3,7 +3,7 @@
 export type CliName = "agy" | "claude" | "codex";
 export type CliPref = "auto" | CliName;
 export type ExecutionMode = "plan" | "edit" | "auto" | "turbo";
-export type EffortLevel = "low" | "medium" | "high";
+export type EffortLevel = "low" | "medium" | "high" | "xhigh" | "max";
 export type TierName = "light" | "balanced" | "deep" | "orchestrator";
 export type AuthStage = "totp" | "active";
 

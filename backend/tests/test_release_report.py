@@ -27,6 +27,11 @@ class ReportCheckTest(unittest.TestCase):
         (self.root / ".ai/artifacts/REPORT-moi.html").write_text("Phát hành 0.7.1 xong", encoding="utf-8")
         self.assertEqual(str(release_notes.report_for(self.root, "0.7.1")), ".ai/artifacts/REPORT-moi.html")
 
+    def test_prefers_report_named_for_the_version(self):
+        (self.root / ".ai/REPORT-0.7.3.html").write_text("bản 0.7.3. Tiếp theo: 0.7.4", encoding="utf-8")
+        (self.root / ".ai/REPORT-0.7.4.html").write_text("bản 0.7.4", encoding="utf-8")
+        self.assertEqual(str(release_notes.report_for(self.root, "0.7.4")), ".ai/REPORT-0.7.4.html")
+
     def test_warning_writes_memory_fact(self):
         log = self.root / "mem.log"
         cli = self.root / "cli.py"

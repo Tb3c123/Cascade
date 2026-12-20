@@ -3,9 +3,8 @@ use crate::auth::unix_now;
 use crate::config::AppConfig;
 use serde::Serialize;
 use serde_json::Value;
-use std::{fs, path::Path, time::Duration};
+use std::{fs, path::Path, sync::Arc, time::Duration};
 use tokio::{process::Command, sync::RwLock};
-const CACHE_TTL_SECS: i64 = 600;
 #[derive(Clone, Debug, Serialize)]
 pub struct ModelItem {
     pub id: String,
@@ -21,26 +20,32 @@ pub struct ModelCatalog {
     pub claude: Vec<ModelItem>,
     pub codex: Vec<ModelItem>,
 }
-#[derive(Default)]
-pub struct ModelCache { catalog: Option<ModelCatalog> }
-pub async fn get_models(cache: &RwLock<ModelCache>, config: &AppConfig, force_refresh: bool) -> ModelCatalog {
-    let now = unix_now();
-    if !force_refresh {
-        let guard = cache.read().await;
-        if let Some(cat) = &guard.catalog {
-            if now - cat.fetched_at < CACHE_TTL_SECS {
-                return cat.clone();
-            }
+pub use super::model_cache::ModelCache;
+use super::model_cache::{self as mc, Plan};
+
+pub async fn get_models(cache: &Arc<RwLock<ModelCache>>, config: &AppConfig, force_refresh: bool) -> ModelCatalog {
+    let stamp = mc::agy_stamp(&config.agy_bin);
+    match mc::plan(cache, stamp, force_refresh).await {
+        Plan::Fresh(cat) | Plan::Stale(cat, false) => cat,
+        Plan::Stale(cat, true) => {
+            let (cache, config) = (Arc::clone(cache), config.clone());
+            tokio::spawn(async move { mc::store(&cache, load(&config).await, stamp).await });
+            cat
+        }
+        Plan::Load => {
+            let fresh = load(config).await;
+            mc::store(cache, fresh.clone(), stamp).await;
+            fresh
         }
     }
-    let fresh = ModelCatalog {
-        fetched_at: now,
+}
+async fn load(config: &AppConfig) -> ModelCatalog {
+    ModelCatalog {
+        fetched_at: unix_now(),
         agy: load_agy_models(&config.agy_bin).await,
         claude: load_claude_models(),
         codex: load_codex_models(&config.codex_home),
-    };
-    cache.write().await.catalog = Some(fresh.clone());
-    fresh
+    }
 }
 async fn load_agy_models(agy_bin: &str) -> Vec<ModelItem> {
     let fut = Command::new(agy_bin).arg("models").output();
@@ -81,7 +86,7 @@ pub fn parse_agy_models(stdout: &str) -> Vec<ModelItem> {
     group_agy_models(out)
 }
 pub fn group_agy_models(raw: Vec<ModelItem>) -> Vec<ModelItem> {
-    let order = ["low", "medium", "high", "xhigh"];
+    let order = ["low", "medium", "high", "xhigh", "max"];
     let mut grouped: Vec<ModelItem> = Vec::new();
     for mut item in raw {
         let suffix = order.iter().find(|e| item.id.ends_with(&format!("-{e}")));
