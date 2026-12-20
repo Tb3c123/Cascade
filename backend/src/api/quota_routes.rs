@@ -22,3 +22,11 @@ pub async fn refresh_quota(
     let items = st.quota.get_all(&st.db, &st.config, true).await?;
     Ok(Json(json!({ "items": items })))
 }
+
+pub async fn get_usage(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+) -> Result<Json<Value>, AppError> {
+    let (by_cli, by_model) = st.db.run(crate::db::usage_repo::usage_breakdown).await?;
+    Ok(Json(json!({ "by_cli": by_cli, "by_model": by_model })))
+}

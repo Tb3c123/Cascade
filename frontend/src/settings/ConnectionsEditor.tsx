@@ -74,7 +74,7 @@ export function ConnectionsEditor({ draft: d, onChange }: { draft: ConnDraft; on
   }[perm];
 
   return (
-    <div>
+    <div className="set-grid-2">
       <section className="settings-card">
         <div className="conn-head">
           <span>{vi.settings.connStitch}</span>

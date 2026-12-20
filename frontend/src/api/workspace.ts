@@ -1,6 +1,7 @@
 import { apiFetch, jsonBody } from "./client";
 import type {
   AgentRoleInfo,
+  CliName,
   CliQuotaView,
   ModelCatalog,
   NativeSessionItem,
@@ -68,4 +69,22 @@ export async function getQuota(): Promise<CliQuotaView[]> {
 
 export async function refreshQuota(): Promise<CliQuotaView[]> {
   return (await apiFetch<Items<CliQuotaView>>("/api/quota/refresh", { method: "POST" })).items;
+}
+
+export interface UsageBucket {
+  cli: CliName;
+  model: string;
+  runs: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_micro_usd: number;
+}
+
+export interface UsageBreakdown {
+  by_cli: UsageBucket[];
+  by_model: UsageBucket[];
+}
+
+export function getUsageBreakdown(): Promise<UsageBreakdown> {
+  return apiFetch<UsageBreakdown>("/api/quota/usage");
 }

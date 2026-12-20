@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.11.0] — 20/12/2026
+- Nâng cấp UI Cài đặt sang dạng **Dashboard 2 cột** (rộng `1000px`, cao `88vh`, mobile toàn màn hình `100dvh`): thêm menu dọc bên trái có chấm trạng thái, header & footer cố định có chỉ báo *“Có thay đổi chưa lưu”* và nút **Hoàn tác**.
+- Thêm tab **Tổng quan** (mặc định khi mở Cài đặt) với 4 thẻ KPI bấm nhảy thẳng sang mục tương ứng và bảng tổng tiêu hao usage theo CLI.
+- Mục **Tầng Model** đổi sang **lưới 3 cột ngang (`agy | claude | codex`)** dễ so sánh, kèm badge usage ở đầu mỗi cột và **bảng chi tiết usage theo CLI & Model** có lọc nhanh.
+- Backend bổ sung cột `model` trong `cli_usage_events` (tương thích ngược với 296 bản ghi cũ) và endpoint mới `GET /api/quota/usage`.
+
 ## [0.10.2] — 20/12/2026
 - Chuyển động mượt & hiệu năng chat dài theo Orca (giai đoạn 3): thêm token `--dur-1/2/3`, `--ease-out`, tin mới mờ dần trượt 4px, `content-visibility: auto`, trượt khung phải, hiệu ứng ánh sáng lướt cho bước công cụ đang chạy, View Transitions khi đổi chat (tắt hết khi chọn giảm chuyển động).
 - Bước công cụ (`ToolLog`) tự mở khi đang chạy và mặc định thu gọn 1 dòng khi đã xong.

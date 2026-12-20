@@ -50,7 +50,7 @@ export function ContextGuardEditor({ draft, onChange }: EditorProps) {
   const wrapOn = draft.auto_wrap_up !== false;
 
   return (
-    <div>
+    <div className="set-grid-2">
       <section className="settings-card">
         <div className="field">
           {vi.settings.rotation}

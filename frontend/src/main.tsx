@@ -13,6 +13,7 @@ import "./styles/overview.css";
 import "./styles/ide-extras.css";
 import "./styles/markdown.css";
 import "./styles/busy.css";
+import "./styles/settings.css";
 
 const root = document.getElementById("root");
 if (root)

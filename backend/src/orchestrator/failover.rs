@@ -75,12 +75,12 @@ async fn run_turn_loop(
                         ch.emit("failover", json!({ "from_cli": cand.cli, "from_model": cand.model, "reason": reason, "cooldown_until": cd_until }), &run_id);
                         continue;
                     }
-                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &out.full_text, "failed", asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
+                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &out.full_text, "failed", asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
                     ch.emit("error", json!({ "message_id": msg_id, "code": "rate_limited", "message": reason, "retryable": true }), &run_id);
                     return ch.mark_finished();
                 }
                 if let Some(err_msg) = out.fatal {
-                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &out.full_text, "failed", asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
+                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &out.full_text, "failed", asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
                     ch.emit("error", json!({ "message_id": msg_id, "code": "cli_error", "message": err_msg, "retryable": false }), &run_id);
                     return ch.mark_finished();
                 }
@@ -90,7 +90,7 @@ async fn run_turn_loop(
                 if status == "complete" {
                     full_text = turn_end::complete_text(&st, &ch, thread.workspace_id.as_deref(), &cand.cli, &msg_id, &run_id, full_text, snap.as_ref(), &cwd).await;
                 }
-                let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
+                let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &full_text, status, asst_seq, out.session_id.as_deref(), out.usage, &guard_cfg).await;
                 if let (Some(hash), true) = (ctx, out.session_id.is_some()) {
                     let (tid, cli) = (thread.id.clone(), cand.cli.clone());
                     let _ = st.db.run(move |conn| store::mark_context(conn, &tid, &cli, &hash)).await;
@@ -103,7 +103,7 @@ async fn run_turn_loop(
                     ch.emit("failover", json!({ "from_cli": cand.cli, "from_model": cand.model, "reason": err.to_string(), "cooldown_until": serde_json::Value::Null }), &run_id);
                     continue;
                 }
-                persist_finish(&st, &thread.id, &msg_id, &cand.cli, "", "failed", asst_seq, None, None, &guard_cfg).await;
+                persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, "", "failed", asst_seq, None, None, &guard_cfg).await;
                 ch.emit("error", json!({ "message_id": msg_id, "code": err.code(), "message": err.to_string(), "retryable": false }), &run_id);
                 return ch.mark_finished();
             }
@@ -113,10 +113,10 @@ async fn run_turn_loop(
 }
 #[allow(clippy::too_many_arguments)]
 async fn persist_finish(
-    st: &AppState, tid: &str, mid: &str, cli: &str, text: &str, status: &str, asst_seq: i64,
+    st: &AppState, tid: &str, mid: &str, cli: &str, model: &str, text: &str, status: &str, asst_seq: i64,
     sid: Option<&str>, usage: Option<(i64, i64, i64)>, gcfg: &ContextGuardConfig,
 ) -> (String, i64, i64) {
-    let (mid_s, cli_s, txt_s, st_s, tid_s, rid_s) = (mid.to_string(), cli.to_string(), text.to_string(), status.to_string(), tid.to_string(), format!("{mid}-{asst_seq}"));
+    let (mid_s, cli_s, mod_s, txt_s, st_s, tid_s, rid_s) = (mid.to_string(), cli.to_string(), model.to_string(), text.to_string(), status.to_string(), tid.to_string(), format!("{mid}-{asst_seq}"));
     let sid_o = sid.map(str::to_string);
     let (add_b, warn_t, roll_t, warn_b, roll_b) = (text.len() as i64, i64::from(gcfg.warn_turns), i64::from(gcfg.rollover_turns), gcfg.warn_bytes as i64, gcfg.rollover_bytes as i64);
     st.db.run(move |conn| {
@@ -124,7 +124,7 @@ async fn persist_finish(
         run_repo::finish_assistant_message(conn, &mid_s, &cli_s, &txt_s, &st_s, now)?;
         if let Some((in_t, out_t, micro)) = usage {
             usage_repo::record_usage_event(conn, &usage_repo::UsageEventInput {
-                cli: &cli_s, source: "stream", source_key: &rid_s, message_id: Some(&mid_s),
+                cli: &cli_s, model: &mod_s, source: "stream", source_key: &rid_s, message_id: Some(&mid_s),
                 observed_at: now, input_tokens: in_t, output_tokens: out_t, cost_micro_usd: micro,
             })?;
         }

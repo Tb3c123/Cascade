@@ -69,6 +69,7 @@ pub fn set_cli_cooldown(conn: &Connection, cli: &str, until: Option<i64>) -> Res
 
 pub struct UsageEventInput<'a> {
     pub cli: &'a str,
+    pub model: &'a str,
     pub source: &'a str,
     pub source_key: &'a str,
     pub message_id: Option<&'a str>,
@@ -78,19 +79,53 @@ pub struct UsageEventInput<'a> {
     pub cost_micro_usd: i64,
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub struct UsageBucket {
+    pub cli: String,
+    pub model: String,
+    pub runs: i64,
+    pub input_tokens: i64,
+    pub output_tokens: i64,
+    pub cost_micro_usd: i64,
+}
+
 pub fn record_usage_event(conn: &Connection, u: &UsageEventInput<'_>) -> Result<(), AppError> {
     let id = format!("usg_{}", random_hex::<8>()?);
     conn.execute(
         "INSERT OR IGNORE INTO cli_usage_events
-         (id, cli, source, source_key, message_id, observed_at, input_tokens, output_tokens, cost_micro_usd)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+         (id, cli, model, source, source_key, message_id, observed_at, input_tokens, output_tokens, cost_micro_usd)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
-            id, u.cli, u.source, u.source_key, u.message_id, u.observed_at,
+            id, u.cli, u.model, u.source, u.source_key, u.message_id, u.observed_at,
             u.input_tokens.max(0), u.output_tokens.max(0), u.cost_micro_usd.max(0)
         ],
     )
     .map_err(|e| map_err("record_usage_event", e))?;
     Ok(())
+}
+
+pub fn usage_breakdown(conn: &Connection) -> Result<(Vec<UsageBucket>, Vec<UsageBucket>), AppError> {
+    let query = |sql: &str| -> Result<Vec<UsageBucket>, AppError> {
+        let mut stmt = conn.prepare(sql).map_err(|e| map_err("prepare usage_breakdown", e))?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(UsageBucket {
+                    cli: r.get(0)?, model: r.get(1)?, runs: r.get(2)?,
+                    input_tokens: r.get(3)?, output_tokens: r.get(4)?, cost_micro_usd: r.get(5)?,
+                })
+            })
+            .map_err(|e| map_err("query usage_breakdown", e))?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| map_err("collect usage_breakdown", e))
+    };
+    let by_cli = query(
+        "SELECT cli, '', COUNT(*), COALESCE(SUM(input_tokens),0), COALESCE(SUM(output_tokens),0), COALESCE(SUM(cost_micro_usd),0)
+         FROM cli_usage_events GROUP BY cli ORDER BY COUNT(*) DESC",
+    )?;
+    let by_model = query(
+        "SELECT cli, COALESCE(model,''), COUNT(*), COALESCE(SUM(input_tokens),0), COALESCE(SUM(output_tokens),0), COALESCE(SUM(cost_micro_usd),0)
+         FROM cli_usage_events GROUP BY cli, COALESCE(model,'') ORDER BY SUM(input_tokens)+SUM(output_tokens) DESC",
+    )?;
+    Ok((by_cli, by_model))
 }
 
 pub fn sum_usage_since(conn: &Connection, cli: &str, since_ts: i64) -> Result<(i64, i64, i64), AppError> {
