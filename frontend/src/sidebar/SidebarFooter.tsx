@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { logout, logoutAll } from "../api";
-import { KitPage } from "../kit/KitPage";
 import { kitVi } from "../kit/text";
 import { useBusy } from "../shared/busy/useBusy";
 import { IconLogout, IconSettings } from "../shared/icons";
 import { vi } from "../shared/vi";
-import { StoragePage } from "../storage/StoragePage";
+const KitPage = lazy(() => import("../kit/KitPage").then((m) => ({ default: m.KitPage })));
+const StoragePage = lazy(() => import("../storage/StoragePage").then((m) => ({ default: m.StoragePage })));
 
 export interface SidebarFooterProps {
   onOpenSettings: () => void;
@@ -65,8 +65,8 @@ export function SidebarFooter({ onOpenSettings, onLoggedOut, onOpenFile }: Sideb
         <span className="who"><span>{vi.auth.userName}</span></span>
         <span className="sb-foot-more"><DotsIcon /></span>
       </button>
-      {storage && <StoragePage onClose={() => setStorage(false)} />}
-      {kit && <KitPage onClose={() => setKit(false)} onOpenFile={onOpenFile} />}
+      <Suspense fallback={null}>{storage && <StoragePage onClose={() => setStorage(false)} />}</Suspense>
+      <Suspense fallback={null}>{kit && <KitPage onClose={() => setKit(false)} onOpenFile={onOpenFile} />}</Suspense>
       {open && (
         <div className="popover sb-foot-popover" role="menu">
           <button type="button" id="open-kit-btn" role="menuitem" className="btn ghost" style={ITEM} onClick={act(() => setKit(true))}>

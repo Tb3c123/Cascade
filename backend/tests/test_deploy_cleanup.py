@@ -26,7 +26,7 @@ class DeployCleanupTest(unittest.TestCase):
             deploy.cleanup_docker()
 
         self.assertIn(["docker", "image", "prune", "-f"], calls)
-        self.assertIn(["docker", "builder", "prune", "-f", "--keep-storage", "8GB"], calls)
+        self.assertIn(["docker", "builder", "prune", "-f", "--keep-storage", "20GB", "--filter", "until=48h"], calls)
         self.assertIn(["docker", "rmi", "cascade-app:rollback-0.3.6"], calls)
         self.assertNotIn(["docker", "rmi", "cascade-app:rollback-0.4.4"], calls)
         self.assertNotIn(["docker", "rmi", "cascade-app:rollback-0.3.7"], calls)

@@ -1,11 +1,11 @@
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { type CSSProperties, Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { attachSession, createWorkspace, getThread } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
-import { OverviewHost } from "./overview";
 import { useAutoOpenArtifact } from "./overview/useAutoOpenArtifact";
-import { OrchestratorModal } from "./settings/OrchestratorModal";
+const OverviewHost = lazy(() => import("./overview").then((m) => ({ default: m.OverviewHost })));
+const OrchestratorModal = lazy(() => import("./settings/OrchestratorModal").then((m) => ({ default: m.OrchestratorModal })));
 import { getStored } from "./shared/alertStorage";
 import { IconX } from "./shared/icons";
 import { useTheme } from "./shared/theme";
@@ -133,14 +133,8 @@ export function App() {
               return ok;
             }, onStop: chat.stop }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
       </main>
-      <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces}
-        kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()}
-        externalFile={rightFile} running={!!chat.streamingMsgId} threadId={activeId}
-        onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }}
-        onClose={() => setOverviewOpen(false)}
-        onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />
-      {data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models}
-        onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}
+      <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => setOverviewOpen(false)} onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />}</Suspense>
+      <Suspense fallback={null}>{settingsOpen && data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models} onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}</Suspense>
       {(actionError || controller.error || data.error || chat.streamError) && <div role="alert" className="toast-err">
         <span style={{ flex: 1 }}>{actionError || controller.error || data.error || chat.streamError}</span>{data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
         <button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setActionError(""); controller.clearError(); data.clearError(); chat.clearStreamError(); }}><IconX /></button></div>}

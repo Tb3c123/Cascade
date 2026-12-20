@@ -4,7 +4,7 @@
 Không tham số: mở container phụ (tự docker build image rồi chờ rảnh) và thoát ngay (gọi được từ trong chat).
 --check: in số lượt đang chạy và phiên bản, không deploy. --worker: dùng nội bộ.
 """
-import json, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
+import json, os, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.dont_write_bytecode = True
@@ -19,7 +19,7 @@ DATA = "/DATA/AppData/cascade"
 APPLY = next((str(p) for k in ("cascade/kit", "shared") if (p := WS / k / "tools/project_loader/casaos_apply.py").is_file()), "")
 LOG = ROOT / ".ai/deploy.log"
 IDLE_WAIT_SECS, HEALTH_WAIT_SECS = 1800, 150
-KEEP_BUILD_CACHE, KEEP_ROLLBACKS = "8GB", 2
+KEEP_BUILD_CACHE, KEEP_ROLLBACKS = "20GB", 2
 VN = timezone(timedelta(hours=7))
 
 def log(msg):
@@ -53,9 +53,9 @@ def check_access():
     return "Quyền codex (Auto): gọi được Docker và mạng."
 
 def cleanup_docker():
-    """Dọn dangling image, giới hạn build cache và chỉ giữ KEEP_ROLLBACKS tag rollback mới nhất."""
+    """Dọn dangling image, chỉ prune build cache cũ >48h (giữ 20GB) và giữ KEEP_ROLLBACKS tag rollback mới nhất."""
     for cmd in (["docker", "image", "prune", "-f"],
-                ["docker", "builder", "prune", "-f", "--keep-storage", KEEP_BUILD_CACHE]):
+                ["docker", "builder", "prune", "-f", "--keep-storage", KEEP_BUILD_CACHE, "--filter", "until=48h"]):
         subprocess.run(cmd, capture_output=True, text=True, check=False)
     listed = subprocess.run(
         ["docker", "images", "cascade-app", "--format", "{{.CreatedAt}}\t{{.Tag}}"],
@@ -68,8 +68,9 @@ def cleanup_docker():
     log(f"dọn Docker xong (giữ cache {KEEP_BUILD_CACHE}, {KEEP_ROLLBACKS} tag rollback)")
 
 def build():
-    """Build image từ mã hiện tại trước khi chờ rảnh (apply chỉ khởi động lại, không build)."""
-    out = subprocess.run(["docker", "build", "-t", "cascade-app:latest", str(ROOT)], capture_output=True, text=True, check=False)
+    """Build image bằng BuildKit từ mã hiện tại trước khi chờ rảnh."""
+    env = {**os.environ, "DOCKER_BUILDKIT": "1"}
+    out = subprocess.run(["docker", "build", "-t", "cascade-app:latest", str(ROOT)], env=env, capture_output=True, text=True, check=False)
     if out.returncode != 0:
         log(f"LỖI build image (mã {out.returncode}): {(out.stdout + out.stderr).strip()[-300:]}")
         return False

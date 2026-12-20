@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import type { AgentRoleInfo, CliName, CliSessionRow, WorkspaceInfo } from "../api";
 import { cliLabel } from "../shared/format";
 import { IconLink } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachSessionModal } from "./AttachSessionModal";
-import { KanboardDrawer } from "./KanboardDrawer";
 import { WorktreeChip } from "./WorktreeChip";
+const KanboardDrawer = lazy(() => import("./KanboardDrawer").then((m) => ({ default: m.KanboardDrawer })));
 
 export interface ThreadContextBarProps {
   threadId: string | null;
@@ -88,7 +88,7 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           )}
         </div>
       )}
-      {kanboardOpen && <KanboardDrawer key={p.kanboardProjectId ?? 0} projectId={p.kanboardProjectId ?? 0} workspaces={p.workspaces} onClose={closeKanboard} onInjectTask={p.onInjectTask} />}
+      <Suspense fallback={null}>{kanboardOpen && <KanboardDrawer key={p.kanboardProjectId ?? 0} projectId={p.kanboardProjectId ?? 0} workspaces={p.workspaces} onClose={closeKanboard} onInjectTask={p.onInjectTask} />}</Suspense>
       {attachOpen && p.onAttachSession && <AttachSessionModal workspaceId={p.workspaceId} onClose={() => setAttachOpen(false)} onAttachSession={p.onAttachSession} />}
     </div>
   );

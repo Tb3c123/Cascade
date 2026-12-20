@@ -4,7 +4,7 @@
 .app { grid-template-rows: minmax(0, 1fr); }
 /* Cột phải tự co theo màn hình để khung chat luôn còn ít nhất 360px. */
 .app.has-right { grid-template-columns: var(--sidebar-w) minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - var(--sidebar-w) - 360px)); }
-.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; container: main / inline-size; }
 
 /* ---- Sidebar ---- */
 .sidebar { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 12px 10px; background: var(--surface); border-right: 1px solid var(--border); }
@@ -73,6 +73,9 @@
   #mobile-menu-btn { display: inline-flex; }
   #sidebar-toggle { display: none; }
   .topbar { padding: 0 8px; gap: 6px; }
+  .topbar .btn.icon { min-width: 38px; min-height: 38px; }
+  .quota-bar .q-chip .q-pct { display: none; }
+  .quota-bar .q-chip { padding: 0 5px; }
   .context-strip { flex-wrap: wrap; overflow-x: hidden; padding: 6px 10px; gap: 5px 6px; }
   .context-strip .att { max-width: 100%; }
   .tb-title .crumb { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }

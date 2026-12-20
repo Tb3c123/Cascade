@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.10.1] — 20/12/2026
+- Responsive 3 mức theo Orca (giai đoạn 2): màn `769–1279px` khung phải phủ lên chat thay vì ép chat; mobile `≤768px` khung phải toàn màn hình, nút topbar/tab tối thiểu 38–40px, quota thu thành chấm màu, thêm container query cho `.main`.
+- Tách bundle JS (lazy-load `OverviewHost`, `OrchestratorModal`, `KitPage`, `StoragePage`, `KanboardDrawer`): chunk chính giảm xuống `443 KB`.
+- Tăng tốc deploy: bật `DOCKER_BUILDKIT=1`, nâng giới hạn build cache từ `8GB` lên `20GB` và chỉ prune layer cũ hơn `48h` (tránh tải/build lại các layer Chromium/CLI/Rust mỗi lần sửa UI).
+
 ## [0.10.0] — 20/12/2026
 - Gọn khung chat theo thiết kế Orca (giai đoạn 1): thanh ngữ cảnh giữ 1 dòng (`Vai trò`, chip phiên CLI, worktree, `Ngữ cảnh`), đưa `Gắn phiên`, `Kanboard`, `Wrap-up` vào menu `⋯`.
 - Gộp `CLI`, `Model`, `Effort` thành 1 viên duy nhất mở bảng chọn; thanh điều khiển tự xếp gọn khi màn hình hẹp.
