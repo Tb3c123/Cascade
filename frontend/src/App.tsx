@@ -81,7 +81,7 @@ export function App() {
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
-        onSelectThread={(id) => { alerts.markRead(id); setMenuOpen(false); perform(controller.selectThread(id)); }}
+        onSelectThread={(id) => { alerts.markRead(id); setMenuOpen(false); const go = () => perform(controller.selectThread(id)); const vt = (document as { startViewTransition?: (cb: () => void) => unknown }).startViewTransition; if (vt) vt.call(document, go); else go(); }}
         onSelectProject={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}

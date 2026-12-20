@@ -65,7 +65,11 @@
   --r-lg: 14px;
   --r-xl: 16px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur: 140ms;
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
   --sidebar-w: 260px;
   --topbar-h: 52px;
   --col-w: 860px;

@@ -4,7 +4,7 @@
 Không tham số: mở container phụ (tự docker build image rồi chờ rảnh) và thoát ngay (gọi được từ trong chat).
 --check: in số lượt đang chạy và phiên bản, không deploy. --worker: dùng nội bộ.
 """
-import json, os, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
+import json, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.dont_write_bytecode = True
@@ -68,9 +68,8 @@ def cleanup_docker():
     log(f"dọn Docker xong (giữ cache {KEEP_BUILD_CACHE}, {KEEP_ROLLBACKS} tag rollback)")
 
 def build():
-    """Build image bằng BuildKit từ mã hiện tại trước khi chờ rảnh."""
-    env = {**os.environ, "DOCKER_BUILDKIT": "1"}
-    out = subprocess.run(["docker", "build", "-t", "cascade-app:latest", str(ROOT)], env=env, capture_output=True, text=True, check=False)
+    """Build image từ mã hiện tại trước khi chờ rảnh (docker CLI tĩnh chưa có buildx)."""
+    out = subprocess.run(["docker", "build", "-t", "cascade-app:latest", str(ROOT)], capture_output=True, text=True, check=False)
     if out.returncode != 0:
         log(f"LỖI build image (mã {out.returncode}): {(out.stdout + out.stderr).strip()[-300:]}")
         return False

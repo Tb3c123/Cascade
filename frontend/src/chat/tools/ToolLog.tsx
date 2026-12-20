@@ -6,9 +6,9 @@ import { toolDuration, toolState, totalDuration } from "./toolTiming";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function ToolLog({ tools, running = false }: { tools: ToolLogEntry[]; running?: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(running);
   return <div className="tool-log">
-    <button type="button" className="tool-log-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <button type="button" className={`tool-log-toggle${running ? " is-running" : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}>
       <IconChevron className="i chev" />{running ? vi.chat.toolsRunning : vi.chat.toolsRan(tools.length, totalDuration(tools))}
     </button>
     {open && <ol>{tools.map((tool) => {
