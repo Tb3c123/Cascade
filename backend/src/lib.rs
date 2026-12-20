@@ -17,3 +17,4 @@ pub mod storage;
 pub mod terminal;
 pub mod welcome;
 pub mod workspace;
+pub mod worktree;

@@ -51,7 +51,9 @@ pub enum CliEvent {
 pub fn context_dirs(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     if !spec.attach_shared_dir { return vec![]; }
     let ws = config.data_dir.join("workspaces").join(spec.workspace_id.as_deref().unwrap_or("sandbox"));
-    [config.shared_dir.clone(), ws].iter().filter(|d| d.is_dir()).map(|d| d.to_string_lossy().into_owned()).collect()
+    let mut dirs: Vec<String> = [config.shared_dir.clone(), ws].iter().filter(|d| d.is_dir()).map(|d| d.to_string_lossy().into_owned()).collect();
+    dirs.extend(crate::worktree::git::main_ai_dir(&spec.cwd));
+    dirs
 }
 
 pub fn build_command(config: &AppConfig, spec: &RunSpec) -> Result<(String, Vec<String>), AppError> {

@@ -133,3 +133,8 @@ button.ctl:hover:not(:disabled) { background: var(--hover); color: var(--text); 
 .spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--text); animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .mode-hint { display: block; padding: 0 2px; color: var(--text-3); font-size: var(--fs-xs); }
+.thread-branch { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); font: 11px/1.4 var(--font-mono); }
+.wt-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 100%; }
+.wt-chip .wt-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs); padding-right: 8px; }
+.wt-ok, .wt-err { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--ok); }
+.wt-err { color: var(--danger); }

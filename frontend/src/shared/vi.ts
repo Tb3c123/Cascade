@@ -1,9 +1,10 @@
 // Từ điển tiếng Việt duy nhất của Cascade. Không ghép chuỗi tiếng Việt trong JSX.
 import { storageVi } from "./vi.storage";
+import { worktreeVi } from "../topbar/worktreeText";
 
 // biome-ignore format: từ điển gom theo dòng để giữ tệp <= 140 dòng
 export const vi = {
-  storage: storageVi,
+  storage: storageVi, worktree: worktreeVi,
   app: { name: "Cascade", loading: "Đang tải…", retry: "Thử lại", close: "Đóng", cancel: "Hủy", save: "Lưu", saved: "Đã lưu", delete: "Xóa", rename: "Đổi tên", confirm: "Xác nhận",
     copy: "Sao chép", copied: "Đã chép", none: "Không", free: "Tự do", yes: "Có", no: "Không" },
   auth: {

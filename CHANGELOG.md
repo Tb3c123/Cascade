@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.9.0] — 20/12/2026
+- Mỗi chat làm được trên nhánh git riêng: tick "Làm trên nhánh riêng" ở màn chat mới của một dự án. Cascade tạo worktree ở `CASCADE_DATA_DIR/worktrees/<dự án>/<chat>` với nhánh `cascade/<tên-chat>-<mã>` tách từ nhánh đang checkout; CLI chạy trong worktree nên không đụng thư mục chính.
+- Tệp git bỏ qua mà agent cần (luật riêng máy, `.ai/`, `memory/`, `.claude/…`, `node_modules`, `.env`, thêm đường dẫn trong `.worktreeinclude`) được nối symlink từ thư mục chính; báo cáo `.ai/` vẫn về một chỗ và cả ba CLI được ghi vào đó.
+- Thanh ngữ cảnh hiện nhánh và nút "Gộp vào nhánh chính": fast-forward nếu được, không thì merge commit; xung đột thì hủy gộp và báo tệp để nhờ agent rebase. Thanh bên hiện tên nhánh dưới tên chat; tab Review có thêm phạm vi "Cả nhánh".
+- Xóa chat gỡ worktree và nhánh; nhánh còn việc chưa commit hoặc chưa gộp thì hỏi lại trước. Xóa dự án gỡ worktree nhưng giữ nhánh. Chat tiếp nối (wrap-up) làm tiếp trên cùng worktree.
+
 ## [0.8.1] — 20/12/2026
 - Sửa tab Review: các tệp trong diff bị ép dẹt thành vạch mỏng khi có nhiều tệp, không đọc được. Nay mỗi tệp giữ đủ chiều cao và khung tự cuộn.
 

@@ -56,7 +56,7 @@ export interface ThreadRow {
   execution_mode: ExecutionMode; agent_role: string; skills: string[];
   preferred_cli: CliPref; preferred_tier: TierName; preferred_model?: string; preferred_effort?: EffortLevel;
   created_at: number; updated_at: number; parent_thread_id: string | null; checkpoint_summary: string | null;
-  has_active_run?: boolean;
+  has_active_run?: boolean; worktree_branch?: string | null;
 }
 // biome-ignore format: compact
 export interface CliSessionRow {

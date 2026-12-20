@@ -17,6 +17,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const [draftModel, setDraftModel] = useState("gemini-4-hydrogen");
   const [draftEffort, setDraftEffort] = useState<EffortLevel>("medium");
   const [draftRole, setDraftRole] = useState("dev-pm-lead");
+  const [draftWorktree, setDraftWorktree] = useState(false);
   const [roles, setRoles] = useState<AgentRoleInfo[]>([]);
   const [error, setError] = useState("");
   const selection = useRef(0);
@@ -63,7 +64,8 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     const version = ++selection.current;
     const row = await createThread({ title, workspace_id: workspaceId, execution_mode: draftMode,
       preferred_cli: draftCli, preferred_tier: draftTier, preferred_model: draftModel, preferred_effort: draftEffort,
-      agent_role: draftRole, skills: [] });
+      agent_role: draftRole, skills: [], worktree: draftWorktree && !!workspaceId });
+    setDraftWorktree(false);
     upsert(row);
     if (selection.current === version) {
       current.current = row.id;
@@ -102,7 +104,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     if (current.current === id) setDetail((d) => d ? { ...d, thread: row } : d);
   };
   const removeThread = async (id: string, cleanupNative = true) => {
-    const failed = (await deleteThread(id, cleanupNative)).cleanup?.failed;
+    const failed = (await deleteThread(id, cleanupNative, (m) => window.confirm(`${m}\n\nVẫn xóa chat và nhánh?`))).cleanup?.failed;
     remove(id);
     if (current.current === id) await selectThread(null);
     warnCleanup(failed);
@@ -125,7 +127,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   };
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
-    draftRole, setDraftRole,
+    draftRole, setDraftRole, draftWorktree, setDraftWorktree,
     roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread, removeProject,
     updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

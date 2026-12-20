@@ -25,7 +25,7 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
         // Dùng `-c` thay `--add-dir` vì `resume` không nhận `--add-dir`.
         _ => {
             let mut roots = context_dirs(config, spec);
-            roots.extend(spec.cwd.ancestors().map(|d| d.join(".git")).find(|d| d.is_dir()).map(|d| d.to_string_lossy().into_owned()));
+            roots.extend(crate::worktree::git::git_dir(&spec.cwd).map(|d| d.to_string_lossy().into_owned()));
             args.extend([
                 "--sandbox".into(), "workspace-write".into(),
                 "-c".into(), "approval_policy=\"never\"".into(),

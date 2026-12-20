@@ -95,7 +95,7 @@ export function App() {
         {data.health && !data.health.bwrap_ready && <div aria-live="polite" className="guard-banner warn">{vi.errors.bwrap}</div>}
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
-            selectedRole: thread?.agent_role ?? controller.draftRole,
+            selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
             nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy,
@@ -115,7 +115,7 @@ export function App() {
           }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId,
-            quotas: data.quotas, onQuickTask: (text) => setDraftInject({ key: Date.now(), text }) }}
+            quotas: data.quotas, worktree: controller.draftWorktree, onWorktree: controller.setDraftWorktree, onQuickTask: (text) => setDraftInject({ key: Date.now(), text }) }}
           composer={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, onSelectWorkspace: controller.setDraftWorkspaceId, draftInject,
             mode, cli, tier, model: thread ? (thread.preferred_model ?? "") : controller.draftModel,
             effort: (thread?.preferred_effort || controller.draftEffort || "medium") as "low" | "medium" | "high",

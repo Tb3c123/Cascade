@@ -1,6 +1,6 @@
 import { apiFetch } from "../../api/client";
 
-export type DiffScope = "turn" | "uncommitted" | "last";
+export type DiffScope = "turn" | "uncommitted" | "branch" | "last";
 
 export interface DiffResp {
   scope: DiffScope;
@@ -9,6 +9,8 @@ export interface DiffResp {
   truncated: boolean;
   skipped: string[];
   skipped_count: number;
+  /** Chat làm trên worktree: có thêm phạm vi "Cả nhánh". */
+  has_branch: boolean;
 }
 
 export function getDiff(scope: DiffScope, workspaceId?: string | null, threadId?: string | null): Promise<DiffResp> {

@@ -19,6 +19,8 @@ pub struct ThreadRow {
     pub preferred_effort: String,
     pub parent_thread_id: Option<String>,
     pub checkpoint_summary: Option<String>,
+    /// Nhánh git riêng khi chat làm trên worktree (đọc từ `thread_worktrees`).
+    pub worktree_branch: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -59,6 +61,7 @@ fn row_to_thread(r: &rusqlite::Row<'_>) -> rusqlite::Result<ThreadRow> {
         checkpoint_summary: r.get(12)?,
         preferred_model: r.get(13)?,
         preferred_effort: r.get(14)?,
+        worktree_branch: r.get(15)?,
     })
 }
 
@@ -82,7 +85,8 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
 pub fn get_thread(conn: &Connection, id: &str) -> Result<Option<ThreadRow>, AppError> {
     conn.query_row(
         "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
-                skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort
+                skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort,
+                (SELECT branch FROM thread_worktrees w WHERE w.thread_id = threads.id)
          FROM threads WHERE id = ?1",
         params![id],
         row_to_thread,
@@ -104,7 +108,8 @@ pub fn list_threads(
     let mut stmt = conn
         .prepare(
             "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
-                    skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort
+                    skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort,
+                (SELECT branch FROM thread_worktrees w WHERE w.thread_id = threads.id)
              FROM threads
              WHERE updated_at < ?1
                AND (?2 = 0 OR title LIKE ?3 OR COALESCE(workspace_id,'') LIKE ?3

@@ -7,6 +7,8 @@ export interface DashboardHomeProps {
   quotas?: CliQuotaView[];
   onSelectWorkspace: (id: string | null) => void;
   onQuickTask?: (text: string) => void;
+  worktree?: boolean;
+  onWorktree?: (on: boolean) => void;
 }
 
 const QUICK = [
@@ -17,7 +19,7 @@ const QUICK = [
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function DashboardHome({ workspaces, selectedWorkspaceId, quotas = [], onSelectWorkspace, onQuickTask }: DashboardHomeProps) {
+export function DashboardHome({ workspaces, selectedWorkspaceId, quotas = [], onSelectWorkspace, onQuickTask, worktree, onWorktree }: DashboardHomeProps) {
   const selectedWs = workspaces.find((w) => w.id === selectedWorkspaceId);
   return <div className="chat dash-home">
     <div className="dash-col">
@@ -28,6 +30,10 @@ export function DashboardHome({ workspaces, selectedWorkspaceId, quotas = [], on
           <p>{vi.chat.emptyDesc}</p>
         </div>
       </header>
+      {selectedWs && onWorktree && <label className="dash-worktree" title={vi.worktree.hint}>
+        <input type="checkbox" checked={!!worktree} onChange={(e) => onWorktree(e.target.checked)} />
+        <span><b>{vi.worktree.toggle}</b><small>{vi.worktree.hint}</small></span>
+      </label>}
       {quotas.length > 0 && <section className="dash-cli" aria-label="Trạng thái CLI">
         {quotas.map((q) => <div key={q.cli} className={`dash-card c-${q.cli}`}>
           <b>{q.cli}</b>

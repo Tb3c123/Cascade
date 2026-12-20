@@ -30,6 +30,7 @@ pub struct CreateThreadReq {
     pub preferred_tier: Option<String>,
     pub preferred_model: Option<String>,
     pub preferred_effort: Option<String>,
+    pub worktree: Option<bool>,
 }
 
 pub fn validate_mode(mode: &str) -> Result<(), AppError> {
@@ -121,11 +122,11 @@ pub async fn create_thread(
         preferred_effort: req.preferred_effort.unwrap_or_else(|| "medium".into()),
         parent_thread_id: None,
         checkpoint_summary: None,
+        worktree_branch: None,
         created_at: now,
         updated_at: now,
     };
-    let to_save = row.clone();
-    st.db.run(move |conn| thread_repo::create_thread(conn, &to_save)).await?;
+    let row = crate::worktree::api::create_with(&st, row, req.worktree.unwrap_or(false)).await?;
     Ok((StatusCode::CREATED, Json(row)))
 }
 

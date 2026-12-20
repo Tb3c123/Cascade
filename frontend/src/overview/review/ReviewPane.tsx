@@ -14,7 +14,7 @@ export interface ReviewPaneProps {
   onInsertPrompt: (text: string) => void;
 }
 
-const SCOPES: DiffScope[] = ["turn", "uncommitted", "last"];
+const SCOPES: DiffScope[] = ["turn", "uncommitted", "branch", "last"];
 
 export function ReviewPane({ workspaceId, threadId, running, onInsertPrompt }: ReviewPaneProps) {
   const [scope, setScope] = useState<DiffScope>(threadId ? "turn" : "uncommitted");
@@ -45,7 +45,7 @@ export function ReviewPane({ workspaceId, threadId, running, onInsertPrompt }: R
     <div className="rp-scroll rv-pane">
       <div className="rv-bar">
         <div className="seg" role="radiogroup" aria-label={t.scopeLabel}>
-          {SCOPES.map((s) => (
+          {SCOPES.filter((s) => s !== "branch" || resp?.has_branch || want === "branch").map((s) => (
             <button key={s} type="button" role="radio" aria-checked={want === s} disabled={s === "turn" && !threadId}
               onClick={() => setScope(s)}>{t.scopes[s]}</button>
           ))}

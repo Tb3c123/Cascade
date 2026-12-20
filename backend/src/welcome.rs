@@ -28,6 +28,7 @@ pub fn seed(conn: &Connection, workspace_root: &Path, intro: &str) -> Result<boo
         preferred_effort: String::new(),
         parent_thread_id: None,
         checkpoint_summary: None,
+        worktree_branch: None,
         created_at: now,
         updated_at: now,
     };

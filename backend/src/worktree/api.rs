@@ -1,0 +1,97 @@
+//! Nối worktree vào các route chat: tạo chat, xóa chat, xóa dự án và nút "Gộp vào main".
+use super::{ops, store::{self, Worktree}};
+use crate::auth::{middleware::AuthSession, unix_now};
+use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
+use crate::error::AppError;
+use crate::runner::agy_project;
+use crate::state::AppState;
+use axum::extract::{Path, State};
+use axum::Json;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, AppError> {
+    tokio::task::spawn_blocking(f).await.map_err(|e| AppError::Internal(format!("worktree: {e}")))
+}
+
+/// Lưu thread; `want` thì tạo worktree trước và cho CLI chạy trong đó. Lưu lỗi thì gỡ worktree vừa tạo.
+pub async fn create_with(st: &AppState, mut row: ThreadRow, want: bool) -> Result<ThreadRow, AppError> {
+    let mut wt = None;
+    if want {
+        let ws = row.workspace_id.clone()
+            .ok_or_else(|| AppError::BadRequest("Chat tự do không thuộc dự án nên không làm trên nhánh riêng được.".into()))?;
+        let repo = PathBuf::from(row.workspace_path.clone().unwrap_or_default());
+        let root = st.config.data_dir.join("worktrees");
+        let (id, title, r) = (row.id.clone(), row.title.clone(), repo.clone());
+        let made = blocking(move || ops::create(&r, &root, &ws, &id, &title)).await?.map_err(AppError::BadRequest)?;
+        row.workspace_path = Some(made.path.to_string_lossy().into_owned());
+        row.worktree_branch = Some(made.branch.clone());
+        wt = Some(Worktree {
+            thread_id: row.id.clone(), repo_path: repo.to_string_lossy().into_owned(),
+            path: made.path.to_string_lossy().into_owned(), branch: made.branch, base_ref: made.base_ref,
+        });
+    }
+    let (to_save, w) = (row.clone(), wt.clone());
+    let saved = st.db.run(move |conn| {
+        thread_repo::create_thread(conn, &to_save)?;
+        w.map_or(Ok(()), |w| store::insert(conn, &w, unix_now()))
+    }).await;
+    if let (Err(_), Some(w)) = (&saved, wt) {
+        let _ = blocking(move || ops::remove(w.repo_path.as_ref(), w.path.as_ref(), &w.branch, true)).await;
+    }
+    saved.map(|_| row)
+}
+
+/// Đọc worktree trước khi xóa chat; chưa được phép bỏ nhánh mà còn việc chưa gộp thì từ chối (409).
+pub async fn before_delete(st: &AppState, id: &str, discard: bool) -> Result<Option<Worktree>, AppError> {
+    let t = id.to_string();
+    let Some(w) = st.db.run(move |c| store::get(c, &t)).await? else { return Ok(None) };
+    if !discard {
+        let w2 = w.clone();
+        blocking(move || ops::safe_to_drop(w2.repo_path.as_ref(), w2.path.as_ref(), &w2.branch, &w2.base_ref)).await?
+            .map_err(|why| AppError::Conflict(format!("{why} Xóa chat sẽ xóa luôn nhánh này.")))?;
+    }
+    Ok(Some(w))
+}
+
+async fn drop_worktree(st: &AppState, w: Worktree, drop_branch: bool) -> bool {
+    agy_project::remove_project(&st.config, w.path.as_ref());
+    blocking(move || ops::remove(w.repo_path.as_ref(), w.path.as_ref(), &w.branch, drop_branch).is_ok()).await.unwrap_or(false)
+}
+
+/// Sau khi đã xóa chat: gỡ worktree và nhánh.
+pub async fn remove_after(st: &AppState, w: Option<Worktree>) -> bool {
+    match w {
+        Some(w) => drop_worktree(st, w, true).await,
+        None => false,
+    }
+}
+
+pub async fn list_for_workspace(st: &AppState, ws_id: &str) -> Vec<Worktree> {
+    let ws = ws_id.to_string();
+    st.db.run(move |c| store::by_workspace(c, &ws)).await.unwrap_or_default()
+}
+
+/// Xóa dự án: gỡ thư mục worktree nhưng giữ nhánh, để việc chưa gộp vẫn còn trong git.
+pub async fn remove_all(st: &AppState, list: Vec<Worktree>) {
+    for w in list {
+        drop_worktree(st, w, false).await;
+    }
+}
+
+pub async fn merge_thread(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, AppError> {
+    let w = st.db.run(move |c| {
+        if cli_session_repo::has_active_run(c, &id)? {
+            return Err(AppError::Conflict("Chat đang chạy, chờ xong lượt rồi hãy gộp.".into()));
+        }
+        store::get(c, &id)?.ok_or_else(|| AppError::NotFound("Chat này không làm trên nhánh riêng.".into()))
+    }).await?;
+    let w2 = w.clone();
+    let result = blocking(move || ops::merge(w2.repo_path.as_ref(), w2.path.as_ref(), &w2.branch, &w2.base_ref)).await?
+        .map_err(AppError::Conflict)?;
+    Ok(Json(json!({ "result": result, "branch": w.branch, "base_ref": w.base_ref })))
+}

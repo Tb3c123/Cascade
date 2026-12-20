@@ -82,7 +82,7 @@ export function ThreadItem(p: ThreadItemProps) {
           aria-current={active ? "true" : undefined}
           onClick={() => onSelect(t.id)}
         >
-          <span className="thread-name">{t.title}</span>
+          <span className="thread-name">{t.title}{t.worktree_branch && <small className="thread-branch" title={t.worktree_branch}>⎇ {t.worktree_branch}</small>}</span>
           {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
           {!showMore &&
             (isRunning ? (
@@ -109,6 +109,7 @@ export function ThreadItem(p: ThreadItemProps) {
       {confirm && (
         <Modal title={vi.sidebar.deleteThread} onClose={() => setConfirm(false)}>
           <p>{vi.sidebar.deleteConfirm}</p>
+          {t.worktree_branch && <p className="dim">{vi.worktree.deleteNote(t.worktree_branch)}</p>}
           <label className="field" style={{ flexDirection: "row", alignItems: "center" }}>
             <input type="checkbox" checked={cleanup} onChange={(e) => setCleanup(e.target.checked)} />
             {vi.sidebar.cleanupNative}

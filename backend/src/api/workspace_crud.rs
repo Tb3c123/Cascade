@@ -109,6 +109,7 @@ pub async fn delete_workspace(
         .ok_or_else(|| AppError::NotFound(format!("Không tìm thấy project '{id}'.")))?;
     if proj.kind == "system" { return Err(AppError::BadRequest("Không xoá được dự án hệ thống (mã Cascade).".into())); }
     let pid = proj.id.clone();
+    let worktrees = crate::worktree::api::list_for_workspace(&st, &proj.id).await;
     let (thread_count, sessions) = st.db.run(move |conn| {
         let mut stmt = conn.prepare("SELECT id FROM threads WHERE LOWER(workspace_id) = LOWER(?1)")
             .map_err(|e| AppError::Internal(format!("list project threads: {e}")))?;
@@ -131,6 +132,7 @@ pub async fn delete_workspace(
         }
         Ok((tids.len(), all_sess))
     }).await?;
+    crate::worktree::api::remove_all(&st, worktrees).await;
     let report = native_cleanup::cleanup_thread_sessions(
         &st.db, &st.config, &sessions, q.include_imported.unwrap_or(false),
     ).await;

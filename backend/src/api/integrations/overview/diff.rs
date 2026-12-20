@@ -1,5 +1,6 @@
 //! Diff cho tab Review. Phạm vi: `uncommitted` (so với HEAD, kể cả tệp mới chưa add),
-//! `turn` (từ HEAD lúc bắt đầu lượt gần nhất của thread, gồm cả commit trong lượt) và `last` (commit gần nhất).
+//! `turn` (từ HEAD lúc bắt đầu lượt gần nhất của thread, gồm cả commit trong lượt), `branch` (chat làm trên
+//! worktree: từ chỗ tách khỏi nhánh gốc) và `last` (commit gần nhất). Chat có worktree thì đọc diff trong worktree.
 //! Diff bị cắt ở ranh giới tệp khi vượt `MAX_BYTES`; tệp mới lớn hơn `MAX_NEW_FILE` chỉ ghi tên.
 
 use crate::api::integrations::stitch::resolve_ws_dir;
@@ -11,7 +12,8 @@ use axum::extract::{Query, State};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::path::Path;
+use crate::worktree::{ops::merge_base, store};
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const MAX_BYTES: usize = 400_000;
@@ -82,7 +84,7 @@ pub fn collect(dir: &Path, scope: &str, turn_base: Option<&str>) -> DiffOut {
     if !dir.join(".git").exists() {
         return DiffOut { scope: "uncommitted", base: None, diff: String::new(), truncated: false, skipped, skipped_count };
     }
-    let base = turn_base.filter(|b| scope == "turn" && valid_commit(dir, b)).map(str::to_string);
+    let base = turn_base.filter(|b| matches!(scope, "turn" | "branch") && valid_commit(dir, b)).map(str::to_string);
     let (scope, mut diff) = if scope == "last" {
         let d = if git(dir, &["rev-parse", "-q", "--verify", "HEAD~1^{commit}"]).is_some_and(|o| !o.is_empty()) { git(dir, &["diff", "--no-color", "--no-ext-diff", "HEAD~1", "HEAD"]) } else { None };
         ("last", d.unwrap_or_default())
@@ -90,7 +92,8 @@ pub fn collect(dir: &Path, scope: &str, turn_base: Option<&str>) -> DiffOut {
         let from = base.as_deref().unwrap_or("HEAD");
         let mut d = git(dir, &["diff", "--no-color", "--no-ext-diff", from]).unwrap_or_default();
         d.push_str(&untracked(dir, &mut skipped, &mut skipped_count));
-        (if base.is_some() { "turn" } else { "uncommitted" }, d)
+        let label = match (&base, scope) { (Some(_), "branch") => "branch", (Some(_), _) => "turn", _ => "uncommitted" };
+        (label, d)
     };
     let truncated = cap(&mut diff);
     DiffOut { scope, base, diff, truncated, skipped, skipped_count }
@@ -101,17 +104,25 @@ pub async fn get_diff(
     AuthSession(_): AuthSession,
     Query(q): Query<DiffQuery>,
 ) -> Result<Json<Value>, AppError> {
-    let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
+    let mut dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
     let scope = q.scope.unwrap_or_else(|| "uncommitted".into());
-    let base = match q.thread_id.filter(|t| !t.is_empty()) {
-        Some(t) => st.db.run(move |c| turn_end::base_head(c, &t)).await?,
-        None => None,
+    let (turn, wt) = match q.thread_id.filter(|t| !t.is_empty()) {
+        Some(t) => st.db.run(move |c| Ok((turn_end::base_head(c, &t)?, store::get(c, &t)?))).await?,
+        None => (None, None),
     };
-    let out = tokio::task::spawn_blocking(move || collect(&dir, &scope, base.as_deref()))
+    let has_branch = wt.is_some();
+    let out = tokio::task::spawn_blocking(move || {
+        let mut base = turn;
+        if let Some(w) = wt {
+            dir = PathBuf::from(&w.path);
+            if scope == "branch" { base = merge_base(&dir, &w.base_ref); }
+        }
+        collect(&dir, &scope, base.as_deref())
+    })
         .await
         .map_err(|e| AppError::Internal(format!("diff: {e}")))?;
     Ok(Json(json!({
         "scope": out.scope, "base": out.base, "diff": out.diff,
-        "truncated": out.truncated, "skipped": out.skipped, "skipped_count": out.skipped_count,
+        "truncated": out.truncated, "skipped": out.skipped, "skipped_count": out.skipped_count, "has_branch": has_branch,
     })))
 }

@@ -57,7 +57,11 @@ pub async fn execute_rollover(
         .db
         .run(move |conn| {
             let tx = conn.unchecked_transaction().map_err(|e| AppError::Internal(format!("rollover transaction: {e}")))?;
-            if let Some(nt) = to_save { thread_repo::create_thread(&tx, &nt)?; }
+            if let Some(nt) = to_save {
+                thread_repo::create_thread(&tx, &nt)?;
+                // Chat tiếp nối làm tiếp trên cùng worktree, nên nhận luôn quyền sở hữu nó.
+                crate::worktree::store::transfer(&tx, &tid_reset, &nt.id)?;
+            }
             let reset = crate::db::cli_session_repo::reset_app_cli_sessions(&tx, &tid_reset, filter_owned.as_deref())?;
             tx.commit().map_err(|e| AppError::Internal(format!("commit rollover: {e}")))?;
             Ok(reset)

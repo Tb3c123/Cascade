@@ -66,3 +66,7 @@ a.btn { color: var(--text-2); text-decoration: none; }
 .proj-unread { flex: none; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
 .unread-jump { width: 100%; justify-content: center; }
 
+.dash-worktree { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); cursor: pointer; }
+.dash-worktree input { margin-top: 3px; }
+.dash-worktree span { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
+.dash-worktree small { color: var(--text-2); font-size: var(--fs-xs); }

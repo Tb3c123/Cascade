@@ -59,6 +59,7 @@ pub async fn ensure_lead(
         preferred_effort: "medium".into(),
         parent_thread_id: None,
         checkpoint_summary: None,
+        worktree_branch: None,
         created_at: now,
         updated_at: now,
     };

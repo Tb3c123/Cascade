@@ -28,6 +28,7 @@ pub struct PatchThreadReq {
 pub struct DeleteQuery {
     pub cleanup_native: Option<bool>,
     pub include_imported: Option<bool>,
+    pub discard_branch: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -87,6 +88,7 @@ pub async fn delete_thread(
 ) -> Result<Json<Value>, AppError> {
     let cleanup = q.cleanup_native.unwrap_or(true);
     let include_imported = q.include_imported.unwrap_or(false);
+    let wt = crate::worktree::api::before_delete(&st, &id, q.discard_branch.unwrap_or(false)).await?;
     let owned = st.db.run(move |conn| {
         let _ = thread_repo::get_thread(conn, &id)?
             .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
@@ -102,7 +104,8 @@ pub async fn delete_thread(
     } else {
         Default::default()
     };
-    Ok(Json(json!({ "deleted": true, "cleanup": report })))
+    let wt_removed = crate::worktree::api::remove_after(&st, wt).await;
+    Ok(Json(json!({ "deleted": true, "cleanup": report, "worktree_removed": wt_removed })))
 }
 
 pub async fn list_messages(

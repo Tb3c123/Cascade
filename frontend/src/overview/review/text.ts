@@ -1,5 +1,5 @@
 export const reviewVi = {
-  scopes: { turn: "Lượt này", uncommitted: "Chưa commit", last: "Commit gần nhất" } as Record<string, string>,
+  scopes: { turn: "Lượt này", uncommitted: "Chưa commit", branch: "Cả nhánh", last: "Commit gần nhất" } as Record<string, string>,
   scopeLabel: "Phạm vi diff",
   loading: "Đang tải diff...",
   failed: "Không tải được diff.",

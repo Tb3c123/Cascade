@@ -1,4 +1,4 @@
-import { apiFetch, jsonBody } from "./client";
+import { ApiError, apiFetch, jsonBody } from "./client";
 import type {
   AttachmentRow,
   CliName,
@@ -27,8 +27,10 @@ export interface CreateThreadReq {
   preferred_tier?: TierName;
   preferred_model?: string;
   preferred_effort?: EffortLevel;
+  /** Làm trên nhánh git riêng (worktree) của dự án. */
+  worktree?: boolean;
 }
-export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id">>;
+export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id" | "worktree">>;
 
 function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const u = new URLSearchParams();
@@ -57,9 +59,21 @@ export function getThread(id: string): Promise<ThreadDetail> {
 export function patchThread(id: string, req: PatchThreadReq): Promise<ThreadRow> {
   return apiFetch<ThreadRow>(tp(id), { method: "PATCH", body: jsonBody(req) });
 }
-export function deleteThread(id: string, cleanupNative = true) {
-  const path = `${tp(id)}${qs({ cleanup_native: cleanupNative })}`;
-  return apiFetch<{ deleted: boolean; cleanup?: { failed: string[] } }>(path, { method: "DELETE" });
+/** Nhánh riêng còn việc chưa gộp thì máy chủ trả 409; `confirmDrop` hỏi người dùng rồi xóa hẳn. */
+export async function deleteThread(id: string, cleanupNative = true, confirmDrop?: (msg: string) => boolean) {
+  type Res = { deleted: boolean; cleanup?: { failed: string[] } };
+  const del = (discard: boolean) =>
+    apiFetch<Res>(`${tp(id)}${qs({ cleanup_native: cleanupNative, discard_branch: discard || undefined })}`, { method: "DELETE" });
+  try {
+    return await del(false);
+  } catch (e) {
+    const branch = e instanceof ApiError && e.status === 409 && e.message.includes("xóa luôn nhánh");
+    if (branch && confirmDrop?.(e.message)) return del(true);
+    throw e;
+  }
+}
+export function mergeThread(id: string) {
+  return apiFetch<{ result: "ff" | "merge" | "nothing"; branch: string; base_ref: string }>(`${tp(id)}/merge`, post());
 }
 /** Gắn tệp đính kèm (máy chủ trả theo số thứ tự tin) vào từng tin nhắn. */
 export async function listMessages(id: string, cursor?: number | null, limit = 100): Promise<Page<MessageRow>> {

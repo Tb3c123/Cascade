@@ -124,6 +124,7 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
         "UPDATE threads SET preferred_model = 'gemini-4-hydrogen', preferred_effort = 'medium' \
          WHERE preferred_model = '' AND preferred_cli IN ('agy', 'auto');",
     );
+    crate::worktree::store::init(conn)?;
     crate::db::ledger_repo::init(conn)
 }
 

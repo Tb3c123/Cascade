@@ -4,6 +4,7 @@ import { cliLabel } from "../shared/format";
 import { IconLink } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachSessionModal } from "./AttachSessionModal";
+import { WorktreeChip } from "./WorktreeChip";
 import { KanboardDrawer } from "./KanboardDrawer";
 
 export interface ThreadContextBarProps {
@@ -12,6 +13,7 @@ export interface ThreadContextBarProps {
   workspaces?: WorkspaceInfo[];
   roles: AgentRoleInfo[];
   selectedRole: string;
+  branch?: string | null;
   nativeSessions: CliSessionRow[];
   activeCli?: CliName;
   turnCount?: number;
@@ -55,6 +57,7 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
         <IconLink />{vi.context.attachExisting}
       </button>
       <button type="button" className="ctl" aria-haspopup="dialog" onClick={() => setKanboardOpen(true)}>Kanboard</button>
+      {p.threadId && p.branch && <WorktreeChip key={p.threadId} threadId={p.threadId} branch={p.branch} />}
       {p.threadId !== null && p.rolloverTurns ? (
         <span className={`ctx-pill${near ? " warn" : ""}`} title={vi.contextShared}>
           {vi.context.ctxTurns(p.turnCount ?? 0, p.rolloverTurns)}
