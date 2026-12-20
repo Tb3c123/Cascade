@@ -19,6 +19,7 @@ DATA = "/DATA/AppData/cascade"
 APPLY = next((str(p) for k in ("cascade/kit", "shared") if (p := WS / k / "tools/project_loader/casaos_apply.py").is_file()), "")
 LOG = ROOT / ".ai/deploy.log"
 IDLE_WAIT_SECS, HEALTH_WAIT_SECS = 1800, 150
+KEEP_BUILD_CACHE, KEEP_ROLLBACKS = "8GB", 2
 VN = timezone(timedelta(hours=7))
 
 def log(msg):
@@ -51,6 +52,21 @@ def check_access():
         return f"LỖI quyền CLI: {e}"
     return "Quyền codex (Auto): gọi được Docker và mạng."
 
+def cleanup_docker():
+    """Dọn dangling image, giới hạn build cache và chỉ giữ KEEP_ROLLBACKS tag rollback mới nhất."""
+    for cmd in (["docker", "image", "prune", "-f"],
+                ["docker", "builder", "prune", "-f", "--keep-storage", KEEP_BUILD_CACHE]):
+        subprocess.run(cmd, capture_output=True, text=True, check=False)
+    listed = subprocess.run(
+        ["docker", "images", "cascade-app", "--format", "{{.CreatedAt}}\t{{.Tag}}"],
+        capture_output=True, text=True, check=False,
+    )
+    if listed.returncode == 0:
+        tags = sorted((line.split("\t", 1) for line in listed.stdout.splitlines() if "\trollback" in line), reverse=True)
+        for _, tag in tags[KEEP_ROLLBACKS:]:
+            subprocess.run(["docker", "rmi", f"cascade-app:{tag}"], capture_output=True, text=True, check=False)
+    log(f"dọn Docker xong (giữ cache {KEEP_BUILD_CACHE}, {KEEP_ROLLBACKS} tag rollback)")
+
 def build():
     """Build image từ mã hiện tại trước khi chờ rảnh (apply chỉ khởi động lại, không build)."""
     out = subprocess.run(["docker", "build", "-t", "cascade-app:latest", str(ROOT)], capture_output=True, text=True, check=False)
@@ -58,6 +74,7 @@ def build():
         log(f"LỖI build image (mã {out.returncode}): {(out.stdout + out.stderr).strip()[-300:]}")
         return False
     log("build image cascade-app:latest xong")
+    cleanup_docker()
     return True
 
 def worker():

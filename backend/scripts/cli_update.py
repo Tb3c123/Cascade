@@ -3,13 +3,14 @@
 import concurrent.futures as cf, fcntl, json, os, pathlib, re, shutil, sys, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from cli_gate import SEMVER, Failed, gate, run, version_of  # noqa: E402
+from cli_gate import Failed, gate, run, version_of  # noqa: E402
+from cli_prune import prune as prune_versions, prune_agy as clean_agy  # noqa: E402
 from cli_versions import CLIS, PKG, installed, latest  # noqa: E402
 
 HOST_BIN = pathlib.Path(os.environ.get("CLI_HUB_DIR") or pathlib.Path.home() / ".local/bin")
 SHARED_BIN = "/root/.local/bin"  # đường dẫn của HOST_BIN bên trong mọi container
 CACHE = pathlib.Path(os.environ.get("CASCADE_DATA_DIR") or pathlib.Path.home() / ".cascade") / "cli_updates.json"
-CACHE_SECS, KEEP_SECS = 6 * 3600, 7 * 86400
+CACHE_SECS = 6 * 3600
 ENTRY = {"claude": "node_modules/@anthropic-ai/claude-code/bin/claude.exe", "codex": "node_modules/@openai/codex/bin/codex.js"}
 def link_path(cli): return HOST_BIN / cli
 def store(cli): return HOST_BIN / ".cli" / cli
@@ -67,20 +68,19 @@ def switch(cli, ver):
     point(cli, f".cli/{cli}/{ver}/{ENTRY[cli]}" if ver else None)
     prune(cli, {ver, old})
 
-def prune(cli, keep):
-    """Chỉ dọn thư mục phiên bản đã quá 7 ngày: phiên đang mở có thể còn đọc bản cũ."""
-    for d in store(cli).iterdir():
-        if d.is_dir() and SEMVER.fullmatch(d.name) and d.name not in keep and time.time() - d.stat().st_mtime > KEEP_SECS:
-            shutil.rmtree(d, ignore_errors=True)
+def prune(cli, keep): prune_versions(store(cli), keep)
+def prune_agy(): clean_agy(HOST_BIN)
 
 def update(cli):
     if cli == "agy":
-        # Có container terminal agy (NAS) thì cập nhật ở đó, không thì cập nhật tại chỗ.
         host = run(["docker", "inspect", "antigravity-cli"], 20).returncode == 0
         out = run([*(["docker", "exec", "antigravity-cli"] if host else []), "agy", "update"], 300)
         if out.returncode != 0:
             raise Failed((out.stderr or out.stdout).strip()[-300:])
-        return {"ok": True, "version": version_of(["agy", "--version"])}
+        ver = version_of(["agy", "--version"])
+        if ver:
+            prune_agy()
+        return {"ok": True, "version": ver}
     want = latest(cli)
     if not want:
         raise Failed("Không đọc được phiên bản mới nhất")

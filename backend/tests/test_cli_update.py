@@ -45,6 +45,25 @@ class SharedStore(unittest.TestCase):
         self.assertEqual(hub.current("claude"), "2.0.0")
         self.assertFalse(stale.exists())
 
+    def test_prune_keeps_two_and_cleans_agy_backups(self):
+        base = hub.store("claude")
+        for idx, ver in enumerate(("3.0.1", "3.0.2", "3.0.3", "3.0.4")):
+            d = base / ver
+            d.mkdir(parents=True, exist_ok=True)
+            os.utime(d, (1000 + idx, 1000 + idx))
+        hub.prune("claude", {"3.0.4", "3.0.3"})
+        left = sorted(p.name for p in base.iterdir() if p.is_dir() and p.name.startswith("3.0."))
+        self.assertEqual(left, ["3.0.3", "3.0.4"])
+        bak = pathlib.Path(TMP) / "agy.1.5.28.bak"
+        old = pathlib.Path(TMP) / "agy.12345.old"
+        live = pathlib.Path(TMP) / "agy"
+        for p in (bak, old, live):
+            p.write_text("x")
+        hub.prune_agy()
+        self.assertFalse(bak.exists())
+        self.assertFalse(old.exists())
+        self.assertTrue(live.exists())
+
     def test_rejects_unknown_commands(self):
         for argv in (["update", "rm"], ["delete", "codex"], ["update"]):
             with self.assertRaises(hub.Failed):
