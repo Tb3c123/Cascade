@@ -29,6 +29,24 @@ pub async fn browse_dirs(
     Ok(Json(crate::storage::linked_ws::list_dirs(q.path.as_deref(), &st.config.workspace_root)?))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct CreateDirReq { pub parent: String, pub name: String }
+
+pub async fn create_dir(
+    AuthSession(_): AuthSession,
+    Json(req): Json<CreateDirReq>,
+) -> Result<Json<Value>, AppError> {
+    let name = req.name.trim();
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name == "." || name == ".." {
+        return Err(AppError::BadRequest("Tên thư mục không hợp lệ.".into()));
+    }
+    let parent = std::fs::canonicalize(req.parent.trim()).map_err(|_| AppError::BadRequest("Thư mục cha không tồn tại.".into()))?;
+    let target = parent.join(name);
+    if target.exists() { return Err(AppError::Conflict(format!("Thư mục '{name}' đã tồn tại."))); }
+    std::fs::create_dir(&target).map_err(|e| AppError::Internal(format!("Không tạo được thư mục: {e}")))?;
+    Ok(Json(json!({ "path": target.to_string_lossy() })))
+}
+
 pub async fn update_workspace(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
@@ -43,10 +61,17 @@ pub async fn update_workspace(
         .map_err(|_| AppError::BadRequest("Thư mục không tồn tại hoặc không truy cập được.".into()))?;
     if !canon.is_dir() { return Err(AppError::BadRequest("Đường dẫn phải là một thư mục.".into())); }
     let name = req.name.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(&proj.name).to_string();
-    let (pid, dir_str) = (proj.id.clone(), canon.to_string_lossy().into_owned());
-    st.db.run(move |c| crate::storage::linked_ws::upsert(c, &pid, &name, &dir_str, crate::auth::unix_now())).await?;
+    let (pid, pid_thr, dir_str, dir_thr) = (proj.id.clone(), proj.id.clone(), canon.to_string_lossy().into_owned(), canon.to_string_lossy().into_owned());
+    st.db.run(move |c| {
+        crate::storage::linked_ws::upsert(c, &pid, &name, &dir_str, crate::auth::unix_now())?;
+        c.execute("UPDATE threads SET workspace_path = ?1 WHERE LOWER(workspace_id) = LOWER(?2)", rusqlite::params![dir_thr, pid_thr])
+            .map_err(|e| AppError::Internal(format!("update thread workspace_path: {e}")))?;
+        Ok(())
+    }).await?;
+    let agy_id = crate::runner::agy_project::resolve_or_create(&st.config, &canon, Some(&proj.id));
     let info = crate::workspace::all_projects(&st).await?.into_iter().find(|p| p.id == proj.id)
         .ok_or_else(|| AppError::Internal("Không đọc lại được project sau khi cập nhật.".into()))?;
+    let _ = agy_id;
     Ok(Json(info))
 }
 

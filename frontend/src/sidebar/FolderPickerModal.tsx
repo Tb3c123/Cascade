@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type WorkspaceInfo, browseDirs } from "../api";
+import { type WorkspaceInfo, browseDirs, createDir } from "../api";
 import { IconFolder } from "../shared/icons";
 import { Modal } from "../shared/Modal";
 import { vi } from "../shared/vi";
@@ -16,6 +16,7 @@ export function FolderPickerModal({ initialPath, onClose, onPick }: {
   const [current, setCurrent] = useState(initialPath ?? "");
   const [parent, setParent] = useState<string | null>(null);
   const [dirs, setDirs] = useState<{ name: string; path: string }[]>([]);
+  const [newName, setNewName] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -31,6 +32,17 @@ export function FolderPickerModal({ initialPath, onClose, onPick }: {
   };
 
   useEffect(() => { void load(initialPath || undefined); }, [initialPath]);
+
+  const mkdir = async () => {
+    const trimmed = newName.trim();
+    if (!trimmed || !current.trim() || loading) return;
+    setLoading(true); setErr("");
+    try {
+      const res = await createDir(current.trim(), trimmed);
+      setNewName("");
+      await load(res.path);
+    } catch (e) { setErr(e instanceof Error && e.message ? e.message : vi.errors.generic); setLoading(false); }
+  };
 
   return (
     <Modal title={vi.sidebar.pickFolder} onClose={onClose}>
@@ -51,6 +63,11 @@ export function FolderPickerModal({ initialPath, onClose, onPick }: {
             <IconFolder /><span>{d.name}</span>
           </button>
         ))}
+      </div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+        <input style={{ flex: 1 }} value={newName} placeholder="Tên thư mục con mới…"
+          onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void mkdir(); }} />
+        <button type="button" className="btn ghost" disabled={loading || !newName.trim()} onClick={() => void mkdir()}>+ Tạo thư mục</button>
       </div>
       <button type="button" className="btn primary" style={{ width: "100%", height: 38 }} disabled={!current.trim()}
         onClick={() => { onPick(current.trim()); onClose(); }}>

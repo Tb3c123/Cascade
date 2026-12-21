@@ -34,6 +34,10 @@ export function browseDirs(path?: string): Promise<{ current: string; parent: st
   return apiFetch(`/api/fs/dirs${qs}`);
 }
 
+export function createDir(parent: string, name: string): Promise<{ path: string }> {
+  return apiFetch("/api/fs/dirs", { method: "POST", body: jsonBody({ parent, name }) });
+}
+
 export function updateWorkspaceFolder(id: string, input: { name?: string; path: string }): Promise<WorkspaceInfo> {
   return apiFetch<WorkspaceInfo>(`/api/workspaces/${encodeURIComponent(id)}`, { method: "PATCH", body: jsonBody(input) });
 }

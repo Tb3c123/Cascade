@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from "react";
 import type { CreateWorkspaceInput, ThreadRow, WorkspaceInfo } from "../api";
-import { IconChevron, IconFolder, IconPlus } from "../shared/icons";
+import { IconChevron, IconPlus } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { LinkFolderModal } from "./FolderPickerModal";
 import { ProjectGroup } from "./ProjectGroup";
@@ -28,7 +28,7 @@ export interface ProjectTreeProps {
 }
 
 export function ProjectTree(p: ProjectTreeProps) {
-  const [creatingMode, setCreatingMode] = useState<"create" | "link" | null>(null);
+  const [creating, setCreating] = useState(false);
   const [editingProj, setEditingProj] = useState<WorkspaceInfo | null>(null);
   const [deletingProj, setDeletingProj] = useState<WorkspaceInfo | null>(null);
   const projectCollapse = useState<Record<string, boolean>>({});
@@ -101,14 +101,9 @@ export function ProjectTree(p: ProjectTreeProps) {
           <span>{vi.sidebar.projects}</span>
           <div style={{ display: "flex", gap: 2 }}>
             {p.onCreateProject && (
-              <>
-                <button type="button" className="btn icon ghost" aria-label={vi.sidebar.linkFolder} title={vi.sidebar.linkFolder} onClick={() => setCreatingMode("link")}>
-                  <IconFolder />
-                </button>
-                <button type="button" className="btn icon ghost" aria-label={vi.sidebar.newProject} title={vi.sidebar.newProject} onClick={() => setCreatingMode("create")}>
-                  <IconPlus />
-                </button>
-              </>
+              <button type="button" className="btn icon ghost" aria-label={vi.sidebar.newProject} title={vi.sidebar.newProject} onClick={() => setCreating(true)}>
+                <IconPlus />
+              </button>
             )}
         <button type="button" className="btn icon ghost" aria-label={toggleLabel} title={toggleLabel} onClick={toggleAll}>
           <IconChevron style={{ transform: allCollapsed ? undefined : "rotate(90deg)" }} />
@@ -127,8 +122,8 @@ export function ProjectTree(p: ProjectTreeProps) {
           {free.length === 0 && <div className="free-empty">{vi.sidebar.emptyThreads}</div>}
         </section>
       )}
-      {creatingMode && p.onCreateProject && (
-        <CreateProjectModal initialMode={creatingMode} onClose={() => setCreatingMode(null)} onCreate={p.onCreateProject} />
+      {creating && p.onCreateProject && (
+        <CreateProjectModal onClose={() => setCreating(false)} onCreate={p.onCreateProject} />
       )}
       {editingProj && p.onUpdateProjectFolder && (
         <LinkFolderModal workspace={editingProj} onClose={() => setEditingProj(null)} onSave={p.onUpdateProjectFolder} />

@@ -88,6 +88,24 @@ async fn browse_dirs_and_patch_workspace_folder() {
     assert_eq!(st, StatusCode::OK);
     assert!(listed["dirs"].as_array().unwrap().iter().any(|d| d["name"] == "my_app"));
 
+    let mk_req = Request::builder()
+        .method("POST").uri("/api/fs/dirs")
+        .header(header::COOKIE, &cookie).header("x-csrf-token", &csrf)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "parent": sub.to_string_lossy(), "name": "new_sub" }).to_string())).unwrap();
+    let (mst, _, mk) = send(&app.router, mk_req).await;
+    assert_eq!(mst, StatusCode::OK);
+    assert!(mk["path"].as_str().unwrap().ends_with("new_sub"));
+
+    let thr_req = Request::builder()
+        .method("POST").uri("/api/threads")
+        .header(header::COOKIE, &cookie).header("x-csrf-token", &csrf)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "title": "Old cwd", "workspace_id": "homenas" }).to_string())).unwrap();
+    let (tst, _, thr) = send(&app.router, thr_req).await;
+    assert_eq!(tst, StatusCode::CREATED);
+    let tid = thr["id"].as_str().unwrap().to_string();
+
     let patch_req = Request::builder()
         .method("PATCH")
         .uri("/api/workspaces/homenas")
@@ -101,4 +119,9 @@ async fn browse_dirs_and_patch_workspace_folder() {
     assert_eq!(updated["id"], "homenas");
     assert_eq!(updated["name"], "HomeNas Linked");
     assert_eq!(updated["kind"], "linked");
+
+    let get_thr = Request::builder().uri(format!("/api/threads/{tid}")).header(header::COOKIE, &cookie).body(Body::empty()).unwrap();
+    let (gst, _, thr_after) = send(&app.router, get_thr).await;
+    assert_eq!(gst, StatusCode::OK);
+    assert_eq!(thr_after["thread"]["workspace_path"].as_str().unwrap(), target.canonicalize().unwrap().to_string_lossy());
 }

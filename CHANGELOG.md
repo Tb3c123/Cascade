@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.12.4] — 21/12/2026
+- Gỡ nút **Liên kết thư mục** bị trùng trên hàng `DỰ ÁN` ở Sidebar (chỉ giữ nút `+` mở hộp thoại 2 tab *Tạo dự án* / *Liên kết thư mục*).
+- Thêm **+ Tạo thư mục** trực tiếp trong hộp thoại chọn thư mục (`POST /api/fs/dirs`).
+- Khi đổi/gắn thư mục cho project có sẵn (`PATCH /api/workspaces/:id`), tự động đồng bộ project JSON của `agy` (`agy_project::resolve_or_create`) và cập nhật `workspace_path` cho các hội thoại hiện có để cả 3 CLI (`agy`, `claude`, `codex`) chạy đúng thư mục mới.
+
 ## [0.12.3] — 21/12/2026
 - Làm rõ UI **gắn, chọn & đổi thư mục Project** trên cả Web/NAS và Desktop: thêm nút **Liên kết thư mục** ngay cạnh `+` trên hàng `DỰ ÁN`, mục **Gắn / Đổi thư mục…** trong menu `⋮` của từng project có sẵn (`PATCH /api/workspaces/:id`), và hộp thoại duyệt thư mục trực tiếp trên Web/NAS (`GET /api/fs/dirs`).
 
