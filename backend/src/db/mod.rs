@@ -1,7 +1,7 @@
 //! SQLite connection pool wrapper running blocking queries off Tokio threads.
 
-pub mod attempt_repo;
-pub mod auth_repo;
+pub mod auth;
+pub use auth::{attempt_repo, auth_repo};
 pub mod cli_session_repo;
 pub mod ledger_repo;
 pub mod run_repo;

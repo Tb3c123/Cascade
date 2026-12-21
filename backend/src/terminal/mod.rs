@@ -5,6 +5,9 @@
 pub mod pty;
 #[cfg(unix)]
 pub mod relay;
+#[cfg(windows)]
+#[path = "win_relay.rs"]
+pub mod relay;
 pub mod routes;
 pub mod session;
 pub mod ticket;

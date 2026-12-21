@@ -18,6 +18,17 @@ fn norm_uri(uri: &str) -> String {
     uri.trim_end_matches('/').to_string()
 }
 
+/// Chuẩn hóa đường dẫn thành RFC 8089 `file://` URI (hỗ trợ cả Windows `\\?\D:\...`).
+pub fn path_to_file_uri_str(raw: &str) -> String {
+    let s = raw.strip_prefix(r"\\?\").unwrap_or(raw).replace('\\', "/");
+    let trimmed = s.trim_end_matches('/');
+    if trimmed.starts_with('/') { format!("file://{trimmed}") } else { format!("file:///{trimmed}") }
+}
+
+fn path_to_file_uri(path: &Path) -> String {
+    path_to_file_uri_str(&path.to_string_lossy())
+}
+
 fn project_uris(v: &Value) -> Vec<String> {
     let list = v.pointer("/projectResources/resources").and_then(Value::as_array);
     list.into_iter().flatten().filter_map(|r| {
@@ -36,7 +47,7 @@ fn uuid_v4() -> Option<String> {
 /// Trả id project của `cwd`; chưa có thì tạo tệp mới. Mọi lỗi đều trả `None` để phiên chat vẫn chạy.
 pub fn resolve_in(dir: &Path, cwd: &Path) -> Option<String> {
     let cwd = fs::canonicalize(cwd).ok().filter(|p| p.is_dir())?;
-    let uri = norm_uri(&format!("file://{}", cwd.display()));
+    let uri = path_to_file_uri(&cwd);
     let _guard = CREATE_LOCK.lock().ok()?;
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
@@ -65,7 +76,7 @@ pub fn resolve_or_create(config: &AppConfig, cwd: &Path, workspace_id: Option<&s
 /// Xoá tệp project JSON của `agy` ứng với `cwd` (bỏ qua `default-cli-project`).
 pub fn remove_in(dir: &Path, cwd: &Path) -> bool {
     let Ok(real) = fs::canonicalize(cwd) else { return false };
-    let uri = norm_uri(&format!("file://{}", real.display()));
+    let uri = path_to_file_uri(&real);
     let Ok(_guard) = CREATE_LOCK.lock() else { return false };
     let mut removed = false;
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -118,5 +129,12 @@ mod tests {
     #[test]
     fn unwritable_dir_or_missing_cwd_is_none() {
         assert!(resolve_in(&tmp("c").join("p"), &PathBuf::from("/không/có/thư/mục")).is_none());
+    }
+
+    #[test]
+    fn file_uri_handles_unix_and_windows_paths() {
+        assert_eq!(path_to_file_uri_str("/mnt/disk1/app/"), "file:///mnt/disk1/app");
+        assert_eq!(path_to_file_uri_str(r"\\?\D:\Projects\my-app\"), "file:///D:/Projects/my-app");
+        assert_eq!(path_to_file_uri_str(r"C:\Users\dev\repo"), "file:///C:/Users/dev/repo");
     }
 }

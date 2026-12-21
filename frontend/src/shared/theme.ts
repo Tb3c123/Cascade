@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getStored } from "./alertStorage";
+import { getStored } from "./hooks/alertStorage";
 
 export type Theme = "dark" | "light";
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { type OverviewResp, type WorkerRunEntry, type WorkspaceInfo, getProjectOverview } from "../api";
 import { IconX } from "../shared/icons";
 import { KanboardDrawer } from "../topbar/KanboardDrawer";
-import { DesignPane } from "./DesignPane";
+import { DesignPane } from "./design/DesignPane";
 import { FilePane } from "./FilePane";
 import { OverviewDrawer } from "./OverviewDrawer";
 import { ReviewPane } from "./review/ReviewPane";

@@ -1,5 +1,5 @@
-import { apiFetch, jsonBody } from "./client";
-import type { KanboardBoardResp, KanboardComment } from "./types";
+import { apiFetch, jsonBody } from "../client";
+import type { KanboardBoardResp, KanboardComment } from "../types";
 
 interface TaskUpdate {
   project_id: number;

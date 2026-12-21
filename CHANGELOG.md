@@ -2,6 +2,14 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.13.0] — 21/12/2026
+- Xử lý toàn bộ 4 lưu ý kiến trúc từ `REPORT-kien-truc-he-thong.html` (đóng nợ kỹ thuật `#109`):
+  - Chuẩn hóa RFC 8089 `file://` URI cho cả Windows (`\\?\D:\...` → `file:///D:/...`) và Unix trong `backend/src/runner/agy_project.rs` kèm unit test.
+  - Tách 5 thư mục vượt 10 tệp mã về `≤ 10` tệp (`backend/src/api/`, `backend/src/db/`, `frontend/src/api/`, `frontend/src/overview/`, `frontend/src/shared/`).
+  - Thêm kiểm thử `frontend/tests/diffParse.test.mjs` và script `npm test` (`node --test`).
+  - Hỗ trợ **ConPTY Windows** cho terminal web qua `portable-pty` (`#[cfg(windows)]` tại `backend/src/terminal/win_relay.rs`).
+  - Thêm cấu hình **code-signing có điều kiện** (Apple Developer ID & Tauri signing key) trong `.github/workflows/desktop-release.yml`.
+
 ## [0.12.5] — 21/12/2026
 - Tối ưu tốc độ build Desktop trên GitHub Actions: chỉ build macOS Apple Silicon (`aarch64-apple-darwin`) và Windows NSIS (`.exe`), bỏ `staticlib`/`cdylib`, dùng `lto = "thin"` + `codegen-units = 16`, sửa lỗi thiếu lockfile `desktop/package-lock.json` và bổ sung hướng dẫn cài đặt 3 bước trong Release.
 

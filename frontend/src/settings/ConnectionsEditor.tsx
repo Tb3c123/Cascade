@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getKanboardConfig, getStitchConfig, saveKanboardConfig, saveStitchConfig } from "../api";
-import type { NotifPerm } from "../shared/useThreadAlerts";
+import type { NotifPerm } from "../shared/hooks/useThreadAlerts";
 import { vi } from "../shared/vi";
 
 export interface ConnDraft {

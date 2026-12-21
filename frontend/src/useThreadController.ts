@@ -3,7 +3,7 @@ import { ApiError, attachSession, createThread, deleteThread, deleteWorkspace, g
 import type { PatchThreadReq } from "./api/threads";
 // biome-ignore format: compact
 import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
-import { getStored } from "./shared/alertStorage";
+import { getStored } from "./shared/hooks/alertStorage";
 import { vi } from "./shared/vi";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.

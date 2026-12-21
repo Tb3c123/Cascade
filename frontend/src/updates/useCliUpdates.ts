@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { type CliUpdateInfo, getUpdates } from "../api/updates";
-import { getStored } from "../shared/alertStorage";
+import { getStored } from "../shared/hooks/alertStorage";
 import { useCliJobs } from "./useCliJobs";
 
 const SEEN_KEY = "cascade_updates_seen";

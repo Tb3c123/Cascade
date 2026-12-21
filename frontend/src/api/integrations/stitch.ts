@@ -1,4 +1,4 @@
-import { apiFetch, jsonBody } from "./client";
+import { apiFetch, jsonBody } from "../client";
 
 export interface StitchConfigResp {
   configured: boolean;

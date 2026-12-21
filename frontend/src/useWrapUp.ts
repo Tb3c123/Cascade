@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { rolloverThread } from "./api";
 import type { CliName, SendMessageReq, ThreadRow, TierName } from "./api/types";
 import type { useChatStream } from "./chat/useChatStream";
-import { HANDOFF_REQUEST } from "./shared/handoffPrompt";
+import { HANDOFF_REQUEST } from "./shared/hooks/handoffPrompt";
 import { vi } from "./shared/vi";
 
 type Chat = Omit<ReturnType<typeof useChatStream>, "workersByMsg">;

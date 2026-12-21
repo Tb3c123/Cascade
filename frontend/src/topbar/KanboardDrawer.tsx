@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
-import * as kanboard from "../api/kanboard";
+import * as kanboard from "../api/integrations/kanboard";
 import type { KanboardBoardResp, KanboardComment, WorkspaceInfo } from "../api/types";
 import { Modal } from "../shared/Modal";
 import { useBusy } from "../shared/busy/useBusy";

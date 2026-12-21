@@ -52,6 +52,14 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Code-signing tùy chọn: chỉ bật khi repo có cấu hình secrets tương ứng.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: desktop
           args: ${{ matrix.args }}
@@ -62,7 +70,7 @@ jobs:
 
             **Cài đặt nhanh:**
             1. Tải đúng tệp cài cho máy bạn ở mục Assets bên dưới.
-            2. Mở app (lần đầu có thể cần xác nhận SmartScreen / Gatekeeper vì chưa ký code-sign).
+            2. Mở app (nếu chưa ký code-sign, lần đầu có thể cần xác nhận SmartScreen / Gatekeeper).
             3. Cài sẵn `agy`, `claude` hoặc `codex` trên máy và đăng nhập để dùng ngay (Local-first, không cần Docker).
           releaseDraft: true
           prerelease: false

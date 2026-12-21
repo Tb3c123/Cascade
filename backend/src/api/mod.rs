@@ -1,18 +1,16 @@
 //! Axum HTTP router and health endpoint for Cascade.
 
-pub mod attachment_routes;
+pub mod workspace;
+pub use workspace::{attachment_routes, storage_routes, workspace_crud, workspace_routes};
 pub mod auth_routes;
 pub mod chat_routes;
 pub mod integrations;
 pub mod quota_routes;
 pub mod settings_routes;
 pub mod static_files;
-pub mod storage_routes;
 pub mod thread_actions;
 pub mod thread_routes;
 pub mod update_routes;
-pub mod workspace_crud;
-pub mod workspace_routes;
 
 use crate::state::AppState;
 use axum::extract::{DefaultBodyLimit, State};

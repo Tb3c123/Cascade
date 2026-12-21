@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 // biome-ignore format: compact
-import { type StitchScreensResp, getStitchScreens, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchFileUrl, stitchProjectId } from "../api";
+import { type StitchScreensResp, getStitchScreens, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchFileUrl, stitchProjectId } from "../../api";
 import { DesignSwatches } from "./DesignSwatches";
-import { StitchLinker } from "./stitch/StitchLinker";
+import { StitchLinker } from "../stitch/StitchLinker";
 
 interface ScreenCard {
   id: string;

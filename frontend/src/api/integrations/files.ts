@@ -1,5 +1,5 @@
-import { apiFetch } from "./client";
-import type { FileReadResp } from "./types";
+import { apiFetch } from "../client";
+import type { FileReadResp } from "../types";
 
 export interface FileSearchItem {
   path: string;
