@@ -1,6 +1,6 @@
 //! Nhánh Git đang mở của workspace, đọc thẳng từ `.git/HEAD` nên không phải gọi `git`.
 use super::OverviewQuery;
-use crate::api::integrations::stitch::resolve_ws_dir;
+use crate::api::integrations::stitch::resolve_ws_dir_state;
 use crate::auth::middleware::AuthSession;
 use crate::state::AppState;
 use axum::{extract::{Query, State}, Json};
@@ -25,7 +25,7 @@ pub fn current_branch(dir: &Path) -> Option<String> {
 
 pub async fn get_branch(State(st): State<AppState>, AuthSession(_): AuthSession, Query(q): Query<OverviewQuery>) -> Json<Value> {
     let ws = q.workspace_id.as_deref().filter(|w| !w.is_empty());
-    let branch = ws.and_then(|w| current_branch(&resolve_ws_dir(&st.config, Some(w))));
+    let branch = match ws { Some(w) => current_branch(&resolve_ws_dir_state(&st, Some(w)).await), None => None };
     Json(json!({ "branch": branch }))
 }
 

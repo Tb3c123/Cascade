@@ -1,0 +1,11 @@
+{
+  "name": "cascade-desktop",
+  "private": true,
+  "version": "0.12.2",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

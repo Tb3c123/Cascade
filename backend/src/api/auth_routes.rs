@@ -32,7 +32,7 @@ fn with_cookie(status: StatusCode, cookie: String, body: serde_json::Value) -> R
     resp
 }
 
-pub async fn me(State(st): State<AppState>, headers: HeaderMap) -> Result<Json<serde_json::Value>, AppError> {
+pub async fn me(State(st): State<AppState>, headers: HeaderMap) -> Result<Response, AppError> {
     let raw = extract_cookie(&headers);
     let now = unix_now();
     let (configured, sess) = st.db.run(move |conn| {
@@ -43,10 +43,16 @@ pub async fn me(State(st): State<AppState>, headers: HeaderMap) -> Result<Json<s
         };
         Ok((cfg.is_some(), row))
     }).await?;
-    let (stage, csrf) = sess.filter(|s| s.expires_at > now).map(|s| {
+    let active = sess.filter(|s| s.expires_at > now);
+    if crate::config::is_local_desktop() && active.as_ref().is_none_or(|s| s.stage != "active") {
+        let issued = st.db.run(move |conn| issue_session(conn, &st.config.master_key, "active", ACTIVE_STAGE_TTL)).await?;
+        let cookie = build_cookie(&issued.raw_token, ACTIVE_STAGE_TTL, false);
+        return Ok(with_cookie(StatusCode::OK, cookie, json!({ "setup_required": false, "stage": "active", "csrf_token": issued.raw_csrf })));
+    }
+    let (stage, csrf) = active.map(|s| {
         (Some(s.stage), Some(derive_csrf(&st.config.master_key, &s.token_hash)))
     }).unwrap_or((None, None));
-    Ok(Json(json!({ "setup_required": !configured, "stage": stage, "csrf_token": csrf })))
+    Ok((StatusCode::OK, Json(json!({ "setup_required": !configured, "stage": stage, "csrf_token": csrf }))).into_response())
 }
 
 pub async fn setup(

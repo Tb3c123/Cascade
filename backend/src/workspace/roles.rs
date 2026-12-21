@@ -2,7 +2,8 @@
 
 use crate::config::AppConfig;
 use crate::error::AppError;
-use crate::workspace::discovery::discover_projects;
+use crate::storage::linked_ws::LinkedWorkspace;
+use crate::workspace::discovery::discover_with_linked;
 use serde::Serialize;
 use serde_yaml::Value;
 use std::fs;
@@ -35,6 +36,14 @@ pub fn list_roles_for_workspace(
     config: &AppConfig,
     workspace_id: Option<&str>,
 ) -> Result<Vec<AgentRoleInfo>, AppError> {
+    list_roles_with_linked(config, &[], workspace_id)
+}
+
+pub fn list_roles_with_linked(
+    config: &AppConfig,
+    linked: &[LinkedWorkspace],
+    workspace_id: Option<&str>,
+) -> Result<Vec<AgentRoleInfo>, AppError> {
     let ws = workspace_id.map(str::trim).filter(|s| !s.is_empty());
     match ws {
         None | Some("sandbox") => Ok(vec![AgentRoleInfo {
@@ -52,7 +61,7 @@ pub fn list_roles_for_workspace(
             memory_file: Some("./shared/memory/USER.md".to_string()),
         }]),
         Some(id) => {
-            let projects = discover_projects(&config.workspace_root)?;
+            let projects = discover_with_linked(&config.workspace_root, linked)?;
             let proj = projects
                 .into_iter()
                 .find(|p| p.id.eq_ignore_ascii_case(id))

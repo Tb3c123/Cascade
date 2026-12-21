@@ -18,8 +18,15 @@ export async function listWorkspaces(): Promise<WorkspaceInfo[]> {
   return (await apiFetch<Items<WorkspaceInfo>>("/api/workspaces")).items;
 }
 
-export function createWorkspace(name: string): Promise<WorkspaceInfo> {
-  return apiFetch<WorkspaceInfo>("/api/workspaces", { method: "POST", body: jsonBody({ name }) });
+export interface CreateWorkspaceInput {
+  name?: string;
+  mode?: "create" | "link";
+  path?: string;
+}
+
+export function createWorkspace(input: string | CreateWorkspaceInput): Promise<WorkspaceInfo> {
+  const body = typeof input === "string" ? { name: input } : input;
+  return apiFetch<WorkspaceInfo>("/api/workspaces", { method: "POST", body: jsonBody(body) });
 }
 
 export function deleteWorkspace(id: string, deleteFiles = false) {

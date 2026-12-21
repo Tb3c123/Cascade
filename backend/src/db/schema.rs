@@ -126,6 +126,7 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
          WHERE preferred_model = '' AND preferred_cli IN ('agy', 'auto');",
     );
     crate::worktree::store::init(conn)?;
+    crate::storage::linked_ws::init(conn)?;
     crate::db::ledger_repo::init(conn)
 }
 

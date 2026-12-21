@@ -53,7 +53,15 @@ pub fn link_shared(repo: &Path, worktree: &Path) -> Vec<String> {
         if let Some(parent) = dst.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if std::os::unix::fs::symlink(&src, &dst).is_ok() {
+        #[cfg(unix)]
+        let ok = std::os::unix::fs::symlink(&src, &dst).is_ok();
+        #[cfg(windows)]
+        let ok = if src.is_dir() {
+            std::os::windows::fs::symlink_dir(&src, &dst).is_ok()
+        } else {
+            std::os::windows::fs::symlink_file(&src, &dst).is_ok()
+        };
+        if ok {
             linked.push(rel);
         }
     }

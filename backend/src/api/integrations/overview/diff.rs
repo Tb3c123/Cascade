@@ -3,7 +3,7 @@
 //! worktree: từ chỗ tách khỏi nhánh gốc) và `last` (commit gần nhất). Chat có worktree thì đọc diff trong worktree.
 //! Diff bị cắt ở ranh giới tệp khi vượt `MAX_BYTES`; tệp mới lớn hơn `MAX_NEW_FILE` chỉ ghi tên.
 
-use crate::api::integrations::stitch::resolve_ws_dir;
+use crate::api::integrations::stitch::resolve_ws_dir_state;
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::orchestrator::turn_end;
@@ -104,7 +104,7 @@ pub async fn get_diff(
     AuthSession(_): AuthSession,
     Query(q): Query<DiffQuery>,
 ) -> Result<Json<Value>, AppError> {
-    let mut dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
+    let mut dir = resolve_ws_dir_state(&st, q.workspace_id.as_deref()).await;
     let scope = q.scope.unwrap_or_else(|| "uncommitted".into());
     let (turn, wt) = match q.thread_id.filter(|t| !t.is_empty()) {
         Some(t) => st.db.run(move |c| Ok((turn_end::base_head(c, &t)?, store::get(c, &t)?))).await?,

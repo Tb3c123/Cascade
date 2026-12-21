@@ -87,7 +87,7 @@ pub fn prepare_mcp_and_env(
             McpTempGuard(None)
         }
         "claude" => {
-            let path = PathBuf::from(format!("/tmp/cascade-mcp-{}.json", spec.thread_id));
+            let path = std::env::temp_dir().join(format!("cascade-mcp-{}.json", spec.thread_id));
             let mut servers = json!({"cascade_context": {"command": "python3", "args": [script], "env": env}});
             if !stitch_key.is_empty() {
                 servers["mcp-stitch"] = json!({"type": "http", "url": "https://stitch.googleapis.com/mcp", "headers": {"X-Goog-Api-Key": stitch_key}});

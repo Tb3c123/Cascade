@@ -5,7 +5,7 @@ use crate::auth::{random_hex, unix_now};
 use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::workspace::{catalog, resolve_workspace_cwd, roles};
+use crate::workspace::{catalog, roles};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
@@ -100,8 +100,9 @@ pub async fn create_thread(
     validate_cli_pref(&cli, &tier)?;
 
     let id = format!("thr_{}", random_hex::<8>()?);
-    let (ws_id, cwd) = resolve_workspace_cwd(&st.config, req.workspace_id.as_deref(), &id)?;
-    let avail_roles = roles::list_roles_for_workspace(&st.config, ws_id.as_deref())?;
+    let linked = st.db.run(crate::storage::linked_ws::list).await?;
+    let (ws_id, cwd) = crate::workspace::resolve_workspace_cwd_with_linked(&st.config, &linked, req.workspace_id.as_deref(), &id)?;
+    let avail_roles = roles::list_roles_with_linked(&st.config, &linked, ws_id.as_deref())?;
     let role = req
         .agent_role
         .unwrap_or_else(|| avail_roles.first().map(|r| r.id.clone()).unwrap_or_else(|| "free".into()));

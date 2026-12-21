@@ -80,6 +80,10 @@ fn cfg_var(suffix: &str) -> Result<String, env::VarError> {
     env::var(format!("CASCADE_{suffix}"))
 }
 
+pub fn is_local_desktop() -> bool {
+    matches!(cfg_var("LOCAL_DESKTOP").ok().as_deref(), Some("1" | "true" | "TRUE"))
+}
+
 fn env_path_or(base: &Path, suffix: &str, child: &str) -> PathBuf {
     match cfg_var(suffix) {
         Ok(v) if !v.trim().is_empty() => PathBuf::from(v),

@@ -1,6 +1,7 @@
 //! Read-only workspace file preview & raw image access, confined to safe roots.
 use crate::config::AppConfig;
 use crate::error::AppError;
+use crate::storage::linked_ws::LinkedWorkspace;
 use crate::workspace::discovery;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -38,10 +39,10 @@ fn block_sensitive(raw: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-fn base_dir_for(config: &AppConfig, workspace_id: Option<&str>) -> PathBuf {
+fn base_dir_for(config: &AppConfig, linked: &[LinkedWorkspace], workspace_id: Option<&str>) -> PathBuf {
     let ws = workspace_id.map(str::trim).filter(|s| !s.is_empty() && *s != "sandbox" && *s != "__root__");
     if let Some(id) = ws {
-        if let Ok(projects) = discovery::discover_projects(&config.workspace_root) {
+        if let Ok(projects) = discovery::discover_with_linked(&config.workspace_root, linked) {
             if let Some(p) = projects.into_iter().find(|p| p.id.eq_ignore_ascii_case(id)) {
                 return p.dir;
             }
@@ -51,6 +52,15 @@ fn base_dir_for(config: &AppConfig, workspace_id: Option<&str>) -> PathBuf {
 }
 
 pub fn resolve_safe_path(config: &AppConfig, raw_path: &str, workspace_id: Option<&str>) -> Result<PathBuf, AppError> {
+    resolve_safe_path_with_linked(config, &[], raw_path, workspace_id)
+}
+
+pub fn resolve_safe_path_with_linked(
+    config: &AppConfig,
+    linked: &[LinkedWorkspace],
+    raw_path: &str,
+    workspace_id: Option<&str>,
+) -> Result<PathBuf, AppError> {
     let mut p = raw_path.trim();
     if let Some(stripped) = p.strip_prefix("file://") {
         p = stripped;
@@ -63,22 +73,18 @@ pub fn resolve_safe_path(config: &AppConfig, raw_path: &str, workspace_id: Optio
     }
     block_sensitive(p)?;
     let candidate = PathBuf::from(p);
-    let full = if candidate.is_absolute() { candidate } else { base_dir_for(config, workspace_id).join(candidate) };
+    let full = if candidate.is_absolute() { candidate } else { base_dir_for(config, linked, workspace_id).join(candidate) };
     let canon = fs::canonicalize(&full).map_err(|_| AppError::NotFound("Không tìm thấy tệp.".into()))?;
     block_sensitive(&canon.to_string_lossy())?;
 
     let ws_root = fs::canonicalize(&config.workspace_root).unwrap_or_else(|_| config.workspace_root.clone());
-    let home = env::var("HOME").unwrap_or_else(|_| "/root".into());
+    let home = env::var("HOME").or_else(|_| env::var("USERPROFILE")).unwrap_or_else(|_| "/root".into());
     let brain_dir = PathBuf::from(home).join(".gemini/antigravity-cli/brain");
     let brain = fs::canonicalize(&brain_dir).unwrap_or(brain_dir);
-    // Kit có thể nằm ngoài workspace (CASCADE_SHARED_DIR); trang Nguồn kiến thức mở tệp kit ở tab phải.
-    // Chỉ khi kit có thật: đường dẫn rỗng thì `starts_with` đúng với mọi tệp.
     let in_kit = fs::canonicalize(&config.shared_dir).is_ok_and(|kit| canon.starts_with(kit));
-    if canon.starts_with(&ws_root) || canon.starts_with(&brain) || in_kit {
-        Ok(canon)
-    } else {
-        Err(AppError::Forbidden("Đường dẫn ngoài phạm vi cho phép.".into()))
-    }
+    let in_linked = linked.iter().any(|lw| fs::canonicalize(&lw.dir).is_ok_and(|d| canon.starts_with(d)));
+    if canon.starts_with(&ws_root) || canon.starts_with(&brain) || in_kit || in_linked { Ok(canon) }
+    else { Err(AppError::Forbidden("Đường dẫn ngoài phạm vi cho phép.".into())) }
 }
 
 fn is_image_ext(ext: &str) -> bool {
@@ -86,7 +92,11 @@ fn is_image_ext(ext: &str) -> bool {
 }
 
 pub fn read_file_preview(config: &AppConfig, raw_path: &str, workspace_id: Option<&str>) -> Result<FilePreview, AppError> {
-    let full = resolve_safe_path(config, raw_path, workspace_id)?;
+    read_file_preview_with_linked(config, &[], raw_path, workspace_id)
+}
+
+pub fn read_file_preview_with_linked(config: &AppConfig, linked: &[LinkedWorkspace], raw_path: &str, workspace_id: Option<&str>) -> Result<FilePreview, AppError> {
+    let full = resolve_safe_path_with_linked(config, linked, raw_path, workspace_id)?;
     let meta = fs::metadata(&full).map_err(|e| AppError::Internal(format!("stat: {e}")))?;
     if !meta.is_file() {
         return Err(AppError::BadRequest("Không phải tệp.".into()));
@@ -111,7 +121,11 @@ pub fn read_file_preview(config: &AppConfig, raw_path: &str, workspace_id: Optio
 }
 
 pub fn read_raw_image(config: &AppConfig, raw_path: &str, workspace_id: Option<&str>) -> Result<(String, Vec<u8>), AppError> {
-    let full = resolve_safe_path(config, raw_path, workspace_id)?;
+    read_raw_image_with_linked(config, &[], raw_path, workspace_id)
+}
+
+pub fn read_raw_image_with_linked(config: &AppConfig, linked: &[LinkedWorkspace], raw_path: &str, workspace_id: Option<&str>) -> Result<(String, Vec<u8>), AppError> {
+    let full = resolve_safe_path_with_linked(config, linked, raw_path, workspace_id)?;
     let ext = full.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
     let content_type = match ext.as_str() {
         "png" => "image/png",

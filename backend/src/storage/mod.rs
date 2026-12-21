@@ -3,6 +3,7 @@
 pub mod agy;
 pub mod delete;
 pub mod inventory;
+pub mod linked_ws;
 pub mod native_cleanup;
 pub mod preview;
 pub mod scan;

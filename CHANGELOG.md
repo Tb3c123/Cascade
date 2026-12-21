@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.12.2] — 21/12/2026
+- Hỗ trợ **tạo & liên kết thư mục Project** (`linked_workspaces` trong SQLite): có thể liên kết bất kỳ thư mục mã nguồn có sẵn nào trên máy (`mode: "link"`) hoặc tạo project tại thư mục cha tùy chọn mà không xả file vào repo gốc; gỡ liên kết không bao giờ xóa thư mục gốc trên đĩa.
+- Chuẩn bị **ứng dụng Desktop native cho Windows & macOS** (`desktop/`, Tauri v2, Local-first): sửa 6 điểm tương thích Windows/macOS trong `backend/` (`taskkill` dừng cây tiến trình, `#[cfg(unix)]` cho PTY, `symlink_dir`/`symlink_file`, `std::env::temp_dir()`, bind `127.0.0.1:0`, tự đăng nhập khi chạy `CASCADE_LOCAL_DESKTOP=1`) và thêm workflow `.github/workflows/desktop-release.yml` tự động build `.msi`/`.exe` và `.dmg`/`.app`.
+
 ## [0.12.1] — 21/12/2026
 - Nâng cấp `delegate_to_cli` thêm công cụ `wait_delegate`: khi worker chạy quá 140s, MCP trả ngay `DELEGATE_RUNNING job_id=...` trước trần timeout 3 phút của `agy` để Lead gọi `wait_delegate` chờ tiếp im lặng trong cùng một lượt (loại bỏ hoàn toàn vòng lặp `schedule` 90 giây).
 - Nhắc bắt buộc in dòng badge `🎭 Role: <role> (<project>) | 🧩 Skills: <skills | none>` ở đầu câu trả lời cuối ngay trong `[Cascade Context]` (`header.rs`) và `AGENTS.local.md`.

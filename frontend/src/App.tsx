@@ -86,7 +86,7 @@ export function App() {
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
         onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
-        onCreateProject={async (name) => { const ws = await createWorkspace(name); data.refresh(); controller.startDraft(ws.id); }}
+        onCreateProject={async (input) => { const ws = await createWorkspace(input); data.refresh(); controller.startDraft(ws.id); }}
         onDeleteProject={async (id, deleteFiles) => { await controller.removeProject(id, deleteFiles, activeWsId === id); data.refresh(); }}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} onOpenFile={(path) => { setMenuOpen(false); openRight(path); }} />
       <main className="main">

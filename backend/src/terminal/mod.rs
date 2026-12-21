@@ -1,7 +1,9 @@
 //! Terminal web để đăng nhập claude và agy: tắt sẵn, bật và mỗi lần mở đều cần mã TOTP.
 //! Nhật ký chỉ ghi lúc mở, đóng, đổi cài đặt; không bao giờ ghi nội dung gõ hay hiện ra.
 
+#[cfg(unix)]
 pub mod pty;
+#[cfg(unix)]
 pub mod relay;
 pub mod routes;
 pub mod session;

@@ -39,6 +39,11 @@ pub fn resolve_ws_dir(config: &AppConfig, ws_id: Option<&str>) -> PathBuf {
     discover_projects(&config.workspace_root).unwrap_or_default().into_iter().find(|w| w.id == id).map(|w| w.dir).unwrap_or_else(|| config.workspace_root.clone())
 }
 
+pub async fn resolve_ws_dir_state(st: &AppState, ws_id: Option<&str>) -> PathBuf {
+    let Some(id) = ws_id.filter(|s| !s.is_empty() && *s != "__root__") else { return st.config.workspace_root.clone(); };
+    crate::workspace::all_projects(st).await.unwrap_or_default().into_iter().find(|w| w.id == id).map(|w| w.dir).unwrap_or_else(|| st.config.workspace_root.clone())
+}
+
 pub async fn get_config(State(st): State<AppState>, AuthSession(_): AuthSession) -> Json<Value> {
     let key = load_stitch_key(&st.config);
     let masked = if key.is_empty() { String::new() } else { crate::mcp::stitch_key::hint(&st.config).unwrap_or_else(|| "****".into()) };
@@ -70,7 +75,7 @@ pub async fn list_projects(State(st): State<AppState>, AuthSession(_): AuthSessi
 }
 
 pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSession, Query(q): Query<WsQuery>) -> Result<Json<Value>, AppError> {
-    let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
+    let dir = resolve_ws_dir_state(&st, q.workspace_id.as_deref()).await;
     let (design_md, local_screens) = (fs::read_to_string(dir.join("DESIGN.md")).ok(), local::scan_local_designs(&dir));
     let mut link = load_stitch_link(&st.config, q.workspace_id.as_deref());
     let key = load_stitch_key(&st.config);

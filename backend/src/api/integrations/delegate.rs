@@ -63,7 +63,7 @@ pub async fn delegate_cli(
     }
     emit_worker(&ch, &req, &worker_id, "started", Some(&req.prompt));
 
-    let cwd = req.cwd.as_deref().filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
+    let cwd = req.cwd.as_deref().filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let spec = RunSpec {
         thread_id: req.thread_id.clone(),
         workspace_id: None,

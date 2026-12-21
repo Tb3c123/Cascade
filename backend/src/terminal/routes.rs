@@ -4,6 +4,7 @@ use crate::auth::middleware::AuthSession;
 use crate::auth::session::check_origin;
 use crate::error::AppError;
 use crate::state::AppState;
+#[cfg(unix)]
 use crate::terminal::relay::{self, Opened};
 use crate::terminal::{self, session, ticket, Mode, Settings};
 use axum::extract::ws::WebSocketUpgrade;
@@ -134,15 +135,24 @@ pub async fn ws_terminal(
     let claim_id = claim.id;
     let ip = terminal::client_ip(&headers);
     terminal::audit(&st.config, "open", mode.as_str(), &ip, "");
-    let opened = Opened {
-        claim,
-        mode,
-        session_hash: sess.token_hash,
-        ip,
-        cols: q.cols.unwrap_or(100).clamp(20, 400),
-        rows: q.rows.unwrap_or(30).clamp(5, 200),
-    };
-    Ok(upgrade
-        .on_failed_upgrade(move |_| session::release(claim_id))
-        .on_upgrade(move |socket| relay::run(socket, st, opened)))
+    #[cfg(unix)]
+    {
+        let opened = Opened {
+            claim,
+            mode,
+            session_hash: sess.token_hash,
+            ip,
+            cols: q.cols.unwrap_or(100).clamp(20, 400),
+            rows: q.rows.unwrap_or(30).clamp(5, 200),
+        };
+        Ok(upgrade
+            .on_failed_upgrade(move |_| session::release(claim_id))
+            .on_upgrade(move |socket| relay::run(socket, st, opened)))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (upgrade, q, sess, ip, mode);
+        session::release(claim_id);
+        Err(AppError::BadRequest("Terminal web chưa hỗ trợ trên Windows.".into()))
+    }
 }

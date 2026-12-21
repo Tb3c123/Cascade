@@ -18,3 +18,47 @@ pub mod terminal;
 pub mod welcome;
 pub mod workspace;
 pub mod worktree;
+
+use crate::api::build_router;
+use crate::config::{is_local_desktop, AppConfig};
+use crate::db::{cli_session_repo, Db};
+use crate::error::AppError;
+use crate::state::AppState;
+use std::net::SocketAddr;
+
+pub async fn serve(
+    cfg: AppConfig,
+    ready_port: Option<tokio::sync::oneshot::Sender<u16>>,
+) -> Result<(), AppError> {
+    let db = Db::open(&cfg.db_path)?;
+    match db.run(cli_session_repo::fail_interrupted_runs).await {
+        Ok(0) => {}
+        Ok(n) => tracing::warn!("Đánh dấu {n} lượt chat bị ngắt do khởi động lại"),
+        Err(e) => tracing::error!("Không dọn được lượt chat dở: {e}"),
+    }
+    if let Some(intro) = std::env::var("CASCADE_WELCOME_FILE").ok().and_then(|p| std::fs::read_to_string(p).ok()) {
+        let root = cfg.workspace_root.clone();
+        if let Err(e) = db.run(move |conn| welcome::seed(conn, &root, &intro)).await {
+            tracing::error!("Không tạo được chat giới thiệu: {e}");
+        }
+    }
+    let ip = if is_local_desktop() { [127, 0, 0, 1] } else { [0, 0, 0, 0] };
+    let addr = SocketAddr::from((ip, cfg.port));
+    let app = build_router(AppState::new(cfg, db));
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .map_err(|e| AppError::Internal(format!("Bind {addr} error: {e}")))?;
+    let actual_port = listener.local_addr().map(|a| a.port()).unwrap_or(addr.port());
+    if let Some(tx) = ready_port {
+        let _ = tx.send(actual_port);
+    }
+    tracing::info!("Cascade server listening on http://{}:{actual_port}", addr.ip());
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .map_err(|e| AppError::Internal(format!("Server error: {e}")))
+}
+
+async fn shutdown_signal() {
+    let _ = tokio::signal::ctrl_c().await;
+}

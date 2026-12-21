@@ -3,7 +3,7 @@
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::workspace::{catalog, discovery, models, native_sessions, roles, slash};
+use crate::workspace::{catalog, models, native_sessions, roles, slash};
 use axum::extract::{Path, Query, State};
 use axum::Json;
 use serde::Deserialize;
@@ -19,7 +19,7 @@ pub async fn list_workspaces(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
 ) -> Result<Json<Value>, AppError> {
-    let items = discovery::discover_projects(&st.config.workspace_root)?;
+    let items = crate::workspace::all_projects(&st).await?;
     Ok(Json(json!({ "items": items })))
 }
 
@@ -28,7 +28,8 @@ pub async fn list_workspace_roles(
     AuthSession(_): AuthSession,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, AppError> {
-    let items = roles::list_roles_for_workspace(&st.config, Some(&id))?;
+    let linked = st.db.run(crate::storage::linked_ws::list).await?;
+    let items = roles::list_roles_with_linked(&st.config, &linked, Some(&id))?;
     Ok(Json(json!({ "items": items })))
 }
 

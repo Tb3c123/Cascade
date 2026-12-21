@@ -3,7 +3,7 @@ mod artifacts;
 pub mod branch;
 pub mod diff;
 
-use crate::api::integrations::stitch::{load_stitch_link, resolve_ws_dir};
+use crate::api::integrations::stitch::{load_stitch_link, resolve_ws_dir_state};
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
@@ -24,7 +24,7 @@ pub async fn get_overview(
     AuthSession(_): AuthSession,
     Query(q): Query<OverviewQuery>,
 ) -> Result<Json<Value>, AppError> {
-    let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
+    let dir = resolve_ws_dir_state(&st, q.workspace_id.as_deref()).await;
     let (changes, diff_text, added, deleted) = git_review(&dir);
     let ws = q.workspace_id.clone();
     let running_since = st.db.run(move |c| artifacts::running_since(c, ws.as_deref())).await.unwrap_or_default();
@@ -47,7 +47,7 @@ pub async fn search_files(
     AuthSession(_): AuthSession,
     Query(q): Query<SearchFilesQuery>,
 ) -> Result<Json<Value>, AppError> {
-    let dir = resolve_ws_dir(&st.config, q.workspace_id.as_deref());
+    let dir = resolve_ws_dir_state(&st, q.workspace_id.as_deref()).await;
     let needle = q.q.unwrap_or_default().trim().to_lowercase();
     let mut items = Vec::new();
     walk_files(&dir, "", 0, &needle, &mut items);

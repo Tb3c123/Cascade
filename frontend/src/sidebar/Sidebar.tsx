@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ThreadRow, WorkspaceInfo } from "../api";
+import type { CreateWorkspaceInput, ThreadRow, WorkspaceInfo } from "../api";
 import { IconPlus, IconSearch } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { ProjectTree } from "./ProjectTree";
@@ -20,7 +20,7 @@ export interface SidebarProps {
   onCreateThread: (workspaceId: string | null) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
-  onCreateProject?: (name: string) => Promise<void>;
+  onCreateProject?: (input: CreateWorkspaceInput) => Promise<void>;
   onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
   onOpenSettings: () => void;

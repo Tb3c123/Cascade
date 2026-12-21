@@ -20,7 +20,8 @@ pub async fn read_file(
     AuthSession(_): AuthSession,
     Query(q): Query<FileQuery>,
 ) -> Result<Json<file_reader::FilePreview>, AppError> {
-    let preview = file_reader::read_file_preview(&st.config, &q.path, q.workspace_id.as_deref())?;
+    let linked = st.db.run(crate::storage::linked_ws::list).await?;
+    let preview = file_reader::read_file_preview_with_linked(&st.config, &linked, &q.path, q.workspace_id.as_deref())?;
     Ok(Json(preview))
 }
 
@@ -29,6 +30,7 @@ pub async fn read_raw(
     AuthSession(_): AuthSession,
     Query(q): Query<FileQuery>,
 ) -> Result<Response, AppError> {
-    let (content_type, bytes) = file_reader::read_raw_image(&st.config, &q.path, q.workspace_id.as_deref())?;
+    let linked = st.db.run(crate::storage::linked_ws::list).await?;
+    let (content_type, bytes) = file_reader::read_raw_image_with_linked(&st.config, &linked, &q.path, q.workspace_id.as_deref())?;
     Ok(([(header::CONTENT_TYPE, content_type)], bytes).into_response())
 }

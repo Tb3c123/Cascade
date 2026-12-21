@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Cascade",
+  "version": "0.12.2",
+  "identifier": "com.cascade.desktop",
+  "build": {
+    "beforeBuildCommand": "node ../build_frontend.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Cascade",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 390,
+        "minHeight": 600
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../dist": "static",
+      "../../seed/shared": "shared"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 //! Dynamic project discovery scanning <CASCADE_WORKSPACE_ROOT>/*/project.yaml.
 
 use crate::error::AppError;
+use crate::storage::linked_ws::LinkedWorkspace;
 use serde::Serialize;
 use serde_yaml::Value;
 use std::fs;
@@ -20,6 +21,13 @@ pub struct WorkspaceInfo {
 }
 
 pub fn discover_projects(workspace_root: &Path) -> Result<Vec<WorkspaceInfo>, AppError> {
+    discover_with_linked(workspace_root, &[])
+}
+
+pub fn discover_with_linked(
+    workspace_root: &Path,
+    linked: &[LinkedWorkspace],
+) -> Result<Vec<WorkspaceInfo>, AppError> {
     let mut out = Vec::new();
     if workspace_root.is_dir() {
         out.push(WorkspaceInfo {
@@ -63,6 +71,27 @@ pub fn discover_projects(workspace_root: &Path) -> Result<Vec<WorkspaceInfo>, Ap
             seen.push(real);
             found.push(info);
         }
+    }
+    for lw in linked {
+        if !lw.dir.is_dir() {
+            continue;
+        }
+        let real = fs::canonicalize(&lw.dir).unwrap_or_else(|_| lw.dir.clone());
+        if seen.contains(&real) {
+            continue;
+        }
+        seen.push(real);
+        let manifest = lw.dir.join("project.yaml");
+        let kanboard_project_id = parse_project_manifest(&lw.id, &lw.dir, &manifest)
+            .and_then(|i| i.kanboard_project_id);
+        found.push(WorkspaceInfo {
+            id: lw.id.clone(),
+            name: lw.name.clone(),
+            dir: lw.dir.clone(),
+            kind: "linked".to_string(),
+            has_agents_md: lw.dir.join("AGENTS.md").is_file(),
+            kanboard_project_id,
+        });
     }
     found.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     out.extend(found);
