@@ -1,11 +1,11 @@
 [package]
 name = "cascade-desktop"
-version = "0.12.4"
+version = "0.12.5"
 edition = "2021"
 
 [lib]
 name = "cascade_desktop_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -16,3 +16,9 @@ tauri-plugin-dialog = "2"
 cascade-server = { path = "../../backend" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 16
+strip = true

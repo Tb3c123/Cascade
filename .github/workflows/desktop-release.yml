@@ -16,9 +16,11 @@ jobs:
       matrix:
         include:
           - platform: windows-latest
+            target: ""
             args: ""
           - platform: macos-latest
-            args: "--target universal-apple-darwin"
+            target: aarch64-apple-darwin
+            args: "--target aarch64-apple-darwin"
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -31,19 +33,17 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.target }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: |
-            backend -> target
-            desktop/src-tauri -> target
+          workspaces: desktop/src-tauri -> target
 
       - name: Install frontend & desktop deps
         run: |
           npm --prefix frontend ci
-          npm --prefix desktop ci
+          npm --prefix desktop install --no-audit --no-fund
 
       - name: Generate Tauri icons from assets/icon.svg
         run: npx --prefix desktop tauri icon assets/icon.svg
@@ -57,6 +57,12 @@ jobs:
           args: ${{ matrix.args }}
           tagName: v__VERSION__
           releaseName: "Cascade v__VERSION__"
-          releaseBody: "Bản cài đặt Desktop cho Windows (.msi/.exe) và macOS (.dmg/.app)."
+          releaseBody: |
+            Bộ cài đặt Desktop cho **Windows** (`.exe` NSIS) và **macOS Apple Silicon** (`.dmg`).
+
+            **Cài đặt nhanh:**
+            1. Tải đúng tệp cài cho máy bạn ở mục Assets bên dưới.
+            2. Mở app (lần đầu có thể cần xác nhận SmartScreen / Gatekeeper vì chưa ký code-sign).
+            3. Cài sẵn `agy`, `claude` hoặc `codex` trên máy và đăng nhập để dùng ngay (Local-first, không cần Docker).
           releaseDraft: true
           prerelease: false

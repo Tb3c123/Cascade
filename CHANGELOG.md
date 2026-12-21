@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.12.5] — 21/12/2026
+- Tối ưu tốc độ build Desktop trên GitHub Actions: chỉ build macOS Apple Silicon (`aarch64-apple-darwin`) và Windows NSIS (`.exe`), bỏ `staticlib`/`cdylib`, dùng `lto = "thin"` + `codegen-units = 16`, sửa lỗi thiếu lockfile `desktop/package-lock.json` và bổ sung hướng dẫn cài đặt 3 bước trong Release.
+
 ## [0.12.4] — 21/12/2026
 - Gỡ nút **Liên kết thư mục** bị trùng trên hàng `DỰ ÁN` ở Sidebar (chỉ giữ nút `+` mở hộp thoại 2 tab *Tạo dự án* / *Liên kết thư mục*).
 - Thêm **+ Tạo thư mục** trực tiếp trong hộp thoại chọn thư mục (`POST /api/fs/dirs`).
