@@ -43,7 +43,7 @@ class ContextMcpTest(unittest.TestCase):
         self.assertEqual(r[0]["result"]["protocolVersion"], "2024-11-05")
         names = [t["name"] for t in r[1]["result"]["tools"]]
         self.assertEqual(names, ["get_workspace_context", "get_thread_handoff", "save_handoff_note",
-                                 "save_workspace_context", "delegate_to_cli", "cascade_ask_question"])
+                                 "save_workspace_context", "delegate_to_cli", "wait_delegate", "cascade_ask_question"])
 
     def test_delegate_schema_supports_target_dispatch(self):
         tools = self.rpc({"method": "tools/list"})[0]["result"]["tools"]
@@ -72,6 +72,7 @@ class ContextMcpTest(unittest.TestCase):
     def test_delegate_and_question_need_internal_url(self):
         msg = self.call("delegate_to_cli", cli="claude", role="dev", prompt="x")
         self.assertIn("CASCADE_INTERNAL_URL", msg)
+        self.assertIn("job_id", self.call("wait_delegate", job_id="nope"))
         self.assertIn("Thiếu", self.call("cascade_ask_question", questions=[]))
         self.assertIn("CASCADE_INTERNAL_URL", self.call("cascade_ask_question", questions=[{"question": "Q?"}]))
 

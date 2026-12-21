@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cascade 1:1 context MCP server (stdio JSON-RPC 2.0, protocol 2024-11-05)."""
-import json, os, sqlite3, sys, urllib.error, urllib.request
+import json, os, sqlite3, sys
+from cascade_delegate_mcp import post_internal, start_delegate, wait_delegate
 E = lambda k, d=None: os.environ.get(k) or d
 CAP, WS_MAX_BYTES, NOTE_MAX_BYTES = 4000, 8192, 4096
 TOOLS = [
@@ -17,6 +18,8 @@ TOOLS = [
          "cli": {"type": "string", "enum": ["auto", "agy", "claude", "codex"]}, "workspace_id": {"type": "string"},
          "role": {"type": "string"}, "prompt": {"type": "string"}, "model": {"type": "string"}},
          "required": ["cli", "role", "prompt"]}},
+    {"name": "wait_delegate", "description": "Chờ tiếp một lượt delegate_to_cli đang chạy (trả DELEGATE_RUNNING) trong cùng lượt, không tạo tin nhắn chờ.",
+     "inputSchema": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]}},
     {"name": "cascade_ask_question", "description": "Hiển thị QuestionCard trắc nghiệm trên UI Cascade cho cả agy/claude/codex rồi kết thúc lượt chờ người dùng chọn.",
      "inputSchema": {"type": "object", "required": ["questions"], "properties": {"questions": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["question", "options"], "properties": {"question": {"type": "string"}, "header": {"type": "string"}, "multiSelect": {"type": "boolean"},
              "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}]
@@ -79,29 +82,16 @@ def save_ws_ctx(args):
     append_rolling(os.path.join(data, "workspaces", ws_id, "context.md"), block, WS_MAX_BYTES)
     return "Đã cập nhật context.md của workspace (rolling <= 8KB)."
 
-def post_internal(path, payload, timeout):
-    url, tok = E("CASCADE_INTERNAL_URL", ""), E("CASCADE_INTERNAL_TOKEN", "")
-    if not url or not tok:
-        return None, "Lỗi: Chưa cấu hình CASCADE_INTERNAL_URL hoặc CASCADE_INTERNAL_TOKEN."
-    target = f"{url.rsplit('/', 1)[0]}/{path}" if path else url
-    req = urllib.request.Request(target, data=json.dumps(payload).encode("utf-8"),
-                                 headers={"Content-Type": "application/json", "X-Internal-Token": tok}, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8")), None
-    except urllib.error.HTTPError as e:
-        return None, f"Lỗi HTTP {e.code}: {e.read().decode('utf-8', errors='ignore')}"
-    except Exception as e:  # noqa: BLE001
-        return None, f"Lỗi gọi {path or 'delegate_to_cli'}: {e}"
-
 def delegate_cli(args):
-    data, err = post_internal("", {
+    return start_delegate({
         "cli": args.get("cli", ""), "role": args.get("role", "worker"), "prompt": args.get("prompt", ""),
         "model": args.get("model"), "thread_id": E("CASCADE_THREAD_ID", ""), "run_id": E("CASCADE_RUN_ID", ""),
         "message_id": E("CASCADE_ACTIVE_MSG_ID", ""), "execution_mode": E("CASCADE_EXECUTION_MODE", "auto"),
         "cwd": E("CASCADE_WORKSPACE_DIR", ""), "workspace_id": args.get("workspace_id") or E("CASCADE_WORKSPACE_ID", ""),
-    }, 600)
-    return err if err else data.get("text", "")
+    })
+
+def wait_delegate_tool(args):
+    return wait_delegate(args.get("job_id", ""))
 
 def ask_question_tool(args):
     qs = args.get("questions") or []
@@ -117,7 +107,8 @@ def ask_question_tool(args):
 def call(name, args):
     fn = {"get_workspace_context": lambda _: workspace_context(), "get_thread_handoff": lambda _: thread_handoff(),
           "save_handoff_note": save_note, "save_workspace_context": save_ws_ctx,
-          "delegate_to_cli": delegate_cli, "cascade_ask_question": ask_question_tool}.get(name)
+          "delegate_to_cli": delegate_cli, "wait_delegate": wait_delegate_tool,
+          "cascade_ask_question": ask_question_tool}.get(name)
     if not fn: raise KeyError(name)
     return fn(args)
 

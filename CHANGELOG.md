@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.12.1] — 21/12/2026
+- Nâng cấp `delegate_to_cli` thêm công cụ `wait_delegate`: khi worker chạy quá 140s, MCP trả ngay `DELEGATE_RUNNING job_id=...` trước trần timeout 3 phút của `agy` để Lead gọi `wait_delegate` chờ tiếp im lặng trong cùng một lượt (loại bỏ hoàn toàn vòng lặp `schedule` 90 giây).
+- Nhắc bắt buộc in dòng badge `🎭 Role: <role> (<project>) | 🧩 Skills: <skills | none>` ở đầu câu trả lời cuối ngay trong `[Cascade Context]` (`header.rs`) và `AGENTS.local.md`.
+
 ## [0.12.0] — 21/12/2026
 - Hỗ trợ **MCP tùy chỉnh** (`Giai đoạn C`): thêm, sửa, xóa, bật/tắt, chọn CLI (`agy`, `claude`, `codex`), kiểm tra kết nối (`initialize` + `tools/list`) cho các MCP HTTP hoặc `stdio` ngoài danh mục gợi ý (ví dụ KOA Gateway). Khóa/biến môi trường được mã hóa bằng khóa chủ và không trả lại qua API.
 - Tự động quét và hiển thị **MCP cài ngoài (External)** từ `~/.claude.json`, `$CODEX_HOME/config.toml` và `agy mcp list` kèm nút *Quét lại* trong tab **Cài đặt › MCP**.

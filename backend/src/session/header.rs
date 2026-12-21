@@ -9,6 +9,7 @@ pub const END: &str = "[/Cascade Context]";
 
 // Câu cũ chỉ kể "điều tra, đề xuất" nên việc code xong bị coi là trả lời thường: nói rõ khi nào bắt buộc có báo cáo.
 pub const HTML_HINT: &str = "\nXong việc có sửa mã, phát hành, điều tra hoặc sự cố thì viết báo cáo .ai/REPORT-<việc>.html (kế hoạch: .ai/PLAN-<việc>.html) theo kỹ năng html-report TRƯỚC khi trả lời, rồi chỉ tóm tắt và nhắc đường dẫn trong chat. Chỉ hỏi đáp ngắn mới trả lời thẳng bằng chữ.";
+pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1 dòng rồi xuống dòng trống: 🎭 Role: <role> (<project>) | 🧩 Skills: <skills | none>.";
 
 pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
     let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
@@ -18,12 +19,12 @@ pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
         thread.skills.iter().map(|s| format!("dev_skills/{s}/SKILL.md")).collect::<Vec<_>>().join(", ")
     };
     let delegate_hint = format!(
-        "\nĐang chạy trong Cascade UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli để stream SubAgentCard & ThinkingBox lên UI. Khi cần hỏi người dùng (như /grill-me), KHÔNG dùng ask_question/AskUserQuestion nội bộ (trả rỗng ở headless); hãy gọi MCP tool cascade_ask_question (hoặc xuất [CASCADE_QUESTION]{{\"id\":\"q1\",\"questions\":[...]}}[/CASCADE_QUESTION]) rồi kết thúc lượt chờ trả lời.",
+        "\nĐang chạy trong Cascade UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli để stream SubAgentCard & ThinkingBox lên UI (nếu trả DELEGATE_RUNNING job_id=..., gọi wait_delegate để chờ tiếp trong cùng lượt, không dùng schedule báo chờ). Khi cần hỏi người dùng (như /grill-me), KHÔNG dùng ask_question/AskUserQuestion nội bộ (trả rỗng ở headless); hãy gọi MCP tool cascade_ask_question (hoặc xuất [CASCADE_QUESTION]{{\"id\":\"q1\",\"questions\":[...]}}[/CASCADE_QUESTION]) rồi kết thúc lượt chờ trả lời.",
         thread.id
     );
     let mut out = format!(
         "{START}\nWorkspace: {ws} | Role: {} | Mode: {}\n\
-         Tuân thủ AGENTS.md trong workspace. Skills (lazy-load nếu cần): {skills}{delegate_hint}{}",
+         Tuân thủ AGENTS.md trong workspace. Skills (lazy-load nếu cần): {skills}{delegate_hint}{ROLE_HINT}{}",
         thread.agent_role, thread.execution_mode, if thread.workspace_id.is_some() { HTML_HINT } else { "" }
     );
     let has_agents = thread.workspace_path.as_deref().is_some_and(|p| Path::new(p).join("AGENTS.md").is_file());
