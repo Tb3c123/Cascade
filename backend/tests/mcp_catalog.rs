@@ -68,7 +68,7 @@ async fn mcp_catalog_flow() {
         format!("mcp add -H Authorization: Bearer {PAT} github https://api.githubcopilot.com/mcp/").as_str(),
     ], "chỉ gỡ phần Cascade đã thêm");
     mcp::update(c, "github", Update { enabled: Some(false), clear_secret: true, ..Default::default() }).unwrap();
-    assert!(mcp::active(c, "claude").iter().all(|a| a.preset.id != "github"));
+    assert!(mcp::active(c, "claude").iter().all(|a| a.id != "github"));
 
     let tool = c.shared_dir.join("tools/mcp_servers");
     fs::create_dir_all(&tool).unwrap();
@@ -84,5 +84,5 @@ async fn mcp_catalog_flow() {
     let r = probe::test(c, "github").await.unwrap();
     assert_eq!(r.error.as_deref(), Some("Cần nhập khóa trước."));
     mcp::update(c, "sqlite-ro", upd(Some(true), None)).unwrap();
-    assert!(mcp::active(c, "codex").iter().any(|a| a.preset.id == "sqlite-ro"));
+    assert!(mcp::active(c, "codex").iter().any(|a| a.id == "sqlite-ro"));
 }

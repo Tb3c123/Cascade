@@ -1,5 +1,7 @@
-//! `GET /api/mcp`, `POST /api/mcp/:id` (bật/tắt, chọn CLI, khóa), `POST /api/mcp/:id/test`.
+//! `GET /api/mcp`, `POST /api/mcp/:id` (bật/tắt, chọn CLI, khóa cho preset lẫn tùy chỉnh), `POST /api/mcp/:id/test`,
+//! `POST /api/mcp/custom` (tạo/sửa MCP tùy chỉnh), `DELETE /api/mcp/custom/:id`.
 
+use super::custom::{self, CustomIn, KEEP};
 use super::{available, entry_of, load, presets::PRESETS, probe, update, Update};
 use crate::auth::middleware::AuthSession;
 use crate::config::AppConfig;
@@ -8,6 +10,20 @@ use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::Json;
 use serde_json::{json, Value};
+
+/// Không bao giờ trả khóa hay giá trị env: chỉ `has_secret`, `hint` và tên biến env (giá trị thay bằng `KEEP`).
+fn custom_view(s: &super::Stored) -> Vec<Value> {
+    s.custom.iter().map(|c| {
+        let (d, e) = (&c.def, &c.entry);
+        let env: serde_json::Map<String, Value> = d.env.keys().map(|k| (k.clone(), KEEP.into())).collect();
+        json!({
+            "id": d.id, "name": d.name, "kind": d.kind, "url": d.url, "command": d.command, "args": d.args, "env": env,
+            "secret_header": d.secret_header, "secret_prefix": d.secret_prefix, "secret_env": d.secret_env,
+            "takes_secret": c.key().is_some(), "has_secret": e.secret.is_some(), "hint": e.hint,
+            "enabled": e.enabled, "clis": e.clis,
+        })
+    }).collect()
+}
 
 pub fn view(cfg: &AppConfig) -> Value {
     let s = load(cfg);
@@ -24,6 +40,7 @@ pub fn view(cfg: &AppConfig) -> Value {
     let stitch = !crate::api::integrations::stitch::load_stitch_key(cfg).is_empty();
     json!({
         "items": items,
+        "custom": custom_view(&s),
         "builtin": [
             { "id": "cascade_context", "name": "Cascade context", "purpose": "Hỏi người dùng, giao việc cho CLI khác, ngữ cảnh workspace", "enabled": true },
             { "id": "stitch", "name": "Stitch", "purpose": "Sinh và sửa màn hình thiết kế (khóa mã hóa, đặt ở tab Kết nối)", "enabled": stitch,
@@ -32,8 +49,28 @@ pub fn view(cfg: &AppConfig) -> Value {
     })
 }
 
+/// Server `id` có đang (hoặc sẽ) nằm trong cấu hình agy không.
+fn touches_agy(cfg: &AppConfig, id: &str) -> bool {
+    let s = load(cfg);
+    s.agy_synced.iter().any(|x| x == id) || super::active(cfg, "agy").iter().any(|a| a.id == id)
+}
+
+/// Đồng bộ agy (nếu cần) rồi trả danh mục kèm cảnh báo.
+async fn respond(cfg: &AppConfig, sync: bool) -> Json<Value> {
+    let mut warnings = Vec::new();
+    if sync {
+        let c = cfg.clone();
+        warnings = tokio::task::spawn_blocking(move || super::agy_sync::sync(&c)).await.unwrap_or_default();
+    }
+    let mut out = view(cfg);
+    out["warnings"] = json!(warnings);
+    Json(out)
+}
+
 pub async fn get_mcp(State(st): State<AppState>, AuthSession(_): AuthSession) -> Json<Value> {
-    Json(view(&st.config))
+    let mut out = view(&st.config);
+    out["external"] = json!(super::external::scan(&st.config).await);
+    Json(out)
 }
 
 pub async fn post_mcp(
@@ -43,11 +80,21 @@ pub async fn post_mcp(
     Json(u): Json<Update>,
 ) -> Result<Json<Value>, AppError> {
     update(&st.config, &id, u)?;
-    let cfg = st.config.clone();
-    let warnings = tokio::task::spawn_blocking(move || super::agy_sync::sync(&cfg)).await.unwrap_or_default();
-    let mut out = view(&st.config);
-    out["warnings"] = json!(warnings);
-    Ok(Json(out))
+    Ok(respond(&st.config, true).await)
+}
+
+pub async fn post_custom(State(st): State<AppState>, AuthSession(_): AuthSession, Json(inp): Json<CustomIn>) -> Result<Json<Value>, AppError> {
+    let id = inp.def.id.trim().to_string();
+    let before = touches_agy(&st.config, &id);
+    custom::upsert(&st.config, inp)?;
+    let sync = before || touches_agy(&st.config, &id);
+    Ok(respond(&st.config, sync).await)
+}
+
+pub async fn delete_custom(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>) -> Result<Json<Value>, AppError> {
+    let sync = touches_agy(&st.config, &id);
+    custom::delete(&st.config, &id)?;
+    Ok(respond(&st.config, sync).await)
 }
 
 pub async fn post_test(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>) -> Result<Json<Value>, AppError> {

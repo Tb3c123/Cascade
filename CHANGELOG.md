@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.12.0] — 21/12/2026
+- Hỗ trợ **MCP tùy chỉnh** (`Giai đoạn C`): thêm, sửa, xóa, bật/tắt, chọn CLI (`agy`, `claude`, `codex`), kiểm tra kết nối (`initialize` + `tools/list`) cho các MCP HTTP hoặc `stdio` ngoài danh mục gợi ý (ví dụ KOA Gateway). Khóa/biến môi trường được mã hóa bằng khóa chủ và không trả lại qua API.
+- Tự động quét và hiển thị **MCP cài ngoài (External)** từ `~/.claude.json`, `$CODEX_HOME/config.toml` và `agy mcp list` kèm nút *Quét lại* trong tab **Cài đặt › MCP**.
+
 ## [0.11.1] — 21/12/2026
 - Gộp tab **Vai trò** (`RoleRouteEditor`) vào mục thu gọn *“Nâng cao: Định tuyến theo vai trò (chỉ chạy khi CLI = Auto)”* trong tab **Điều phối & Ngữ cảnh**; menu Cài đặt gọn còn **5 mục**.
 - Tab **Tầng Model**: rút gọn nhãn model trong `<select>` (bỏ hậu tố `(Alias)`… khỏi bị cắt), cân đều chiều cao 3 cột `agy | claude | codex`, và thêm dòng giải thích khi nào bảng được dùng.

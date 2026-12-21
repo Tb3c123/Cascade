@@ -24,3 +24,26 @@
   border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font: var(--fs-xs) var(--font-mono);
 }
 .mcp-tab .btn.mcp-btn { height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); font-size: var(--fs-xs); }
+.mcp-section { display: grid; gap: 8px; }
+.mcp-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.mcp-ext { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mcp-ext li { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.mcp-cli { color: var(--text-2); }
+.mcp-src { min-width: 0; flex: 1 1 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); font: 11.5px var(--font-mono); }
+/* Hộp thêm/sửa MCP tùy chỉnh (vẽ qua portal, trên hộp Cài đặt). */
+.mcp-overlay { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 12px; background: var(--scrim); }
+.mcp-modal {
+  width: min(520px, 100%); max-height: calc(100dvh - 24px); overflow-y: auto; display: grid; gap: 10px; padding: 20px;
+  background: var(--elevated); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); font-size: var(--fs-sm);
+}
+.mcp-modal h3 { margin: 0 0 4px; font-size: var(--fs-md, 15px); font-weight: 600; }
+.mcp-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.mcp-field { display: grid; gap: 4px; min-width: 0; color: var(--text-2); font-size: var(--fs-xs); }
+.mcp-field input, .mcp-field textarea {
+  min-width: 0; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--text); font: var(--fs-xs) var(--font-mono); resize: vertical;
+}
+.mcp-field input { height: 30px; }
+.mcp-field input:disabled { opacity: 0.6; }
+.mcp-end { justify-content: flex-end; }
+.mcp-modal .btn.mcp-btn { height: 30px; padding: 0 14px; font-size: var(--fs-xs); }

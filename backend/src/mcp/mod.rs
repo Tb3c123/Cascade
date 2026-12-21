@@ -3,14 +3,17 @@
 
 pub mod agy_sync;
 pub mod attach;
+pub mod custom;
+pub mod external;
 pub mod presets;
 pub mod probe;
 pub mod routes;
 pub mod stitch_key;
 
-use crate::auth::totp::{decrypt_secret, encrypt_secret};
+use crate::auth::totp::decrypt_secret;
 use crate::config::AppConfig;
 use crate::error::AppError;
+pub use custom::{apply, Update};
 use presets::{Preset, PRESETS};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -19,6 +22,7 @@ use std::path::{Path, PathBuf};
 pub const CLIS: [&str; 3] = ["agy", "claude", "codex"];
 
 #[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default)]
 pub struct Entry {
     pub enabled: bool,
     pub clis: Vec<String>,
@@ -27,10 +31,13 @@ pub struct Entry {
 }
 
 #[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct Stored {
     pub servers: BTreeMap<String, Entry>,
     /// Tên server Cascade đã thêm vào cấu hình toàn cục của agy, để gỡ đúng phần của mình.
     pub agy_synced: Vec<String>,
+    /// MCP người dùng tự thêm (xem `custom`).
+    pub custom: Vec<custom::Custom>,
 }
 
 fn path(cfg: &AppConfig) -> PathBuf { cfg.data_dir.join("mcp.json") }
@@ -68,67 +75,65 @@ pub fn secret_of(cfg: &AppConfig, e: &Entry) -> Option<String> {
     String::from_utf8(decrypt_secret(&cfg.master_key, &blob).ok()?).ok()
 }
 
-/// Một server đã sẵn sàng gắn vào lượt chạy.
+/// Cách đưa khóa vào server: biến môi trường (stdio) hoặc header (http).
+pub enum Key {
+    Env(String),
+    Header { name: String, prefix: String },
+}
+
+/// Một server đã sẵn sàng gắn vào lượt chạy (preset hoặc tùy chỉnh). `command` trống nghĩa là http.
 pub struct Active {
-    pub preset: &'static Preset,
+    pub id: String,
+    pub name: String,
+    pub command: String,
+    pub url: String,
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
+    pub key: Option<Key>,
     pub secret: Option<String>,
 }
 
-pub fn resolve(cfg: &AppConfig, p: &'static Preset, e: &Entry) -> Active {
+impl Active {
+    pub fn is_http(&self) -> bool { self.command.is_empty() }
+}
+
+pub fn resolve(cfg: &AppConfig, p: &Preset, e: &Entry) -> Active {
+    let key = p.secret.as_ref().map(|k| match k {
+        presets::Secret::Env(n) => Key::Env(n.to_string()),
+        presets::Secret::Header { name, prefix } => Key::Header { name: name.to_string(), prefix: prefix.to_string() },
+    });
     Active {
-        preset: p,
+        id: p.id.into(), name: p.name.into(), command: p.command.into(), url: p.url.into(),
         args: p.args.iter().map(|a| fill(cfg, a)).collect(),
         env: p.env.iter().map(|(k, v)| (k.to_string(), fill(cfg, v))).collect(),
-        secret: secret_of(cfg, e),
+        key, secret: secret_of(cfg, e),
     }
 }
 
-/// Các server bật cho `cli`, đủ khóa bắt buộc và đủ tệp cần có.
+/// Các server bật cho `cli`: preset đủ khóa bắt buộc và đủ tệp cần có, cộng MCP tùy chỉnh đang bật.
 pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> {
     let s = load(cfg);
-    PRESETS.iter().filter_map(|p| {
+    let on = |e: &Entry| e.enabled && e.clis.iter().any(|c| c == cli);
+    let mut out: Vec<Active> = PRESETS.iter().filter_map(|p| {
         let e = s.servers.get(p.id)?;
-        let on = e.enabled && e.clis.iter().any(|c| c == cli) && available(cfg, p);
         let a = resolve(cfg, p, e);
-        (on && (!p.secret_required || a.secret.is_some())).then_some(a)
-    }).collect()
+        (on(e) && available(cfg, p) && (!p.secret_required || a.secret.is_some())).then_some(a)
+    }).collect();
+    out.extend(s.custom.iter().filter(|c| on(&c.entry)).map(|c| c.resolve(cfg)));
+    out
 }
 
-#[derive(Deserialize, Default)]
-pub struct Update {
-    pub enabled: Option<bool>,
-    pub clis: Option<Vec<String>>,
-    pub secret: Option<String>,
-    #[serde(default)]
-    pub clear_secret: bool,
-}
-
+/// Bật/tắt, đổi CLI, đổi khóa cho preset hoặc MCP tùy chỉnh.
 pub fn update(cfg: &AppConfig, id: &str, u: Update) -> Result<(), AppError> {
-    let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
     let mut s = load(cfg);
+    if let Some(c) = s.custom.iter_mut().find(|c| c.id() == id) {
+        let takes = c.key().is_some();
+        apply(cfg, &mut c.entry, u, takes)?;
+        return save(cfg, &s);
+    }
+    let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
     let mut e = entry_of(&s, id);
-    if let Some(clis) = u.clis {
-        if clis.iter().any(|c| !CLIS.contains(&c.as_str())) {
-            return Err(AppError::BadRequest("CLI không hợp lệ.".into()));
-        }
-        e.clis = CLIS.iter().filter(|c| clis.iter().any(|x| x == *c)).map(|c| c.to_string()).collect();
-    }
-    if u.clear_secret {
-        e.secret = None;
-        e.hint = None;
-    }
-    if let Some(raw) = u.secret.as_deref().map(str::trim).filter(|k| !k.is_empty()) {
-        if p.secret.is_none() || !(8..=500).contains(&raw.len()) || !raw.bytes().all(|b| b.is_ascii_graphic()) {
-            return Err(AppError::BadRequest("Khóa không đúng dạng.".into()));
-        }
-        e.secret = Some(hex::encode(encrypt_secret(&cfg.master_key, raw.as_bytes())?));
-        e.hint = Some(format!("…{}", &raw[raw.len() - 4..]));
-    }
-    if let Some(on) = u.enabled {
-        e.enabled = on;
-    }
+    apply(cfg, &mut e, u, p.secret.is_some())?;
     if e.enabled && p.secret_required && e.secret.is_none() {
         return Err(AppError::BadRequest(format!("{} cần khóa trước khi bật.", p.name)));
     }

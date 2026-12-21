@@ -29,10 +29,10 @@ fn tools_of(v: &Value) -> Vec<String> {
 }
 
 async fn stdio(a: &Active) -> Result<Vec<String>, String> {
-    let mut cmd = Command::new(a.preset.command);
+    let mut cmd = Command::new(&a.command);
     cmd.args(&a.args).envs(a.env.iter().cloned()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     if let (Some(name), Some(key)) = (secret_env(a), a.secret.as_ref()) { cmd.env(name, key); }
-    let mut child = cmd.spawn().map_err(|e| format!("Không chạy được {}: {e}", a.preset.command))?;
+    let mut child = cmd.spawn().map_err(|e| format!("Không chạy được {}: {e}", a.command))?;
     let mut stdin = child.stdin.take().ok_or("không mở được stdin")?;
     let mut lines = BufReader::new(child.stdout.take().ok_or("không mở được stdout")?).lines();
     let mut stderr = child.stderr.take();
@@ -67,7 +67,7 @@ async fn stdio(a: &Active) -> Result<Vec<String>, String> {
 
 async fn http(a: &Active) -> Result<Vec<String>, String> {
     let headers: serde_json::Map<String, Value> = header(a).into_iter().map(|(k, v)| (k, v.into())).collect();
-    let input = json!({ "url": a.preset.url, "headers": headers }).to_string();
+    let input = json!({ "url": a.url, "headers": headers }).to_string();
     let mut child = Command::new("python3").args(["-c", HTTP_PY]).stdin(Stdio::piped()).stdout(Stdio::piped())
         .stderr(Stdio::null()).kill_on_drop(true).spawn().map_err(|e| format!("Không chạy được python3: {e}"))?;
     if let Some(mut s) = child.stdin.take() { let _ = s.write_all(input.as_bytes()).await; }
@@ -81,19 +81,26 @@ async fn http(a: &Active) -> Result<Vec<String>, String> {
 }
 
 pub async fn test(cfg: &AppConfig, id: &str) -> Result<ProbeResult, AppError> {
-    let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
-    if !super::available(cfg, p) {
-        return Ok(fail(format!("Chưa dùng được: {}", p.needs)));
-    }
-    let a = resolve(cfg, p, &entry_of(&load(cfg), id));
-    if p.secret_required && a.secret.is_none() {
-        return Ok(fail("Cần nhập khóa trước."));
-    }
-    let res = if p.is_http() { http(&a).await } else { stdio(&a).await };
-    let secret = a.secret.clone().unwrap_or_default();
+    let s = load(cfg);
+    let a = match s.custom.iter().find(|c| c.id() == id) {
+        Some(c) => c.resolve(cfg),
+        None => {
+            let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
+            if !super::available(cfg, p) {
+                return Ok(fail(format!("Chưa dùng được: {}", p.needs)));
+            }
+            let a = resolve(cfg, p, &entry_of(&s, id));
+            if p.secret_required && a.secret.is_none() {
+                return Ok(fail("Cần nhập khóa trước."));
+            }
+            a
+        }
+    };
+    let res = if a.is_http() { http(&a).await } else { stdio(&a).await };
+    // Không để khóa hay giá trị env (có thể là token) lọt vào thông báo lỗi.
+    let masks: Vec<&String> = a.secret.iter().chain(a.env.iter().map(|(_, v)| v)).filter(|v| v.len() >= 6).collect();
     Ok(match res {
         Ok(tools) => ProbeResult { ok: true, tools, error: None },
-        Err(e) if !secret.is_empty() => fail(e.replace(&secret, "***")),
-        Err(e) => fail(e),
+        Err(e) => fail(masks.iter().fold(e, |e, m| e.replace(m.as_str(), "***"))),
     })
 }
