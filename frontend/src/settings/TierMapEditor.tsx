@@ -8,6 +8,7 @@ import { EFFORTS, type EditorProps, TIERS } from "./ContextGuardEditor";
 import { fmtTok, fmtUsd } from "./SettingsOverview";
 
 const CLIS: CliName[] = ["agy", "claude", "codex"];
+const shortLabel = (label: string) => label.replace(/\s*\([^)]*\)\s*/g, "").trim();
 const RECOMMENDED = {
   light: { agy: { model: "gemini-4-hydrogen", effort: "low" }, claude: { model: "haiku", effort: "low" }, codex: { model: "gpt-6-luna", effort: "low" } },
   balanced: { agy: { model: "gemini-4-hydrogen", effort: "medium" }, claude: { model: "sonnet", effort: "medium" }, codex: { model: "gpt-6.1-sol", effort: "medium" } },
@@ -27,7 +28,9 @@ export function TierMapEditor({ draft, onChange, models, usage }: EditorProps & 
   return (
     <div>
       <div className="usage-head">
-        <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-3)" }}>So sánh 4 tầng model trên cả 3 CLI</span>
+        <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-3)" }}>
+          Dùng khi Auto xoay vòng, failover hoặc làm mặc định khi đổi CLI. Model chọn tay ở ô chat luôn ưu tiên hơn.
+        </span>
         <button type="button" className="btn ghost" onClick={() => onChange({ ...draft, tier_map: structuredClone(RECOMMENDED) as typeof draft.tier_map })}>
           {vi.settings.applyRecommended}
         </button>
@@ -51,7 +54,7 @@ export function TierMapEditor({ draft, onChange, models, usage }: EditorProps & 
                     <span>{label}</span>
                     <select aria-label={`${cli} ${label} ${vi.composer.model}`} value={item?.id ?? t?.model ?? ""} onChange={(e) => update(cli, tier, { model: e.target.value })}>
                       {!item && <option value={t?.model ?? ""}>{t?.model || vi.composer.modelAuto}</option>}
-                      {models[cli].map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                      {models[cli].map((m) => <option key={m.id} value={m.id}>{shortLabel(m.label)}</option>)}
                     </select>
                     {efforts.length > 0 && (
                       <select className="tier-eff" aria-label={`${cli} ${label} ${vi.composer.effort}`} value={t?.effort ?? legacyEffort(t?.model ?? "") ?? "medium"} onChange={(e) => update(cli, tier, { effort: e.target.value as EffortLevel })}>

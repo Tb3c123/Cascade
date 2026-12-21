@@ -1,6 +1,7 @@
 import type { CliName, ContextGuardConfig, EffortLevel, OrchestratorSettings, TierName } from "../api";
 import { cliLabel } from "../shared/format";
 import { vi } from "../shared/vi";
+import { RoleRouteEditor } from "./RoleRouteEditor";
 
 export interface EditorProps {
   draft: OrchestratorSettings;
@@ -135,6 +136,12 @@ export function ContextGuardEditor({ draft, onChange }: EditorProps) {
           <Num label={vi.settings.rolloverTurns} value={g.rollover_turns} onChange={(n) => guard({ rollover_turns: n })} />
           <Num step={0.5} label={`${vi.settings.warnBytes} · MB`} value={mb(g.warn_bytes)} onChange={(n) => guard({ warn_bytes: Math.round(n * MB) })} />
           <Num step={0.5} label={`${vi.settings.rolloverBytes} · MB`} value={mb(g.rollover_bytes)} onChange={(n) => guard({ rollover_bytes: Math.round(n * MB) })} />
+        </details>
+      </section>
+      <section className="settings-card" style={{ gridColumn: "1 / -1" }}>
+        <details className="guard-adv" style={{ marginTop: 0 }}>
+          <summary>Nâng cao: Định tuyến theo vai trò (chỉ chạy khi CLI = Auto)</summary>
+          <div style={{ marginTop: 8 }}><RoleRouteEditor draft={draft} onChange={onChange} /></div>
         </details>
       </section>
     </div>

@@ -39,7 +39,7 @@
 .set-kpi small { font-size: var(--fs-xs); color: var(--text-2); }
 .set-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .set-grid-2 .settings-card { margin: 0; }
-.tier-matrix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.tier-matrix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 .tier-matrix .settings-card { margin: 0; padding: 10px 12px; }
 .tier-matrix .tier-row { grid-template-columns: 74px minmax(0, 1fr); gap: 6px; padding: 6px 0; }
 .tier-matrix .tier-row select { width: 100%; min-width: 0; height: 28px; font-size: var(--fs-xs); }

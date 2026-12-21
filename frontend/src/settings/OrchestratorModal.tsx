@@ -8,7 +8,6 @@ import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { type ConnDraft, ConnectionsEditor, emptyConnDraft, loadConnections, saveConnections } from "./ConnectionsEditor";
 import { ContextGuardEditor } from "./ContextGuardEditor";
-import { RoleRouteEditor } from "./RoleRouteEditor";
 import { SettingsOverview } from "./SettingsOverview";
 import { TierMapEditor } from "./TierMapEditor";
 
@@ -20,7 +19,7 @@ export interface OrchestratorModalProps {
   onSaved: (next: OrchestratorSettings) => void;
   onModelsRefreshed: (next: ModelCatalog) => void;
 }
-type Tab = "overview" | "guard" | "tiers" | "roles" | "connections" | "mcp";
+type Tab = "overview" | "guard" | "tiers" | "connections" | "mcp";
 type Status = "idle" | "saved" | "invalid" | "failed";
 
 function isValid(s: OrchestratorSettings): boolean {
@@ -71,7 +70,6 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
     ["overview", "Tổng quan"],
     ["guard", vi.settings.tabGuard],
     ["tiers", vi.settings.tabTiers],
-    ["roles", vi.settings.tabRoles],
     ["connections", vi.settings.tabConnections, conn.stitchMasked && conn.kbConfigured ? "ok" : "warn"],
     ["mcp", "MCP"],
   ];
@@ -94,7 +92,6 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
             {tab === "overview" && <SettingsOverview draft={draft} models={p.models} conn={conn} usage={usage} onJump={setTab} />}
             {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
             {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} />}
-            {tab === "roles" && <RoleRouteEditor draft={draft} onChange={change} />}
             {tab === "mcp" && <McpTab />}
             {tab === "connections" && <ConnectionsEditor draft={conn} onChange={(next) => { setConn(next); setStatus("idle"); }} />}
           </div>

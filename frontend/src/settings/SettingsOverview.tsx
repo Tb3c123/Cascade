@@ -12,7 +12,7 @@ interface Props {
   models: ModelCatalog;
   conn: ConnDraft;
   usage: UsageBreakdown | null;
-  onJump: (tab: "guard" | "tiers" | "roles" | "connections" | "mcp") => void;
+  onJump: (tab: "guard" | "tiers" | "connections" | "mcp") => void;
 }
 
 export function SettingsOverview({ draft, models, conn, usage, onJump }: Props) {
