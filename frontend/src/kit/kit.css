@@ -1,24 +1,41 @@
-/* Cascade — Trang Nguồn kiến thức; khung trang dùng lại lớp st-* của trang dọn hội thoại. */
-.kit-body { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 14px; max-width: 760px; }
-.kit-body section { display: grid; gap: 6px; padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); font-size: var(--fs-sm); }
-.kit-body h3 { margin: 0; font-size: var(--fs-sm); }
+/* Cascade — Dashboard Nguồn kiến thức; dùng chung ds-* với storage.css. */
+.kit-scroll { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 14px; padding-bottom: 12px; }
+.kit-grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.35fr); gap: 14px; align-items: start; }
+.kit-col { display: grid; gap: 14px; min-width: 0; }
+.kit-repo { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.kit-sub { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--text-2); }
 .kit-dim { color: var(--text-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
-.kit-warn { color: var(--warn); }
-.kit-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 200px; overflow: auto; font-size: var(--fs-xs); }
+.kit-warn { color: var(--warn); font-size: var(--fs-xs); }
+.kit-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; max-height: 180px; overflow: auto; font-size: var(--fs-xs); }
 .kit-files li { overflow-wrap: anywhere; }
 .kit-files code { display: inline-block; min-width: 2.2em; color: var(--text-3); }
 .kit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.kit-row input { flex: 1; min-width: 200px; height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: transparent; color: var(--text); }
-.kit-body .seg { justify-self: start; }
-.kit-num { color: var(--text-3); font-variant-numeric: tabular-nums; }
-.kit-search { height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: transparent; color: var(--text); }
-.kit-lib { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 340px; overflow: auto; }
-.kit-lib button {
-  width: 100%; display: grid; gap: 2px; padding: 6px 8px;
-  border: 0; border-radius: var(--r-sm); background: none; color: var(--text);
-  text-align: left; font-size: var(--fs-sm); cursor: pointer;
-  transition: background var(--dur) var(--ease);
+.kit-row input, .kit-search {
+  flex: 1; min-width: 180px; height: 32px; padding: 0 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--text); font-size: var(--fs-xs);
 }
-.kit-lib button:hover:not(:disabled) { background: var(--hover); }
-.kit-lib button:disabled { cursor: default; opacity: .55; }
-.kit-lib code { font-size: var(--fs-xs); color: var(--text-2); overflow-wrap: anywhere; }
+.kit-num { color: var(--text-3); font-variant-numeric: tabular-nums; margin-left: 2px; }
+.kit-proj-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kit-proj-row {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg);
+}
+.kit-proj-info { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-sm); }
+.kit-lib-card { gap: 10px; }
+.kit-lib-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 520px; overflow: auto; padding-right: 2px; }
+.kit-tile {
+  display: grid; gap: 4px; align-content: start; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--text); text-align: left; font-size: var(--fs-sm); cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.kit-tile:hover:not(:disabled) { border-color: var(--accent, #2b7de9); background: var(--hover); }
+.kit-tile:disabled { cursor: default; opacity: .55; }
+.kit-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.kit-tile code { font-size: var(--fs-xs); color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.kit-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 900px) {
+  .kit-grid { grid-template-columns: 1fr; }
+  .kit-lib-grid { grid-template-columns: 1fr; }
+}

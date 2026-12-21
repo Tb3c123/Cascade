@@ -13,17 +13,18 @@ export interface StorageTreeProps {
   onUnlock: (key: string) => void;
 }
 
-function Summary({ name, items, p }: { name: string; items: Conversation[]; p: StorageTreeProps }) {
+function Summary({ name, items, p, cli }: { name: string; items: Conversation[]; p: StorageTreeProps; cli?: string }) {
   const t = totals(items);
   const keys = items.filter((c) => selectable(c, p.unlocked)).map(keyOf);
   const all = keys.length > 0 && keys.every((k) => p.selected.has(k));
   return (
-    <summary>
+    <summary className="st-summary">
       <input type="checkbox" aria-label={name} checked={all} disabled={!keys.length}
         onClick={(e) => e.stopPropagation()} onChange={() => p.onSelect(keys, !all)} />
+      {cli && <span className={`dot c-${cli}`} />}
       <b>{name}</b>
-      <span className="st-meta">
-        {vi.storage.count(items.length)} · {formatBytes(t.bytes)}
+      <span className="st-meta st-summary-meta">
+        {vi.storage.count(items.length)} · <code>{formatBytes(t.bytes)}</code>
         {t.tokens !== null && ` · ${vi.storage.tokens(t.tokens.toLocaleString("vi-VN"))}`}
       </span>
     </summary>
@@ -39,17 +40,21 @@ function Row({ c, p }: { c: Conversation; p: StorageTreeProps }) {
     <li className="st-row">
       <input type="checkbox" aria-label={c.title} checked={p.selected.has(key)} disabled={!selectable(c, p.unlocked)}
         onChange={(e) => p.onSelect([key], e.target.checked)} />
-      <span className="st-title" title={c.native_id}>{c.title}</span>
+      <div className="st-row-head">
+        <span className="st-title" title={c.native_id}>{c.title}</span>
+        <span className="st-size">{formatBytes(c.bytes)}</span>
+      </div>
       <span className="st-meta">
-        {formatBytes(c.bytes)} · {c.tokens === null ? s.noTokens : s.tokens(c.tokens.toLocaleString("vi-VN"))}
+        {c.tokens === null ? s.noTokens : s.tokens(c.tokens.toLocaleString("vi-VN"))}
         {" · "}{new Date(c.modified_at * 1000).toLocaleDateString("vi-VN")}
+        {" · "}<code>{c.native_id.slice(0, 8)}</code>
       </span>
       <span className="st-tags">
         <button type="button" className="ctl" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? s.hide : s.view}</button>
-        {c.thread_title && <em>{s.linked(c.thread_title)}</em>}
-        {isOrphan(c) && <em className="warn">{s.orphanBadge}</em>}
-        {!c.from_cascade && !c.thread_id && <em>{s.external}</em>}
-        {lock && <em className="warn">{lock}</em>}
+        {c.thread_title && <span className="ds-pill is-ok">{s.linked(c.thread_title)}</span>}
+        {isOrphan(c) && <span className="ds-pill is-warn">{s.orphanBadge}</span>}
+        {!c.from_cascade && !c.thread_id && <span className="ds-pill">{s.external}</span>}
+        {lock && <span className="ds-pill is-warn">{lock}</span>}
         {c.lock === "pinned" && !p.unlocked.has(key) && (
           <button type="button" className="ctl" onClick={() => p.onUnlock(key)}>{s.unlock}</button>
         )}
@@ -63,8 +68,8 @@ export function StorageTree(p: StorageTreeProps) {
   return (
     <div className="st-tree">
       {groupBy(p.items, (c) => c.cli).map(([cli, ofCli]) => (
-        <details key={cli} open className="st-cli">
-          <Summary name={cliLabel(ofCli[0].cli)} items={ofCli} p={p} />
+        <details key={cli} open className="ds-card st-cli">
+          <Summary name={cliLabel(ofCli[0].cli)} items={ofCli} p={p} cli={cli} />
           {groupBy(ofCli, (c) => c.project ?? vi.storage.free).map(([project, rows]) => (
             <details key={project} className="st-project">
               <Summary name={project} items={rows} p={p} />

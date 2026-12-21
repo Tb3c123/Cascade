@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.13.2] — 21/12/2026
+- Thiết kế lại **Nguồn kiến thức** (`KitPage`) sang Dashboard 2 cột (`max-width: 1120px`): thêm 4 thẻ KPI (Git, Sửa cục bộ, Dự án đồng bộ, Thư viện kit), danh sách dự án có badge `Chuẩn`/`Lệch`, và thư viện Agent/Skill/Luật dạng lưới thẻ 2 cột dễ quét nhanh.
+- Thiết kế lại **Quản lý hội thoại CLI** (`StoragePage`) sang Dashboard: thêm thanh tỷ trọng dung lượng theo từng CLI, thẻ CLI (`agy`/`claude`/`codex`) bấm lọc nhanh, ô tìm kiếm theo tên/ID/dự án, nút bỏ chọn và pill trạng thái màu ngữ nghĩa.
+
 ## [0.13.1] — 21/12/2026
 - Sửa lỗi workflow GitHub Actions Desktop (`v0.13.0`): tách bước cài `frontend`/`desktop` bằng `working-directory` riêng (tương thích PowerShell Windows) và sửa bước sinh icon Tauri (`working-directory: desktop`, `-o src-tauri/icons`).
 
