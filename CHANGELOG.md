@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.13.1] — 21/12/2026
+- Sửa lỗi workflow GitHub Actions Desktop (`v0.13.0`): tách bước cài `frontend`/`desktop` bằng `working-directory` riêng (tương thích PowerShell Windows) và sửa bước sinh icon Tauri (`working-directory: desktop`, `-o src-tauri/icons`).
+
 ## [0.13.0] — 21/12/2026
 - Xử lý toàn bộ 4 lưu ý kiến trúc từ `REPORT-kien-truc-he-thong.html` (đóng nợ kỹ thuật `#109`):
   - Chuẩn hóa RFC 8089 `file://` URI cho cả Windows (`\\?\D:\...` → `file:///D:/...`) và Unix trong `backend/src/runner/agy_project.rs` kèm unit test.

@@ -40,19 +40,22 @@ jobs:
         with:
           workspaces: desktop/src-tauri -> target
 
-      - name: Install frontend & desktop deps
-        run: |
-          npm --prefix frontend ci
-          npm --prefix desktop install --no-audit --no-fund
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install desktop deps
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
 
       - name: Generate Tauri icons from assets/icon.svg
-        run: npx --prefix desktop tauri icon assets/icon.svg
+        working-directory: desktop
+        run: npx tauri icon ../assets/icon.svg -o src-tauri/icons
 
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Code-signing tùy chọn: chỉ bật khi repo có cấu hình secrets tương ứng.
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
