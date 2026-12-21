@@ -15,6 +15,41 @@ pub struct SlashQuery {
     pub cli: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct FsDirsQuery { pub path: Option<String> }
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateWorkspaceReq { pub name: Option<String>, pub path: String }
+
+pub async fn browse_dirs(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Query(q): Query<FsDirsQuery>,
+) -> Result<Json<Value>, AppError> {
+    Ok(Json(crate::storage::linked_ws::list_dirs(q.path.as_deref(), &st.config.workspace_root)?))
+}
+
+pub async fn update_workspace(
+    State(st): State<AppState>,
+    AuthSession(_): AuthSession,
+    Path(id): Path<String>,
+    Json(req): Json<UpdateWorkspaceReq>,
+) -> Result<Json<crate::workspace::discovery::WorkspaceInfo>, AppError> {
+    if id == "__root__" { return Err(AppError::BadRequest("Không thể đổi thư mục workspace gốc.".into())); }
+    let proj = crate::workspace::all_projects(&st).await?.into_iter().find(|p| p.id.eq_ignore_ascii_case(&id))
+        .ok_or_else(|| AppError::NotFound(format!("Không tìm thấy project '{id}'.")))?;
+    if proj.kind == "system" { return Err(AppError::BadRequest("Không đổi được dự án hệ thống (mã Cascade).".into())); }
+    let canon = std::fs::canonicalize(req.path.trim())
+        .map_err(|_| AppError::BadRequest("Thư mục không tồn tại hoặc không truy cập được.".into()))?;
+    if !canon.is_dir() { return Err(AppError::BadRequest("Đường dẫn phải là một thư mục.".into())); }
+    let name = req.name.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(&proj.name).to_string();
+    let (pid, dir_str) = (proj.id.clone(), canon.to_string_lossy().into_owned());
+    st.db.run(move |c| crate::storage::linked_ws::upsert(c, &pid, &name, &dir_str, crate::auth::unix_now())).await?;
+    let info = crate::workspace::all_projects(&st).await?.into_iter().find(|p| p.id == proj.id)
+        .ok_or_else(|| AppError::Internal("Không đọc lại được project sau khi cập nhật.".into()))?;
+    Ok(Json(info))
+}
+
 pub async fn list_workspaces(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,

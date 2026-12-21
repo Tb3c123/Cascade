@@ -71,3 +71,34 @@ async fn local_desktop_auto_login_issues_active_session() {
     assert_eq!(body["stage"], "active");
     assert!(body["csrf_token"].as_str().is_some_and(|s| !s.is_empty()));
 }
+
+#[tokio::test]
+async fn browse_dirs_and_patch_workspace_folder() {
+    let app = new_test_app();
+    let (cookie, csrf, _) = setup_active_session(&app.router).await;
+    let sub = app.root.join("picker_root");
+    let target = sub.join("my_app");
+    fs::create_dir_all(&target).unwrap();
+
+    let list_req = Request::builder()
+        .uri(format!("/api/fs/dirs?path={}", sub.to_string_lossy()))
+        .header(header::COOKIE, &cookie)
+        .body(Body::empty()).unwrap();
+    let (st, _, listed) = send(&app.router, list_req).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(listed["dirs"].as_array().unwrap().iter().any(|d| d["name"] == "my_app"));
+
+    let patch_req = Request::builder()
+        .method("PATCH")
+        .uri("/api/workspaces/homenas")
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "path": target.to_string_lossy(), "name": "HomeNas Linked" }).to_string()))
+        .unwrap();
+    let (pst, _, updated) = send(&app.router, patch_req).await;
+    assert_eq!(pst, StatusCode::OK);
+    assert_eq!(updated["id"], "homenas");
+    assert_eq!(updated["name"], "HomeNas Linked");
+    assert_eq!(updated["kind"], "linked");
+}

@@ -52,46 +52,33 @@ pub fn discover_with_linked(
         out.push(info);
     }
     let mut found = Vec::new();
+    let mut linked_ids: Vec<String> = Vec::new();
+    for lw in linked {
+        if !lw.dir.is_dir() { continue; }
+        let real = fs::canonicalize(&lw.dir).unwrap_or_else(|_| lw.dir.clone());
+        if seen.contains(&real) { continue; }
+        seen.push(real);
+        linked_ids.push(lw.id.to_lowercase());
+        let kanboard_project_id = parse_project_manifest(&lw.id, &lw.dir, &lw.dir.join("project.yaml"))
+            .and_then(|i| i.kanboard_project_id);
+        found.push(WorkspaceInfo {
+            id: lw.id.clone(), name: lw.name.clone(), dir: lw.dir.clone(),
+            kind: "linked".to_string(), has_agents_md: lw.dir.join("AGENTS.md").is_file(), kanboard_project_id,
+        });
+    }
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path.is_dir() {
-            continue;
-        }
+        if !path.is_dir() { continue; }
         let fname = entry.file_name().to_string_lossy().to_string();
-        if fname.starts_with('.') || fname == "shared" || fname == SYSTEM_DIR {
-            continue;
-        }
+        if fname.starts_with('.') || fname == "shared" || fname == SYSTEM_DIR { continue; }
         let manifest = path.join("project.yaml");
-        // Liên kết cũ (vd Workspace/Cascade -> cascade/app) không được hiện thành dự án thứ hai.
         let real = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
-        if !manifest.is_file() || seen.contains(&real) {
-            continue;
-        }
+        if !manifest.is_file() || seen.contains(&real) { continue; }
         if let Some(info) = parse_project_manifest(&fname, &path, &manifest) {
+            if linked_ids.contains(&info.id.to_lowercase()) { continue; }
             seen.push(real);
             found.push(info);
         }
-    }
-    for lw in linked {
-        if !lw.dir.is_dir() {
-            continue;
-        }
-        let real = fs::canonicalize(&lw.dir).unwrap_or_else(|_| lw.dir.clone());
-        if seen.contains(&real) {
-            continue;
-        }
-        seen.push(real);
-        let manifest = lw.dir.join("project.yaml");
-        let kanboard_project_id = parse_project_manifest(&lw.id, &lw.dir, &manifest)
-            .and_then(|i| i.kanboard_project_id);
-        found.push(WorkspaceInfo {
-            id: lw.id.clone(),
-            name: lw.name.clone(),
-            dir: lw.dir.clone(),
-            kind: "linked".to_string(),
-            has_agents_md: lw.dir.join("AGENTS.md").is_file(),
-            kanboard_project_id,
-        });
     }
     found.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     out.extend(found);

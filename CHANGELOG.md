@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.12.3] — 21/12/2026
+- Làm rõ UI **gắn, chọn & đổi thư mục Project** trên cả Web/NAS và Desktop: thêm nút **Liên kết thư mục** ngay cạnh `+` trên hàng `DỰ ÁN`, mục **Gắn / Đổi thư mục…** trong menu `⋮` của từng project có sẵn (`PATCH /api/workspaces/:id`), và hộp thoại duyệt thư mục trực tiếp trên Web/NAS (`GET /api/fs/dirs`).
+
 ## [0.12.2] — 21/12/2026
 - Hỗ trợ **tạo & liên kết thư mục Project** (`linked_workspaces` trong SQLite): có thể liên kết bất kỳ thư mục mã nguồn có sẵn nào trên máy (`mode: "link"`) hoặc tạo project tại thư mục cha tùy chọn mà không xả file vào repo gốc; gỡ liên kết không bao giờ xóa thư mục gốc trên đĩa.
 - Chuẩn bị **ứng dụng Desktop native cho Windows & macOS** (`desktop/`, Tauri v2, Local-first): sửa 6 điểm tương thích Windows/macOS trong `backend/` (`taskkill` dừng cây tiến trình, `#[cfg(unix)]` cho PTY, `symlink_dir`/`symlink_file`, `std::env::temp_dir()`, bind `127.0.0.1:0`, tự đăng nhập khi chạy `CASCADE_LOCAL_DESKTOP=1`) và thêm workflow `.github/workflows/desktop-release.yml` tự động build `.msi`/`.exe` và `.dmg`/`.app`.

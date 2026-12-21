@@ -1,4 +1,4 @@
-import { IconPlus, IconTrash } from "../shared/icons";
+import { IconFolder, IconPlus, IconTrash } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { useRowMenu } from "./useRowMenu";
 
@@ -6,12 +6,13 @@ interface ProjectMenuProps {
   name: string;
   count: number;
   onCreateThread: () => void;
+  onEditFolder?: () => void;
   onDeleteProject?: () => void;
 }
 
 /** Nút duy nhất của hàng dự án: mặc định là số hội thoại, rê chuột hoặc focus đổi thành ⋮. */
-export function ProjectMenu({ name, count, onCreateThread, onDeleteProject }: ProjectMenuProps) {
-  const { open, pos, btnRef, popRef, toggle, pick } = useRowMenu(192, 70);
+export function ProjectMenu({ name, count, onCreateThread, onEditFolder, onDeleteProject }: ProjectMenuProps) {
+  const { open, pos, btnRef, popRef, toggle, pick } = useRowMenu(192, 108);
   const total = vi.sidebar.threadCount(count);
   return (
     <>
@@ -34,6 +35,12 @@ export function ProjectMenu({ name, count, onCreateThread, onDeleteProject }: Pr
             <IconPlus />
             <span>{vi.sidebar.newThread}</span>
           </button>
+          {onEditFolder && (
+            <button type="button" role="menuitem" className="thread" onClick={pick(onEditFolder)}>
+              <IconFolder />
+              <span>{vi.sidebar.editFolder}</span>
+            </button>
+          )}
           {onDeleteProject && (
             <button type="button" role="menuitem" className="thread danger-txt" onClick={pick(onDeleteProject)}>
               <IconTrash />

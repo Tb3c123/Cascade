@@ -36,6 +36,8 @@ export const vi = {
     newProject: "Thêm dự án", projectName: "Tên dự án", createProject: "Tạo dự án",
     linkFolder: "Liên kết thư mục", folderPath: "Đường dẫn thư mục", pickFolder: "Chọn thư mục…",
     parentFolderOpt: "Thư mục cha (tùy chọn, mặc định trong Workspace)",
+    editFolder: "Gắn / Đổi thư mục…", saveFolder: "Lưu thư mục", pickThisFolder: "Chọn thư mục này",
+    upDir: "Lên", emptyDirs: "Không có thư mục con",
     unlinkProject: "Gỡ liên kết", unlinkHint: "Chỉ gỡ liên kết khỏi Cascade, giữ nguyên thư mục gốc trên đĩa.",
     deleteProject: "Xóa dự án", deleteProjectConfirm: "Xóa toàn bộ hội thoại và cấu hình CLI của dự án này khỏi Cascade?",
     deleteProjectFiles: "Xóa luôn thư mục mã nguồn trên đĩa",

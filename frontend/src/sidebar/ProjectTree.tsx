@@ -1,7 +1,8 @@
 import { type CSSProperties, useState } from "react";
 import type { CreateWorkspaceInput, ThreadRow, WorkspaceInfo } from "../api";
-import { IconChevron, IconPlus } from "../shared/icons";
+import { IconChevron, IconFolder, IconPlus } from "../shared/icons";
 import { vi } from "../shared/vi";
+import { LinkFolderModal } from "./FolderPickerModal";
 import { ProjectGroup } from "./ProjectGroup";
 import { CreateProjectModal, DeleteProjectModal } from "./ProjectModals";
 import { ThreadItem } from "./ThreadRow";
@@ -21,12 +22,14 @@ export interface ProjectTreeProps {
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
   onCreateProject?: (input: CreateWorkspaceInput) => Promise<void>;
+  onUpdateProjectFolder?: (id: string, path: string, name?: string) => Promise<void>;
   onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
 }
 
 export function ProjectTree(p: ProjectTreeProps) {
-  const [creatingProj, setCreatingProj] = useState(false);
+  const [creatingMode, setCreatingMode] = useState<"create" | "link" | null>(null);
+  const [editingProj, setEditingProj] = useState<WorkspaceInfo | null>(null);
   const [deletingProj, setDeletingProj] = useState<WorkspaceInfo | null>(null);
   const projectCollapse = useState<Record<string, boolean>>({});
   const searchCollapse = useState<Record<string, boolean>>({});
@@ -35,18 +38,9 @@ export function ProjectTree(p: ProjectTreeProps) {
   const hit = (t: ThreadRow) => t.title.toLowerCase().includes(q);
   const isRunning = (t: ThreadRow) => t.id === p.activeRunThreadId || !!t.has_active_run;
   const row = (t: ThreadRow) => (
-    <ThreadItem
-      key={t.id}
-      thread={t}
-      active={t.id === p.activeThreadId}
-      isRunning={isRunning(t)}
-      pinned={p.pinned?.has(t.id)}
-      unread={p.unreadIds?.has(t.id)}
-      onSelect={p.onSelectThread}
-      onRename={p.onRenameThread}
-      onDelete={p.onDeleteThread}
-      onTogglePin={p.onTogglePin}
-    />
+    <ThreadItem key={t.id} thread={t} active={t.id === p.activeThreadId} isRunning={isRunning(t)}
+      pinned={p.pinned?.has(t.id)} unread={p.unreadIds?.has(t.id)} onSelect={p.onSelectThread}
+      onRename={p.onRenameThread} onDelete={p.onDeleteThread} onTogglePin={p.onTogglePin} />
   );
   const free = p.threads.filter((t) => t.workspace_id === null && hit(t));
   const groups = p.workspaces
@@ -78,6 +72,7 @@ export function ProjectTree(p: ProjectTreeProps) {
           p.onSelectProject?.(ws.id);
         }}
         onCreateThread={() => p.onCreateThread(ws.id)}
+        onEditFolder={ws.id !== "__root__" && ws.kind !== "system" && p.onUpdateProjectFolder ? () => setEditingProj(ws) : undefined}
         onDeleteProject={ws.id !== "__root__" && ws.kind !== "system" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
       >
         {items.map(row)}
@@ -106,19 +101,18 @@ export function ProjectTree(p: ProjectTreeProps) {
           <span>{vi.sidebar.projects}</span>
           <div style={{ display: "flex", gap: 2 }}>
             {p.onCreateProject && (
-              <button
-                type="button"
-                className="btn icon ghost"
-                aria-label={vi.sidebar.newProject}
-                title={vi.sidebar.newProject}
-                onClick={() => setCreatingProj(true)}
-              >
-                <IconPlus />
-              </button>
+              <>
+                <button type="button" className="btn icon ghost" aria-label={vi.sidebar.linkFolder} title={vi.sidebar.linkFolder} onClick={() => setCreatingMode("link")}>
+                  <IconFolder />
+                </button>
+                <button type="button" className="btn icon ghost" aria-label={vi.sidebar.newProject} title={vi.sidebar.newProject} onClick={() => setCreatingMode("create")}>
+                  <IconPlus />
+                </button>
+              </>
             )}
-            <button type="button" className="btn icon ghost" aria-label={toggleLabel} title={toggleLabel} onClick={toggleAll}>
-              <IconChevron style={{ transform: allCollapsed ? undefined : "rotate(90deg)" }} />
-            </button>
+        <button type="button" className="btn icon ghost" aria-label={toggleLabel} title={toggleLabel} onClick={toggleAll}>
+          <IconChevron style={{ transform: allCollapsed ? undefined : "rotate(90deg)" }} />
+        </button>
           </div>
         </div>
         {groups.filter((g) => g.ws.kind !== "system").map(group)}
@@ -133,15 +127,14 @@ export function ProjectTree(p: ProjectTreeProps) {
           {free.length === 0 && <div className="free-empty">{vi.sidebar.emptyThreads}</div>}
         </section>
       )}
-      {creatingProj && p.onCreateProject && (
-        <CreateProjectModal onClose={() => setCreatingProj(false)} onCreate={p.onCreateProject} />
+      {creatingMode && p.onCreateProject && (
+        <CreateProjectModal initialMode={creatingMode} onClose={() => setCreatingMode(null)} onCreate={p.onCreateProject} />
+      )}
+      {editingProj && p.onUpdateProjectFolder && (
+        <LinkFolderModal workspace={editingProj} onClose={() => setEditingProj(null)} onSave={p.onUpdateProjectFolder} />
       )}
       {deletingProj && p.onDeleteProject && (
-        <DeleteProjectModal
-          workspace={deletingProj}
-          onClose={() => setDeletingProj(null)}
-          onDelete={p.onDeleteProject}
-        />
+        <DeleteProjectModal workspace={deletingProj} onClose={() => setDeletingProj(null)} onDelete={p.onDeleteProject} />
       )}
     </div>
   );

@@ -29,6 +29,15 @@ export function createWorkspace(input: string | CreateWorkspaceInput): Promise<W
   return apiFetch<WorkspaceInfo>("/api/workspaces", { method: "POST", body: jsonBody(body) });
 }
 
+export function browseDirs(path?: string): Promise<{ current: string; parent: string | null; dirs: { name: string; path: string }[] }> {
+  const qs = path ? `?path=${encodeURIComponent(path)}` : "";
+  return apiFetch(`/api/fs/dirs${qs}`);
+}
+
+export function updateWorkspaceFolder(id: string, input: { name?: string; path: string }): Promise<WorkspaceInfo> {
+  return apiFetch<WorkspaceInfo>(`/api/workspaces/${encodeURIComponent(id)}`, { method: "PATCH", body: jsonBody(input) });
+}
+
 export function deleteWorkspace(id: string, deleteFiles = false) {
   const qs = deleteFiles ? "?delete_files=true" : "";
   return apiFetch<{ deleted: boolean; cleanup?: { failed: string[] } }>(`/api/workspaces/${encodeURIComponent(id)}${qs}`, { method: "DELETE" });

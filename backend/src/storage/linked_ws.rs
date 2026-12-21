@@ -104,6 +104,36 @@ pub fn sanitize_name(raw: &str) -> Result<(String, String), AppError> {
     Ok((name.to_string(), id))
 }
 
+pub fn upsert(conn: &Connection, id: &str, name: &str, dir: &str, now: i64) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO linked_workspaces (id, name, dir, created_at) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, dir = excluded.dir",
+        params![id, name, dir, now],
+    )
+    .map_err(|e| AppError::Conflict(format!("Không thể gắn thư mục: {e}")))?;
+    Ok(())
+}
+
+pub fn list_dirs(raw_path: Option<&str>, fallback: &Path) -> Result<serde_json::Value, AppError> {
+    let target = raw_path.map(str::trim).filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(|| fallback.to_path_buf());
+    let canon = fs::canonicalize(&target).map_err(|_| AppError::BadRequest("Thư mục không tồn tại hoặc không truy cập được.".into()))?;
+    if !canon.is_dir() { return Err(AppError::BadRequest("Đường dẫn phải là một thư mục.".into())); }
+    let parent = canon.parent().map(|p| p.to_string_lossy().into_owned());
+    let mut dirs: Vec<serde_json::Value> = fs::read_dir(&canon).map_err(|e| AppError::BadRequest(format!("Không đọc được thư mục: {e}")))?
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            if !p.is_dir() { return None; }
+            let n = e.file_name().to_string_lossy().into_owned();
+            if n.starts_with('.') { return None; }
+            Some(serde_json::json!({ "name": n, "path": p.to_string_lossy() }))
+        })
+        .collect();
+    dirs.sort_by(|a, b| a["name"].as_str().unwrap_or("").to_lowercase().cmp(&b["name"].as_str().unwrap_or("").to_lowercase()));
+    dirs.truncate(200);
+    Ok(serde_json::json!({ "current": canon.to_string_lossy(), "parent": parent, "dirs": dirs }))
+}
+
 pub fn cleanup_empty_claude_dir(claude_home: &Path, project_dir: &Path) {
     let encoded = project_dir.to_string_lossy().replace(['/', '\\'], "-");
     let dir = claude_home.join("projects").join(encoded);

@@ -14,6 +14,7 @@ export function ProjectGroup({
   onToggle,
   onSelect,
   onCreateThread,
+  onEditFolder,
   onDeleteProject,
   children,
 }: {
@@ -27,6 +28,7 @@ export function ProjectGroup({
   onToggle: () => void;
   onSelect: () => void;
   onCreateThread: () => void;
+  onEditFolder?: () => void;
   onDeleteProject?: () => void;
   children: ReactNode;
 }) {
@@ -36,13 +38,13 @@ export function ProjectGroup({
         <button type="button" className="btn icon ghost" aria-label={ws.name} aria-expanded={open} onClick={onToggle}>
           <IconChevron style={{ transform: open ? "rotate(90deg)" : undefined }} />
         </button>
-        <button type="button" className="proj-toggle" onClick={onSelect}>
+        <button type="button" className="proj-toggle" title={ws.dir} onClick={onSelect}>
           <IconFolder />
           <span>{ws.name}</span>
           {!open && unread > 0 && <b className="proj-unread" title={vi.sidebar.unread}>{unread}</b>}
           {running && <i className="proj-run" role="img" aria-label={vi.sidebar.running} title={vi.sidebar.running} />}
         </button>
-        <ProjectMenu name={ws.name} count={count} onCreateThread={onCreateThread} onDeleteProject={onDeleteProject} />
+        <ProjectMenu name={ws.name} count={count} onCreateThread={onCreateThread} onEditFolder={onEditFolder} onDeleteProject={onDeleteProject} />
       </div>
       {open && <div className="proj-items">{children}</div>}
     </div>

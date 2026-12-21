@@ -1,5 +1,5 @@
 import { type CSSProperties, Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { attachSession, createWorkspace, getThread } from "./api";
+import { attachSession, createWorkspace, getThread, updateWorkspaceFolder } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { useChatStream } from "./chat/useChatStream";
@@ -87,6 +87,7 @@ export function App() {
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
         onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
         onCreateProject={async (input) => { const ws = await createWorkspace(input); data.refresh(); controller.startDraft(ws.id); }}
+        onUpdateProjectFolder={async (id, path, name) => { await updateWorkspaceFolder(id, { path, name }); data.refresh(); }}
         onDeleteProject={async (id, deleteFiles) => { await controller.removeProject(id, deleteFiles, activeWsId === id); data.refresh(); }}
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} onOpenFile={(path) => { setMenuOpen(false); openRight(path); }} />
       <main className="main">
