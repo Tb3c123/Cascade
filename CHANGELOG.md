@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.14.2] — 22/12/2026
+- Dọn nốt các mục audit còn báo, không đổi giao diện: tách dòng viết dồn trong `App.tsx` và `layout.css`; đưa `overview.css`, `updates.css` về thư mục tính năng để `styles/` còn 10 tệp (thứ tự nạp giữ nguyên).
+
 ## [0.14.1] — 22/12/2026
 - Dọn cấu trúc frontend, không đổi giao diện hay API: tách `settings/editorShared.ts` để bỏ import vòng giữa `ContextGuardEditor` và `RoleRouteEditor`; chuyển chữ của trang Cài đặt sang `settings/text.ts` để `shared/vi.ts` về dưới 150 dòng.
 - Chuyển changelog bản 0.5–0.7 sang `docs/changelog-0.5-0.7.md`.

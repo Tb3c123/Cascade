@@ -33,7 +33,11 @@
 .proj-row[aria-current] { border-color: var(--border-strong); }
 .proj-items { padding-left: 22px; display: flex; flex-direction: column; gap: 1px; }
 .sb-foot { flex: none; padding: 8px 2px 0; border-top: 1px solid var(--border); }
-.sb-foot-trigger { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); text-align: left; cursor: pointer; transition: background 140ms var(--ease); }
+.sb-foot-trigger {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--text); text-align: left; cursor: pointer;
+  transition: background 140ms var(--ease);
+}
 .sb-foot-trigger:hover, .sb-foot-trigger[aria-expanded="true"] { background: var(--hover); }
 .sb-foot-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .sb-foot-more { display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--text-3); }
@@ -50,7 +54,11 @@
 .tb-title h1 { margin: 0; flex: 1 1 auto; min-width: 72px; font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mobile-menu-btn { display: none; }
 .context-bar-wrap { position: relative; flex: none; }
-.context-strip { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 8px; min-height: 38px; padding: 5px 20px; background: var(--bg); border-bottom: 1px solid var(--border); min-width: 0; font-size: var(--fs-xs); color: var(--text-2); overflow-x: auto; scrollbar-width: none; }
+.context-strip {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 8px; min-height: 38px; padding: 5px 20px;
+  background: var(--bg); border-bottom: 1px solid var(--border); min-width: 0; font-size: var(--fs-xs);
+  color: var(--text-2); overflow-x: auto; scrollbar-width: none;
+}
 .ctx-more-btn { margin-left: auto; padding: 0 8px; font-weight: 600; }
 .ctx-more-pop { position: absolute; top: calc(100% + 4px); right: 12px; left: auto; z-index: 35; width: 220px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .context-strip .att { border: 1px solid transparent; white-space: nowrap; }
