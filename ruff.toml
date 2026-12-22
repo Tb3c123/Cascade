@@ -1,0 +1,5 @@
+# Dự án dùng dòng dài do trần 150 dòng/file
+line-length = 150
+target-version = "py311"
+cache-dir = "/tmp/.ruff_cache"
+extend-exclude = [".cache", ".state"]

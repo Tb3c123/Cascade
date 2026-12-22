@@ -1,8 +1,10 @@
-import pathlib, sys, unittest
+import pathlib
+import sys
+import unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
-import deploy_when_idle as deploy  # noqa: E402
+import deploy_when_idle as deploy
 
 
 class DeployCleanupTest(unittest.TestCase):
@@ -12,12 +14,12 @@ class DeployCleanupTest(unittest.TestCase):
         def fake_run(cmd, capture_output=True, text=True, check=False):
             calls.append(cmd)
             if cmd[:3] == ["docker", "images", "cascade-app"]:
-                out = "\n".join([
-                    "2026-12-20 10:00:00 +0700 +07\tlatest",
-                    "2026-12-19 10:00:00 +0700 +07\trollback-0.4.4",
-                    "2026-12-18 10:00:00 +0700 +07\trollback-0.3.7",
-                    "2026-12-17 10:00:00 +0700 +07\trollback-0.3.6",
-                ])
+                out = (
+                    "2026-12-20 10:00:00 +0700 +07\tlatest\n"
+                    "2026-12-19 10:00:00 +0700 +07\trollback-0.4.4\n"
+                    "2026-12-18 10:00:00 +0700 +07\trollback-0.3.7\n"
+                    "2026-12-17 10:00:00 +0700 +07\trollback-0.3.6"
+                )
                 return mock.Mock(returncode=0, stdout=out, stderr="")
             return mock.Mock(returncode=0, stdout="", stderr="")
 

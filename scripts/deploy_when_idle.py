@@ -4,13 +4,20 @@
 Không tham số: mở container phụ (tự docker build image rồi chờ rảnh) và thoát ngay (gọi được từ trong chat).
 --check: in số lượt đang chạy và phiên bản, không deploy. --worker: dùng nội bộ.
 """
-import json, pathlib, re, sqlite3, subprocess, sys, time, urllib.request
+import json
+import pathlib
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+import urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend/scripts"))
-import cli_gate  # noqa: E402
-import release_notes  # noqa: E402
+import cli_gate
+import release_notes
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # Mã Cascade ở <Workspace>/cascade/app (hoặc <Workspace>/Cascade trước khi dời); kit tìm theo thứ tự.
@@ -36,7 +43,7 @@ def busy():
         db.close()
 
 def wanted():
-    return re.search(r'^version = "([^"]+)"', (ROOT / "backend/Cargo.toml").read_text(), re.M).group(1)
+    return re.search(r'^version = "([^"]+)"', (ROOT / "backend/Cargo.toml").read_text(), re.MULTILINE).group(1)
 
 def running():
     try:

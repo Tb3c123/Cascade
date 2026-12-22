@@ -1,5 +1,7 @@
 """Chạy lệnh và cổng kiểm tra bản CLI mới (không gọi model)."""
-import os, re, subprocess
+import os
+import re
+import subprocess
 
 CONTAINERS = ("claude-cli", "codex-cli")
 SEMVER = re.compile(r"\d+\.\d+\.\d+")

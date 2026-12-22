@@ -1,5 +1,6 @@
 import json
 import os
+import pathlib
 import sqlite3
 import subprocess
 import sys
@@ -15,7 +16,7 @@ class ContextMcpTest(unittest.TestCase):
         t = self.tmp.name
         self.ws = os.path.join(t, "ws")
         os.makedirs(os.path.join(self.ws, "memory"))
-        open(os.path.join(self.ws, "AGENTS.md"), "w").write("luat-goc")
+        pathlib.Path(self.ws, "AGENTS.md").write_text("luat-goc", encoding="utf-8")
         db = sqlite3.connect(os.path.join(t, "o.db"))
         db.execute("CREATE TABLE messages(thread_id, seq, role, content)")
         for i in range(10):
@@ -31,7 +32,7 @@ class ContextMcpTest(unittest.TestCase):
 
     def rpc(self, *reqs):
         inp = "\n".join(json.dumps({"jsonrpc": "2.0", "id": i, **r}) for i, r in enumerate(reqs, 1))
-        out = subprocess.run([sys.executable, SCRIPT], input=inp, capture_output=True, text=True, env=self.env)
+        out = subprocess.run([sys.executable, SCRIPT], input=inp, capture_output=True, text=True, env=self.env, check=False)
         return [json.loads(x) for x in out.stdout.splitlines()]
 
     def call(self, name, **args):
@@ -61,12 +62,12 @@ class ContextMcpTest(unittest.TestCase):
         self.assertNotIn("msg1", text)
         self.call("save_handoff_note", summary="xong A", next_steps="làm B")
         note = os.path.join(self.tmp.name, "runs", "t1", "handoff_note.md")
-        self.assertIn("làm B", open(note, encoding="utf-8").read())
+        self.assertIn("làm B", pathlib.Path(note).read_text(encoding="utf-8"))
 
     def test_save_workspace_context(self):
         self.call("save_workspace_context", summary="tien do X", decisions="chon Y")
         ctx = os.path.join(self.tmp.name, "workspaces", "w1", "context.md")
-        self.assertIn("chon Y", open(ctx, encoding="utf-8").read())
+        self.assertIn("chon Y", pathlib.Path(ctx).read_text(encoding="utf-8"))
         self.assertIn("tien do X", self.call("get_workspace_context"))
 
     def test_delegate_and_question_need_internal_url(self):

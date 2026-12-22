@@ -1,5 +1,6 @@
 """Ràng buộc phát hành: bản nào deploy cũng phải có CHANGELOG và thẻ Kanboard."""
-import re, subprocess
+import re
+import subprocess
 
 PROJECT_ID = "6"
 KANBOARD = ["docker", "exec", "homenas-watchdog", "python3", "-m", "shared.tools.kanboard_client.cli", "--project-id", PROJECT_ID]
@@ -7,7 +8,7 @@ KANBOARD = ["docker", "exec", "homenas-watchdog", "python3", "-m", "shared.tools
 def section(root, version):
     """Nội dung mục "## [version]" trong CHANGELOG.md; None nếu chưa viết."""
     text = (root / "CHANGELOG.md").read_text(encoding="utf-8") if (root / "CHANGELOG.md").exists() else ""
-    m = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    m = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
     return (m.group(1).strip() or None) if m else None
 
 def post_kanboard(version, body, column="Done"):

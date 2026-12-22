@@ -7,7 +7,7 @@ import unittest
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
-import release_notes  # noqa: E402
+import release_notes
 
 
 class ReportCheckTest(unittest.TestCase):

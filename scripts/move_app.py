@@ -2,12 +2,22 @@
 """Dời mã Cascade từ <Workspace>/Cascade sang <Workspace>/cascade/app, kèm phiên CLI.
 Không tham số: chỉ in kế hoạch. --apply / --rollback: container phụ chờ hết lượt chat rồi dời / dời ngược. --worker*: nội bộ.
 Biến môi trường: CASCADE_CLAUDE_PROJECTS, CASCADE_AGY_PROJECTS, CASCADE_MOVE_DATA (mặc định theo bố cục NAS)."""
-import json, os, pathlib, re, shutil, sqlite3, subprocess, sys, time
+import json
+import os
+import pathlib
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
 from dataclasses import dataclass
 from datetime import datetime
 
 sys.dont_write_bytecode = True
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from move_uri import claude_key, swap_uri
+
 WS = ROOT.parents[1] if ROOT.parent.name == "cascade" else ROOT.parent
 DATA = pathlib.Path(os.environ.get("CASCADE_MOVE_DATA", "/DATA/AppData/cascade"))  # image đã dùng CASCADE_DATA_DIR
 FIND = "workspace_path = ?1 OR workspace_path LIKE ?1 || '/%'"
@@ -23,9 +33,6 @@ class Paths:
     def __post_init__(self):
         self.src, self.dst = self.ws / "Cascade", self.ws / "cascade" / "app"
         self.old, self.new = self.claude / claude_key(self.src), self.claude / claude_key(self.dst)
-
-def claude_key(path):
-    return re.sub(r"[^A-Za-z0-9]", "-", str(path))
 
 def nas_paths():
     env = lambda k, d: pathlib.Path(os.environ.get(k, d))
@@ -55,15 +62,6 @@ def plan(p):  # trả (lý do chặn, các bước sẽ làm)
     with sqlite3.connect(f"file:{p.db}?mode=ro", uri=True) as db:
         n = db.execute(f"SELECT COUNT(*) FROM threads WHERE {FIND}", (str(p.src),)).fetchone()[0]
     return errs, steps + [f"sửa đường dẫn {n} hội thoại trong cascade.db"]
-
-def swap_uri(value, old, new):
-    if isinstance(value, dict):
-        return {k: swap_uri(v, old, new) for k, v in value.items()}
-    if isinstance(value, list):
-        return [swap_uri(v, old, new) for v in value]
-    if isinstance(value, str) and (value == old or value.startswith(old + "/")):
-        return new + value[len(old):]
-    return value
 
 def set_paths(p, old, new):
     with sqlite3.connect(p.db) as db:
@@ -123,8 +121,7 @@ def log(msg):
         f.write(line + "\n")
 
 def worker(job):
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import deploy_when_idle as d  # noqa: E402 - dùng chung cách đếm lượt chat
+    import deploy_when_idle as d  # dùng chung cách đếm lượt chat
     quiet, deadline = 0, time.time() + 1800
     while quiet < 3:
         if time.time() > deadline:

@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Cascade 1:1 context MCP server (stdio JSON-RPC 2.0, protocol 2024-11-05)."""
-import json, os, sqlite3, sys
+import json
+import os
+import sqlite3
+import sys
+
 from cascade_delegate_mcp import post_internal, start_delegate, wait_delegate
+
 E = lambda k, d=None: os.environ.get(k) or d
 CAP, WS_MAX_BYTES, NOTE_MAX_BYTES = 4000, 8192, 4096
 TOOLS = [

@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """Kho CLI chung cho mọi container. Lệnh: status [--force] | update <cli> | rollback <cli>. In JSON."""
-import concurrent.futures as cf, fcntl, json, os, pathlib, re, shutil, sys, time
+import fcntl
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from cli_gate import Failed, gate, run, version_of  # noqa: E402
-from cli_prune import prune as prune_versions, prune_agy as clean_agy  # noqa: E402
-from cli_versions import CLIS, PKG, installed, latest  # noqa: E402
+from cli_gate import Failed, gate, run, version_of
+from cli_prune import prune as prune_versions
+from cli_prune import prune_agy as clean_agy
+from cli_versions import CLIS, PKG, installed, latest, latest_cached
 
 HOST_BIN = pathlib.Path(os.environ.get("CLI_HUB_DIR") or pathlib.Path.home() / ".local/bin")
 SHARED_BIN = "/root/.local/bin"  # đường dẫn của HOST_BIN bên trong mọi container
 CACHE = pathlib.Path(os.environ.get("CASCADE_DATA_DIR") or pathlib.Path.home() / ".cascade") / "cli_updates.json"
-CACHE_SECS = 6 * 3600
 ENTRY = {"claude": "node_modules/@anthropic-ai/claude-code/bin/claude.exe", "codex": "node_modules/@openai/codex/bin/codex.js"}
 def link_path(cli): return HOST_BIN / cli
 def store(cli): return HOST_BIN / ".cli" / cli
@@ -31,16 +37,7 @@ def point(cli, target):
     tmp.replace(link)
 
 def status(force):
-    try:
-        cached = json.loads(CACHE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cached = {}
-    newest = cached.get("latest", {})
-    if force or time.time() - cached.get("at", 0) > CACHE_SECS or set(newest) != set(CLIS):
-        with cf.ThreadPoolExecutor(3) as pool:
-            newest = dict(zip(CLIS, pool.map(latest, CLIS)))
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps({"at": time.time(), "latest": newest}), encoding="utf-8")
+    newest = latest_cached(CACHE, force)
     items = []
     for cli in CLIS:
         have = installed(cli)

@@ -1,5 +1,7 @@
 """Dọn phiên bản cũ của kho CLI và tệp sao lưu agy để tránh đầy SSD."""
-import shutil, time
+import shutil
+import time
+
 from cli_gate import SEMVER
 
 KEEP_SECS, KEEP_VERSIONS = 7 * 86400, 2

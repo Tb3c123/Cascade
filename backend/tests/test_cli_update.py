@@ -1,10 +1,14 @@
-import os, pathlib, sys, tempfile, unittest
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
 from unittest import mock
 
 TMP = tempfile.mkdtemp(prefix="cli_hub_")
 os.environ["CLI_HUB_DIR"], os.environ["CASCADE_DATA_DIR"] = TMP, TMP
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import cli_update as hub  # noqa: E402
+import cli_update as hub
 
 
 def fake_install(argv, timeout=60):
