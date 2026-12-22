@@ -38,7 +38,7 @@ export function ThreadContextPopover(p: ThreadContextPopoverProps) {
         <span>{p.sessions.length} CLI</span>
       </div>
       {p.sessions.map((s) => {
-        const limit = p.remindTokens?.[s.cli] ?? 0;
+        const limit = s.remind_limit ?? p.remindTokens?.[s.cli] ?? 0;
         const pct = s.ctx_tokens && limit > 0 ? Math.min(100, Math.round((s.ctx_tokens / limit) * 100)) : 0;
         const rest = coldContext(s, nowSec);
         const isSel = target?.cli === s.cli;

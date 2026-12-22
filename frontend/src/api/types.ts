@@ -65,7 +65,7 @@ export interface ThreadRow {
 export interface CliSessionRow {
   thread_id: string; cli: CliName; native_id: string; created_by_app: boolean;
   last_message_seq: number | null; turn_count: number; est_bytes: number; updated_at: number; ctx_tokens: number | null;
-  guard: "none" | "warn" | "rollover_due"; over_tokens: boolean; compact_supported?: boolean; compact_reason?: string | null;
+  guard: "none" | "warn" | "rollover_due"; over_tokens: boolean; remind_limit?: number; compact_supported?: boolean; compact_reason?: string | null;
 }
 // biome-ignore format: compact
 export interface ThreadDetail {

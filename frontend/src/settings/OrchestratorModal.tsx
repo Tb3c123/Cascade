@@ -7,9 +7,9 @@ import { Modal } from "../shared/Modal";
 import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { type ConnDraft, ConnectionsEditor, emptyConnDraft, loadConnections, saveConnections } from "./ConnectionsEditor";
-import { ContextGuardEditor } from "./guard/ContextGuardEditor";
 import { SettingsOverview } from "./SettingsOverview";
 import { TierMapEditor } from "./TierMapEditor";
+import { ContextGuardEditor } from "./guard/ContextGuardEditor";
 
 export interface OrchestratorModalProps {
   open: boolean;

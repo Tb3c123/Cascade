@@ -65,13 +65,18 @@ impl ContextGuardConfig {
         match cli { "claude" => self.remind_tokens.claude, "codex" => self.remind_tokens.codex, "agy" => self.remind_tokens.agy, _ => 0 }
     }
 
+    /// Ngưỡng nhắc của một phiên, xét cả số token đang đọc; 0 = không nhắc.
+    pub fn effective_limit(&self, cli: &str, model: &str, tokens: Option<i64>) -> u64 {
+        // claude không phải lúc nào cũng ghi "1m" trong tên: đọc quá cửa sổ thường thì là bản lớn.
+        let large = !self.manual_remind && cli == "claude"
+            && tokens.and_then(|n| u64::try_from(n).ok()).is_some_and(|n| n > model_context_window(cli, model));
+        if large { return LARGE_WINDOW * u64::from(self.remind_pct) / 100; }
+        self.effective_remind_tokens(cli, model)
+    }
+
     pub(super) fn over_tokens(&self, cli: &str, model: &str, tokens: Option<i64>) -> bool {
         let Some(n) = tokens.and_then(|n| u64::try_from(n).ok()) else { return false };
-        let mut limit = self.effective_remind_tokens(cli, model);
-        // claude không phải lúc nào cũng ghi "1m" trong tên: đọc quá cửa sổ thường thì là bản lớn.
-        if !self.manual_remind && cli == "claude" && n > model_context_window(cli, model) {
-            limit = LARGE_WINDOW * u64::from(self.remind_pct) / 100;
-        }
+        let limit = self.effective_limit(cli, model, tokens);
         limit > 0 && n >= limit
     }
 }

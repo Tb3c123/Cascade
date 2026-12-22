@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.18.1] — 22/12/2026
+- **Popover ngữ cảnh theo giới hạn từng phiên:** backend (`context_size.rs` / `limits.rs`) trả thêm `remind_limit` trong `with_levels`/`levels` theo model và chế độ `%` hoặc thủ công; `ThreadContextPopover` dùng `remind_limit` để vẽ lại thanh tiến độ và hiển thị `đã_dùng/giới_hạn`.
+- **Dọn cảnh báo import Biome:** sắp xếp lại thứ tự import tại `App.tsx`, `OrchestratorModal.tsx` và `ContextGuardEditor.tsx`.
+
 ## [0.18.0] — 22/12/2026
 - **Bảo vệ ngữ cảnh thích ứng theo cửa sổ model:** thêm `remind_pct` (mặc định `70%`, tự quy đổi `200K → 140K` và `1M → 700K` token), ẩn các ô nhập K token thủ công vào mục **Nâng cao** để ghi đè khi cần (`manual_remind`).
 - **6 nhóm công việc & Gợi ý xoay CLI/model:** thêm bảng `task_routes` (*Kiến trúc & Kế hoạch, Code Backend/API, Code UI/Frontend, QA/Test/Fix bug, Review & Bảo mật, Tài liệu & Nghiên cứu*) với `Tier` mặc định, thứ tự xoay CLI riêng, ngưỡng xoay quota (`quota_rotate_pct`, mặc định `85%`) và nút **Áp dụng gợi ý chuẩn**.

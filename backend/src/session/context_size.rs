@@ -63,6 +63,7 @@ fn levels(sessions: Vec<CliSessionRow>, cfg: &ContextGuardConfig, models: &HashM
         row["compact_reason"] = json!(reason);
         let model = models.get(&s.cli).map_or("", String::as_str);
         row["over_tokens"] = json!(cfg.over_tokens(&s.cli, model, s.ctx_tokens));
+        row["remind_limit"] = json!(cfg.effective_limit(&s.cli, model, s.ctx_tokens));
         row
     }).collect()
 }
@@ -92,5 +93,22 @@ mod tests {
     fn only_turns_decide_the_verdict() {
         let cfg = ContextGuardConfig { warn_turns: 20, rollover_turns: 30, ..Default::default() };
         assert_eq!([19, 20, 29, 30].map(|n| verdict(n, &cfg)), ["none", "warn", "warn", "rollover_due"]);
+    }
+
+    #[test]
+    fn levels_report_the_limit_in_force() {
+        let row = |cli: &str, ctx_tokens| CliSessionRow {
+            thread_id: "t".into(), cli: cli.into(), native_id: "n".into(), created_by_app: true,
+            last_message_seq: None, turn_count: 1, est_bytes: 0, updated_at: 0, ctx_tokens, ctx_hash: None, ctx_turn: 0,
+        };
+        let limits = |rows: Vec<Value>| rows.iter().map(|r| r["remind_limit"].as_u64().unwrap()).collect::<Vec<_>>();
+        let sessions = || vec![row("claude", None), row("claude", Some(332_000)), row("codex", Some(1)), row("agy", None)];
+        let mut cfg = ContextGuardConfig::default();
+        assert_eq!(limits(with_levels(sessions(), &cfg)), [140_000, 700_000, 140_000, 700_000]);
+        let models = HashMap::from([("claude".to_string(), "sonnet[1m]".to_string())]);
+        assert_eq!(limits(levels(sessions(), &cfg, &models)), [700_000, 700_000, 140_000, 700_000]);
+        cfg.manual_remind = true;
+        cfg.remind_tokens = RemindTokens { claude: 250_000, codex: 0, agy: 450_000 };
+        assert_eq!(limits(with_levels(sessions(), &cfg)), [250_000, 250_000, 0, 450_000]);
     }
 }

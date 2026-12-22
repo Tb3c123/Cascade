@@ -1,10 +1,10 @@
 import type { CliName, EffortLevel, OrchestratorSettings } from "../../api";
 import { cliLabel } from "../../shared/format";
 import { vi } from "../../shared/vi";
+import { EFFORTS, type EditorProps } from "../editorShared";
 import { GuardLimits, Num } from "./GuardLimits";
 import { RoleRouteEditor } from "./RoleRouteEditor";
 import { TaskRouteEditor } from "./TaskRouteEditor";
-import { EFFORTS, type EditorProps } from "../editorShared";
 
 export function ContextGuardEditor({ draft, onChange }: EditorProps) {
   const set = (patch: Partial<OrchestratorSettings>) => onChange({ ...draft, ...patch });
