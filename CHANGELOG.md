@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.15.0] — 22/12/2026
+- **Đo đúng ngữ cảnh của claude:** lấy số token model đọc ở lần gọi gần nhất, thay cho đoán theo số lượt. Từ 150 nghìn token thì cảnh báo, từ 200 nghìn thì tự Wrap-up ngay sau lượt (chỉnh ở Cài đặt › Bảo vệ ngữ cảnh). Thanh trên chat hiện "Ngữ cảnh 332 nghìn/200 nghìn token". agy và codex vẫn đếm lượt vì không trả số đo dùng được.
+- **Nhắc khi phiên đã nguội:** phiên claude trên 100 nghìn token mà nghỉ quá 1 giờ thì hiện số token sẽ phải nạp lại, kèm nút "Mở chat mới" (dùng tóm tắt tự động, không gọi lại phiên cũ).
+- **Giao việc vào đúng chat:** thêm `GET /internal/sessions/current` để bộ giao việc hỏi phiên đang dùng theo dự án, vai trò, CLI. Tìm thread theo vai trò hiểu tên tắt (`lead`, `main`, `media`, `nasops`) và ưu tiên chat tiếp nối hơn chat đã Wrap-up.
+- **Quản lý hội thoại CLI** tách "Hiện tại" và "Cộng dồn"; phiên không còn chat nào dùng mang nhãn "Đã thay thế". Lúc khởi động, Cascade điền ngữ cảnh cho phiên claude cũ và bỏ dòng sổ trỏ tới phiên không còn trên đĩa.
+- Sửa màu cảnh báo của viên ngữ cảnh và viền thừa quanh nút `.btn.outline` (trùng tên với tiện ích của Tailwind).
+
 ## [0.14.2] — 22/12/2026
 - Dọn nốt các mục audit còn báo, không đổi giao diện: tách dòng viết dồn trong `App.tsx` và `layout.css`; đưa `overview.css`, `updates.css` về thư mục tính năng để `styles/` còn 10 tệp (thứ tự nạp giữ nguyên).
 

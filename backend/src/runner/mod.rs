@@ -43,6 +43,8 @@ pub enum CliEvent {
     Question(question::QuestionPrompt),
     Tool { tool_id: String, name: String, phase: String, summary: String },
     Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
+    /// Ngữ cảnh (token) model vừa đọc ở một lần gọi.
+    Context(i64),
     RateLimited { retry_after: u64, detail: String },
     ErrorText(String),
 }

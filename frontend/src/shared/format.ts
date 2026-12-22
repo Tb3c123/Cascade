@@ -20,6 +20,13 @@ export function formatTime(unixSec: number): string {
   return `${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+// 332.074 → "332 nghìn"; 1.201.094 → "1,2 triệu".
+export function formatTokens(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 999_500) return `${Math.round(n / 1000)} nghìn`;
+  return `${(n / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} triệu`;
+}
+
 export function formatUsd(v: number | null | undefined): string {
   if (v === null || v === undefined || Number.isNaN(v)) return "—";
   return `$${v.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

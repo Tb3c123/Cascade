@@ -11,8 +11,7 @@ use crate::session::{forward, gate, store};
 use crate::state::AppState;
 use axum::Json;
 use serde_json::{json, Value};
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 use tokio::sync::mpsc;
 
 fn pick_cli(req_cli: &str, preferred: &str) -> String {
@@ -69,6 +68,7 @@ pub async fn run_in_target_thread(
     let fwd = spawn_forwarder(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id);
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
+    let ctx_tokens = res.as_ref().ok().and_then(|o| o.context_tokens);
     let (ok, final_text, sid) = match res {
         Ok(out) if out.fatal.is_none() && out.rate_limited.is_none() => {
             let t = if out.full_text.is_empty() { text_acc } else { out.full_text };
@@ -84,6 +84,7 @@ pub async fn run_in_target_thread(
         run_repo::finish_assistant_message(conn, &mid, &cli, &txt, status, now)?;
         if let Some(native_id) = sid {
             run_repo::upsert_session_progress(conn, &tid, &cli, &native_id, asst_seq, add_b, now)?;
+            store::record_context_size(conn, &tid, &cli, ctx_tokens)?;
             if let Some(hash) = &ctx { store::mark_context(conn, &tid, &cli, hash)?; }
         }
         Ok(())
@@ -94,8 +95,7 @@ pub async fn run_in_target_thread(
         target_ch.emit("error", json!({"message_id": asst_id, "code": "cli_error", "message": final_text, "retryable": false}), &target_run_id);
     }
     target_ch.mark_finished();
-    let phase = if ok { "done" } else { "error" };
-    finish_worker(st, req, caller_ch, &base, phase, &think_acc, &final_text).await;
+    finish_worker(st, req, caller_ch, &base, if ok { "done" } else { "error" }, &think_acc, &final_text).await;
     Ok(Json(json!({ "ok": ok, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text })))
 }
 fn merge(base: &Value, extra: Value) -> Value {

@@ -46,6 +46,7 @@ pub async fn serve(
     let addr = SocketAddr::from((ip, cfg.port));
     let state = AppState::new(cfg, db);
     crate::workspace::models::spawn_refresher(state.models.clone(), state.config.clone());
+    crate::storage::maintenance::spawn(state.db.clone(), (*state.config).clone());
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind(addr)
         .await

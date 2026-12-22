@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Conversation } from "../api/storage";
-import { cliLabel } from "../shared/format";
+import { cliLabel, formatTokens } from "../shared/format";
 import { vi } from "../shared/vi";
 import { Preview } from "./Preview";
 import { formatBytes, groupBy, isOrphan, keyOf, selectable, totals } from "./tree";
@@ -25,7 +25,7 @@ function Summary({ name, items, p, cli }: { name: string; items: Conversation[];
       <b>{name}</b>
       <span className="st-meta st-summary-meta">
         {vi.storage.count(items.length)} · <code>{formatBytes(t.bytes)}</code>
-        {t.tokens !== null && ` · ${vi.storage.tokens(t.tokens.toLocaleString("vi-VN"))}`}
+        {t.tokens !== null && ` · ${vi.storage.tokens(formatTokens(t.tokens))}`}
       </span>
     </summary>
   );
@@ -45,14 +45,15 @@ function Row({ c, p }: { c: Conversation; p: StorageTreeProps }) {
         <span className="st-size">{formatBytes(c.bytes)}</span>
       </div>
       <span className="st-meta">
-        {c.tokens === null ? s.noTokens : s.tokens(c.tokens.toLocaleString("vi-VN"))}
+        {c.context_tokens !== null && `${s.context(formatTokens(c.context_tokens))} · `}
+        {c.tokens === null ? s.noTokens : s.tokens(formatTokens(c.tokens))}
         {" · "}{new Date(c.modified_at * 1000).toLocaleDateString("vi-VN")}
         {" · "}<code>{c.native_id.slice(0, 8)}</code>
       </span>
       <span className="st-tags">
         <button type="button" className="ctl" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? s.hide : s.view}</button>
         {c.thread_title && <span className="ds-pill is-ok">{s.linked(c.thread_title)}</span>}
-        {isOrphan(c) && <span className="ds-pill is-warn">{s.orphanBadge}</span>}
+        {isOrphan(c) && <span className="ds-pill is-warn" title={s.orphanTip}>{s.orphanBadge}</span>}
         {!c.from_cascade && !c.thread_id && <span className="ds-pill">{s.external}</span>}
         {lock && <span className="ds-pill is-warn">{lock}</span>}
         {c.lock === "pinned" && !p.unlocked.has(key) && (

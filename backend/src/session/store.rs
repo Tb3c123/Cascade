@@ -14,7 +14,8 @@ pub fn bind(conn: &Connection, thread_id: &str, cli: &str, native_id: &str, seq:
         "INSERT INTO thread_cli_sessions
          (thread_id, cli, native_id, created_by_app, last_message_seq, turn_count, est_bytes, updated_at)
          VALUES (?1, ?2, ?3, 1, ?4, 0, 0, ?5)
-         ON CONFLICT(thread_id, cli) DO UPDATE SET native_id = excluded.native_id, updated_at = excluded.updated_at",
+         ON CONFLICT(thread_id, cli) DO UPDATE SET native_id = excluded.native_id, updated_at = excluded.updated_at,
+           ctx_tokens = CASE WHEN native_id = excluded.native_id THEN ctx_tokens END",
         params![thread_id, cli, native_id, seq, now],
     ).map_err(|e| AppError::Internal(format!("bind session: {e}")))?;
     ledger_repo::record(conn, thread_id, cli)
@@ -25,6 +26,14 @@ pub fn mark_context(conn: &Connection, thread_id: &str, cli: &str, hash: &str) -
         "UPDATE thread_cli_sessions SET ctx_hash = ?3, ctx_turn = turn_count WHERE thread_id = ?1 AND cli = ?2",
         params![thread_id, cli, hash],
     ).map_err(|e| AppError::Internal(format!("mark context: {e}")))?;
+    Ok(())
+}
+
+/// Không đo được thì giữ số cũ của phiên.
+pub fn record_context_size(conn: &Connection, thread_id: &str, cli: &str, tokens: Option<i64>) -> Result<(), AppError> {
+    let Some(n) = tokens else { return Ok(()) };
+    conn.execute("UPDATE thread_cli_sessions SET ctx_tokens = ?3 WHERE thread_id = ?1 AND cli = ?2", params![thread_id, cli, n])
+        .map_err(|e| AppError::Internal(format!("record context size: {e}")))?;
     Ok(())
 }
 

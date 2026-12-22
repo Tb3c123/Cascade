@@ -38,6 +38,14 @@ export function useWrapUp(d: Deps) {
     catch { deps.current.onError(vi.errors.generic); }
     finally { release(); }
   }, [open, release]);
+  /** Phiên đã nguội: nhờ CLI viết bàn giao sẽ nạp lại toàn bộ ngữ cảnh, nên dùng tóm tắt tự động. */
+  const quick = useCallback(() => {
+    const { activeId: id, chat, onError } = deps.current;
+    if (!id || lock.current || chat.streamingMsgId) return;
+    lock.current = true; setBusy(true);
+    onError("");
+    void finish(id);
+  }, [finish]);
   const start = useCallback(async () => {
     const { activeId: id, chat, cli, tier } = deps.current;
     if (!id || lock.current || chat.streamingMsgId) return;
@@ -69,5 +77,5 @@ export function useWrapUp(d: Deps) {
     if (!autoWrap || !activeId || chat.streamingMsgId || busy || autoFired.current === activeId) return;
     void start();
   }, [chat.contextGuard, chat.streamingMsgId, autoWrap, activeId, busy, start]);
-  return { busy, start: () => void start() };
+  return { busy, quick, start: () => void start() };
 }

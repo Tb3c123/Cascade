@@ -70,7 +70,7 @@ pub fn owned_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSessi
     ).map_err(map_err)?;
     let rows = stmt.query_map(params![thread_id], |r| Ok(CliSessionRow {
         thread_id: thread_id.to_string(), cli: r.get(0)?, native_id: r.get(1)?, created_by_app: true,
-        last_message_seq: None, turn_count: 0, est_bytes: 0, updated_at: 0, ctx_hash: None, ctx_turn: 0,
+        last_message_seq: None, turn_count: 0, est_bytes: 0, updated_at: 0, ctx_tokens: None, ctx_hash: None, ctx_turn: 0,
     })).map_err(map_err)?;
     for row in rows {
         out.push(row.map_err(map_err)?);

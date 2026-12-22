@@ -25,7 +25,8 @@ type Status = "idle" | "saved" | "invalid" | "failed";
 function isValid(s: OrchestratorSettings): boolean {
   const g = s.context_guard;
   const pct = s.gemini_low_threshold_pct;
-  return pct >= 0 && pct <= 100 && g.warn_turns > 0 && g.warn_bytes > 0 && g.warn_turns < g.rollover_turns && g.warn_bytes < g.rollover_bytes;
+  return pct >= 0 && pct <= 100 && g.warn_turns > 0 && g.warn_bytes > 0 && g.warn_turns < g.rollover_turns && g.warn_bytes < g.rollover_bytes
+    && g.warn_tokens > 0 && g.warn_tokens < g.rollover_tokens;
 }
 
 export function OrchestratorModal(p: OrchestratorModalProps) {

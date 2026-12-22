@@ -19,6 +19,7 @@ export const settingsVi = {
   warnTurns: "Cảnh báo sau (lượt)",
   rolloverTurns: "Làm mới sau (lượt)",
   warnBytes: "Cảnh báo sau (byte)", rolloverBytes: "Làm mới sau (byte)",
+  warnTokens: "Cảnh báo sau (nghìn token)", rolloverTokens: "Làm mới sau (nghìn token)",
   refreshModels: "Quét lại model",
   staleModels: { scanned: (t: string) => `Quét model lần cuối ${t}`, notScanned: "Chưa quét model", allGood: "Mọi tầng đều trỏ vào model còn dùng được.", applyAll: "Áp dụng tất cả", apply: "Áp dụng", removed: "Đã bị bỏ, chưa có model thay", replaced: (m: string) => `Đã bị bỏ → ${m}` },
   applyRecommended: "Dùng bộ gợi ý",

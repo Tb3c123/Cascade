@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import type { AgentRoleInfo, CliName, CliSessionRow, WorkspaceInfo } from "../api";
-import { cliLabel } from "../shared/format";
+import { cliLabel, formatTokens } from "../shared/format";
 import { IconLink } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachSessionModal } from "./AttachSessionModal";
@@ -18,6 +18,7 @@ export interface ThreadContextBarProps {
   activeCli?: CliName;
   turnCount?: number;
   rolloverTurns?: number;
+  rolloverTokens?: number;
   wrapUpBusy?: boolean;
   wrapUpRunning?: boolean;
   kanboardProjectId?: number | null;
@@ -45,6 +46,7 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
   }, [moreOpen]);
   const chip = { display: "inline-flex", alignItems: "center", gap: 4, flex: "none" } as const;
   const near = p.turnCount !== undefined && !!p.rolloverTurns && p.turnCount / p.rolloverTurns >= 0.75;
+  const tokens = p.nativeSessions.find((s) => s.cli === p.activeCli)?.ctx_tokens;
 
   return (
     <div className="context-bar-wrap" ref={wrapRef}>
@@ -66,7 +68,11 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           );
         })}
         {p.threadId && p.branch && <WorktreeChip key={p.threadId} threadId={p.threadId} branch={p.branch} />}
-        {p.threadId !== null && p.rolloverTurns ? (
+        {p.threadId !== null && tokens && p.rolloverTokens ? (
+          <span className={`ctx-pill${near || tokens / p.rolloverTokens >= 0.75 ? " warn" : ""}`} title={vi.context.ctxTokensTip}>
+            {vi.context.ctxTokens(formatTokens(tokens), formatTokens(p.rolloverTokens))}
+          </span>
+        ) : p.threadId !== null && p.rolloverTurns ? (
           <span className={`ctx-pill${near ? " warn" : ""}`} title={vi.contextShared}>{vi.context.ctxTurns(p.turnCount ?? 0, p.rolloverTurns)}</span>
         ) : null}
         <button type="button" className="ctl ctx-more-btn" aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Thao tác ngữ cảnh" onClick={() => setMoreOpen((o) => !o)}>

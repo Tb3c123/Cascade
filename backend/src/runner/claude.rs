@@ -82,6 +82,7 @@ pub fn parse_line(line: &str) -> Vec<CliEvent> {
             }
         }
         "assistant" => {
+            out.extend(crate::session::context_size::of_claude(&v).map(CliEvent::Context));
             if let Some(arr) = v.pointer("/message/content").and_then(Value::as_array) {
                 for item in arr {
                     match item.get("type").and_then(Value::as_str) {

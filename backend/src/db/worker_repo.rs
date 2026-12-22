@@ -39,7 +39,20 @@ fn split_workers(content: &str) -> (String, Vec<Value>) {
     (base, parsed)
 }
 
-/// Latest thread in `workspace_id` whose `agent_role` matches `role` (case-insensitive), excluding the caller thread.
+/// Tên vai trò mà bộ giao việc hay dùng → tên Cascade lưu.
+fn canonical_role(role: &str) -> String {
+    let key = role.trim().to_lowercase();
+    match key.as_str() {
+        "lead" => "dev-pm-lead",
+        "main" => "director",
+        "media" => "dept-media",
+        "nasops" | "nas-ops" | "dept-nasops" => "dept-nas-ops",
+        _ => return key,
+    }.into()
+}
+
+/// Latest thread in `workspace_id` whose `agent_role` matches `role` (case-insensitive, aliases allowed), excluding
+/// the caller thread. Chat đã được tiếp nối sang chat cùng vai trò thì xếp sau chat tiếp nối.
 pub fn find_thread_by_workspace_role(
     conn: &Connection,
     workspace_id: &str,
@@ -49,9 +62,10 @@ pub fn find_thread_by_workspace_role(
     let id: Option<String> = conn
         .query_row(
             "SELECT id FROM threads
-             WHERE LOWER(COALESCE(workspace_id, '')) = LOWER(?1) AND LOWER(agent_role) = LOWER(?2) AND id != ?3
-             ORDER BY updated_at DESC LIMIT 1",
-            params![workspace_id, role, exclude_thread_id],
+             WHERE LOWER(COALESCE(workspace_id, '')) = LOWER(?1) AND LOWER(agent_role) IN (LOWER(?2), ?4) AND id != ?3
+             ORDER BY EXISTS (SELECT 1 FROM threads c WHERE c.parent_thread_id = threads.id AND c.id != ?3
+               AND LOWER(c.agent_role) = LOWER(threads.agent_role)), updated_at DESC LIMIT 1",
+            params![workspace_id, role.trim(), exclude_thread_id, canonical_role(role)],
             |r| r.get(0),
         )
         .optional()
@@ -85,6 +99,13 @@ mod tests {
         assert_eq!(hit.map(|t| t.id).as_deref(), Some("t_new"));
         let hit = find_thread_by_workspace_role(&conn, "cascade", "dev-backend", "t_new").unwrap();
         assert_eq!(hit.map(|t| t.id).as_deref(), Some("t_old"));
+        add(&conn, "t_lead", "cascade", "dev-pm-lead", 3);
+        let hit = find_thread_by_workspace_role(&conn, "cascade", "Lead", "").unwrap();
+        assert_eq!(hit.map(|t| t.id).as_deref(), Some("t_lead"), "tên tắt của vai trò");
+        add(&conn, "t_next", "cascade", "dev-pm-lead", 2);
+        conn.execute("UPDATE threads SET parent_thread_id = 't_lead' WHERE id = 't_next'", []).unwrap();
+        let hit = find_thread_by_workspace_role(&conn, "cascade", "lead", "").unwrap();
+        assert_eq!(hit.map(|t| t.id).as_deref(), Some("t_next"), "chat tiếp nối thắng dù chat cũ mới hơn");
         assert!(find_thread_by_workspace_role(&conn, "other", "dev-backend", "x").unwrap().is_none());
     }
 }

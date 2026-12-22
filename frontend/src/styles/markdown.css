@@ -49,6 +49,8 @@ pre code.hljs { display: block; background: none; padding: 0; color: var(--text)
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .modal-actions .btn.primary { width: auto; padding: 0 18px; }
 .btn.outline { border: 1px solid var(--border-strong); color: var(--text); }
+/* Tailwind cũng có tiện ích `.outline`: bỏ viền trình duyệt nó thêm, giữ viền khi focus bằng bàn phím. */
+.btn.outline:not(:focus-visible) { outline: 0; }
 .btn.outline:hover { background: var(--hover); }
 
 /* ---- Dải ngữ cảnh, hàng hội thoại, banner, toast ---- */

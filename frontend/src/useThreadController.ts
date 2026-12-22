@@ -7,7 +7,7 @@ import { getStored } from "./shared/hooks/alertStorage";
 import { vi } from "./shared/vi";
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function useThreadController(upsert: (row: ThreadRow) => void, remove: (id: string) => void, authenticated = true) {
+export function useThreadController(upsert: (row: ThreadRow) => void, remove: (id: string) => void, authenticated = true, streaming = false) {
   const [activeThreadId, setActiveId] = useState<string | null>(null);
   const [activeDetail, setDetail] = useState<ThreadDetail | null>(null);
   const [draftWorkspaceId, setDraftWorkspaceId] = useState<string | null>(null);
@@ -56,6 +56,16 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     if (!authenticated) return;
     try { const id = getStored("cascade_thread"); if (id) void selectThread(id); } catch { /* Storage is optional. */ }
   }, [authenticated, selectThread]);
+  // Xong mỗi lượt thì đọc lại phiên CLI: số lượt và ngữ cảnh vừa đổi ở máy chủ.
+  const wasStreaming = useRef(streaming);
+  useEffect(() => {
+    const ended = wasStreaming.current && !streaming;
+    wasStreaming.current = streaming;
+    const id = current.current;
+    if (!ended || !id) return;
+    getThread(id).then(({ native_sessions }) => { if (current.current === id) setDetail((d) => d && { ...d, native_sessions }); })
+      .catch(() => { /* Giữ số cũ, lượt sau đọc lại. */ });
+  }, [streaming]);
   const startDraft = useCallback((workspaceId: string | null) => {
     setDraftWorkspaceId(workspaceId);
     void selectThread(null);

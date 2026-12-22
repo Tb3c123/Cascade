@@ -32,7 +32,7 @@ export function App() {
   const onAuthenticated = useCallback(() => setAuthenticated(true), []);
   const { workersByMsg, ...chat } = useChatStream();
   const data = useAppData(authenticated, chat.activeRunThreadId !== null);
-  const controller = useThreadController(data.upsertThread, data.removeLocalThread, authenticated);
+  const controller = useThreadController(data.upsertThread, data.removeLocalThread, authenticated, chat.streamingMsgId !== null);
   const thread = controller.activeDetail?.thread;
   const mode = thread?.execution_mode ?? controller.draftMode;
   const rawCli = thread?.preferred_cli ?? controller.draftCli;
@@ -99,12 +99,12 @@ export function App() {
       <main className="main">
         <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
         {showBwrap && <div aria-live="polite" className="guard-banner warn"><span>{vi.errors.bwrap}</span><button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setBwrapHidden(true); try { localStorage.setItem("cascade_hide_bwrap", "1"); } catch { /* ignore */ } }}><IconX /></button></div>}
-        {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
+        {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg} onQuickRollover={wrap.quick}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
             selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
-            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy,
+            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, rolloverTokens: data.settings.context_guard.rollover_tokens, wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy,
             onWrapUp: wrap.start,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {

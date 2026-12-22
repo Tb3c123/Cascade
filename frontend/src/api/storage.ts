@@ -3,7 +3,7 @@ import type { CliName } from "./types";
 
 export interface Conversation {
   cli: CliName; native_id: string; title: string; project: string | null; modified_at: number; bytes: number;
-  tokens: number | null; thread_id: string | null; thread_title: string | null; from_cascade: boolean;
+  tokens: number | null; context_tokens: number | null; thread_id: string | null; thread_title: string | null; from_cascade: boolean;
   lock: "running" | "recent" | "pinned" | "unknown" | null;
 }
 

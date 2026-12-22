@@ -56,6 +56,8 @@ export const vi = {
     rollover: "Làm mới ngữ cảnh", rolloverDone: "Đã làm mới ngữ cảnh",
     guardWarn: "Ngữ cảnh đang dài, nên làm mới sớm", guardRollover: "Ngữ cảnh đã quá dài, cần làm mới để tiếp tục ổn định",
     turns: (n: number) => `${n} lượt`, runs: (n: number) => `${n} lượt chạy`, activeBadge: "đang dùng",
+    ctxTokens: (n: string, max: string) => `Ngữ cảnh ${n}/${max} token`, ctxTokensTip: "Số token claude đọc lại ở lần gọi gần nhất. Quá ngưỡng thì nên mở chat mới.",
+    cold: (rest: string, n: string) => `Đã nghỉ ${rest}. Gửi tiếp sẽ nạp lại khoảng ${n} token.`, coldNew: "Mở chat mới", coldKeep: "Vẫn gửi ở đây",
     ctxTurns: (n: number, max: number) => `Ngữ cảnh ${n}/${max} lượt`,
     activeTip: (cli: string) => `Phiên ${cli} trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${cli}.`,
     idleTip: (cli: string, next: string) => `Phiên ${cli} đã dùng trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${next}.`,

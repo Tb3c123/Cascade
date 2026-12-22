@@ -15,6 +15,8 @@ pub struct CliSessionRow {
     pub turn_count: i64,
     pub est_bytes: i64,
     pub updated_at: i64,
+    /// Ngữ cảnh ở lần gọi model gần nhất; `None` = CLI không đo được.
+    pub ctx_tokens: Option<i64>,
     #[serde(skip)]
     pub ctx_hash: Option<String>,
     /// `turn_count` lúc gửi khối ngữ cảnh gần nhất.
@@ -62,7 +64,7 @@ pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSe
     let mut stmt = conn
         .prepare(
             "SELECT thread_id, cli, native_id, created_by_app, last_message_seq,
-                    turn_count, est_bytes, updated_at, ctx_hash, COALESCE(ctx_turn, 0)
+                    turn_count, est_bytes, updated_at, ctx_hash, COALESCE(ctx_turn, 0), ctx_tokens
              FROM thread_cli_sessions WHERE thread_id = ?1 ORDER BY cli",
         )
         .map_err(|e| map_err("prepare list_cli_sessions", e))?;
@@ -79,6 +81,7 @@ pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSe
                 updated_at: r.get(7)?,
                 ctx_hash: r.get(8)?,
                 ctx_turn: r.get(9)?,
+                ctx_tokens: r.get(10)?,
             })
         })
         .map_err(|e| map_err("query list_cli_sessions", e))?;
@@ -100,6 +103,7 @@ pub fn attach_cli_session(
          (thread_id, cli, native_id, created_by_app, turn_count, est_bytes, updated_at)
          VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)
          ON CONFLICT(thread_id, cli) DO UPDATE SET
+           ctx_tokens = CASE WHEN native_id = excluded.native_id THEN ctx_tokens END,
            native_id = excluded.native_id,
            created_by_app = excluded.created_by_app,
            updated_at = excluded.updated_at",

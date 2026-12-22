@@ -124,6 +124,8 @@ export function ContextGuardEditor({ draft, onChange }: EditorProps) {
           <summary>{vi.advanced}</summary>
           <Num label={vi.settings.warnTurns} value={g.warn_turns} onChange={(n) => guard({ warn_turns: n })} />
           <Num label={vi.settings.rolloverTurns} value={g.rollover_turns} onChange={(n) => guard({ rollover_turns: n })} />
+          <Num label={vi.settings.warnTokens} value={g.warn_tokens / 1000} onChange={(n) => guard({ warn_tokens: Math.round(n * 1000) })} />
+          <Num label={vi.settings.rolloverTokens} value={g.rollover_tokens / 1000} onChange={(n) => guard({ rollover_tokens: Math.round(n * 1000) })} />
           <Num step={0.5} label={`${vi.settings.warnBytes} · MB`} value={mb(g.warn_bytes)} onChange={(n) => guard({ warn_bytes: Math.round(n * MB) })} />
           <Num step={0.5} label={`${vi.settings.rolloverBytes} · MB`} value={mb(g.rollover_bytes)} onChange={(n) => guard({ rollover_bytes: Math.round(n * MB) })} />
         </details>

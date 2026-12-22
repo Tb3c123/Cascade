@@ -12,6 +12,7 @@ pub struct ProcessOutcome {
     pub full_text: String,
     pub session_id: Option<String>,
     pub usage: Option<(i64, i64, i64)>,
+    pub context_tokens: Option<i64>,
     pub rate_limited: Option<(u64, String)>,
     pub fatal: Option<String>,
     pub had_visible_output: bool,
@@ -106,6 +107,7 @@ pub async fn run_cli_process(
                                 res.usage = Some((in_tok, out_tok, cost_micro_usd));
                                 let _ = out_tx.send(StreamSignal::Usage { in_tok, out_tok, cost_micro_usd });
                             }
+                            CliEvent::Context(n) => res.context_tokens = Some(n),
                             CliEvent::RateLimited { retry_after, detail } => res.rate_limited = Some((retry_after, detail)),
                             CliEvent::ErrorText(e) => res.fatal = Some(e),
                         }

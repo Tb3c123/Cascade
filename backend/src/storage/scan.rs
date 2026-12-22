@@ -2,6 +2,7 @@
 
 use super::{is_uuid, mtime, size_of, Conversation};
 use crate::config::AppConfig;
+use crate::session::context_size::of_claude;
 use crate::workspace::discovery::WorkspaceInfo;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -35,7 +36,9 @@ pub fn scan_claude(config: &AppConfig, projects: &[WorkspaceInfo]) -> Vec<Conver
             let Some(id) = file.file_stem().and_then(|s| s.to_str()).filter(|s| is_uuid(s)) else { continue };
             let (mut title, mut prompt, mut cwd) = (String::new(), String::new(), String::new());
             let mut usage: HashMap<String, i64> = HashMap::new();
+            let mut context_tokens = None;
             for v in lines(&file) {
+                context_tokens = of_claude(&v).or(context_tokens);
                 if let Some(c) = v.get("cwd").and_then(Value::as_str) { if cwd.is_empty() { cwd = c.into(); } }
                 if let Some(t) = v.get("customTitle").or_else(|| v.get("aiTitle")).and_then(Value::as_str) { title = clip(t); }
                 if let Some(t) = v.get("lastPrompt").and_then(Value::as_str) { prompt = clip(t); }
@@ -50,7 +53,7 @@ pub fn scan_claude(config: &AppConfig, projects: &[WorkspaceInfo]) -> Vec<Conver
                 cli: "claude".into(), native_id: id.into(), project: project_of(&cwd, projects),
                 title: [title, prompt, id.to_string()].into_iter().find(|s| !s.is_empty()).unwrap_or_default(),
                 modified_at: mtime(&file), bytes: paths.iter().map(|p| size_of(p)).sum(),
-                tokens: (!usage.is_empty()).then(|| usage.values().sum()), paths, ..Conversation::default()
+                tokens: (!usage.is_empty()).then(|| usage.values().sum()), context_tokens, paths, ..Conversation::default()
             });
         }
     }

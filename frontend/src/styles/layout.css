@@ -71,6 +71,7 @@
 .chat { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 24px 24px 8px; }
 .chat-col { max-width: var(--col-w); margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
 .composer { width: min(var(--col-w), calc(100% - 48px)); margin: 0 auto 16px; flex: none; }
+.cold-hint { width: min(var(--col-w), calc(100% - 48px)); margin: 0 auto 8px; flex: none; }
 
 /* ---- Mobile <= 768px: off-canvas drawer, 100dvh, 0 tràn ngang ---- */
 @media (max-width: 768px) {
@@ -89,6 +90,7 @@
   .tb-title .crumb { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
   .tb-title #ws-badge { display: none; }
   .chat { padding: 16px 12px 8px; }
+  .cold-hint { width: calc(100% - 16px); }
   .composer { width: calc(100% - 16px); margin-bottom: max(8px, env(safe-area-inset-bottom)); }
   .controls { flex-wrap: nowrap; }
   .msg-user { max-width: 92%; }

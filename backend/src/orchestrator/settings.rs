@@ -2,6 +2,7 @@
 use crate::auth::unix_now;
 use crate::db::settings_repo;
 use crate::error::AppError;
+use crate::session::context_size::ContextGuardConfig;
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -14,14 +15,6 @@ pub struct TierTarget {
 pub struct RoleRoute {
     pub cli: String,
     pub tier: String,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub struct ContextGuardConfig {
-    pub warn_turns: u32,
-    pub rollover_turns: u32,
-    pub warn_bytes: u64,
-    pub rollover_bytes: u64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -50,12 +43,7 @@ impl Default for OrchestratorSettings {
             background_tier: "light".into(),
             tier_map: default_tier_map(),
             role_routes: default_role_routes(),
-            context_guard: ContextGuardConfig {
-                warn_turns: 10,
-                rollover_turns: 15,
-                warn_bytes: 3 * 1024 * 1024,
-                rollover_bytes: 5 * 1024 * 1024,
-            },
+            context_guard: ContextGuardConfig::default(),
         }
     }
 }
@@ -89,7 +77,7 @@ impl OrchestratorSettings {
                 }
             }
         }
-        if self.context_guard.warn_turns == 0 || self.context_guard.rollover_turns < self.context_guard.warn_turns {
+        if !self.context_guard.is_valid() {
             return Err(AppError::BadRequest("Ngưỡng context_guard không hợp lệ.".into()));
         }
         Ok(())

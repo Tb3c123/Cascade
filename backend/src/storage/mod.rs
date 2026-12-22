@@ -4,6 +4,7 @@ pub mod agy;
 pub mod delete;
 pub mod inventory;
 pub mod linked_ws;
+pub mod maintenance;
 pub mod native_cleanup;
 pub mod preview;
 pub mod scan;
@@ -24,6 +25,8 @@ pub struct Conversation {
     pub bytes: u64,
     /// `None` = không đọc được, không ước đoán.
     pub tokens: Option<i64>,
+    /// Ngữ cảnh ở lần gọi model gần nhất; chỉ đo được với claude.
+    pub context_tokens: Option<i64>,
     pub thread_id: Option<String>,
     pub thread_title: Option<String>,
     pub from_cascade: bool,

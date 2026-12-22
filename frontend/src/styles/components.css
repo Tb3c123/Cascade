@@ -115,7 +115,7 @@ button.ctl:hover:not(:disabled) { background: var(--hover); color: var(--text); 
 .guard-adv { margin-top: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 .guard-adv summary { cursor: pointer; padding: 4px 0; color: var(--text-3); }
 .ctx-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--hover); color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ctx-pill.warn { color: var(--m); background: var(--mbg); }
+.ctx-pill.warn { color: var(--warn); }
 .wrapup-btn { height: 22px; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-3); font-size: var(--fs-xs); white-space: nowrap; }
 .wrapup-btn:hover { color: var(--text); background: var(--hover); }
 .handoff-card { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--hover); color: var(--text-2); font-size: var(--fs-sm); }

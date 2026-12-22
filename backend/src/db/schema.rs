@@ -120,6 +120,7 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "thread_cli_sessions", "ctx_hash", "TEXT")?;
     ensure_column(conn, "cli_usage_events", "model", "TEXT NOT NULL DEFAULT ''")?;
     ensure_column(conn, "thread_cli_sessions", "ctx_turn", "INTEGER")?;
+    ensure_column(conn, "thread_cli_sessions", "ctx_tokens", "INTEGER")?;
     ensure_column(conn, "threads", "turn_base_head", "TEXT")?;
     let _ = conn.execute_batch(
         "UPDATE threads SET preferred_model = 'gemini-4-hydrogen', preferred_effort = 'medium' \

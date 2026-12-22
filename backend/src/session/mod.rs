@@ -1,5 +1,7 @@
 //! Vòng đời phiên CLI gốc của một thread: tên hội thoại, khối ngữ cảnh, lưu mã và kiểm tra còn tồn tại.
 
+pub mod context_size;
+pub mod current;
 pub mod forward;
 pub mod gate;
 pub mod header;
