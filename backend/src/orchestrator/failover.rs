@@ -1,7 +1,7 @@
 //! Turn execution loop: Cross-CLI Handshake, Safe 429 Failover & Context Guard.
 use crate::auth::unix_now;
 use crate::db::{cli_session_repo, run_repo, thread_repo::ThreadRow, usage_repo};
-use crate::orchestrator::handshake::build_turn_prompt;
+use crate::orchestrator::handshake::{build_turn_prompt, RECENT};
 use crate::orchestrator::router::RouteCandidate;
 use crate::orchestrator::turn_end;
 use crate::session::{context_size::{self, ContextGuardConfig}, forward, gate, store};
@@ -35,7 +35,7 @@ async fn run_turn_loop(
 ) {
     let tid = thread.id.clone();
     let (mut sessions, recent) = st.db.run(move |conn| {
-        Ok((cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, None, 16)?))
+        Ok((cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, Some(asst_seq - 1), RECENT)?))
     }).await.unwrap_or_default();
     let cwd = PathBuf::from(thread.workspace_path.as_deref().unwrap_or("/tmp"));
     let snap = if thread.workspace_id.is_some() { Some(turn_end::snapshot_saved(&st, &thread.id, &cwd).await) } else { None };
@@ -60,7 +60,7 @@ async fn run_turn_loop(
             internal_token: st.internal_token.clone(), run_id: run_id.clone(), message_id: msg_id.clone(),
         };
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-        let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq };
+        let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1 };
         let fwd = forward::spawn(sig_rx, Arc::clone(&ch), st.db.clone(), turn, run_id.clone(), msg_id.clone());
         let proc_res = run_cli_process(&st.config, &spec, ch.cancel_rx(), sig_tx).await;
         let _ = fwd.await;

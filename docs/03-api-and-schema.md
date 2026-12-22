@@ -135,3 +135,7 @@ CREATE INDEX usage_by_cli_time ON cli_usage_events(cli, observed_at);
 - `409` xung đột trạng thái. `410` hết khả năng replay. `413` vượt giới hạn tệp. `415` sai kiểu nội dung.
 - `429` khóa đăng nhập, vượt rate-limit hoặc CLI đều cooldown trước khi mở luồng. Trả `Retry-After` khi xác định được.
 - `500` lỗi nội bộ. `503` dịch vụ chưa sẵn sàng. Sau khi mở SSE, báo lỗi bằng sự kiện `error`.
+
+### API nội bộ cho bộ giao việc (header `X-Internal-Token`)
+- `GET /internal/sessions/current?workspace_id&role&cli&exclude`: phiên đang dùng; `found: false` nếu chưa có chat cho vai trò đó.
+- `POST /internal/sessions/report` với `workspace_id`, `role`, `cli`, `native_id`, `exclude`: báo hội thoại vừa mở. Trả `linked`, `created`, `thread_id`, hoặc `reason` khi bỏ qua (`occupied`, `running`, `no_role_chat`, `unknown_project`).

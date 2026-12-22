@@ -1,6 +1,7 @@
 //! Prompt bàn giao: lấy khối `~~~handoff` do CLI viết, hoặc ghép bản dự phòng không cần model.
 use crate::db::thread_repo::{MessageRow, ThreadRow};
 use crate::orchestrator::handshake::git_short_status;
+use crate::session::visible::visible;
 
 /// Dòng đầu của mọi prompt; handshake thấy nó thì không chèn lại tóm tắt.
 pub const MARKER: &str = "[Bàn giao Cascade]";
@@ -14,7 +15,8 @@ pub fn from_reply(recent: &[MessageRow]) -> Option<String> {
     if reply.role != "assistant" || reply.status != "complete" || !ask.content.starts_with(REQUEST_PREFIX) {
         return None;
     }
-    let mut lines = reply.content.lines().skip_while(|l| l.trim() != "~~~handoff");
+    let content = visible(&reply.content);
+    let mut lines = content.lines().skip_while(|l| l.trim() != "~~~handoff");
     lines.next()?;
     let mut body = Vec::new();
     for line in lines {
@@ -35,13 +37,13 @@ pub fn fallback(thread: &ThreadRow, recent: &[MessageRow], note: &str) -> String
     if !note.trim().is_empty() {
         out.push(format!("\nGhi chú bàn giao:\n{}", tail(note, 2000)));
     }
-    let own = |m: &&MessageRow| !m.content.trim().is_empty() && !m.content.starts_with(REQUEST_PREFIX);
+    let own = |m: &&MessageRow| !visible(&m.content).is_empty() && !m.content.starts_with(REQUEST_PREFIX);
     let last = |role: &str| recent.iter().rev().filter(own).find(|m| m.role == role);
     if let Some(m) = last("user") {
-        out.push(format!("\nYêu cầu gần nhất:\n{}", tail(&m.content, 800)));
+        out.push(format!("\nYêu cầu gần nhất:\n{}", tail(&visible(&m.content), 800)));
     }
     if let Some(m) = last("assistant") {
-        out.push(format!("\nPhần cuối câu trả lời gần nhất:\n{}", tail(&m.content, 2000)));
+        out.push(format!("\nPhần cuối câu trả lời gần nhất:\n{}", tail(&visible(&m.content), 2000)));
     }
     if recent.is_empty() {
         if let Some(prev) = &thread.checkpoint_summary {

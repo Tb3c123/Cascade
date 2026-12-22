@@ -9,6 +9,8 @@ use serde_json::json;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 
+/// `seq`: tin cuối phiên này chắc chắn đã nhận (tin của người dùng). Câu trả lời chỉ tính khi lượt xong,
+/// vì nửa chừng có thể đổi sang CLI khác.
 pub struct Turn { pub thread_id: String, pub cli: String, pub seq: i64 }
 
 pub async fn bind(db: &Db, turn: &Turn, native_id: String) {

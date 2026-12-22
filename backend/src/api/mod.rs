@@ -115,6 +115,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/stitch/link", axum::routing::put(integrations::stitch::put_link))
         .route("/internal/delegate", post(integrations::delegate::delegate_cli))
         .route("/internal/sessions/current", get(crate::session::current::current_session))
+        .route("/internal/sessions/report", post(crate::session::report::report_session))
         .route("/internal/question", post(integrations::question_api::emit_question))
         .route("/internal/threads/ensure-lead", post(integrations::init_project::ensure_lead))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))

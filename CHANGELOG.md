@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.15.1] — 22/12/2026
+- **Hết gửi lặp tin nhắn:** yêu cầu của bạn chỉ đến CLI một lần. Trước đây tin vừa gửi còn bị kèm vào phần tóm tắt và ghi nhầm là "từ CLI khác". Không có gì mới thì CLI nhận nguyên văn tin của bạn; áp dụng cho cả việc giao giữa các chat.
+- **Đổi CLI nhận đủ hơn:** xét 40 tin gần nhất thay vì 16. CLI bị hết lượt giữa chừng sẽ thấy câu trả lời mà CLI khác viết thay. Tóm tắt và prompt Wrap-up bỏ phần suy nghĩ nội bộ, chỉ giữ câu trả lời.
+- **Hết hội thoại agy tạo đôi:** thêm `POST /internal/sessions/report` để bộ giao việc báo hội thoại nó vừa mở. Cascade gắn vào chat cùng vai trò chưa có phiên, hoặc tạo chat nếu dự án chưa có chat nào; không bao giờ ghi đè phiên đang gắn.
+
 ## [0.15.0] — 22/12/2026
 - **Đo đúng ngữ cảnh của claude:** lấy số token model đọc ở lần gọi gần nhất, thay cho đoán theo số lượt. Từ 150 nghìn token thì cảnh báo, từ 200 nghìn thì tự Wrap-up ngay sau lượt (chỉnh ở Cài đặt › Bảo vệ ngữ cảnh). Thanh trên chat hiện "Ngữ cảnh 332 nghìn/200 nghìn token". agy và codex vẫn đếm lượt vì không trả số đo dùng được.
 - **Nhắc khi phiên đã nguội:** phiên claude trên 100 nghìn token mà nghỉ quá 1 giờ thì hiện số token sẽ phải nạp lại, kèm nút "Mở chat mới" (dùng tóm tắt tự động, không gọi lại phiên cũ).

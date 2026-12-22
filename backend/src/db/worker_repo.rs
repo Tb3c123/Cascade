@@ -40,7 +40,7 @@ fn split_workers(content: &str) -> (String, Vec<Value>) {
 }
 
 /// Tên vai trò mà bộ giao việc hay dùng → tên Cascade lưu.
-fn canonical_role(role: &str) -> String {
+pub fn canonical_role(role: &str) -> String {
     let key = role.trim().to_lowercase();
     match key.as_str() {
         "lead" => "dev-pm-lead",

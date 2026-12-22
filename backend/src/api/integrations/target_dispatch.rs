@@ -37,8 +37,8 @@ pub async fn run_in_target_thread(
     let base = json!({"worker_id": worker_id, "cli": eff_cli, "role": req.role, "prompt": req.prompt, "model": model, "target_thread_id": target.id});
     let (tid, rid, ut, cli) = (target.id.clone(), target_run_id.clone(), user_text.clone(), eff_cli.clone());
     let begun = st.db.run(move |conn| {
-        let (_, asst_id, asst_seq) = run_repo::begin_turn(conn, &tid, &rid, &ut, &cli, now)?;
-        Ok((asst_id, asst_seq, cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, None, 16)?))
+        let (user_seq, asst_id, asst_seq) = run_repo::begin_turn(conn, &tid, &rid, &ut, &cli, now)?;
+        Ok((asst_id, asst_seq, cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, Some(user_seq), handshake::RECENT)?))
     }).await;
     let (asst_id, asst_seq, mut sessions, recent) = match begun {
         Ok(v) => v,
@@ -64,7 +64,7 @@ pub async fn run_in_target_thread(
         dispatch_depth: 1, internal_token: String::new(), run_id: target_run_id.clone(), message_id: asst_id.clone(),
     };
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-    let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq });
+    let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1 });
     let fwd = spawn_forwarder(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id);
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();

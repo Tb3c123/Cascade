@@ -10,6 +10,7 @@ use axum::Json;
 use rusqlite::OptionalExtension;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::path::Path;
 
 #[derive(Deserialize)]
 pub struct EnsureLeadReq {
@@ -43,15 +44,24 @@ pub async fn ensure_lead(
     let dir = discover_projects(&st.config.workspace_root).unwrap_or_default()
         .into_iter().find(|w| w.id == ws).map(|w| w.dir)
         .unwrap_or_else(|| st.config.workspace_root.join(&ws));
-    let id = format!("thr_{}", random_hex::<8>()?);
+    let title = req.title.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| format!("[{ws}] Lead"));
+    let role = req.agent_role.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "dev-pm-lead".into());
+    let row = new_thread(ws, &dir, title, role)?;
+    let id = row.id.clone();
+    st.db.run(move |conn| thread_repo::create_thread(conn, &row)).await?;
+    Ok(Json(json!({ "ok": true, "created": true, "thread_id": id })))
+}
+
+/// Chat mặc định của một dự án khi chính Cascade (không phải người dùng) tạo nó.
+pub fn new_thread(ws: String, dir: &Path, title: String, agent_role: String) -> Result<ThreadRow, AppError> {
     let now = unix_now();
-    let row = ThreadRow {
-        id: id.clone(),
-        title: req.title.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| format!("[{ws}] Lead")),
+    Ok(ThreadRow {
+        id: format!("thr_{}", random_hex::<8>()?),
+        title,
         workspace_id: Some(ws),
         workspace_path: Some(dir.to_string_lossy().to_string()),
         execution_mode: "auto".into(),
-        agent_role: req.agent_role.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "dev-pm-lead".into()),
+        agent_role,
         skills: vec![],
         preferred_cli: "agy".into(),
         preferred_tier: "balanced".into(),
@@ -62,7 +72,5 @@ pub async fn ensure_lead(
         worktree_branch: None,
         created_at: now,
         updated_at: now,
-    };
-    st.db.run(move |conn| thread_repo::create_thread(conn, &row)).await?;
-    Ok(Json(json!({ "ok": true, "created": true, "thread_id": id })))
+    })
 }

@@ -6,4 +6,6 @@ pub mod forward;
 pub mod gate;
 pub mod header;
 pub mod store;
+pub mod report;
 pub mod title;
+pub mod visible;

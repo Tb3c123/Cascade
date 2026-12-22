@@ -2,12 +2,15 @@
 use crate::db::cli_session_repo::CliSessionRow;
 use crate::db::thread_repo::{MessageRow, ThreadRow};
 use crate::orchestrator::handoff_prompt;
-use crate::session::{gate, header, title};
+use crate::session::{gate, header, title, visible::visible};
 pub use crate::session::header::HTML_HINT;
 use crate::workspace::slash;
 use serde::Serialize;
 use std::path::Path;
 use std::process::Command;
+
+/// Số tin gần nhất được xét khi tóm tắt cho CLI chưa thấy chúng.
+pub const RECENT: usize = 40;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct HandoffInfo {
@@ -17,6 +20,7 @@ pub struct HandoffInfo {
     pub kind: String,
 }
 
+/// `recent_msgs` là các tin TRƯỚC lượt này; `user_prompt` luôn được gửi nguyên văn ở cuối.
 pub fn build_turn_prompt(
     thread: &ThreadRow,
     config: &crate::config::AppConfig,
@@ -41,10 +45,10 @@ pub fn build_turn_prompt(
         let last_seq = sess.last_message_seq.unwrap_or(0);
         let delta: Vec<&MessageRow> = recent_msgs
             .iter()
-            .filter(|m| m.seq > last_seq && !m.content.trim().is_empty())
+            .filter(|m| m.seq > last_seq && !visible(&m.content).is_empty())
             .collect();
         if !delta.is_empty() {
-            let mut txt = String::from("[Delta Handshake — lượt mới từ CLI khác]\n");
+            let mut txt = String::from("[Delta Handshake — các tin bạn chưa thấy]\n");
             for m in &delta {
                 txt.push_str(&format_msg(m, 350));
             }
@@ -62,7 +66,7 @@ pub fn build_turn_prompt(
     } else {
         let non_empty: Vec<&MessageRow> = recent_msgs
             .iter()
-            .filter(|m| !m.content.trim().is_empty())
+            .filter(|m| !visible(&m.content).is_empty())
             .collect();
         let take_n = non_empty.len().min(4);
         if take_n > 0 {
@@ -101,7 +105,7 @@ pub fn build_turn_prompt(
 
 fn format_msg(m: &MessageRow, max_chars: usize) -> String {
     let who = m.cli.as_deref().unwrap_or(&m.role);
-    let snippet: String = m.content.trim().chars().take(max_chars).collect();
+    let snippet: String = visible(&m.content).chars().take(max_chars).collect();
     format!("- [{who}]: {snippet}\n")
 }
 

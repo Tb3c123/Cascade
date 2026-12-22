@@ -125,12 +125,13 @@ pub fn revert_from_seq(conn: &Connection, thread_id: &str, seq: i64, reset_sessi
     Ok((deleted, 0))
 }
 
-pub fn recent_messages(conn: &Connection, thread_id: &str, after_seq: Option<i64>, limit: usize) -> Result<Vec<MessageRow>, AppError> {
+/// `before_seq`: chỉ lấy tin trước mốc này, để tin của lượt đang chạy không lọt vào phần tóm tắt.
+pub fn recent_messages(conn: &Connection, thread_id: &str, before_seq: Option<i64>, limit: usize) -> Result<Vec<MessageRow>, AppError> {
     let mut stmt = conn.prepare(
         "SELECT id, thread_id, seq, run_id, role, cli, content, status, created_at FROM messages
-         WHERE thread_id = ?1 AND seq > ?2 AND status IN ('complete','cancelled') ORDER BY seq DESC LIMIT ?3",
+         WHERE thread_id = ?1 AND seq < ?2 AND status IN ('complete','cancelled') ORDER BY seq DESC LIMIT ?3",
     ).map_err(|e| map_err("prepare recent_messages", e))?;
-    let mut rows = stmt.query_map(params![thread_id, after_seq.unwrap_or(0), limit.clamp(1, 50) as i64], |r| {
+    let mut rows = stmt.query_map(params![thread_id, before_seq.unwrap_or(i64::MAX), limit.clamp(1, 50) as i64], |r| {
         Ok(MessageRow {
             id: r.get(0)?, thread_id: r.get(1)?, seq: r.get(2)?, run_id: r.get(3)?, role: r.get(4)?,
             cli: r.get(5)?, content: r.get(6)?, status: r.get(7)?, created_at: r.get(8)?,
