@@ -1,0 +1,26 @@
+// Chữ của trang Cài đặt; dùng qua `vi.settings`.
+// biome-ignore format: từ điển gom theo dòng
+export const settingsVi = {
+  title: "Cài đặt Orchestrator",
+  tabRouting: "Điều phối",
+  tabTiers: "Tầng model",
+  tabRoles: "Vai trò",
+  tabGuard: "Bảo vệ ngữ cảnh",
+  tabConnections: "Kết nối",
+  connStitch: "Google Stitch API Key", connStitchPh: "Nhập STITCH_API_KEY mới…",
+  connKbTitle: "Kanboard RPC", connKbUrl: "URL JSON-RPC", connKbUser: "Tài khoản", connKbToken: "API Token", connKbTokenPh: "Nhập API token mới…",
+  connNotify: "Thông báo trình duyệt", connNotifyOn: "Đã bật", connNotifyOff: "Bị chặn", connNotifyAsk: "Bật thông báo", connNotifyUnsupported: "Không hỗ trợ",
+  connConfigured: "Đã cấu hình", connUnconfigured: "Chưa cấu hình",
+  rotation: "Thứ tự xoay vòng CLI",
+  use3p: "Dùng pool 3P của agy",
+  lowThreshold: "Ngưỡng Gemini thấp (%)",
+  autoMax: "Effort tối đa khi Auto",
+  background: "Tầng nền",
+  warnTurns: "Cảnh báo sau (lượt)",
+  rolloverTurns: "Làm mới sau (lượt)",
+  warnBytes: "Cảnh báo sau (byte)", rolloverBytes: "Làm mới sau (byte)",
+  refreshModels: "Quét lại model",
+  staleModels: { scanned: (t: string) => `Quét model lần cuối ${t}`, notScanned: "Chưa quét model", allGood: "Mọi tầng đều trỏ vào model còn dùng được.", applyAll: "Áp dụng tất cả", apply: "Áp dụng", removed: "Đã bị bỏ, chưa có model thay", replaced: (m: string) => `Đã bị bỏ → ${m}` },
+  applyRecommended: "Dùng bộ gợi ý",
+  saveFailed: "Không lưu được cài đặt",
+} as const;

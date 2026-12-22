@@ -1,10 +1,11 @@
 // Từ điển tiếng Việt duy nhất của Cascade. Không ghép chuỗi tiếng Việt trong JSX.
 import { storageVi } from "./vi.storage";
+import { settingsVi } from "../settings/text";
 import { worktreeVi } from "../topbar/worktreeText";
 
 // biome-ignore format: từ điển gom theo dòng để giữ tệp <= 140 dòng
 export const vi = {
-  storage: storageVi, worktree: worktreeVi,
+  storage: storageVi, worktree: worktreeVi, settings: settingsVi,
   app: { name: "Cascade", loading: "Đang tải…", retry: "Thử lại", close: "Đóng", cancel: "Hủy", save: "Lưu", saved: "Đã lưu", delete: "Xóa", rename: "Đổi tên", confirm: "Xác nhận",
     copy: "Sao chép", copied: "Đã chép", none: "Không", free: "Tự do", yes: "Có", no: "Không" },
   auth: {
@@ -111,30 +112,6 @@ export const vi = {
     unknown: "Chưa rõ",
     refresh: "Làm mới hạn mức",
     plan: "Gói",
-  },
-  settings: {
-    title: "Cài đặt Orchestrator",
-    tabRouting: "Điều phối",
-    tabTiers: "Tầng model",
-    tabRoles: "Vai trò",
-    tabGuard: "Bảo vệ ngữ cảnh",
-    tabConnections: "Kết nối",
-    connStitch: "Google Stitch API Key", connStitchPh: "Nhập STITCH_API_KEY mới…",
-    connKbTitle: "Kanboard RPC", connKbUrl: "URL JSON-RPC", connKbUser: "Tài khoản", connKbToken: "API Token", connKbTokenPh: "Nhập API token mới…",
-    connNotify: "Thông báo trình duyệt", connNotifyOn: "Đã bật", connNotifyOff: "Bị chặn", connNotifyAsk: "Bật thông báo", connNotifyUnsupported: "Không hỗ trợ",
-    connConfigured: "Đã cấu hình", connUnconfigured: "Chưa cấu hình",
-    rotation: "Thứ tự xoay vòng CLI",
-    use3p: "Dùng pool 3P của agy",
-    lowThreshold: "Ngưỡng Gemini thấp (%)",
-    autoMax: "Effort tối đa khi Auto",
-    background: "Tầng nền",
-    warnTurns: "Cảnh báo sau (lượt)",
-    rolloverTurns: "Làm mới sau (lượt)",
-    warnBytes: "Cảnh báo sau (byte)", rolloverBytes: "Làm mới sau (byte)",
-    refreshModels: "Quét lại model",
-    staleModels: { scanned: (t: string) => `Quét model lần cuối ${t}`, notScanned: "Chưa quét model", allGood: "Mọi tầng đều trỏ vào model còn dùng được.", applyAll: "Áp dụng tất cả", apply: "Áp dụng", removed: "Đã bị bỏ, chưa có model thay", replaced: (m: string) => `Đã bị bỏ → ${m}` },
-    applyRecommended: "Dùng bộ gợi ý",
-    saveFailed: "Không lưu được cài đặt",
   },
   tierNames: { light: "Nhẹ", balanced: "Cân bằng", deep: "Sâu", orchestrator: "Điều phối" },
   guardPresets: { compact: "Gọn (8 lượt)", standard: "Chuẩn (12 lượt)", long: "Dài (20 lượt)" },

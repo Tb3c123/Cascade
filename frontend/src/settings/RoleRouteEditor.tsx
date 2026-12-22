@@ -1,7 +1,7 @@
 import type { CliName, TierName } from "../api";
 import { cliLabel } from "../shared/format";
 import { vi } from "../shared/vi";
-import { type EditorProps, TIERS } from "./ContextGuardEditor";
+import { type EditorProps, TIERS } from "./editorShared";
 
 const CLIS: CliName[] = ["agy", "claude", "codex"];
 

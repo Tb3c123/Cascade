@@ -4,9 +4,9 @@ import type { UsageBreakdown } from "../api/workspace";
 import { baseModel, legacyEffort } from "../composer/CliModelPicker";
 import { cliLabel } from "../shared/format";
 import { vi } from "../shared/vi";
-import { EFFORTS, type EditorProps, TIERS } from "./ContextGuardEditor";
 import { fmtTok, fmtUsd } from "./SettingsOverview";
 import { StaleModelsCard } from "./StaleModelsCard";
+import { EFFORTS, type EditorProps, TIERS } from "./editorShared";
 
 const CLIS: CliName[] = ["agy", "claude", "codex"];
 const shortLabel = (label: string) => label.replace(/\s*\([^)]*\)\s*/g, "").trim();

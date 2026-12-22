@@ -1,19 +1,9 @@
-import type { CliName, ContextGuardConfig, EffortLevel, OrchestratorSettings, TierName } from "../api";
+import type { CliName, ContextGuardConfig, EffortLevel, OrchestratorSettings } from "../api";
 import { cliLabel } from "../shared/format";
 import { vi } from "../shared/vi";
 import { RoleRouteEditor } from "./RoleRouteEditor";
+import { EFFORTS, type EditorProps } from "./editorShared";
 
-export interface EditorProps {
-  draft: OrchestratorSettings;
-  onChange: (next: OrchestratorSettings) => void;
-}
-
-export const TIERS: TierName[] = ["light", "balanced", "deep", "orchestrator"];
-export const EFFORTS: { id: EffortLevel; label: string }[] = [
-  { id: "low", label: vi.composer.effortLow },
-  { id: "medium", label: vi.composer.effortMedium },
-  { id: "high", label: vi.composer.effortHigh },
-];
 const MB = 1024 * 1024;
 const PRESETS = [
   { id: "compact", warn: 6, roll: 8 },
