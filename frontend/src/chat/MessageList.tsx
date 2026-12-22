@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 // biome-ignore format: Keep the type imports within the file line cap.
-import type { CliName, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry, WorkerRunEntry } from "../api/types";
+import type { CliName, CliSessionRow, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
-import { ContextGuardBanner } from "./ContextGuardBanner";
+import { ContextGuardBanner, guardLevel } from "./ContextGuardBanner";
 import { MessageItem } from "./MessageItem";
 import { SwitchBanner } from "./SwitchBanner";
 import { QaGroup } from "./reply/QaGroup";
@@ -15,7 +15,8 @@ export interface MessageListProps {
   toolsByMsg: Record<string, ToolLogEntry[]>;
   banners: SwitchBannerInfo[];
   modelByMsg: Record<string, string>;
-  contextGuard: "none" | "warn" | "rollover_due";
+  /** Phiên của CLI đang chọn; mức cảnh báo do máy chủ tính. */
+  session?: CliSessionRow;
   rollingOver: boolean;
   onRollover: () => void;
   activeThread?: ThreadRow | null;
@@ -35,6 +36,7 @@ export function MessageList(props: MessageListProps) {
   const lastSentId = useRef("");
   const threadRef = useRef<string | undefined>(undefined);
   const [away, setAway] = useState(false);
+  const level = props.continuation ? null : guardLevel(props.session);
   const onScroll = () => {
     const el = box.current;
     if (!el) return;
@@ -67,7 +69,7 @@ export function MessageList(props: MessageListProps) {
     lastSentId.current = last?.role === "user" ? last.id : lastSentId.current;
     if (stick.current) el.scrollTop = el.scrollHeight;
     else setAway(true);
-  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners, props.contextGuard]);
+  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners, level]);
   const lastUser = props.messages.map((m) => m.role).lastIndexOf("user");
   const openIds = new Set(props.messages.slice(lastUser + 1).filter((m) => m.role === "assistant").map((m) => m.id));
   const handoff = props.activeThread?.checkpoint_summary;
@@ -96,7 +98,7 @@ export function MessageList(props: MessageListProps) {
       <span>{vi.storage.continued(props.continuation.title)}</span>
       <button type="button" className="btn outline" onClick={() => props.onOpenThread?.(props.continuation?.id ?? "")}>{vi.storage.openContinued}</button>
     </div>}
-    {props.contextGuard !== "none" && <ContextGuardBanner level={props.contextGuard}
+    {level && props.session && <ContextGuardBanner level={level} session={props.session}
       busy={props.rollingOver || props.streamingMsgId !== null} running={props.rollingOver} onRollover={props.onRollover} />}
   </div></div>
   {away && <button type="button" className="to-bottom" onClick={toBottom}>↓ Xuống cuối</button>}

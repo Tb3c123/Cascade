@@ -74,7 +74,7 @@ pub fn upsert_session_progress(
     last_seq: i64,
     add_bytes: i64,
     now: i64,
-) -> Result<(i64, i64), AppError> {
+) -> Result<i64, AppError> {
     conn.execute(
         "INSERT INTO thread_cli_sessions
          (thread_id, cli, native_id, created_by_app, last_message_seq, turn_count, est_bytes, updated_at)
@@ -90,39 +90,35 @@ pub fn upsert_session_progress(
     .map_err(|e| map_err("upsert_session_progress", e))?;
     crate::db::ledger_repo::record(conn, thread_id, cli)?;
     conn.query_row(
-        "SELECT turn_count, est_bytes FROM thread_cli_sessions WHERE thread_id = ?1 AND cli = ?2",
+        "SELECT turn_count FROM thread_cli_sessions WHERE thread_id = ?1 AND cli = ?2",
         params![thread_id, cli],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| r.get(0),
     )
     .optional()
     .map_err(|e| map_err("read session counters", e))?
     .ok_or_else(|| AppError::Internal("session counters missing".into()))
 }
 
-/// Deletes messages at/after `seq`, resyncing `thread_cli_sessions` counters to what remains.
+/// Xóa tin từ `seq` trở đi. Phiên được giữ thì trừ đúng số lượt vừa xóa của chính CLI đó.
 pub fn revert_from_seq(conn: &Connection, thread_id: &str, seq: i64, reset_sessions: bool) -> Result<(usize, usize), AppError> {
+    let touched = if reset_sessions {
+        conn.execute("DELETE FROM thread_cli_sessions WHERE thread_id = ?1", params![thread_id])
+    } else {
+        conn.execute(
+            "UPDATE thread_cli_sessions AS s SET
+               last_message_seq = MIN(last_message_seq, (SELECT MAX(seq) FROM messages WHERE thread_id = ?1 AND seq < ?2)),
+               turn_count = MAX(0, turn_count - (SELECT COUNT(*) FROM messages m WHERE m.thread_id = ?1 AND m.seq >= ?2
+                 AND m.seq <= s.last_message_seq AND m.role = 'assistant' AND m.cli = s.cli))
+             WHERE thread_id = ?1",
+            params![thread_id, seq],
+        )
+    }.map_err(|e| map_err("revert_from_seq sessions", e))?;
+    conn.execute("UPDATE thread_cli_sessions SET ctx_turn = MIN(ctx_turn, turn_count) WHERE thread_id = ?1", params![thread_id])
+        .map_err(|e| map_err("revert_from_seq ctx_turn", e))?;
     let deleted = conn
         .execute("DELETE FROM messages WHERE thread_id = ?1 AND seq >= ?2", params![thread_id, seq])
         .map_err(|e| map_err("revert_from_seq delete", e))?;
-    if reset_sessions {
-        let reset = conn
-            .execute("DELETE FROM thread_cli_sessions WHERE thread_id = ?1", params![thread_id])
-            .map_err(|e| map_err("revert_from_seq reset sessions", e))?;
-        return Ok((deleted, reset));
-    }
-    let (max_seq, asst_count): (Option<i64>, i64) = conn
-        .query_row(
-            "SELECT MAX(seq), COUNT(*) FILTER (WHERE role='assistant') FROM messages WHERE thread_id = ?1",
-            params![thread_id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .map_err(|e| map_err("revert_from_seq aggregate", e))?;
-    conn.execute(
-        "UPDATE thread_cli_sessions SET last_message_seq = ?2, turn_count = ?3 WHERE thread_id = ?1",
-        params![thread_id, max_seq, asst_count],
-    )
-    .map_err(|e| map_err("revert_from_seq update sessions", e))?;
-    Ok((deleted, 0))
+    Ok((deleted, if reset_sessions { touched } else { 0 }))
 }
 
 /// `before_seq`: chỉ lấy tin trước mốc này, để tin của lượt đang chạy không lọt vào phần tóm tắt.

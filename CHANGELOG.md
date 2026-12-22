@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.16.0] — 22/12/2026
+- **Số lượt là giới hạn duy nhất để cảnh báo và tự Wrap-up**, đúng con số đặt ở Cài đặt › Bảo vệ ngữ cảnh. Bỏ ngưỡng 150/200 nghìn token tự áp dụng từ 0.15.0 (claude bị coi là đầy sau vài lượt) và ngưỡng MB chưa từng có tác dụng.
+- **Token chỉ để nhắc, chỉnh riêng từng CLI:** mặc định claude 400 nghìn, codex 300 nghìn, đặt 0 để tắt. Dùng nhiều CLI trong một chat thì mỗi phiên tính riêng, không cộng dồn. Codex nay đo được ngữ cảnh từ tệp phiên; agy chưa đo được nên chỉ đếm lượt. Ngưỡng token đã đặt ở 0.15 không được chuyển sang, cần đặt lại nếu muốn khác mặc định.
+- **Thanh trên chat** hiện "10/30 lượt" và số token cho từng CLI, đổi vàng đúng mốc bạn đặt. Cảnh báo do máy chủ tính nên tải lại trang vẫn còn, đổi cài đặt là thấy ngay.
+- **Tự Wrap-up chỉ chạy ngay sau khi một lượt vừa xong:** mở lại chat cũ, hạ giới hạn hay bật công tắc không làm chat tự nhảy.
+- Sửa đếm lượt: gắn phiên khác hoặc CLI mở phiên mới thì đếm lại từ 0; hoàn tác khi giữ phiên chỉ trừ lượt của đúng CLI đó (trước đây gán tổng lượt của cả chat cho mọi CLI).
+
 ## [0.15.1] — 22/12/2026
 - **Hết gửi lặp tin nhắn:** yêu cầu của bạn chỉ đến CLI một lần. Trước đây tin vừa gửi còn bị kèm vào phần tóm tắt và ghi nhầm là "từ CLI khác". Không có gì mới thì CLI nhận nguyên văn tin của bạn; áp dụng cho cả việc giao giữa các chat.
 - **Đổi CLI nhận đủ hơn:** xét 40 tin gần nhất thay vì 16. CLI bị hết lượt giữa chừng sẽ thấy câu trả lời mà CLI khác viết thay. Tóm tắt và prompt Wrap-up bỏ phần suy nghĩ nội bộ, chỉ giữ câu trả lời.

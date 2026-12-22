@@ -56,16 +56,19 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     if (!authenticated) return;
     try { const id = getStored("cascade_thread"); if (id) void selectThread(id); } catch { /* Storage is optional. */ }
   }, [authenticated, selectThread]);
-  // Xong mỗi lượt thì đọc lại phiên CLI: số lượt và ngữ cảnh vừa đổi ở máy chủ.
+  /** Số lượt, ngữ cảnh và mức cảnh báo do máy chủ tính: đọc lại sau mỗi lượt, khi hoàn tác và khi đổi cài đặt. */
+  const refreshSessions = useCallback(() => {
+    const id = current.current;
+    if (!id) return;
+    getThread(id).then(({ native_sessions }) => { if (current.current === id) setDetail((d) => d && { ...d, native_sessions }); })
+      .catch(() => { /* Giữ số cũ, lượt sau đọc lại. */ });
+  }, []);
   const wasStreaming = useRef(streaming);
   useEffect(() => {
     const ended = wasStreaming.current && !streaming;
     wasStreaming.current = streaming;
-    const id = current.current;
-    if (!ended || !id) return;
-    getThread(id).then(({ native_sessions }) => { if (current.current === id) setDetail((d) => d && { ...d, native_sessions }); })
-      .catch(() => { /* Giữ số cũ, lượt sau đọc lại. */ });
-  }, [streaming]);
+    if (ended) refreshSessions();
+  }, [streaming, refreshSessions]);
   const startDraft = useCallback((workspaceId: string | null) => {
     setDraftWorkspaceId(workspaceId);
     void selectThread(null);
@@ -139,5 +142,5 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
     draftRole, setDraftRole, draftWorktree, setDraftWorktree,
     roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread, removeProject,
-    updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
+    refreshSessions, updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

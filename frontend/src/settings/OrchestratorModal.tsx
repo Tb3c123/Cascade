@@ -7,7 +7,7 @@ import { Modal } from "../shared/Modal";
 import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { type ConnDraft, ConnectionsEditor, emptyConnDraft, loadConnections, saveConnections } from "./ConnectionsEditor";
-import { ContextGuardEditor } from "./ContextGuardEditor";
+import { ContextGuardEditor } from "./guard/ContextGuardEditor";
 import { SettingsOverview } from "./SettingsOverview";
 import { TierMapEditor } from "./TierMapEditor";
 
@@ -25,8 +25,8 @@ type Status = "idle" | "saved" | "invalid" | "failed";
 function isValid(s: OrchestratorSettings): boolean {
   const g = s.context_guard;
   const pct = s.gemini_low_threshold_pct;
-  return pct >= 0 && pct <= 100 && g.warn_turns > 0 && g.warn_bytes > 0 && g.warn_turns < g.rollover_turns && g.warn_bytes < g.rollover_bytes
-    && g.warn_tokens > 0 && g.warn_tokens < g.rollover_tokens;
+  return pct >= 0 && pct <= 100 && g.warn_turns > 0 && g.warn_turns < g.rollover_turns
+    && Object.values(g.remind_tokens).every((n) => n >= 0);
 }
 
 export function OrchestratorModal(p: OrchestratorModalProps) {

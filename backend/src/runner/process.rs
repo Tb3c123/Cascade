@@ -57,9 +57,8 @@ pub async fn run_cli_process(
     drop(line_tx);
     let mut res = ProcessOutcome::default();
     let mut thinking_buf = String::new();
-    let mut saw_delta = false;
     let mut stderr_tail = String::new();
-    let mut kill_started = false;
+    let (mut saw_delta, mut kill_started) = (false, false);
     let mut stitch = crate::api::integrations::stitch::created::CreateWatch::default();
     loop {
         tokio::select! {
@@ -130,6 +129,7 @@ pub async fn run_cli_process(
         let msg = stderr_tail.trim();
         res.fatal = Some(if msg.is_empty() { format!("CLI thoát với mã {}", res.exit_code.unwrap_or(-1)) } else { msg.to_string() });
     }
+    res.context_tokens = res.context_tokens.or(crate::session::context_size::measure_codex(config, spec, res.session_id.as_deref()).await);
     if !thinking_buf.is_empty() {
         res.full_text = format!("[CASCADE_THINKING]{thinking_buf}[/CASCADE_THINKING]\n{}", res.full_text);
     }

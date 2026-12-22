@@ -51,8 +51,6 @@ export function App() {
     void chat.loadMessages(activeId, resumeId);
   }, [authenticated, ready, activeId, resumeId, chat.loadMessages]);
   const sessions = controller.activeDetail?.native_sessions ?? [];
-  const turnCount = chat.turnCount ?? (sessions.length ? Math.max(...sessions.map((s) => s.turn_count)) : 0);
-  const rolloverTurns = data.settings?.context_guard.rollover_turns ?? chat.rolloverTurns ?? undefined;
   const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up !== false,
     upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
     inject: (text) => setDraftInject({ key: Date.now(), text }), onError: setActionError });
@@ -65,7 +63,7 @@ export function App() {
     setActionError("");
     return job.then(() => {}).catch(() => setActionError(vi.errors.generic));
   };
-  const onRevert = useRevert(chat, activeId, perform, (text) => setDraftInject({ key: Date.now(), text }));
+  const onRevert = useRevert(chat, activeId, perform, (text) => setDraftInject({ key: Date.now(), text }), controller.refreshSessions);
   const loggedOut = () => {
     setAuthenticated(false);
     setAuthKey((k) => k + 1);
@@ -104,7 +102,7 @@ export function App() {
             selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
-            nativeSessions: sessions, activeCli: cli, turnCount, rolloverTurns, rolloverTokens: data.settings.context_guard.rollover_tokens, wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy,
+            nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns, wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy,
             onWrapUp: wrap.start,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {
@@ -112,7 +110,7 @@ export function App() {
               if (controller.isActiveThread(id)) await controller.attachNativeSession(sessionCli, nativeId);
               else await attachSession(id, sessionCli, nativeId);
             } }}
-          list={{ ...chat, rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
+          list={{ ...chat, session: sessions.find((s) => s.cli === cli), rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
             onOpenFile: openRight,
             onRevert, continuation: activeId ? data.threads.find((t) => t.parent_thread_id === activeId) : undefined, onOpenThread: (id: string) => perform(controller.selectThread(id)) }}
           onAnswerQuestion={(qCli, content) => {
@@ -141,7 +139,7 @@ export function App() {
             }, onStop: chat.stop }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
       </main>
       <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => setOverviewOpen(false)} onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />}</Suspense>
-      <Suspense fallback={null}>{settingsOpen && data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models} onClose={() => setSettingsOpen(false)} onSaved={data.setSettings} onModelsRefreshed={data.setModels} />}</Suspense>
+      <Suspense fallback={null}>{settingsOpen && data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models} onClose={() => setSettingsOpen(false)} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} />}</Suspense>
       {(actionError || controller.error || data.error || chat.streamError) && <div role="alert" className="toast-err">
         <span style={{ flex: 1 }}>{actionError || controller.error || data.error || chat.streamError}</span>{data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
         <button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setActionError(""); controller.clearError(); data.clearError(); chat.clearStreamError(); }}><IconX /></button></div>}

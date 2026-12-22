@@ -16,9 +16,7 @@ export interface ThreadContextBarProps {
   branch?: string | null;
   nativeSessions: CliSessionRow[];
   activeCli?: CliName;
-  turnCount?: number;
   rolloverTurns?: number;
-  rolloverTokens?: number;
   wrapUpBusy?: boolean;
   wrapUpRunning?: boolean;
   kanboardProjectId?: number | null;
@@ -45,8 +43,6 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [moreOpen]);
   const chip = { display: "inline-flex", alignItems: "center", gap: 4, flex: "none" } as const;
-  const near = p.turnCount !== undefined && !!p.rolloverTurns && p.turnCount / p.rolloverTurns >= 0.75;
-  const tokens = p.nativeSessions.find((s) => s.cli === p.activeCli)?.ctx_tokens;
 
   return (
     <div className="context-bar-wrap" ref={wrapRef}>
@@ -62,19 +58,14 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           return (
             <span key={`${s.cli}:${s.native_id}`} className={`att c-${s.cli}${on ? " active" : " idle"}`} style={chip} title={tip} aria-current={on ? "true" : undefined}>
               <span className="dot" aria-hidden="true" />
-              <span>{cliLabel(s.cli)} · {vi.context.runs(s.turn_count)}</span>
+              <span>{cliLabel(s.cli)}</span>
+              {p.rolloverTurns ? <span className={`ctx-num${s.guard !== "none" ? " warn" : ""}`}>{vi.context.ctxTurns(s.turn_count, p.rolloverTurns)}</span> : null}
+              {s.ctx_tokens ? <span className={`ctx-num${s.over_tokens ? " warn" : ""}`} title={vi.context.ctxTokensTip}>{vi.context.ctxTokens(formatTokens(s.ctx_tokens))}</span> : null}
               {on && <span className="att-state">{vi.context.activeBadge}</span>}
             </span>
           );
         })}
         {p.threadId && p.branch && <WorktreeChip key={p.threadId} threadId={p.threadId} branch={p.branch} />}
-        {p.threadId !== null && tokens && p.rolloverTokens ? (
-          <span className={`ctx-pill${near || tokens / p.rolloverTokens >= 0.75 ? " warn" : ""}`} title={vi.context.ctxTokensTip}>
-            {vi.context.ctxTokens(formatTokens(tokens), formatTokens(p.rolloverTokens))}
-          </span>
-        ) : p.threadId !== null && p.rolloverTurns ? (
-          <span className={`ctx-pill${near ? " warn" : ""}`} title={vi.contextShared}>{vi.context.ctxTurns(p.turnCount ?? 0, p.rolloverTurns)}</span>
-        ) : null}
         <button type="button" className="ctl ctx-more-btn" aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Thao tác ngữ cảnh" onClick={() => setMoreOpen((o) => !o)}>
           {p.wrapUpRunning && <span className="spin" aria-hidden="true" />}⋯
         </button>

@@ -61,7 +61,7 @@
 }
 .ctx-more-btn { margin-left: auto; padding: 0 8px; font-weight: 600; }
 .ctx-more-pop { position: absolute; top: calc(100% + 4px); right: 12px; left: auto; z-index: 35; width: 220px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-.context-strip .att { border: 1px solid transparent; white-space: nowrap; }
+.context-strip .att { max-width: none; border: 1px solid transparent; white-space: nowrap; }
 .att.active { background: var(--cbg, var(--hover)); border-color: var(--cl, var(--border-strong)); color: var(--text); font-weight: 600; }
 .att.idle { background: var(--card); border-color: var(--border); color: var(--text-2); }
 .att.idle .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c, var(--text-3)); }

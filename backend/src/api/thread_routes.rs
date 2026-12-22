@@ -4,7 +4,7 @@ use crate::auth::middleware::AuthSession;
 use crate::auth::{random_hex, unix_now};
 use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
-use crate::state::AppState;
+use crate::{orchestrator::settings::load_settings, session::context_size, state::AppState};
 use crate::workspace::{catalog, roles};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -141,7 +141,7 @@ pub async fn get_thread(
         .run(move |conn| {
             let t = thread_repo::get_thread(conn, &id)?
                 .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
-            let s = cli_session_repo::list_cli_sessions(conn, &t.id)?;
+            let s = context_size::with_levels(cli_session_repo::list_cli_sessions(conn, &t.id)?, &load_settings(conn)?.context_guard);
             let act = cli_session_repo::active_run_id(conn, &t.id)?;
             Ok((t, s, act))
         })

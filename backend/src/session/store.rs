@@ -15,7 +15,9 @@ pub fn bind(conn: &Connection, thread_id: &str, cli: &str, native_id: &str, seq:
          (thread_id, cli, native_id, created_by_app, last_message_seq, turn_count, est_bytes, updated_at)
          VALUES (?1, ?2, ?3, 1, ?4, 0, 0, ?5)
          ON CONFLICT(thread_id, cli) DO UPDATE SET native_id = excluded.native_id, updated_at = excluded.updated_at,
-           ctx_tokens = CASE WHEN native_id = excluded.native_id THEN ctx_tokens END",
+           ctx_tokens = CASE WHEN native_id = excluded.native_id THEN ctx_tokens END,
+           ctx_turn = CASE WHEN native_id = excluded.native_id THEN ctx_turn ELSE 0 END,
+           turn_count = CASE WHEN native_id = excluded.native_id THEN turn_count ELSE 0 END",
         params![thread_id, cli, native_id, seq, now],
     ).map_err(|e| AppError::Internal(format!("bind session: {e}")))?;
     ledger_repo::record(conn, thread_id, cli)

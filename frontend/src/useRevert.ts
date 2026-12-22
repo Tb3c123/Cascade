@@ -12,6 +12,7 @@ export function useRevert(
   threadId: string | null,
   perform: (job: Promise<unknown>) => unknown,
   inject: (text: string) => void,
+  refreshSessions: () => void,
 ) {
   return (seq: number, restoreGit: boolean, content: string) => {
     if (!threadId) return undefined;
@@ -19,6 +20,7 @@ export function useRevert(
       if (chat.streamingMsgId) await chat.stop();
       await revertThreadMessages(threadId, seq, restoreGit);
       await chat.loadMessages(threadId);
+      refreshSessions();
       inject(content);
     })();
     return perform(job);

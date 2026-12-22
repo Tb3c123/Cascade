@@ -89,6 +89,7 @@ pub fn list_cli_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSe
         .map_err(|e| map_err("collect list_cli_sessions", e))
 }
 
+/// Gắn phiên khác thì mọi số đếm bắt đầu lại; gắn lại đúng phiên đang dùng thì giữ nguyên.
 pub fn attach_cli_session(
     conn: &Connection,
     thread_id: &str,
@@ -104,6 +105,11 @@ pub fn attach_cli_session(
          VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)
          ON CONFLICT(thread_id, cli) DO UPDATE SET
            ctx_tokens = CASE WHEN native_id = excluded.native_id THEN ctx_tokens END,
+           ctx_hash = CASE WHEN native_id = excluded.native_id THEN ctx_hash END,
+           ctx_turn = CASE WHEN native_id = excluded.native_id THEN ctx_turn ELSE 0 END,
+           last_message_seq = CASE WHEN native_id = excluded.native_id THEN last_message_seq END,
+           turn_count = CASE WHEN native_id = excluded.native_id THEN turn_count ELSE 0 END,
+           est_bytes = CASE WHEN native_id = excluded.native_id THEN est_bytes ELSE 0 END,
            native_id = excluded.native_id,
            created_by_app = excluded.created_by_app,
            updated_at = excluded.updated_at",

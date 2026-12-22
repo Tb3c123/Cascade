@@ -44,7 +44,7 @@ export function SettingsOverview({ draft, models, conn, usage, onJump }: Props) 
         <button type="button" className="set-kpi" onClick={() => onJump("guard")}>
           <span>Bảo vệ ngữ cảnh</span>
           <b>{g.warn_turns} / {g.rollover_turns} lượt</b>
-          <small>Auto wrap-up: {draft.auto_wrap_up !== false ? "Bật" : "Tắt"}</small>
+          <small>Tự Wrap-up: {draft.auto_wrap_up !== false ? "Bật" : "Tắt"} · token chỉ nhắc</small>
         </button>
       </div>
       <section className="settings-card">

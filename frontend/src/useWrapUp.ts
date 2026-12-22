@@ -20,15 +20,15 @@ export function useWrapUp(d: Deps) {
   const [waiting, setWaiting] = useState<string | null>(null);
   const lock = useRef(false); // chặn bấm dồn trước khi vẽ lại
   const autoFired = useRef<string | null>(null);
+  const seen = useRef<Chat["lastDone"]>(null);
   const deps = useRef(d);
   deps.current = d;
 
   const release = useCallback(() => { lock.current = false; setBusy(false); setWaiting(null); }, []);
   const open = useCallback(async (res: Awaited<ReturnType<typeof rolloverThread>>, from: string) => {
-    const { upsert, isActive, select, inject, chat } = deps.current;
+    const { upsert, isActive, select, inject } = deps.current;
     if (!res.new_thread) return;
     upsert(res.new_thread);
-    chat.clearGuard();
     if (!isActive(from)) return;
     await select(res.new_thread.id);
     if (res.handoff_prompt && isActive(res.new_thread.id)) inject(res.handoff_prompt);
@@ -73,9 +73,13 @@ export function useWrapUp(d: Deps) {
     else void finish(waiting);
   }, [waiting, activeId, chat.streamingMsgId, chat.messages, finish, release]);
   useEffect(() => {
-    if (chat.contextGuard !== "rollover_due") { autoFired.current = null; return; }
-    if (!autoWrap || !activeId || chat.streamingMsgId || busy || autoFired.current === activeId) return;
+    const done = chat.lastDone;
+    if (!done?.due) { autoFired.current = null; return; }
+    if (chat.streamingMsgId || seen.current === done) return;
+    // Mỗi lượt chỉ xét một lần, ngay khi vừa xong: bật công tắc hay hạ giới hạn sau đó không làm chat tự nhảy.
+    seen.current = done;
+    if (!autoWrap || !activeId || busy || autoFired.current === activeId) return;
     void start();
-  }, [chat.contextGuard, chat.streamingMsgId, autoWrap, activeId, busy, start]);
+  }, [chat.lastDone, chat.streamingMsgId, autoWrap, activeId, busy, start]);
   return { busy, quick, start: () => void start() };
 }

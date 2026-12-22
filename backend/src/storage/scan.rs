@@ -2,7 +2,7 @@
 
 use super::{is_uuid, mtime, size_of, Conversation};
 use crate::config::AppConfig;
-use crate::session::context_size::of_claude;
+use crate::session::context_size::{of_claude, of_codex};
 use crate::workspace::discovery::WorkspaceInfo;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -65,7 +65,9 @@ pub fn scan_codex(config: &AppConfig, projects: &[WorkspaceInfo]) -> Vec<Convers
     walk(&config.codex_home.join("sessions"), 0, &mut files);
     files.into_iter().filter_map(|file| {
         let (mut id, mut cwd, mut title, mut tokens) = (String::new(), String::new(), String::new(), None);
+        let mut context_tokens = None;
         for v in lines(&file) {
+            context_tokens = of_codex(&v).or(context_tokens);
             let Some(p) = v.get("payload") else { continue };
             if v["type"] == "session_meta" {
                 id = p.get("id").and_then(Value::as_str).unwrap_or("").into();
@@ -78,9 +80,18 @@ pub fn scan_codex(config: &AppConfig, projects: &[WorkspaceInfo]) -> Vec<Convers
         }
         is_uuid(&id).then(|| Conversation {
             cli: "codex".into(), project: project_of(&cwd, projects), modified_at: mtime(&file), bytes: size_of(&file),
-            title: if title.is_empty() { id.clone() } else { title }, native_id: id, tokens, paths: vec![file], ..Conversation::default()
+            title: if title.is_empty() { id.clone() } else { title }, native_id: id, tokens, context_tokens, paths: vec![file], ..Conversation::default()
         })
     }).collect()
+}
+
+/// Ngữ cảnh ở lần gọi model gần nhất của một phiên codex.
+pub fn codex_context(sessions_dir: &Path, native_id: &str) -> Option<i64> {
+    let mut files = Vec::new();
+    walk(sessions_dir, 0, &mut files);
+    let tail = format!("-{native_id}.jsonl");
+    let file = files.into_iter().filter(|p| p.to_string_lossy().ends_with(&tail)).max_by_key(|p| mtime(p))?;
+    lines(&file).filter_map(|v| of_codex(&v)).last()
 }
 
 fn entries(dir: &Path) -> Vec<PathBuf> {

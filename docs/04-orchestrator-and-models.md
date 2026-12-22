@@ -26,7 +26,7 @@
   - `auto_max_effort`: mặc định `"medium"` (khóa trần `low`/`medium` cho `cli = "auto"` & tác vụ nền; chế độ chọn tay mở toàn bộ model/effort thật và chỉ gắn cảnh báo nhẹ).
   - `tier_map`: bảng ánh xạ 4 bậc (`light`, `balanced`, `deep`, `orchestrator`) sang `(model, effort)` cho từng CLI.
   - `role_routes`: CLI & bậc ưu tiên theo Role (`director`, `dev-pm-lead`, `dev-backend`, `dev-qa-tester`, ...).
-  - `context_guard`: `{ "warn_turns": 10, "rollover_turns": 15, "warn_bytes": 3145728, "rollover_bytes": 5242880, "warn_tokens": 150000, "rollover_tokens": 200000 }` (token chỉ đo được với claude) & `background_tier` (`"light"`).
+  - `context_guard`: `{ "warn_turns": 10, "rollover_turns": 15, "remind_tokens": { "claude": 400000, "codex": 300000 } }` (chỉ số lượt quyết định cảnh báo và Wrap-up; token chỉ nhắc, tính riêng từng CLI, 0 = tắt; agy chưa đo được) & `background_tier` (`"light"`).
 
 ## 4. Liên kết Phiên Sẵn Có & Rollover
 

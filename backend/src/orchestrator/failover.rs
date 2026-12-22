@@ -128,9 +128,9 @@ async fn persist_finish(
             })?;
         }
         if let Some(native_id) = sid_o {
-            let (turns, bytes) = run_repo::upsert_session_progress(conn, &tid_s, &cli_s, &native_id, asst_seq, add_b, now)?;
+            let turns = run_repo::upsert_session_progress(conn, &tid_s, &cli_s, &native_id, asst_seq, add_b, now)?;
             store::record_context_size(conn, &tid_s, &cli_s, ctx_tokens)?;
-            return Ok((context_size::verdict(turns, bytes, ctx_tokens, &gcfg).into(), turns, roll_t));
+            return Ok((context_size::verdict(turns, &gcfg).into(), turns, roll_t));
         }
         Ok(("none".into(), 0, roll_t))
     }).await.unwrap_or_else(|_| ("none".into(), 0, roll_t))
