@@ -61,7 +61,21 @@
 }
 .ctx-more-btn { margin-left: auto; padding: 0 8px; font-weight: 600; }
 .ctx-more-pop { position: absolute; top: calc(100% + 4px); right: 12px; left: auto; z-index: 35; width: 220px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.ctx-pop { position: absolute; top: calc(100% + 4px); left: 20px; z-index: 35; width: min(340px, calc(100vw - 24px)); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ctx-pop-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+.ctx-pop-row { display: flex; flex-direction: column; gap: 5px; padding: 8px 9px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg); cursor: pointer; text-align: left; }
+.ctx-pop-row.selected { border-color: var(--accent, #2B7DE9); }
+.ctx-pop-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-xs); }
+.ctx-bar { height: 5px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+.ctx-bar > i { display: block; height: 100%; background: var(--accent, #2B7DE9); }
+.ctx-bar > i.warn { background: var(--warn); }
+.ctx-pop-note { font-size: 11px; color: var(--text-3); line-height: 1.4; }
+.ctx-pop-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctx-pop-link { align-self: flex-start; border: 0; background: none; padding: 0; font-size: 11px; color: var(--text-3); text-decoration: underline; cursor: pointer; }
 .context-strip .att { max-width: none; border: 1px solid transparent; white-space: nowrap; }
+.context-strip button.att { font: inherit; cursor: pointer; }
+.att.warn { border-color: var(--warn); color: var(--warn); }
+.att.danger { border-color: var(--danger); color: var(--danger); }
 .att.active { background: var(--cbg, var(--hover)); border-color: var(--cl, var(--border-strong)); color: var(--text); font-weight: 600; }
 .att.idle { background: var(--card); border-color: var(--border); color: var(--text-2); }
 .att.idle .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c, var(--text-3)); }

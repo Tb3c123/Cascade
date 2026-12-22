@@ -51,9 +51,9 @@ export function App() {
     void chat.loadMessages(activeId, resumeId);
   }, [authenticated, ready, activeId, resumeId, chat.loadMessages]);
   const sessions = controller.activeDetail?.native_sessions ?? [];
-  const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up !== false,
+  const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up === true,
     upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
-    inject: (text) => setDraftInject({ key: Date.now(), text }), onError: setActionError });
+    inject: (text) => setDraftInject({ key: Date.now(), text }), onError: setActionError, refreshSessions: controller.refreshSessions });
   const onCloseMenu = useCallback(() => setMenuOpen(false), []);
   const openRight = useCallback((path: string) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); }, []);
   useAutoOpenArtifact(chat.messages, chat.streamingMsgId, activeWsId, openRight);
@@ -97,13 +97,14 @@ export function App() {
       <main className="main">
         <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
         {showBwrap && <div aria-live="polite" className="guard-banner warn"><span>{vi.errors.bwrap}</span><button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setBwrapHidden(true); try { localStorage.setItem("cascade_hide_bwrap", "1"); } catch { /* ignore */ } }}><IconX /></button></div>}
-        {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg} onQuickRollover={wrap.quick}
+        {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
             selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
-            nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns, wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy,
-            onWrapUp: wrap.start,
+            nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns, remindTokens: data.settings.context_guard.remind_tokens,
+            wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy, compactBusy: wrap.compactBusy,
+            onCompact: (c) => void wrap.compact(c), onZeroCostRollover: wrap.quick, onWrapUp: wrap.start,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {
               const id = activeId ?? await controller.ensureThreadForSend(`Gắn phiên ${sessionCli}`);

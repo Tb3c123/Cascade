@@ -19,7 +19,7 @@ export const settingsVi = {
   warnTurns: "Cảnh báo sau (lượt)",
   rolloverTurns: "Mở chat mới sau (lượt)",
   remindTitle: "Nhắc khi một phiên vượt (nghìn token)",
-  remindHint: "Mỗi CLI một mức riêng, không cộng dồn khi dùng nhiều CLI. Chỉ nhắc, không tự mở chat mới. Đặt 0 để tắt. agy chưa đo được token nên chỉ đếm lượt.",
+  remindHint: "Mỗi CLI một mức riêng, không cộng dồn. Chạm ngưỡng chỉ đổi màu viên CLI; bấm viên để mở bảng ngữ cảnh và tự chọn Nén hoặc Chat mới. Đặt 0 để tắt.",
   refreshModels: "Quét lại model",
   staleModels: { scanned: (t: string) => `Quét model lần cuối ${t}`, notScanned: "Chưa quét model", allGood: "Mọi tầng đều trỏ vào model còn dùng được.", applyAll: "Áp dụng tất cả", apply: "Áp dụng", removed: "Đã bị bỏ, chưa có model thay", replaced: (m: string) => `Đã bị bỏ → ${m}` },
   applyRecommended: "Dùng bộ gợi ý",

@@ -7,6 +7,7 @@ use crate::session::visible::visible;
 pub const MARKER: &str = "[Bàn giao Cascade]";
 /// Tiền tố của yêu cầu do nút Wrap-up gửi (khớp `frontend/src/shared/handoffPrompt.ts`).
 pub const REQUEST_PREFIX: &str = "[Wrap-up]";
+/// Tính cả dòng `MARKER`.
 const MAX_LINES: usize = 60;
 
 /// Khối bàn giao trong câu trả lời cuối, chỉ khi đó là lời đáp cho yêu cầu Wrap-up.
@@ -29,31 +30,35 @@ pub fn from_reply(recent: &[MessageRow]) -> Option<String> {
     None
 }
 
+/// Bản ghép sẵn của "Chat mới (0 token)": không gọi model. Mỗi phần có hạn mức dòng riêng
+/// để phần dài không đẩy `git status` ở cuối ra ngoài giới hạn chung.
 pub fn fallback(thread: &ThreadRow, recent: &[MessageRow], note: &str) -> String {
     let mut out = vec![format!("Làm tiếp hội thoại \"{}\". Trả lời tiếng Việt, giờ VN.", thread.title.replace(['\n', '\r'], " "))];
     if let Some(dir) = &thread.workspace_path {
         out.push(format!("Thư mục: {dir}"));
     }
-    if !note.trim().is_empty() {
-        out.push(format!("\nGhi chú bàn giao:\n{}", tail(note, 2000)));
-    }
+    let mut section = |name: &str, text: &str, chars: usize, lines: usize| {
+        let body = tail_lines(&tail(text, chars), lines);
+        if !body.is_empty() { out.push(format!("\n## {name}\n{body}")); }
+    };
     let own = |m: &&MessageRow| !visible(&m.content).is_empty() && !m.content.starts_with(REQUEST_PREFIX);
-    let last = |role: &str| recent.iter().rev().filter(own).find(|m| m.role == role);
-    if let Some(m) = last("user") {
-        out.push(format!("\nYêu cầu gần nhất:\n{}", tail(&visible(&m.content), 800)));
-    }
-    if let Some(m) = last("assistant") {
-        out.push(format!("\nPhần cuối câu trả lời gần nhất:\n{}", tail(&visible(&m.content), 2000)));
-    }
+    let last = |role: &str| recent.iter().rev().filter(own).find(|m| m.role == role).map(|m| visible(&m.content));
+    section("Yêu cầu gần nhất", &last("user").unwrap_or_default(), 800, 8);
+    section("Phần cuối câu trả lời gần nhất", &last("assistant").unwrap_or_default(), 2000, 14);
+    section("Ghi chú bàn giao (handoff_note.md)", note, 2000, 12);
     if recent.is_empty() {
-        if let Some(prev) = &thread.checkpoint_summary {
-            out.push(format!("\n{}", prev.trim_start_matches(MARKER).trim()));
-        }
+        let prev = thread.checkpoint_summary.as_deref().unwrap_or_default();
+        section("Bàn giao trước đó", prev.trim_start_matches(MARKER), 4000, 24);
     }
-    if let Some(status) = git_short_status(thread.workspace_path.as_deref()) {
-        out.push(format!("\n{}", status.trim_end()));
-    }
+    let git = git_short_status(thread.workspace_path.as_deref()).unwrap_or_default();
+    section("Tệp đang sửa (git status --short)", git.trim_start_matches("Git status:\n").trim_end(), 2000, 12);
     finish(&out.join("\n"))
+}
+
+/// Giữ các dòng cuối, bỏ dòng trống để hạn mức dành cho nội dung.
+fn tail_lines(text: &str, max: usize) -> String {
+    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(max)..].join("\n")
 }
 
 fn tail(text: &str, max: usize) -> String {
@@ -63,6 +68,6 @@ fn tail(text: &str, max: usize) -> String {
 }
 
 fn finish(body: &str) -> String {
-    let lines: Vec<&str> = body.lines().take(MAX_LINES).collect();
+    let lines: Vec<&str> = body.lines().take(MAX_LINES - 1).collect();
     format!("{MARKER}\n{}", lines.join("\n"))
 }

@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import type { AgentRoleInfo, CliName, CliSessionRow, WorkspaceInfo } from "../api";
+import type { AgentRoleInfo, CliName, CliSessionRow, ContextGuardConfig, WorkspaceInfo } from "../api";
 import { cliLabel, formatTokens } from "../shared/format";
 import { IconLink } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachSessionModal } from "./AttachSessionModal";
+import { ThreadContextPopover } from "./ThreadContextPopover";
 import { WorktreeChip } from "./WorktreeChip";
 const KanboardDrawer = lazy(() => import("./KanboardDrawer").then((m) => ({ default: m.KanboardDrawer })));
 
@@ -17,10 +18,14 @@ export interface ThreadContextBarProps {
   nativeSessions: CliSessionRow[];
   activeCli?: CliName;
   rolloverTurns?: number;
+  remindTokens?: ContextGuardConfig["remind_tokens"];
   wrapUpBusy?: boolean;
   wrapUpRunning?: boolean;
+  compactBusy?: boolean;
   kanboardProjectId?: number | null;
   onInjectTask?: (text: string) => void;
+  onCompact?: (cli: CliName) => void;
+  onZeroCostRollover?: () => void;
   onWrapUp?: () => void;
   onChangeRole: (roleId: string) => void;
   onAttachSession?: (cli: CliName, nativeId: string) => Promise<void>;
@@ -32,16 +37,17 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
   const [attachOpen, setAttachOpen] = useState(false);
   const [kanboardOpen, setKanboardOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [popCli, setPopCli] = useState<CliName | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const closeKanboard = useCallback(() => setKanboardOpen(false), []);
   useEffect(() => {
-    if (!moreOpen) return;
-    const away = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setMoreOpen(false); };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
+    if (!moreOpen && !popCli) return;
+    const away = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) { setMoreOpen(false); setPopCli(null); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMoreOpen(false); setPopCli(null); } };
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [moreOpen]);
+  }, [moreOpen, popCli]);
   const chip = { display: "inline-flex", alignItems: "center", gap: 4, flex: "none" } as const;
 
   return (
@@ -54,15 +60,16 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
         </label>
         {p.nativeSessions.map((s) => {
           const on = s.cli === p.activeCli;
+          const tone = s.guard === "rollover_due" ? " danger" : s.guard === "warn" || s.over_tokens ? " warn" : "";
           const tip = on ? vi.context.activeTip(cliLabel(s.cli)) : vi.context.idleTip(cliLabel(s.cli), p.activeCli ? cliLabel(p.activeCli) : "");
           return (
-            <span key={`${s.cli}:${s.native_id}`} className={`att c-${s.cli}${on ? " active" : " idle"}`} style={chip} title={tip} aria-current={on ? "true" : undefined}>
+            <button key={`${s.cli}:${s.native_id}`} type="button" className={`att c-${s.cli}${on ? " active" : " idle"}${tone}`} style={chip} title={tip} aria-expanded={popCli === s.cli} aria-current={on ? "true" : undefined} onClick={() => { setMoreOpen(false); setPopCli((c) => (c === s.cli ? null : s.cli)); }}>
               <span className="dot" aria-hidden="true" />
               <span>{cliLabel(s.cli)}</span>
               {p.rolloverTurns ? <span className={`ctx-num${s.guard !== "none" ? " warn" : ""}`}>{vi.context.ctxTurns(s.turn_count, p.rolloverTurns)}</span> : null}
               {s.ctx_tokens ? <span className={`ctx-num${s.over_tokens ? " warn" : ""}`} title={vi.context.ctxTokensTip}>{vi.context.ctxTokens(formatTokens(s.ctx_tokens))}</span> : null}
               {on && <span className="att-state">{vi.context.activeBadge}</span>}
-            </span>
+            </button>
           );
         })}
         {p.threadId && p.branch && <WorktreeChip key={p.threadId} threadId={p.threadId} branch={p.branch} />}
@@ -70,6 +77,11 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           {p.wrapUpRunning && <span className="spin" aria-hidden="true" />}⋯
         </button>
       </div>
+      {popCli && p.nativeSessions.length > 0 && (
+        <ThreadContextPopover sessions={p.nativeSessions} initialCli={popCli} activeCli={p.activeCli}
+          rolloverTurns={p.rolloverTurns} remindTokens={p.remindTokens} busy={p.wrapUpBusy} compactBusy={p.compactBusy}
+          onCompact={p.onCompact} onZeroCostRollover={p.onZeroCostRollover} onWrapUp={p.onWrapUp} onClose={() => setPopCli(null)} />
+      )}
       {moreOpen && (
         <div className="popover ctx-more-pop" role="menu">
           <button type="button" role="menuitem" className="btn ghost" style={ITEM} disabled={!p.onAttachSession} title={vi.context.attachHint} onClick={() => { setMoreOpen(false); setAttachOpen(true); }}>

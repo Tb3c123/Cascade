@@ -129,7 +129,7 @@ pub async fn run_cli_process(
         let msg = stderr_tail.trim();
         res.fatal = Some(if msg.is_empty() { format!("CLI thoát với mã {}", res.exit_code.unwrap_or(-1)) } else { msg.to_string() });
     }
-    res.context_tokens = res.context_tokens.or(crate::session::context_size::measure_codex(config, spec, res.session_id.as_deref()).await);
+    res.context_tokens = res.context_tokens.or(crate::session::context_size::measure(config, spec, res.session_id.as_deref()).await);
     if !thinking_buf.is_empty() {
         res.full_text = format!("[CASCADE_THINKING]{thinking_buf}[/CASCADE_THINKING]\n{}", res.full_text);
     }

@@ -44,7 +44,7 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
     let (pst, _, pbody) = send(&app.router, put_req).await;
     assert_eq!(pst, StatusCode::OK);
     assert_eq!(pbody["gemini_low_threshold_pct"], 15);
-    assert_eq!(pbody["auto_wrap_up"], true);
+    assert_eq!(pbody["auto_wrap_up"], false);
     let bad_skills = Request::post("/api/threads")
         .header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf)
         .body(Body::from(json!({

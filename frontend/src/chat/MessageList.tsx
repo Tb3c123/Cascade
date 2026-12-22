@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef, useState } from "react";
 // biome-ignore format: Keep the type imports within the file line cap.
 import type { CliName, CliSessionRow, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
-import { ContextGuardBanner, guardLevel } from "./ContextGuardBanner";
 import { MessageItem } from "./MessageItem";
 import { SwitchBanner } from "./SwitchBanner";
 import { QaGroup } from "./reply/QaGroup";
@@ -36,7 +35,6 @@ export function MessageList(props: MessageListProps) {
   const lastSentId = useRef("");
   const threadRef = useRef<string | undefined>(undefined);
   const [away, setAway] = useState(false);
-  const level = props.continuation ? null : guardLevel(props.session);
   const onScroll = () => {
     const el = box.current;
     if (!el) return;
@@ -69,7 +67,7 @@ export function MessageList(props: MessageListProps) {
     lastSentId.current = last?.role === "user" ? last.id : lastSentId.current;
     if (stick.current) el.scrollTop = el.scrollHeight;
     else setAway(true);
-  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners, level]);
+  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners]);
   const lastUser = props.messages.map((m) => m.role).lastIndexOf("user");
   const openIds = new Set(props.messages.slice(lastUser + 1).filter((m) => m.role === "assistant").map((m) => m.id));
   const handoff = props.activeThread?.checkpoint_summary;
@@ -98,8 +96,6 @@ export function MessageList(props: MessageListProps) {
       <span>{vi.storage.continued(props.continuation.title)}</span>
       <button type="button" className="btn outline" onClick={() => props.onOpenThread?.(props.continuation?.id ?? "")}>{vi.storage.openContinued}</button>
     </div>}
-    {level && props.session && <ContextGuardBanner level={level} session={props.session}
-      busy={props.rollingOver || props.streamingMsgId !== null} running={props.rollingOver} onRollover={props.onRollover} />}
   </div></div>
   {away && <button type="button" className="to-bottom" onClick={toBottom}>↓ Xuống cuối</button>}
   </div>;

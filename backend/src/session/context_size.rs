@@ -14,16 +14,17 @@ pub struct ContextGuardConfig {
     pub remind_tokens: RemindTokens,
 }
 
-/// Mức nhắc theo từng CLI; 0 = không nhắc. agy không có vì chưa đo được.
+/// Mức nhắc theo từng CLI; 0 = không nhắc.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct RemindTokens {
     pub claude: u64,
     pub codex: u64,
+    pub agy: u64,
 }
 
 impl Default for RemindTokens {
-    fn default() -> Self { Self { claude: 400_000, codex: 300_000 } }
+    fn default() -> Self { Self { claude: 400_000, codex: 300_000, agy: 400_000 } }
 }
 
 impl Default for ContextGuardConfig {
@@ -36,7 +37,7 @@ impl ContextGuardConfig {
     pub fn is_valid(&self) -> bool { self.warn_turns > 0 && self.rollover_turns >= self.warn_turns }
 
     fn over_tokens(&self, cli: &str, tokens: Option<i64>) -> bool {
-        let limit = match cli { "claude" => self.remind_tokens.claude, "codex" => self.remind_tokens.codex, _ => 0 };
+        let limit = match cli { "claude" => self.remind_tokens.claude, "codex" => self.remind_tokens.codex, "agy" => self.remind_tokens.agy, _ => 0 };
         limit > 0 && tokens.is_some_and(|n| u64::try_from(n).is_ok_and(|n| n >= limit))
     }
 }
@@ -62,6 +63,18 @@ pub async fn measure_codex(config: &AppConfig, spec: &RunSpec, native_id: Option
     tokio::task::spawn_blocking(move || crate::storage::scan::codex_context(&dir, &id)).await.ok().flatten()
 }
 
+/// agy ghi số token của từng lần gọi vào bản ghi hội thoại; đọc lỗi thì coi như không đo được.
+pub async fn measure_agy(config: &AppConfig, spec: &RunSpec, native_id: Option<&str>) -> Option<i64> {
+    if spec.cli != "agy" || spec.ephemeral { return None; }
+    let path = crate::storage::preview::transcript_path(config, native_id?);
+    tokio::task::spawn_blocking(move || crate::storage::agy::context_of(&path)).await.ok().flatten()
+}
+
+/// Đo sau lượt cho CLI không in kích thước ngữ cảnh ra stdout.
+pub async fn measure(config: &AppConfig, spec: &RunSpec, native_id: Option<&str>) -> Option<i64> {
+    measure_codex(config, spec, native_id).await.or(measure_agy(config, spec, native_id).await)
+}
+
 pub fn verdict(turns: i64, cfg: &ContextGuardConfig) -> &'static str {
     if turns >= i64::from(cfg.rollover_turns) { return "rollover_due"; }
     if turns >= i64::from(cfg.warn_turns) { "warn" } else { "none" }
@@ -72,6 +85,9 @@ pub fn with_levels(sessions: Vec<CliSessionRow>, cfg: &ContextGuardConfig) -> Ve
     sessions.into_iter().map(|s| {
         let mut row = json!(s);
         row["guard"] = json!(verdict(s.turn_count, cfg));
+        let reason = super::compact::unsupported(&s.cli);
+        row["compact_supported"] = json!(reason.is_none());
+        row["compact_reason"] = json!(reason);
         row["over_tokens"] = json!(cfg.over_tokens(&s.cli, s.ctx_tokens));
         row
     }).collect()
@@ -111,8 +127,8 @@ mod tests {
     fn each_cli_has_its_own_token_reminder() {
         let mut cfg = ContextGuardConfig::default();
         assert!(!cfg.over_tokens("claude", Some(332_000)) && cfg.over_tokens("codex", Some(332_000)));
-        assert!(!cfg.over_tokens("agy", Some(9_000_000)) && !cfg.over_tokens("claude", None));
-        cfg.remind_tokens = RemindTokens { claude: 0, codex: 500_000 };
+        assert!(!cfg.over_tokens("agy", Some(399_999)) && cfg.over_tokens("agy", Some(400_000)) && !cfg.over_tokens("claude", None));
+        cfg.remind_tokens = RemindTokens { claude: 0, codex: 500_000, agy: 0 };
         assert!(!cfg.over_tokens("claude", Some(9_000_000)) && !cfg.over_tokens("codex", Some(332_000)));
     }
 }

@@ -38,6 +38,8 @@ pub struct RolloverReq {
     pub create_new_thread: Option<bool>,
     #[serde(default)]
     pub prepare: bool,
+    #[serde(default)]
+    pub zero_cost: bool,
 }
 pub async fn send_message(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
@@ -76,6 +78,7 @@ pub async fn send_message(
     let run_id = format!("run_{}", random_hex::<8>()?);
     let (tid2, rid2, c_save, cli_first) = (id.clone(), run_id.clone(), content.clone(), first.cli.clone());
     let att_ids = req.attachment_ids.unwrap_or_default();
+    let _ticket = st.rollovers.acquire(&id)?; // không gửi chen vào lúc đang nén hoặc tạo chat mới
     let (msg_id, asst_seq, atts) = st.db.run(move |conn| {
         let (user_seq, msg_id, asst_seq) = run_repo::begin_turn(conn, &tid2, &rid2, &c_save, &cli_first, unix_now())?;
         let atts = if att_ids.is_empty() { Vec::new() } else {
@@ -143,5 +146,5 @@ pub async fn rollover_thread(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<RolloverReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let create = req.create_new_thread.unwrap_or(true);
-    Ok(Json(rollover_once(&st, id, req.cli.as_deref(), create, req.prepare).await?))
+    Ok(Json(rollover_once(&st, id, req.cli.as_deref(), create, req.prepare, req.zero_cost).await?))
 }

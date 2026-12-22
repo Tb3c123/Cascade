@@ -54,6 +54,19 @@ pub fn scan_agy(config: &AppConfig, projects: &[WorkspaceInfo]) -> Vec<Conversat
     }).collect()
 }
 
+/// Ngữ cảnh ở lần gọi model gần nhất: phần mới cộng phần đọc từ cache của bước trả lời cuối.
+pub fn context_of(path: &Path) -> Option<i64> {
+    let file = File::open(path).ok()?;
+    BufReader::new(file).split(b'\n').map_while(Result::ok)
+        .filter_map(|l| serde_json::from_slice::<Value>(&l).ok())
+        .filter(|v| v["type"] == "PLANNER_RESPONSE")
+        .filter_map(|v| match (v["input_tokens"].as_i64(), v["cache_read_tokens"].as_i64()) {
+            (None, None) => None,
+            (new, cached) => Some(new.unwrap_or(0) + cached.unwrap_or(0)),
+        })
+        .filter(|n| *n > 0).last()
+}
+
 /// Token không tính cache đọc, cộng từ các bước trả lời trong bản ghi.
 fn tokens_of(path: &Path) -> Option<i64> {
     let file = File::open(path).ok()?;

@@ -21,7 +21,7 @@ impl RolloverLocks {
     pub fn acquire(&self, thread_id: &str) -> Result<RolloverTicket, AppError> {
         let mut busy = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if !busy.insert(thread_id.to_string()) {
-            return Err(AppError::Conflict("Đang tạo chat mới cho hội thoại này, đợi một chút.".into()));
+            return Err(AppError::Conflict("Hội thoại này đang được nén, gửi tin hoặc tạo chat mới, đợi một chút.".into()));
         }
         Ok(RolloverTicket { locks: self.clone(), thread_id: thread_id.to_string() })
     }
@@ -35,7 +35,8 @@ impl Drop for RolloverTicket {
 
 /// Tạo chat tiếp nối đúng một lần: khóa khi đang chạy, dùng lại chat đã tạo.
 /// `prepare`: chỉ tạo khi đã có sẵn prompt bàn giao, chưa có thì trả `needs_handoff`.
-pub async fn rollover_once(st: &AppState, id: String, cli: Option<&str>, create: bool, prepare: bool) -> Result<Value, AppError> {
+/// `zero_cost`: bỏ qua bước đó, luôn dùng bản ghép sẵn nên không gọi model.
+pub async fn rollover_once(st: &AppState, id: String, cli: Option<&str>, create: bool, prepare: bool, zero_cost: bool) -> Result<Value, AppError> {
     let _ticket = st.rollovers.acquire(&id)?;
     let (thread, child, ready) = st.db.run(move |conn| {
         let thread = thread_repo::get_thread(conn, &id)?.ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
@@ -49,7 +50,7 @@ pub async fn rollover_once(st: &AppState, id: String, cli: Option<&str>, create:
             }
             _ => None,
         };
-        let ready = !prepare || handoff_prompt::from_reply(&run_repo::recent_messages(conn, &id, None, 2)?).is_some();
+        let ready = !prepare || zero_cost || handoff_prompt::from_reply(&run_repo::recent_messages(conn, &id, None, 2)?).is_some();
         Ok((thread, child, ready))
     }).await?;
     if let Some((new_thread, unused)) = child {
@@ -59,7 +60,7 @@ pub async fn rollover_once(st: &AppState, id: String, cli: Option<&str>, create:
     if !ready {
         return Ok(json!({ "needs_handoff": true }));
     }
-    let done = execute_rollover(st, &thread, cli, create).await?;
+    let done = execute_rollover(st, &thread, cli, create, zero_cost).await?;
     let prompt = done.new_thread.as_ref().and_then(|t| t.checkpoint_summary.clone());
     let mut body = json!(done);
     body["handoff_prompt"] = json!(prompt);

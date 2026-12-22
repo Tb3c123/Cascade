@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.17.0] — 22/12/2026
+- **Bảng ngữ cảnh dạng Popover cho riêng từng đoạn chat:** bấm viên CLI trên thanh trên cùng để xem toàn bộ CLI đang gắn, số lượt, thanh tiến độ token và tự chọn hành động. Bỏ banner cảnh báo và banner phiên nguội chiếm chỗ; khi chạm ngưỡng chỉ đổi màu nhẹ trên viên CLI.
+- **Nén tại chỗ (`/compact`) thay vì ép Wrap-up:** thêm `POST /api/threads/:id/compact` giữ nguyên chat, worktree và mạch làm việc. Đã kiểm chứng thực tế: `claude 2.1.355` nén được và giữ nguyên `session_id`; `codex 0.179.0` coi `/compact` là tin nhắn thường và `agy` chưa có cờ nén headless nên UI khóa nút kèm lý do ngắn.
+- **Chat mới (0 token):** thêm `zero_cost` vào `POST /api/threads/:id/rollover` để tạo chat mới ngay bằng `handoff_prompt::fallback()` từ SQLite và `git status`, không gọi lại LLM. Wrap-up AI kiểu cũ chuyển thành tùy chọn phụ.
+- **Đo token ngữ cảnh cho `agy`:** đọc dòng `PLANNER_RESPONSE` cuối cùng trong `transcript.jsonl` (`input_tokens + cache_read_tokens`), rơi an toàn về `None` nếu lỗi. Thêm mức nhắc `remind_tokens.agy` (mặc định 400 nghìn).
+- **Không tự cắt mạch mặc định:** đổi mặc định `auto_wrap_up` sang `false` (giữ nguyên giá trị người dùng cũ đã lưu). Nghỉ trên 1 giờ chỉ hiện ghi chú thông tin nhỏ trong popover, không ép mở chat mới.
+
 ## [0.16.0] — 22/12/2026
 - **Số lượt là giới hạn duy nhất để cảnh báo và tự Wrap-up**, đúng con số đặt ở Cài đặt › Bảo vệ ngữ cảnh. Bỏ ngưỡng 150/200 nghìn token tự áp dụng từ 0.15.0 (claude bị coi là đầy sau vài lượt) và ngưỡng MB chưa từng có tác dụng.
 - **Token chỉ để nhắc, chỉnh riêng từng CLI:** mặc định claude 400 nghìn, codex 300 nghìn, đặt 0 để tắt. Dùng nhiều CLI trong một chat thì mỗi phiên tính riêng, không cộng dồn. Codex nay đo được ngữ cảnh từ tệp phiên; agy chưa đo được nên chỉ đếm lượt. Ngưỡng token đã đặt ở 0.15 không được chuyển sang, cần đặt lại nếu muốn khác mặc định.

@@ -33,7 +33,7 @@ export interface TierTarget { model: string; effort: EffortLevel }
 // biome-ignore format: compact
 export interface RoleRoute { cli: CliName; tier: TierName }
 // biome-ignore format: compact
-export interface ContextGuardConfig { warn_turns: number; rollover_turns: number; remind_tokens: { claude: number; codex: number } }
+export interface ContextGuardConfig { warn_turns: number; rollover_turns: number; remind_tokens: { claude: number; codex: number; agy?: number } }
 // biome-ignore format: compact
 export interface OrchestratorSettings {
   rotation_order: CliName[]; use_agy_3p_pool: boolean; gemini_low_threshold_pct: number;
@@ -62,7 +62,7 @@ export interface ThreadRow {
 export interface CliSessionRow {
   thread_id: string; cli: CliName; native_id: string; created_by_app: boolean;
   last_message_seq: number | null; turn_count: number; est_bytes: number; updated_at: number; ctx_tokens: number | null;
-  guard: "none" | "warn" | "rollover_due"; over_tokens: boolean;
+  guard: "none" | "warn" | "rollover_due"; over_tokens: boolean; compact_supported?: boolean; compact_reason?: string | null;
 }
 // biome-ignore format: compact
 export interface ThreadDetail {

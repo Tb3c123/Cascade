@@ -61,6 +61,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/threads/:id/stream", get(chat_routes::stream_events))
         .route("/api/threads/:id/stop", post(chat_routes::stop_run))
         .route("/api/threads/:id/rollover", post(chat_routes::rollover_thread))
+        .route("/api/threads/:id/compact", post(crate::session::compact::compact_thread))
         .route("/api/threads/:id/attach-session", post(thread_actions::attach_session))
         .route("/api/threads/:id/revert", post(integrations::revert::revert_thread))
         .route("/api/threads/:id/merge", post(crate::worktree::api::merge_thread))

@@ -19,7 +19,7 @@ pub struct RoleRoute {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct OrchestratorSettings {
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub auto_wrap_up: bool,
     pub rotation_order: Vec<String>,
     pub use_agy_3p_pool: bool,
@@ -31,11 +31,10 @@ pub struct OrchestratorSettings {
     pub context_guard: ContextGuardConfig,
 }
 
-fn default_true() -> bool { true }
 impl Default for OrchestratorSettings {
     fn default() -> Self {
         Self {
-            auto_wrap_up: true,
+            auto_wrap_up: false,
             rotation_order: vec!["agy".into(), "claude".into(), "codex".into()],
             use_agy_3p_pool: true,
             gemini_low_threshold_pct: 20,

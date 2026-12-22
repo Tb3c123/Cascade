@@ -35,11 +35,11 @@ pub async fn run_in_target_thread(
     let model = req.model.clone().filter(|m| !m.trim().is_empty()).unwrap_or_else(|| target.preferred_model.clone());
     let effort = if target.preferred_effort.trim().is_empty() { "medium".to_string() } else { target.preferred_effort.clone() };
     let base = json!({"worker_id": worker_id, "cli": eff_cli, "role": req.role, "prompt": req.prompt, "model": model, "target_thread_id": target.id});
-    let (tid, rid, ut, cli) = (target.id.clone(), target_run_id.clone(), user_text.clone(), eff_cli.clone());
-    let begun = st.db.run(move |conn| {
+    let (tid, rid, ut, cli, ticket) = (target.id.clone(), target_run_id.clone(), user_text.clone(), eff_cli.clone(), st.rollovers.acquire(&target.id));
+    let begun = st.db.run(move |conn| ticket.and_then(|_held| {
         let (user_seq, asst_id, asst_seq) = run_repo::begin_turn(conn, &tid, &rid, &ut, &cli, now)?;
         Ok((asst_id, asst_seq, cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, Some(user_seq), handshake::RECENT)?))
-    }).await;
+    })).await;
     let (asst_id, asst_seq, mut sessions, recent) = match begun {
         Ok(v) => v,
         Err(e) => {

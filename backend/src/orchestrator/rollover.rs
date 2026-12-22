@@ -20,12 +20,13 @@ pub async fn execute_rollover(
     thread: &ThreadRow,
     cli_filter: Option<&str>,
     create_new_thread: bool,
+    zero_cost: bool,
 ) -> Result<RolloverResult, AppError> {
     let tid = thread.id.clone();
     let recent = st.db.run(move |conn| run_repo::recent_messages(conn, &tid, None, 20)).await?;
     let rdir = st.config.data_dir.join("runs").join(&thread.id);
     let note = fs::read_to_string(rdir.join("handoff_note.md")).unwrap_or_default();
-    let prompt = handoff_prompt::from_reply(&recent).unwrap_or_else(|| handoff_prompt::fallback(thread, &recent, &note));
+    let prompt = handoff_prompt::from_reply(&recent).filter(|_| !zero_cost).unwrap_or_else(|| handoff_prompt::fallback(thread, &recent, &note));
     let summary: Vec<String> = prompt.lines().map(str::to_string).collect();
     fs::create_dir_all(&rdir).map_err(|e| AppError::Internal(format!("mkdir runs: {e}")))?;
     let mut md = vec![

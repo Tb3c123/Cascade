@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { rolloverThread } from "./api";
+import { compactThread, rolloverThread } from "./api";
 import type { CliName, SendMessageReq, ThreadRow, TierName } from "./api/types";
 import type { useChatStream } from "./chat/useChatStream";
 import { HANDOFF_REQUEST } from "./shared/hooks/handoffPrompt";
@@ -11,12 +11,14 @@ interface Deps {
   chat: Chat; activeId: string | null; cli: CliName; tier: TierName; autoWrap: boolean;
   upsert: (row: ThreadRow) => void; select: (id: string) => Promise<void>;
   isActive: (id: string) => boolean; inject: (text: string) => void; onError: (message: string) => void;
+  refreshSessions?: () => void;
 }
 
 /** Wrap-up: CLI viết prompt bàn giao ngay trong chat cũ, xong mới tạo chat mới và điền vào ô nhập. */
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function useWrapUp(d: Deps) {
   const [busy, setBusy] = useState(false);
+  const [compactBusy, setCompactBusy] = useState(false);
   const [waiting, setWaiting] = useState<string | null>(null);
   const lock = useRef(false); // chặn bấm dồn trước khi vẽ lại
   const autoFired = useRef<string | null>(null);
@@ -33,19 +35,27 @@ export function useWrapUp(d: Deps) {
     await select(res.new_thread.id);
     if (res.handoff_prompt && isActive(res.new_thread.id)) inject(res.handoff_prompt);
   }, []);
-  const finish = useCallback(async (from: string) => {
-    try { await open(await rolloverThread(from), from); }
+  const finish = useCallback(async (from: string, zeroCost = false) => {
+    try { await open(await rolloverThread(from, false, zeroCost), from); }
     catch { deps.current.onError(vi.errors.generic); }
     finally { release(); }
   }, [open, release]);
-  /** Phiên đã nguội: nhờ CLI viết bàn giao sẽ nạp lại toàn bộ ngữ cảnh, nên dùng tóm tắt tự động. */
+  /** Chat mới (0 token): ghép tóm tắt từ SQLite + git status, không gọi lại LLM. */
   const quick = useCallback(() => {
     const { activeId: id, chat, onError } = deps.current;
     if (!id || lock.current || chat.streamingMsgId) return;
     lock.current = true; setBusy(true);
     onError("");
-    void finish(id);
+    void finish(id, true);
   }, [finish]);
+  const compact = useCallback(async (targetCli: CliName) => {
+    const { activeId: id, chat, onError, refreshSessions } = deps.current;
+    if (!id || lock.current || chat.streamingMsgId) return;
+    lock.current = true; setCompactBusy(true); onError("");
+    try { await compactThread(id, targetCli); refreshSessions?.(); }
+    catch (e) { onError(e instanceof Error ? e.message : vi.errors.generic); }
+    finally { lock.current = false; setCompactBusy(false); }
+  }, []);
   const start = useCallback(async () => {
     const { activeId: id, chat, cli, tier } = deps.current;
     if (!id || lock.current || chat.streamingMsgId) return;
@@ -81,5 +91,5 @@ export function useWrapUp(d: Deps) {
     if (!autoWrap || !activeId || busy || autoFired.current === activeId) return;
     void start();
   }, [chat.lastDone, chat.streamingMsgId, autoWrap, activeId, busy, start]);
-  return { busy, quick, start: () => void start() };
+  return { busy, compactBusy, compact, quick, start: () => void start() };
 }

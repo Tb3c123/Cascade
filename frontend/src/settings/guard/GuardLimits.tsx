@@ -9,7 +9,7 @@ const PRESETS = [
   { id: "standard", warn: 9, roll: 12 },
   { id: "long", warn: 15, roll: 20 },
 ] as const;
-const MEASURED = ["claude", "codex"] as const;
+const MEASURED = ["claude", "codex", "agy"] as const;
 
 export function Num(p: { label: string; value: number; onChange: (n: number) => void; step?: number }) {
   return (
@@ -31,7 +31,7 @@ export function GuardLimits({ draft, onChange }: EditorProps) {
   const turns = useRef<HTMLDivElement>(null);
   const g = draft.context_guard;
   const guard = (patch: Partial<ContextGuardConfig>) => onChange({ ...draft, context_guard: { ...g, ...patch } });
-  const wrapOn = draft.auto_wrap_up !== false;
+  const wrapOn = draft.auto_wrap_up === true;
   const preset = PRESETS.find((s) => g.warn_turns === s.warn && g.rollover_turns === s.roll);
   return (
     <section className="settings-card">
@@ -73,7 +73,7 @@ export function GuardLimits({ draft, onChange }: EditorProps) {
             key={c}
             step={50}
             label={cliLabel(c)}
-            value={g.remind_tokens[c] / 1000}
+            value={(g.remind_tokens[c] ?? 0) / 1000}
             onChange={(n) => guard({ remind_tokens: { ...g.remind_tokens, [c]: Math.round(n * 1000) } })}
           />
         ))}
