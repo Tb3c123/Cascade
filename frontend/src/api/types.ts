@@ -33,13 +33,16 @@ export interface TierTarget { model: string; effort: EffortLevel }
 // biome-ignore format: compact
 export interface RoleRoute { cli: CliName; tier: TierName }
 // biome-ignore format: compact
-export interface ContextGuardConfig { warn_turns: number; rollover_turns: number; remind_tokens: { claude: number; codex: number; agy?: number } }
+export interface ContextGuardConfig { warn_turns: number; rollover_turns: number; remind_pct: number; manual_remind: boolean; remind_tokens: { claude: number; codex: number; agy: number } }
+// biome-ignore format: compact
+export interface TaskRoute { tier: TierName; cli_order: CliName[] }
 // biome-ignore format: compact
 export interface OrchestratorSettings {
   rotation_order: CliName[]; use_agy_3p_pool: boolean; gemini_low_threshold_pct: number;
   auto_max_effort: EffortLevel; background_tier: TierName; auto_wrap_up?: boolean;
   tier_map: Record<string, Record<string, TierTarget>>;
   role_routes: Record<string, RoleRoute>; context_guard: ContextGuardConfig;
+  quota_rotate_pct: number; task_routes: Record<string, TaskRoute>;
 }
 // biome-ignore format: compact
 export interface CliQuotaView {
@@ -92,10 +95,8 @@ export interface ToolLogEntry { tool_id: string; name: string; phase: string; su
 // biome-ignore format: compact
 export interface SwitchBannerInfo { from: CliName; to: CliName; reason: string }
 
-export interface SseTokenEvent {
-  message_id: string;
-  text: string;
-}
+// biome-ignore format: compact
+export interface SseTokenEvent { message_id: string; text: string }
 // biome-ignore format: compact
 export interface SseHandoffEvent { from_cli: CliName | null; to_cli: CliName; kind: string; reason?: string }
 // biome-ignore format: compact

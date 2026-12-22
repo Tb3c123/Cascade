@@ -6,6 +6,12 @@ use crate::session::context_size::ContextGuardConfig;
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+mod defaults;
+mod task_routes;
+use defaults::{default_role_routes, default_tier_map};
+pub use task_routes::TaskRoute;
+use task_routes::{default_quota_rotate_pct, default_task_routes};
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TierTarget {
     pub model: String,
@@ -29,6 +35,11 @@ pub struct OrchestratorSettings {
     pub tier_map: BTreeMap<String, BTreeMap<String, TierTarget>>,
     pub role_routes: BTreeMap<String, RoleRoute>,
     pub context_guard: ContextGuardConfig,
+    /// Dùng quá % quota này thì router xoay sang CLI còn dư.
+    #[serde(default = "default_quota_rotate_pct")]
+    pub quota_rotate_pct: u8,
+    #[serde(default = "default_task_routes")]
+    pub task_routes: BTreeMap<String, TaskRoute>,
 }
 
 impl Default for OrchestratorSettings {
@@ -43,6 +54,8 @@ impl Default for OrchestratorSettings {
             tier_map: default_tier_map(),
             role_routes: default_role_routes(),
             context_guard: ContextGuardConfig::default(),
+            quota_rotate_pct: default_quota_rotate_pct(),
+            task_routes: default_task_routes(),
         }
     }
 }
@@ -79,7 +92,7 @@ impl OrchestratorSettings {
         if !self.context_guard.is_valid() {
             return Err(AppError::BadRequest("Ngưỡng context_guard không hợp lệ.".into()));
         }
-        Ok(())
+        task_routes::validate(self.quota_rotate_pct, &self.task_routes)
     }
 }
 
@@ -95,38 +108,4 @@ pub fn save_settings(conn: &Connection, cfg: &OrchestratorSettings) -> Result<()
     let json = serde_json::to_string(cfg)
         .map_err(|e| AppError::Internal(format!("serialize orchestrator settings: {e}")))?;
     settings_repo::save_orchestrator_json(conn, &json, unix_now())
-}
-
-fn default_tier_map() -> BTreeMap<String, BTreeMap<String, TierTarget>> {
-    let entry = |a: (&str, &str), c: (&str, &str), x: (&str, &str)| {
-        BTreeMap::from([
-            ("agy".into(), TierTarget { model: a.0.into(), effort: a.1.into() }),
-            ("claude".into(), TierTarget { model: c.0.into(), effort: c.1.into() }),
-            ("codex".into(), TierTarget { model: x.0.into(), effort: x.1.into() }),
-        ])
-    };
-    BTreeMap::from([
-        ("light".into(), entry(("gemini-4-hydrogen", "low"), ("haiku", "low"), ("gpt-6-luna", "low"))),
-        ("balanced".into(), entry(("gemini-4-hydrogen", "medium"), ("sonnet", "medium"), ("gpt-6-luna", "medium"))),
-        ("deep".into(), entry(("gemini-4-neon", "high"), ("opus", "high"), ("gpt-6-luna", "high"))),
-        ("orchestrator".into(), entry(("gemini-pro-orchestrator-neon", "medium"), ("opus", "medium"), ("gpt-6-luna", "medium"))),
-    ])
-}
-
-fn default_role_routes() -> BTreeMap<String, RoleRoute> {
-    let r = |cli: &str, tier: &str| RoleRoute { cli: cli.into(), tier: tier.into() };
-    BTreeMap::from([
-        ("director".into(), r("agy", "orchestrator")),
-        ("dev-pm-lead".into(), r("agy", "orchestrator")),
-        ("dev-architect".into(), r("claude", "deep")),
-        ("dev-backend".into(), r("claude", "balanced")),
-        ("dev-frontend".into(), r("claude", "balanced")),
-        ("dev-ux-ui".into(), r("claude", "balanced")),
-        ("dev-qa-tester".into(), r("codex", "balanced")),
-        ("dev-refactor".into(), r("codex", "light")),
-        ("dev-security-reviewer".into(), r("claude", "deep")),
-        ("dept-nas-ops".into(), r("agy", "light")),
-        ("dept-media".into(), r("agy", "light")),
-        ("tech-secretary".into(), r("codex", "balanced")),
-    ])
 }

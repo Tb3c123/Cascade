@@ -1,5 +1,7 @@
 pub mod cli_auth_routes;
+pub mod cli_budget;
 pub mod delegate;
+mod delegate_route;
 pub mod files;
 pub mod init_project;
 pub mod kanboard;

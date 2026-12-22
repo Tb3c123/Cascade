@@ -1,0 +1,45 @@
+//! Chọn CLI/model/effort cho worker ngầm theo tier, nhóm việc và quota.
+use super::delegate::DelegateReq;
+use crate::auth::unix_now;
+use crate::error::AppError;
+use crate::orchestrator::router::{plan_route, RouteCandidate, RouteRequest};
+use crate::orchestrator::settings::{load_settings, OrchestratorSettings};
+use crate::quota::CliQuotaView;
+use crate::state::AppState;
+
+const UNSUPPORTED: &str = "Sub-worker chỉ hỗ trợ claude hoặc codex.";
+
+fn plan(settings: &OrchestratorSettings, quotas: &[CliQuotaView], req: &DelegateReq, cli: &str, model: Option<&str>) -> Vec<RouteCandidate> {
+    plan_route(settings, quotas, &RouteRequest {
+        cli, model, effort: None, tier: req.tier.as_deref().unwrap_or(""), agent_role: &req.role,
+        auto_failover: true, now: unix_now(), task_group: req.task_group.as_deref(),
+    })
+}
+
+fn is_worker(c: &RouteCandidate) -> bool {
+    matches!(c.cli.as_str(), "claude" | "codex")
+}
+
+/// Ghi CLI và model đã chọn vào `req`, trả về effort.
+pub(super) async fn resolve(st: &AppState, req: &mut DelegateReq) -> Result<String, AppError> {
+    if !matches!(req.cli.as_str(), "auto" | "claude" | "codex") {
+        return Err(AppError::BadRequest(UNSUPPORTED.into()));
+    }
+    let settings = st.db.run(load_settings).await?;
+    let quotas = st.quota.get_all(&st.db, &st.config, false).await.unwrap_or_default();
+    let model = req.model.as_deref().filter(|m| !m.trim().is_empty());
+    let mut candidates = plan(&settings, &quotas, req, &req.cli, model);
+    // CLI chọn tay đang cooldown: model đi kèm không dùng được cho CLI khác, chọn lại như `auto`.
+    if req.cli != "auto" && candidates.first().is_some_and(|c| c.cli != req.cli) {
+        candidates = plan(&settings, &quotas, req, "auto", None);
+    }
+    if req.cli == "auto" {
+        candidates.retain(is_worker);
+        candidates = crate::cli_auth::keep_logged_in(&st.config, "auto", candidates).await?;
+    }
+    let chosen = candidates.into_iter().find(is_worker)
+        .ok_or_else(|| AppError::BadRequest(UNSUPPORTED.into()))?;
+    req.cli = chosen.cli;
+    req.model = Some(chosen.model);
+    Ok(chosen.effort)
+}

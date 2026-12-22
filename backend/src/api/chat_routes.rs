@@ -70,7 +70,7 @@ pub async fn send_message(
     let candidates = crate::cli_auth::keep_logged_in(&st.config, req_cli, plan_route(&settings, &quotas, &RouteRequest {
         cli: req_cli, model: req_model, effort: req_effort,
         tier: req_tier, agent_role: &thread.agent_role,
-        auto_failover: req.auto_failover.unwrap_or(true), now: unix_now(),
+        auto_failover: req.auto_failover.unwrap_or(true), now: unix_now(), task_group: None,
     })).await?;
     let first = candidates.first().cloned().ok_or_else(|| AppError::TooManyRequests {
         retry_after: 60, message: "Tất cả CLI đều đang trong thời gian chờ cooldown.".into(),

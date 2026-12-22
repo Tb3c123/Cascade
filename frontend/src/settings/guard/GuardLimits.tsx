@@ -11,13 +11,21 @@ const PRESETS = [
 ] as const;
 const MEASURED = ["claude", "codex", "agy"] as const;
 
-export function Num(p: { label: string; value: number; onChange: (n: number) => void; step?: number }) {
+export function Num(p: {
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+  step?: number;
+  min?: number;
+  max?: number;
+}) {
   return (
     <label className="field">
       {p.label}
       <input
         type="number"
-        min={0}
+        min={p.min ?? 0}
+        max={p.max}
         step={p.step}
         value={Number.isFinite(p.value) ? p.value : 0}
         onChange={(e) => p.onChange(Number(e.target.value))}
@@ -26,7 +34,7 @@ export function Num(p: { label: string; value: number; onChange: (n: number) => 
   );
 }
 
-/** Giới hạn lượt (quyết định Wrap-up) và mức nhắc token của từng CLI. */
+/** Giới hạn lượt (quyết định Wrap-up) và mức nhắc ngữ cảnh. */
 export function GuardLimits({ draft, onChange }: EditorProps) {
   const turns = useRef<HTMLDivElement>(null);
   const g = draft.context_guard;
@@ -48,13 +56,26 @@ export function GuardLimits({ draft, onChange }: EditorProps) {
             {vi.guardPresets[s.id]}
           </button>
         ))}
-        <button type="button" role="radio" aria-checked={!preset} onClick={() => turns.current?.querySelector("input")?.focus()}>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!preset}
+          onClick={() => turns.current?.querySelector("input")?.focus()}
+        >
           {vi.guardPresets.custom}
         </button>
       </div>
       <div className="guard-pair" ref={turns}>
-        <Num label={vi.settings.warnTurns} value={g.warn_turns} onChange={(n) => guard({ warn_turns: Math.round(n) })} />
-        <Num label={vi.settings.rolloverTurns} value={g.rollover_turns} onChange={(n) => guard({ rollover_turns: Math.round(n) })} />
+        <Num
+          label={vi.settings.warnTurns}
+          value={g.warn_turns}
+          onChange={(n) => guard({ warn_turns: Math.round(n) })}
+        />
+        <Num
+          label={vi.settings.rolloverTurns}
+          value={g.rollover_turns}
+          onChange={(n) => guard({ rollover_turns: Math.round(n) })}
+        />
       </div>
       <button
         type="button"
@@ -66,19 +87,41 @@ export function GuardLimits({ draft, onChange }: EditorProps) {
         <span className="switch" />
         {vi.autoWrapUp}
       </button>
-      <h4 className="guard-sub">{vi.settings.remindTitle}</h4>
-      <div className="guard-pair">
-        {MEASURED.map((c) => (
-          <Num
-            key={c}
-            step={50}
-            label={cliLabel(c)}
-            value={(g.remind_tokens[c] ?? 0) / 1000}
-            onChange={(n) => guard({ remind_tokens: { ...g.remind_tokens, [c]: Math.round(n * 1000) } })}
-          />
-        ))}
+      <div className="guard-sub">
+        <Num
+          label={vi.settings.remindPct}
+          min={10}
+          max={100}
+          step={5}
+          value={g.remind_pct}
+          onChange={(n) => guard({ remind_pct: Math.round(n) })}
+        />
       </div>
+      {g.manual_remind ? null : <p className="guard-hint">{vi.settings.remindPreview(g.remind_pct)}</p>}
       <p className="guard-hint">{vi.settings.remindHint}</p>
+      <details className="guard-adv">
+        <summary>{vi.settings.remindAdvanced}</summary>
+        <label className="field-inline">
+          <input
+            type="checkbox"
+            checked={g.manual_remind}
+            onChange={(e) => guard({ manual_remind: e.target.checked })}
+          />
+          {vi.settings.remindManual}
+        </label>
+        <fieldset className="guard-pair" disabled={!g.manual_remind} style={{ border: 0, margin: 0, padding: 0 }}>
+          {MEASURED.map((c) => (
+            <Num
+              key={c}
+              step={50}
+              label={cliLabel(c)}
+              value={g.remind_tokens[c] / 1000}
+              onChange={(n) => guard({ remind_tokens: { ...g.remind_tokens, [c]: Math.round(n * 1000) } })}
+            />
+          ))}
+        </fieldset>
+        <p className="guard-hint">{vi.settings.remindManualHint}</p>
+      </details>
     </section>
   );
 }

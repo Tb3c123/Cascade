@@ -6,6 +6,10 @@ use crate::workspace::models::stale::{newest, resolve};
 use serde::Serialize;
 use std::collections::HashMap;
 
+mod headroom;
+#[cfg(test)]
+mod tests;
+
 #[derive(Clone, Debug, Serialize)]
 pub struct RouteCandidate {
     pub cli: String,
@@ -27,6 +31,8 @@ pub struct RouteRequest<'a> {
     pub agent_role: &'a str,
     pub auto_failover: bool,
     pub now: i64,
+    /// Nhóm việc trong `task_routes`; quyết định tier (khi `tier` rỗng) và thứ tự CLI khi `cli` là `auto`.
+    pub task_group: Option<&'a str>,
 }
 
 pub fn plan_route(
@@ -38,8 +44,9 @@ pub fn plan_route(
         (req.cli, req.model, req.effort, req.tier, req.agent_role, req.auto_failover, req.now);
     let qmap: HashMap<&str, &CliQuotaView> = quotas.iter().map(|q| (q.cli.as_str(), q)).collect();
     let role_route = settings.role_routes.get(agent_role);
-    let eff_tier = if req_tier.is_empty() {
-        role_route.map(|r| r.tier.as_str()).unwrap_or("balanced")
+    let task_route = req.task_group.and_then(|g| settings.task_routes.get(g));
+    let mut eff_tier = if req_tier.is_empty() {
+        task_route.map(|r| r.tier.as_str()).or(role_route.map(|r| r.tier.as_str())).unwrap_or("balanced")
     } else {
         req_tier
     };
@@ -51,16 +58,26 @@ pub fn plan_route(
             for c in &settings.rotation_order { if c != req_cli { order.push(c.clone()); } }
         }
     } else {
-        if let Some(rr) = role_route { order.push(rr.cli.clone()); }
+        match (task_route, role_route) {
+            (Some(tr), _) => order.extend(tr.cli_order.iter().cloned()),
+            (None, Some(rr)) => order.push(rr.cli.clone()),
+            _ => {}
+        }
         for c in &settings.rotation_order { if !order.contains(c) { order.push(c.clone()); } }
+    }
+
+    order.retain(|cli| {
+        let on_cooldown = qmap.get(cli.as_str()).and_then(|q| q.cooldown_until).is_some_and(|u| u > now);
+        !(on_cooldown && (req_cli == "auto" || auto_failover))
+    });
+    // CLI người dùng chọn tay được giữ nguyên; chỉ `auto` mới xoay theo quota.
+    if req_cli == "auto" {
+        order.retain(|c| c != "agy" || settings.use_agy_3p_pool || !is_gemini_low(settings, qmap.get("agy").copied()));
+        (order, eff_tier) = headroom::arrange(settings, &qmap, order, eff_tier);
     }
 
     let mut out = Vec::new();
     for (idx, cli) in order.into_iter().enumerate() {
-        let on_cooldown = qmap.get(cli.as_str()).and_then(|q| q.cooldown_until).is_some_and(|u| u > now);
-        if on_cooldown && (req_cli == "auto" || auto_failover) {
-            continue;
-        }
         if req_cli != "auto" && idx == 0 {
             let def = tier_target(settings, eff_tier, &cli);
             let model = req_model.filter(|m| !m.trim().is_empty()).map(str::to_string).unwrap_or(def.0);

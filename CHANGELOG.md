@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.18.0] — 22/12/2026
+- **Bảo vệ ngữ cảnh thích ứng theo cửa sổ model:** thêm `remind_pct` (mặc định `70%`, tự quy đổi `200K → 140K` và `1M → 700K` token), ẩn các ô nhập K token thủ công vào mục **Nâng cao** để ghi đè khi cần (`manual_remind`).
+- **6 nhóm công việc & Gợi ý xoay CLI/model:** thêm bảng `task_routes` (*Kiến trúc & Kế hoạch, Code Backend/API, Code UI/Frontend, QA/Test/Fix bug, Review & Bảo mật, Tài liệu & Nghiên cứu*) với `Tier` mặc định, thứ tự xoay CLI riêng, ngưỡng xoay quota (`quota_rotate_pct`, mặc định `85%`) và nút **Áp dụng gợi ý chuẩn**.
+- **Điều phối chủ động & Budget đầy đủ (Gói + % + Usage):** thêm internal endpoint `/internal/cli_budget` và MCP tool `get_cli_budget` trả `plan_type`, % quota 5h/tuần, usage 24h; nâng cấp `router.rs` tính headroom theo trọng số gói (tránh đẩy việc nặng vào gói `free`) và `delegate.rs` hỗ trợ `cli="auto"`, `tier`, `task_group`; `header.rs` ràng buộc agent chính ở workspace đọc budget và điều phối việc vừa/lớn.
+
 ## [0.17.0] — 22/12/2026
 - **Bảng ngữ cảnh dạng Popover cho riêng từng đoạn chat:** bấm viên CLI trên thanh trên cùng để xem toàn bộ CLI đang gắn, số lượt, thanh tiến độ token và tự chọn hành động. Bỏ banner cảnh báo và banner phiên nguội chiếm chỗ; khi chạm ngưỡng chỉ đổi màu nhẹ trên viên CLI.
 - **Nén tại chỗ (`/compact`) thay vì ép Wrap-up:** thêm `POST /api/threads/:id/compact` giữ nguyên chat, worktree và mạch làm việc. Đã kiểm chứng thực tế: `claude 2.1.355` nén được và giữ nguyên `session_id`; `codex 0.179.0` coi `/compact` là tin nhắn thường và `agy` chưa có cờ nén headless nên UI khóa nút kèm lý do ngắn.

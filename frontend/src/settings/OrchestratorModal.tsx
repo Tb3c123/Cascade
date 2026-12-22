@@ -25,7 +25,9 @@ type Status = "idle" | "saved" | "invalid" | "failed";
 function isValid(s: OrchestratorSettings): boolean {
   const g = s.context_guard;
   const pct = s.gemini_low_threshold_pct;
+  const inRange = (n: number) => n >= 10 && n <= 100;
   return pct >= 0 && pct <= 100 && g.warn_turns > 0 && g.warn_turns < g.rollover_turns
+    && inRange(g.remind_pct) && inRange(s.quota_rotate_pct)
     && Object.values(g.remind_tokens).every((n) => n >= 0);
 }
 

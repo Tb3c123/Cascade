@@ -57,7 +57,8 @@ async fn levels_say_which_cli_can_compact() {
     assert_eq!(got[0]["compact_reason"], "agy chưa có cờ nén ngữ cảnh headless");
     assert_eq!(got[1]["compact_reason"], Value::Null);
     assert!(got[2]["compact_reason"].as_str().unwrap().contains("/compact"));
-    assert_eq!(got[0]["over_tokens"], true);
+    // 400K: dưới 70% cửa sổ 1M của agy, vượt 70% cửa sổ 200K của codex.
+    assert_eq!([&got[0]["over_tokens"], &got[2]["over_tokens"]], [false, true]);
 }
 
 #[tokio::test]

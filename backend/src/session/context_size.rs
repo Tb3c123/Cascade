@@ -2,45 +2,13 @@
 //! Mỗi CLI trong chat là một phiên riêng, tính riêng và không cộng dồn.
 
 use crate::{config::AppConfig, db::cli_session_repo::CliSessionRow, runner::RunSpec};
-use serde::{Deserialize, Serialize};
+use crate::error::AppError;
+use rusqlite::Connection;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 
-/// Cài đặt cũ còn các ngưỡng MB và token kiểu 0.15; serde bỏ qua chúng.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub struct ContextGuardConfig {
-    pub warn_turns: u32,
-    pub rollover_turns: u32,
-    #[serde(default)]
-    pub remind_tokens: RemindTokens,
-}
-
-/// Mức nhắc theo từng CLI; 0 = không nhắc.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(default)]
-pub struct RemindTokens {
-    pub claude: u64,
-    pub codex: u64,
-    pub agy: u64,
-}
-
-impl Default for RemindTokens {
-    fn default() -> Self { Self { claude: 400_000, codex: 300_000, agy: 400_000 } }
-}
-
-impl Default for ContextGuardConfig {
-    fn default() -> Self {
-        Self { warn_turns: 10, rollover_turns: 15, remind_tokens: RemindTokens::default() }
-    }
-}
-
-impl ContextGuardConfig {
-    pub fn is_valid(&self) -> bool { self.warn_turns > 0 && self.rollover_turns >= self.warn_turns }
-
-    fn over_tokens(&self, cli: &str, tokens: Option<i64>) -> bool {
-        let limit = match cli { "claude" => self.remind_tokens.claude, "codex" => self.remind_tokens.codex, "agy" => self.remind_tokens.agy, _ => 0 };
-        limit > 0 && tokens.is_some_and(|n| u64::try_from(n).is_ok_and(|n| n >= limit))
-    }
-}
+mod limits;
+pub use limits::{model_context_window, ContextGuardConfig, RemindTokens};
 
 /// Số token model đọc ở một lần gọi; `None` nếu dòng không phải câu trả lời chính (sub-agent, lỗi tự sinh).
 pub fn of_claude(line: &Value) -> Option<i64> {
@@ -82,15 +50,26 @@ pub fn verdict(turns: i64, cfg: &ContextGuardConfig) -> &'static str {
 
 /// Phiên kèm mức hiện tại theo cài đặt đang lưu, để tải lại trang vẫn thấy cảnh báo.
 pub fn with_levels(sessions: Vec<CliSessionRow>, cfg: &ContextGuardConfig) -> Vec<Value> {
+    levels(sessions, cfg, &HashMap::new())
+}
+
+/// `models`: model gần nhất của từng CLI, thiếu thì coi như model thường.
+fn levels(sessions: Vec<CliSessionRow>, cfg: &ContextGuardConfig, models: &HashMap<String, String>) -> Vec<Value> {
     sessions.into_iter().map(|s| {
         let mut row = json!(s);
         row["guard"] = json!(verdict(s.turn_count, cfg));
         let reason = super::compact::unsupported(&s.cli);
         row["compact_supported"] = json!(reason.is_none());
         row["compact_reason"] = json!(reason);
-        row["over_tokens"] = json!(cfg.over_tokens(&s.cli, s.ctx_tokens));
+        let model = models.get(&s.cli).map_or("", String::as_str);
+        row["over_tokens"] = json!(cfg.over_tokens(&s.cli, model, s.ctx_tokens));
         row
     }).collect()
+}
+
+pub fn levels_for(conn: &Connection, thread_id: &str, cfg: &ContextGuardConfig) -> Result<Vec<Value>, AppError> {
+    let sessions = crate::db::cli_session_repo::list_cli_sessions(conn, thread_id)?;
+    Ok(levels(sessions, cfg, &crate::db::usage_repo::latest_models(conn, thread_id)?))
 }
 
 #[cfg(test)]
@@ -110,25 +89,8 @@ mod tests {
     }
 
     #[test]
-    fn settings_saved_by_older_versions_still_load() {
-        let old = json!({"warn_turns": 20, "rollover_turns": 30, "warn_bytes": 1, "rollover_bytes": 2, "warn_tokens": 150_000, "rollover_tokens": 200_000});
-        let cfg: ContextGuardConfig = serde_json::from_value(old).unwrap();
-        assert_eq!((cfg.warn_turns, cfg.rollover_turns, cfg.is_valid()), (20, 30, true));
-        assert_eq!(cfg.remind_tokens, RemindTokens::default());
-    }
-
-    #[test]
     fn only_turns_decide_the_verdict() {
         let cfg = ContextGuardConfig { warn_turns: 20, rollover_turns: 30, ..Default::default() };
         assert_eq!([19, 20, 29, 30].map(|n| verdict(n, &cfg)), ["none", "warn", "warn", "rollover_due"]);
-    }
-
-    #[test]
-    fn each_cli_has_its_own_token_reminder() {
-        let mut cfg = ContextGuardConfig::default();
-        assert!(!cfg.over_tokens("claude", Some(332_000)) && cfg.over_tokens("codex", Some(332_000)));
-        assert!(!cfg.over_tokens("agy", Some(399_999)) && cfg.over_tokens("agy", Some(400_000)) && !cfg.over_tokens("claude", None));
-        cfg.remind_tokens = RemindTokens { claude: 0, codex: 500_000, agy: 0 };
-        assert!(!cfg.over_tokens("claude", Some(9_000_000)) && !cfg.over_tokens("codex", Some(332_000)));
     }
 }

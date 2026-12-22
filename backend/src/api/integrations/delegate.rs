@@ -1,5 +1,5 @@
 //! Internal sub-agent delegation endpoint with live SSE worker streaming.
-use super::target_dispatch;
+use super::{delegate_route, target_dispatch};
 use crate::db::worker_repo::find_thread_by_workspace_role;
 use crate::error::AppError;
 use crate::runner::process::{run_cli_process, StreamSignal};
@@ -34,12 +34,14 @@ pub struct DelegateReq {
     pub cwd: Option<String>,
     #[serde(default)]
     pub workspace_id: String,
+    pub tier: Option<String>,
+    pub task_group: Option<String>,
 }
 
 pub async fn delegate_cli(
     State(st): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<DelegateReq>,
+    Json(mut req): Json<DelegateReq>,
 ) -> Result<Json<Value>, AppError> {
     let tok = headers.get("x-internal-token").and_then(|v| v.to_str().ok()).unwrap_or("");
     if tok != st.internal_token {
@@ -55,9 +57,8 @@ pub async fn delegate_cli(
             return target_dispatch::run_in_target_thread(&st, &req, target, &worker_id, &ch).await;
         }
     }
-    if !matches!(req.cli.as_str(), "claude" | "codex") {
-        return Err(AppError::BadRequest("Sub-worker chỉ hỗ trợ claude hoặc codex.".into()));
-    }
+    // Từ đây `req.cli`/`req.model` là giá trị router đã chọn.
+    let effort = delegate_route::resolve(&st, &mut req).await?;
     if let Some(c) = &ch {
         c.upsert_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "status": "running", "thinking": "", "text": ""}));
     }
@@ -69,7 +70,7 @@ pub async fn delegate_cli(
         workspace_id: None,
         cli: req.cli.clone(),
         model: req.model.clone().unwrap_or_default(),
-        effort: "medium".into(),
+        effort,
         execution_mode: req.execution_mode.clone().unwrap_or_else(|| "auto".into()),
         cwd,
         attach_shared_dir: false,

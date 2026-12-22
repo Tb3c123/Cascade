@@ -141,7 +141,7 @@ pub async fn get_thread(
         .run(move |conn| {
             let t = thread_repo::get_thread(conn, &id)?
                 .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
-            let s = context_size::with_levels(cli_session_repo::list_cli_sessions(conn, &t.id)?, &load_settings(conn)?.context_guard);
+            let s = context_size::levels_for(conn, &t.id, &load_settings(conn)?.context_guard)?;
             let act = cli_session_repo::active_run_id(conn, &t.id)?;
             Ok((t, s, act))
         })

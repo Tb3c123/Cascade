@@ -3,6 +3,7 @@ import { cliLabel } from "../../shared/format";
 import { vi } from "../../shared/vi";
 import { GuardLimits, Num } from "./GuardLimits";
 import { RoleRouteEditor } from "./RoleRouteEditor";
+import { TaskRouteEditor } from "./TaskRouteEditor";
 import { EFFORTS, type EditorProps } from "../editorShared";
 
 export function ContextGuardEditor({ draft, onChange }: EditorProps) {
@@ -39,6 +40,13 @@ export function ContextGuardEditor({ draft, onChange }: EditorProps) {
             </div>
           ))}
         </div>
+        <Num
+          label={vi.settings.quotaRotate}
+          min={10}
+          max={100}
+          value={draft.quota_rotate_pct}
+          onChange={(n) => set({ quota_rotate_pct: Math.round(n) })}
+        />
         <label className="field-inline">
           <input
             type="checkbox"
@@ -69,10 +77,13 @@ export function ContextGuardEditor({ draft, onChange }: EditorProps) {
         </label>
       </section>
       <GuardLimits draft={draft} onChange={onChange} />
+      <TaskRouteEditor draft={draft} onChange={onChange} />
       <section className="settings-card" style={{ gridColumn: "1 / -1" }}>
         <details className="guard-adv" style={{ marginTop: 0 }}>
           <summary>Nâng cao: Định tuyến theo vai trò (chỉ chạy khi CLI = Auto)</summary>
-          <div style={{ marginTop: 8 }}><RoleRouteEditor draft={draft} onChange={onChange} /></div>
+          <div style={{ marginTop: 8 }}>
+            <RoleRouteEditor draft={draft} onChange={onChange} />
+          </div>
         </details>
       </section>
     </div>

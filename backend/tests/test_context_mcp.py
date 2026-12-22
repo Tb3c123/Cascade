@@ -5,7 +5,9 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "cascade_context_mcp.py")
 
@@ -44,7 +46,7 @@ class ContextMcpTest(unittest.TestCase):
         self.assertEqual(r[0]["result"]["protocolVersion"], "2024-11-05")
         names = [t["name"] for t in r[1]["result"]["tools"]]
         self.assertEqual(names, ["get_workspace_context", "get_thread_handoff", "save_handoff_note",
-                                 "save_workspace_context", "delegate_to_cli", "wait_delegate", "cascade_ask_question"])
+                                 "save_workspace_context", "get_cli_budget", "delegate_to_cli", "wait_delegate", "cascade_ask_question"])
 
     def test_delegate_schema_supports_target_dispatch(self):
         tools = self.rpc({"method": "tools/list"})[0]["result"]["tools"]
@@ -76,6 +78,39 @@ class ContextMcpTest(unittest.TestCase):
         self.assertIn("job_id", self.call("wait_delegate", job_id="nope"))
         self.assertIn("Thiếu", self.call("cascade_ask_question", questions=[]))
         self.assertIn("CASCADE_INTERNAL_URL", self.call("cascade_ask_question", questions=[{"question": "Q?"}]))
+
+    def serve(self):
+        seen = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                seen.append((self.path, self.headers["X-Internal-Token"], body))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps({"text": "xong", "quota_rotate_pct": 80}).encode())
+
+            def log_message(self, *_args):
+                pass
+
+        srv = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        self.env.update(CASCADE_INTERNAL_URL=f"http://127.0.0.1:{srv.server_port}/internal/delegate",
+                        CASCADE_INTERNAL_TOKEN="tok", NO_PROXY="127.0.0.1")
+        return seen
+
+    def test_get_cli_budget(self):
+        seen = self.serve()
+        self.assertEqual(json.loads(self.call("get_cli_budget"))["quota_rotate_pct"], 80)
+        self.assertEqual(seen, [("/internal/cli_budget", "tok", {})])
+
+    def test_delegate_forwards_tier_and_task_group(self):
+        seen = self.serve()
+        self.assertEqual(self.call("delegate_to_cli", cli="auto", role="dev", prompt="x", tier="deep", task_group="review"), "xong")
+        path, _, body = seen[0]
+        self.assertEqual((path, body["cli"], body["tier"], body["task_group"]), ("/internal/delegate", "auto", "deep", "review"))
 
 
 if __name__ == "__main__":
