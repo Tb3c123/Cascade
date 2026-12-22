@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.14.0] — 22/12/2026
+- **Tự quét model cho cả 3 CLI**, không cần token và không tốn lượt gọi: claude đọc id `claude-<dòng>-x-y` trong tệp chạy của bản cài Claude Code (mỗi dòng giữ 2 bản mới nhất, kèm alias `fable`/`opus`/`sonnet`/`haiku`; quét lỗi thì dùng danh sách dự phòng). codex bỏ model `visibility: "hide"`, lấy `display_name` và mức effort riêng từng model. Quét lại ngay khi agy, Claude Code hay cache codex đổi, và tự quét nền mỗi 6 giờ.
+- **Model đã bị bỏ:** khi định tuyến, model không còn trong danh mục được tạm thay bằng bản mới nhất cùng dòng; nhóm 3P của agy luôn dùng Claude mới nhất. Cài đặt › Tầng Model hiện giờ quét gần nhất (giờ VN), số model mỗi CLI và các tầng lệch kèm nút "Áp dụng". Cài đặt chỉ đổi khi bấm Áp dụng rồi Lưu.
+- Đổi mặc định codex các tầng Cân bằng/Sâu/Điều phối từ `gpt-6.1-sol`/`gpt-6.2-astra`/`gpt-6.3-astra` (đã bị bỏ) sang `gpt-6-luna`. Gom mã danh mục vào `backend/src/workspace/models/` (agy, claude, codex, cache, stale).
+
 ## [0.13.4] — 22/12/2026
 - Cập nhật danh mục model `claude` (trước đây ghi cứng tới Opus/Sonnet 5.5 nên không thấy bản mới): thêm alias `fable`, id cụ thể `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2`; giữ `claude-opus-5-5` để không vỡ cấu hình cũ. Mở đủ mức effort `xhigh`/`max` mà Claude Code hỗ trợ.
 

@@ -44,7 +44,9 @@ pub async fn serve(
     }
     let ip = if is_local_desktop() { [127, 0, 0, 1] } else { [0, 0, 0, 0] };
     let addr = SocketAddr::from((ip, cfg.port));
-    let app = build_router(AppState::new(cfg, db));
+    let state = AppState::new(cfg, db);
+    crate::workspace::models::spawn_refresher(state.models.clone(), state.config.clone());
+    let app = build_router(state);
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .map_err(|e| AppError::Internal(format!("Bind {addr} error: {e}")))?;

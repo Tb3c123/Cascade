@@ -6,14 +6,15 @@ import { cliLabel } from "../shared/format";
 import { vi } from "../shared/vi";
 import { EFFORTS, type EditorProps, TIERS } from "./ContextGuardEditor";
 import { fmtTok, fmtUsd } from "./SettingsOverview";
+import { StaleModelsCard } from "./StaleModelsCard";
 
 const CLIS: CliName[] = ["agy", "claude", "codex"];
 const shortLabel = (label: string) => label.replace(/\s*\([^)]*\)\s*/g, "").trim();
 const RECOMMENDED = {
   light: { agy: { model: "gemini-4-hydrogen", effort: "low" }, claude: { model: "haiku", effort: "low" }, codex: { model: "gpt-6-luna", effort: "low" } },
-  balanced: { agy: { model: "gemini-4-hydrogen", effort: "medium" }, claude: { model: "sonnet", effort: "medium" }, codex: { model: "gpt-6.1-sol", effort: "medium" } },
-  deep: { agy: { model: "gemini-4-neon", effort: "high" }, claude: { model: "opus", effort: "high" }, codex: { model: "gpt-6.2-astra", effort: "high" } },
-  orchestrator: { agy: { model: "gemini-pro-orchestrator-neon", effort: "medium" }, claude: { model: "opus", effort: "medium" }, codex: { model: "gpt-6.3-astra", effort: "medium" } },
+  balanced: { agy: { model: "gemini-4-hydrogen", effort: "medium" }, claude: { model: "sonnet", effort: "medium" }, codex: { model: "gpt-6-luna", effort: "medium" } },
+  deep: { agy: { model: "gemini-4-neon", effort: "high" }, claude: { model: "opus", effort: "high" }, codex: { model: "gpt-6-luna", effort: "high" } },
+  orchestrator: { agy: { model: "gemini-pro-orchestrator-neon", effort: "medium" }, claude: { model: "opus", effort: "medium" }, codex: { model: "gpt-6-luna", effort: "medium" } },
 } as const;
 
 export function TierMapEditor({ draft, onChange, models, usage }: EditorProps & { models: ModelCatalog; usage: UsageBreakdown | null }) {
@@ -35,6 +36,7 @@ export function TierMapEditor({ draft, onChange, models, usage }: EditorProps & 
           {vi.settings.applyRecommended}
         </button>
       </div>
+      <StaleModelsCard draft={draft} models={models} onChange={onChange} />
       <div className="tier-matrix" style={{ marginBottom: 12 }}>
         {CLIS.map((cli) => {
           const stat = byCli[cli];

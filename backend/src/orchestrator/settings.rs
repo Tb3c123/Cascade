@@ -120,9 +120,9 @@ fn default_tier_map() -> BTreeMap<String, BTreeMap<String, TierTarget>> {
     };
     BTreeMap::from([
         ("light".into(), entry(("gemini-4-hydrogen", "low"), ("haiku", "low"), ("gpt-6-luna", "low"))),
-        ("balanced".into(), entry(("gemini-4-hydrogen", "medium"), ("sonnet", "medium"), ("gpt-6.1-sol", "medium"))),
-        ("deep".into(), entry(("gemini-4-neon", "high"), ("opus", "high"), ("gpt-6.2-astra", "high"))),
-        ("orchestrator".into(), entry(("gemini-pro-orchestrator-neon", "medium"), ("opus", "medium"), ("gpt-6.3-astra", "medium"))),
+        ("balanced".into(), entry(("gemini-4-hydrogen", "medium"), ("sonnet", "medium"), ("gpt-6-luna", "medium"))),
+        ("deep".into(), entry(("gemini-4-neon", "high"), ("opus", "high"), ("gpt-6-luna", "high"))),
+        ("orchestrator".into(), entry(("gemini-pro-orchestrator-neon", "medium"), ("opus", "medium"), ("gpt-6-luna", "medium"))),
     ])
 }
 

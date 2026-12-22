@@ -1,27 +1,37 @@
-//! Bộ đệm danh mục model: trả bản cũ ngay rồi làm mới ở nền; agy đổi phiên bản thì tải lại liền.
-//! Giữ thêm bản agy mới nhất để bộ dựng lệnh biết model nào có biến thể theo mức suy nghĩ.
+//! Bộ đệm danh mục model: trả bản cũ ngay rồi làm mới ở nền; tệp chạy agy/claude hay cache codex đổi
+//! thì tải lại liền. Giữ bản mới nhất để bộ dựng lệnh agy và bộ định tuyến (`stale`) tra cứu.
 
-use super::models::{ModelCatalog, ModelItem};
+use super::{ModelCatalog, ModelItem};
 use crate::auth::unix_now;
+use crate::config::AppConfig;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock as StdLock};
 use std::time::UNIX_EPOCH;
 use tokio::sync::RwLock;
 
 const TTL_SECS: i64 = 300;
 static AGY: StdLock<Vec<ModelItem>> = StdLock::new(Vec::new());
+static LATEST: StdLock<Option<ModelCatalog>> = StdLock::new(None);
 
 #[derive(Default)]
 pub struct ModelCache { pub(super) catalog: Option<ModelCatalog>, pub(super) agy_stamp: u64, refreshing: bool }
 
-/// Thời điểm sửa tệp chạy agy (theo symlink): đổi sau khi `agy update`.
-pub fn agy_stamp(agy_bin: &str) -> u64 {
-    let path = which(agy_bin);
+pub fn mtime(path: &Path) -> u64 {
     std::fs::metadata(path).and_then(|m| m.modified()).ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs())
 }
 
-fn which(bin: &str) -> std::path::PathBuf {
-    if bin.contains('/') { return bin.into(); }
+/// Dấu thay đổi chung: đổi sau `agy update`, khi cập nhật Claude Code, hoặc khi codex ghi lại cache model.
+pub fn stamp(config: &AppConfig) -> u64 {
+    let claude = super::claude::resolve_binary(&config.claude_bin).map_or(0, |p| mtime(&p));
+    mtime(&which(&config.agy_bin)) ^ claude.rotate_left(21) ^ mtime(&config.codex_home.join("models_cache.json")).rotate_left(42)
+}
+
+/// Bản danh mục mới nhất đã tải (chưa tải lần nào thì `None`).
+pub fn latest() -> Option<ModelCatalog> { LATEST.read().ok()?.clone() }
+
+pub(super) fn which(bin: &str) -> PathBuf {
+    if bin.contains('/') || bin.contains('\\') { return bin.into(); }
     std::env::var_os("PATH").into_iter().flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
         .map(|d| d.join(bin)).find(|p| p.is_file()).unwrap_or_else(|| bin.into())
 }
@@ -40,6 +50,7 @@ pub async fn plan(cache: &Arc<RwLock<ModelCache>>, stamp: u64, force: bool) -> P
 
 pub async fn store(cache: &Arc<RwLock<ModelCache>>, cat: ModelCatalog, stamp: u64) {
     if let Ok(mut agy) = AGY.write() { agy.clone_from(&cat.agy); }
+    if let Ok(mut l) = LATEST.write() { *l = Some(cat.clone()); }
     let mut c = cache.write().await;
     c.catalog = Some(cat);
     c.agy_stamp = stamp;

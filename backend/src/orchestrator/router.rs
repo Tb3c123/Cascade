@@ -2,6 +2,7 @@
 
 use crate::orchestrator::settings::OrchestratorSettings;
 use crate::quota::CliQuotaView;
+use crate::workspace::models::stale::{newest, resolve};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -63,6 +64,7 @@ pub fn plan_route(
         if req_cli != "auto" && idx == 0 {
             let def = tier_target(settings, eff_tier, &cli);
             let model = req_model.filter(|m| !m.trim().is_empty()).map(str::to_string).unwrap_or(def.0);
+            let model = resolve(&cli, &model);
             let effort = req_effort.filter(|e| !e.trim().is_empty()).map(str::to_string).unwrap_or(def.1);
             out.push(RouteCandidate { cli, model, effort, pool: "manual".into() });
             continue;
@@ -70,14 +72,10 @@ pub fn plan_route(
         if cli == "agy" {
             let q = qmap.get("agy").copied();
             if should_use_3p(settings, q) {
-                let model = if matches!(eff_tier, "deep" | "orchestrator") {
-                    "claude-opus-5-5-medium"
-                } else {
-                    "claude-sonnet-5-5-medium"
-                };
+                let fam = if matches!(eff_tier, "deep" | "orchestrator") { "claude-opus-5-5" } else { "claude-sonnet-5-5" };
                 out.push(RouteCandidate {
                     cli: "agy".into(),
-                    model: model.into(),
+                    model: newest("agy", &format!("{fam}-medium")),
                     effort: cap_effort("medium", &settings.auto_max_effort),
                     pool: "3p".into(),
                 });
@@ -88,6 +86,7 @@ pub fn plan_route(
             }
         }
         let (model, effort) = tier_target(settings, eff_tier, &cli);
+        let model = resolve(&cli, &model);
         let capped = cap_effort(&effort, &settings.auto_max_effort);
         let pool = if cli == "agy" { "gemini" } else { "native" };
         out.push(RouteCandidate { cli, model, effort: capped, pool: pool.into() });
@@ -97,7 +96,7 @@ pub fn plan_route(
             let (model, effort) = tier_target(settings, eff_tier, cli);
             out.push(RouteCandidate {
                 cli: cli.clone(),
-                model,
+                model: resolve(cli, &model),
                 effort: cap_effort(&effort, &settings.auto_max_effort),
                 pool: "cooldown-fallback".into(),
             });
@@ -113,7 +112,7 @@ fn tier_target(settings: &OrchestratorSettings, tier: &str, cli: &str) -> (Strin
     match cli {
         "agy" => ("gemini-4-hydrogen-medium".into(), "medium".into()),
         "claude" => ("sonnet".into(), "medium".into()),
-        _ => ("gpt-6.1-sol".into(), "medium".into()),
+        _ => ("gpt-6-luna".into(), "medium".into()),
     }
 }
 

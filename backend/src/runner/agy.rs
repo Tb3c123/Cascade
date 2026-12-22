@@ -17,7 +17,7 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
         && !["-low", "-medium", "-high", "-xhigh", "-max"].iter().any(|s| spec.model.ends_with(s))
         && !spec.model.starts_with("gemini-pro-orchestrator");
     // Model không có biến thể thì gửi nguyên tên, không ghép đuôi mức (id ghép sẽ không tồn tại).
-    let fitted = if combine { crate::workspace::model_cache::agy_effort(&spec.model, &spec.effort) } else { None };
+    let fitted = if combine { crate::workspace::models::cache::agy_effort(&spec.model, &spec.effort) } else { None };
     let combine = fitted.is_some();
     if !spec.model.is_empty() {
         let model = match &fitted { Some(e) => format!("{}-{e}", spec.model), None => spec.model.clone() };

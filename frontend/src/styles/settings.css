@@ -62,3 +62,10 @@
   .set-body { padding: 12px; }
   .set-foot { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
 }
+/* Thẻ quét model: cảnh báo tầng trỏ vào model đã bị CLI bỏ */
+.stale-meta { font-size: var(--fs-xs); color: var(--text-3); }
+.stale-ok { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--text-3); }
+.stale-card.has-stale { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+.stale-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm, 13px); }
+.stale-row > span:first-child { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.stale-pill { font: 11px var(--font-mono, ui-monospace, monospace); padding: 2px 8px; border-radius: 10px; color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
