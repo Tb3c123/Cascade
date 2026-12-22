@@ -68,9 +68,7 @@ async fn load_agy_models(agy_bin: &str) -> Vec<ModelItem> {
 pub fn parse_agy_models(stdout: &str) -> Vec<ModelItem> {
     let mut out = Vec::new();
     for line in stdout.lines() {
-        let Some((id, label)) = line.trim().split_once('\t') else {
-            continue;
-        };
+        let Some((id, label)) = line.trim().split_once('\t') else { continue };
         let id = id.trim();
         if id.is_empty() || id.contains(' ') {
             continue;
@@ -113,15 +111,17 @@ pub fn group_agy_models(raw: Vec<ModelItem>) -> Vec<ModelItem> {
     }
     grouped
 }
+/// Claude Code không có lệnh liệt kê model; alias luôn trỏ bản mới nhất, id cụ thể cập nhật tay.
+const CLAUDE_MODELS: [(&str, &str, bool); 9] = [
+    ("fable", "Claude Fable (Alias)", true), ("opus", "Claude Opus (Alias)", true),
+    ("sonnet", "Claude Sonnet (Alias)", false), ("haiku", "Claude Haiku (Alias)", false),
+    ("claude-fable-5-2", "Claude Fable 5.2", true), ("claude-opus-5-6", "Claude Opus 5.6", true),
+    ("claude-sonnet-5-6", "Claude Sonnet 5.6", false), ("claude-haiku-5-5", "Claude Haiku 5.5", false),
+    ("claude-opus-5-5", "Claude Opus 5.5", true),
+];
 fn load_claude_models() -> Vec<ModelItem> {
-    let efforts = vec!["low".into(), "medium".into(), "high".into()];
-    vec![
-        mk_model("haiku", "Claude Haiku (Alias)", "anthropic", false, efforts.clone()),
-        mk_model("sonnet", "Claude Sonnet (Alias)", "anthropic", false, efforts.clone()),
-        mk_model("opus", "Claude Opus (Alias)", "anthropic", true, efforts.clone()),
-        mk_model("claude-sonnet-5-5", "Claude Sonnet 5.5", "anthropic", false, efforts.clone()),
-        mk_model("claude-opus-5-5", "Claude Opus 5.5", "anthropic", true, efforts),
-    ]
+    let efforts: Vec<String> = ["low", "medium", "high", "xhigh", "max"].map(String::from).to_vec();
+    CLAUDE_MODELS.iter().map(|(id, label, heavy)| mk_model(id, label, "anthropic", *heavy, efforts.clone())).collect()
 }
 fn load_codex_models(codex_home: &Path) -> Vec<ModelItem> {
     let efforts = vec!["low".into(), "medium".into(), "high".into()];
@@ -144,7 +144,6 @@ fn load_codex_models(codex_home: &Path) -> Vec<ModelItem> {
         mk_model("gpt-6.2-astra", "gpt-6.2-astra", "openai", true, efforts),
     ]
 }
-
 fn mk_model(id: &str, label: &str, pool: &str, heavy: bool, efforts: Vec<String>) -> ModelItem {
     ModelItem { id: id.into(), label: label.into(), pool: pool.into(), heavy, efforts }
 }

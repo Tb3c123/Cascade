@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.13.4] — 22/12/2026
+- Cập nhật danh mục model `claude` (trước đây ghi cứng tới Opus/Sonnet 5.5 nên không thấy bản mới): thêm alias `fable`, id cụ thể `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2`; giữ `claude-opus-5-5` để không vỡ cấu hình cũ. Mở đủ mức effort `xhigh`/`max` mà Claude Code hỗ trợ.
+
 ## [0.13.3] — 21/12/2026
 - Chống phình tệp WAL của SQLite (PA 1): đặt `PRAGMA journal_size_limit = 8388608` (8 MB) và chạy `PRAGMA wal_checkpoint(TRUNCATE)` khi mở DB cùng helper `Db::checkpoint_sync()`. Giữ nguyên 2 bản rollback CLI (714 MB) và `app-server-daemon` (950 MB).
 
