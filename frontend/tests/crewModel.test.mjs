@@ -17,8 +17,8 @@ test("Arthur ở đỉnh, không bị nhân đôi khi đã là thành viên", ()
   const seats = layoutSeats(team);
   assert.deepEqual(seats.map((s) => s.name), ["Arthur", "Marcus", "Devon"]);
   assert.equal(seats[0].cli, null);
-  assert.deepEqual([seats[0].x, seats[0].y], [180, 52]);
-  assert.ok(seats[1].x > 180 && seats[2].x < 180);
+  assert.deepEqual([seats[0].x, seats[0].y], [210, 56]);
+  assert.ok(seats[1].x > 210 && seats[2].x < 210);
   const withLead = layoutSeats([member("Arthur", "lead", "agy"), ...team]);
   assert.equal(withLead.length, 3);
   assert.equal(withLead[0].cli, "agy");

@@ -11,26 +11,46 @@
 .cw-legend { display: flex; justify-content: flex-end; gap: 8px; font: 600 11px var(--font-mono); color: var(--text-2); }
 .cw-legend b { display: inline-flex; align-items: center; gap: 4px; }
 .cw-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--cw); }
-.cw-svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 4px auto 0; font-family: var(--font-mono); text-anchor: middle; }
+.cw-svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 4px auto 0; font-family: var(--font-mono); text-anchor: middle; }
 .cw-table { fill: none; stroke: var(--border-strong); stroke-width: 2; opacity: 0.6; }
 
-.cw-face { fill: var(--surface); stroke: var(--cw); stroke-width: 2.2; }
-.cw-ring { fill: var(--cw); opacity: 0.2; transform-box: fill-box; transform-origin: center; animation: cw-pulse 2s ease-in-out infinite; }
-.cw-seat.idle .cw-face { stroke-width: 1.4; stroke-dasharray: 3 3; }
-.cw-seat.idle { opacity: 0.65; }
-.cw-seat.error .cw-face { stroke: var(--danger); }
-.cw-seat.error .cw-state { fill: var(--danger); }
-.cw-name { fill: var(--text); font-size: 8.4px; }
-.cw-role { fill: var(--cw); font-size: 6.8px; }
-.cw-state { fill: var(--cw); font-size: 7.2px; }
+.cw-orbit { fill: none; stroke: var(--cw-blue); stroke-width: 1.4; stroke-dasharray: 8 22; opacity: 0.35; animation: cw-orbit 18s linear infinite; }
+.cw-stage.live .cw-orbit { opacity: 0.45; animation-duration: 14s; }
 
-.cw-head { fill: var(--cw); }
-.cw-flow { fill: none; stroke: var(--cw); stroke-width: 1.4; stroke-opacity: 0.55; stroke-dasharray: 4 8; }
-.cw-flow.latest { stroke-width: 2.2; stroke-opacity: 1; stroke-dasharray: 5 7; }
-.cw-flow.live { animation: cw-flow 2s linear infinite; }
-.cw-flow.latest.live { animation-duration: 0.9s; }
+.cw-core { fill: var(--surface); stroke: var(--cw); stroke-width: 2.3; }
+.cw-core, .cw-ripple { transform-box: fill-box; transform-origin: center; }
+.cw-core { animation: cw-idle 4.8s ease-in-out infinite; }
+.cw-seat.working .cw-core { animation: cw-breath 2.2s ease-in-out infinite; }
+.cw-ripple { fill: none; stroke: var(--cw); stroke-width: 2; opacity: 0; animation: cw-rip 2.2s ease-out infinite; }
+.cw-ripple.late { animation-delay: 1.1s; }
+.cw-think { fill: var(--cw); animation: cw-dot 1.2s ease-in-out infinite; }
+.cw-think + .cw-think { animation-delay: 0.2s; }
+.cw-think + .cw-think + .cw-think { animation-delay: 0.4s; }
+.cw-seat.idle .cw-core { stroke-width: 1.4; stroke-dasharray: 4 3; }
+.cw-seat.idle { opacity: 0.7; }
+.cw-seat.error .cw-core { stroke: var(--danger); }
+.cw-seat.error .cw-name { fill: var(--danger); }
+.cw-initials { fill: var(--cw); font-size: 11px; font-weight: 700; }
+.cw-pill { fill: var(--surface); stroke: var(--border); }
+.cw-name { fill: var(--text); font-size: 8.2px; font-weight: 600; }
+.cw-role { fill: var(--text-2); font-size: 7px; }
+
+.cw-head, .cw-pkt { fill: var(--cw); }
+.cw-flow { fill: none; stroke: var(--cw); stroke-width: 1.4; stroke-opacity: 0.48; stroke-dasharray: 4 8; animation: cw-flow 3.8s linear infinite; }
+.cw-flow.latest { stroke-width: 2.3; stroke-opacity: 0.85; stroke-dasharray: 5 7; }
+.cw-stage.live .cw-flow { stroke-opacity: 0.55; animation-duration: 2.4s; }
+.cw-stage.live .cw-flow.latest { stroke-opacity: 1; animation-duration: 1.1s; }
 .cw-label rect { fill: var(--surface); stroke: var(--cw); }
-.cw-label text { fill: var(--text); font-size: 7.4px; }
+.cw-label text { fill: var(--text); font-size: 7.6px; }
 
-@keyframes cw-pulse { 0%, 100% { opacity: 0.12; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.12); } }
+@keyframes cw-orbit { from { stroke-dashoffset: 240; } to { stroke-dashoffset: 0; } }
 @keyframes cw-flow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes cw-rip { 0% { opacity: 0.55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
+@keyframes cw-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes cw-idle { 0%, 100% { opacity: 0.78; transform: scale(1); } 50% { opacity: 1; transform: scale(1.02); } }
+@keyframes cw-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-1.5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-pane * { animation: none !important; }
+  .cw-pkt { display: none; }
+}

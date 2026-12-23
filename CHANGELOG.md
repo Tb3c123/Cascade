@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.3] — 23/12/2026
+- **Animation Bàn tròn chuẩn Intel N200 & Sửa tràn chữ:** nâng cấp `CrewCircleSvg.tsx`, `crewModel.ts` và `crew.css` (`viewBox="0 0 420 255"`, avatar 2 ký tự trong ghế, thẻ pill tên/trạng thái bên dưới hết tràn viền, nhãn luồng né mũi tên, vòng quỹ đạo/nhịp thở dịu khi idle, 2 vòng ripple + 3 chấm thinking + ≤2 hạt `animateMotion` khi active, `prefers-reduced-motion`; 0 JS timer, 0 blur filter).
+
 ## [0.20.2] — 23/12/2026
 - **Role `dev-reporter` (`Claire`) cho Bàn tròn:** thêm ánh xạ `reporter / dev-reporter → Claire` tại `crew_repo/models.rs` (trọng số quota `1.0`), `crewModel.ts` và test `crew_flow.rs`.
 - **Report Studio (kho `shared`):** liên kết 4 mẫu báo cáo mới (`dashboard`, `before_after`, `timeline`, `scorecard`), kho snippet SVG và tool `suggest.py` chống lặp mẫu/màu accent.
@@ -140,11 +143,5 @@ Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ g
 - Tách bundle JS (lazy-load `OverviewHost`, `OrchestratorModal`, `KitPage`, `StoragePage`, `KanboardDrawer`): chunk chính giảm xuống `443 KB`.
 - Tăng tốc deploy: bật `DOCKER_BUILDKIT=1`, nâng giới hạn build cache từ `8GB` lên `20GB` và chỉ prune layer cũ hơn `48h` (tránh tải/build lại các layer Chromium/CLI/Rust mỗi lần sửa UI).
 
-## [0.10.0] — 20/12/2026
-- Gọn khung chat theo thiết kế Orca (giai đoạn 1): thanh ngữ cảnh giữ 1 dòng (`Vai trò`, chip phiên CLI, worktree, `Ngữ cảnh`), đưa `Gắn phiên`, `Kanboard`, `Wrap-up` vào menu `⋯`.
-- Gộp `CLI`, `Model`, `Effort` thành 1 viên duy nhất mở bảng chọn; thanh điều khiển tự xếp gọn khi màn hình hẹp.
-- Banner `bwrap` chỉ hiện khi chọn `codex` ở chế độ Plan/Edit và có nút ẩn (lưu trình duyệt).
-- Nút `Revert` và `Git` trên tin nhắn chỉ hiện khi di chuột, focus hoặc chạm; sửa chip nhánh trên topbar hiện đúng nhánh worktree và ưu tiên chỗ cho tiêu đề chat.
-
 ## Cũ hơn
-- Bản 0.8–0.9: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.
+- Bản 0.8–0.10.0: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.
