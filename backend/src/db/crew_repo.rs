@@ -2,9 +2,11 @@
 mod models;
 mod read;
 mod summary;
+mod usage;
 pub use models::*;
 pub use read::get_latest;
 pub use summary::latest_by_task;
+pub use usage::{CrewCliUsage, CrewUsage};
 
 use crate::auth::random_hex;
 use crate::error::AppError;

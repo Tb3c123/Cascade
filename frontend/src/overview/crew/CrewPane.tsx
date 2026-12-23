@@ -2,6 +2,7 @@ import { CrewCircleSvg } from "./CrewCircleSvg";
 import { CrewLogBox } from "./CrewLogBox";
 import { CrewMerge } from "./CrewMerge";
 import { CrewPlanCard } from "./CrewPlanCard";
+import { CrewUsageBar } from "./CrewUsageBar";
 import { useCrew } from "./useCrew";
 import "./crew.css";
 import "./crewPanel.css";
@@ -33,6 +34,7 @@ export function CrewPane({ threadId, running }: { threadId?: string | null; runn
           {(status === "done" || status === "cancelled") && <span className="cw-tag">{ENDED[status]} · {crew.session.title}</span>}
           <CrewPlanCard crew={crew} busy={busy} onAction={(a) => void act(a)} />
           {threadId && <CrewMerge key={`m-${crew.session.id}`} threadId={threadId} crew={crew} running={running} />}
+          <CrewUsageBar crew={crew} />
           <CrewCircleSvg crew={crew} />
           <CrewLogBox key={crew.session.id} crew={crew} />
         </>

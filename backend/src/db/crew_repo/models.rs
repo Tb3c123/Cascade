@@ -1,4 +1,5 @@
 //! Kiểu dữ liệu của Bàn tròn và danh bạ tên cố định theo vai trò.
+use super::CrewUsage;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
@@ -47,6 +48,7 @@ pub struct CrewSnapshot {
     pub session: CrewSession,
     pub members: Vec<CrewMember>,
     pub messages: Vec<CrewMessage>,
+    pub usage: CrewUsage,
 }
 
 #[derive(Deserialize)]

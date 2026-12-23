@@ -32,6 +32,18 @@
 .cw-empty p { margin: 6px 0 0; color: var(--text-2); }
 .cw-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--danger-bg); color: var(--danger); font-size: var(--fs-sm); }
 
+.cw-usage { display: flex; flex-direction: column; gap: 6px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); font: 600 11px var(--font-mono); }
+.cw-usagerow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.cw-usagetotal, .cw-usagepills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cw-usagetotal > span { display: inline-flex; align-items: center; gap: 6px; }
+.cw-usagedot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); opacity: 0.5; }
+.cw-usagedot.live { background: var(--cw-cx); opacity: 1; box-shadow: 0 0 4px var(--cw-cx); }
+.cw-usagedim { color: var(--text-2); }
+.cw-usagewarn { color: var(--warn); }
+.cw-usagepill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; }
+.cw-usageprog { display: flex; gap: 1px; height: 5px; overflow: hidden; border-radius: 999px; background: var(--hover); }
+.cw-usageprog i { min-width: 0; background: var(--cw); }
+
 @keyframes cw-blink { 50% { opacity: 0.35; } }
 
 .cw-quota { align-self: flex-start; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 999px; font: 600 11px var(--font-mono); color: var(--text-2); }

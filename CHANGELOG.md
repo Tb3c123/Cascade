@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.4] — 23/12/2026
+- **Bộ đếm Usage thời gian thực trong Bàn tròn:** thêm `crew_repo/usage.rs` gộp `usage` (`runs`, `input_tokens`, `output_tokens`, `cost_usd`, `by_cli`) vào `CrewSnapshot` (0 migration DB, 0 request thêm), và thanh `CrewUsageBar.tsx` đặt trên `CrewCircleSvg` (chi phí USD chỉ hiện khi `>0`, tỷ trọng màu CLI, cập nhật mỗi 3s).
+
 ## [0.20.3] — 23/12/2026
 - **Animation Bàn tròn chuẩn Intel N200 & Sửa tràn chữ:** nâng cấp `CrewCircleSvg.tsx`, `crewModel.ts` và `crew.css` (`viewBox="0 0 420 255"`, avatar 2 ký tự trong ghế, thẻ pill tên/trạng thái bên dưới hết tràn viền, nhãn luồng né mũi tên, vòng quỹ đạo/nhịp thở dịu khi idle, 2 vòng ripple + 3 chấm thinking + ≤2 hạt `animateMotion` khi active, `prefers-reduced-motion`; 0 JS timer, 0 blur filter).
 

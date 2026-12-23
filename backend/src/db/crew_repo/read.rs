@@ -47,5 +47,6 @@ pub fn get_latest(conn: &Connection, thread_id: &str) -> Result<Option<CrewSnaps
          FROM crew_messages WHERE session_id = ?1 ORDER BY seq", &session.id, message)?;
     let members = members(conn, &session.id)?;
     session.est_quota_pct = est_quota_pct(&members, session.est_rounds);
-    Ok(Some(CrewSnapshot { session, members, messages }))
+    let usage = super::usage::for_session(conn, &session.thread_id, session.created_at)?;
+    Ok(Some(CrewSnapshot { session, members, messages, usage }))
 }

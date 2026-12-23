@@ -42,10 +42,26 @@ export interface CrewMessage {
   created_at: number;
 }
 
+export interface CrewCliUsage {
+  cli: CrewCli;
+  runs: number;
+  tokens: number;
+  cost_usd: number;
+}
+
+export interface CrewUsage {
+  runs: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number;
+  by_cli: CrewCliUsage[];
+}
+
 export interface CrewSnapshot {
   session: CrewSession;
   members: CrewMember[];
   messages: CrewMessage[];
+  usage?: CrewUsage;
 }
 
 export type CrewAction = "approve" | "cancel" | "done";
