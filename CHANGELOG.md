@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.5] — 23/12/2026
+- **Nhắc `crew_propose` (Lean Crew) trong `[Cascade Context]`:** cập nhật `ORCH_HINT` tại `session/header.rs` để Lead chủ động đánh giá và gọi `crew_propose` khi kế hoạch có `≥2` mảng độc lập (QA/docs gói `light`, chờ PO duyệt trước khi thực thi), kèm kiểm thử `orphan_sessions.rs`.
+- **Tự ghi bình luận Kanboard khi Bàn tròn `done` / `merge`:** `crew.rs` (`approve`) và `crew_merge.rs` (`merge`) tự gọi `kanboard::add_comment` nền (không chặn phản hồi HTTP) khi thread gắn thẻ Kanboard.
+- **Bố cục Bàn tròn `>8` ghế:** `crewModel.ts` (`tableFor`) và `CrewCircleSvg.tsx` nới elip lên `152×82` và kẹp nhãn 7 ký tự khi trên 8 ghế để tránh sát thẻ tên; thêm unit test 10 ghế.
+- **Kit `dev-reporter` (`Claire`):** bổ sung vai trò `dev-reporter` (báo cáo HTML `html-report`, trọng số quota `1.0`) vào `shared/templates/DEV_TEAM_RULES.md`.
+
 ## [0.20.4] — 23/12/2026
 - **Bộ đếm Usage thời gian thực trong Bàn tròn:** thêm `crew_repo/usage.rs` gộp `usage` (`runs`, `input_tokens`, `output_tokens`, `cost_usd`, `by_cli`) vào `CrewSnapshot` (0 migration DB, 0 request thêm), và thanh `CrewUsageBar.tsx` đặt trên `CrewCircleSvg` (chi phí USD chỉ hiện khi `>0`, tỷ trọng màu CLI, cập nhật mỗi 3s).
 
@@ -136,15 +142,5 @@ Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ g
 - Mục **Tầng Model** đổi sang **lưới 3 cột ngang (`agy | claude | codex`)** dễ so sánh, kèm badge usage ở đầu mỗi cột và **bảng chi tiết usage theo CLI & Model** có lọc nhanh.
 - Backend bổ sung cột `model` trong `cli_usage_events` (tương thích ngược với 296 bản ghi cũ) và endpoint mới `GET /api/quota/usage`.
 
-## [0.10.2] — 20/12/2026
-- Chuyển động mượt & hiệu năng chat dài theo Orca (giai đoạn 3): thêm token `--dur-1/2/3`, `--ease-out`, tin mới mờ dần trượt 4px, `content-visibility: auto`, trượt khung phải, hiệu ứng ánh sáng lướt cho bước công cụ đang chạy, View Transitions khi đổi chat (tắt hết khi chọn giảm chuyển động).
-- Bước công cụ (`ToolLog`) tự mở khi đang chạy và mặc định thu gọn 1 dòng khi đã xong.
-- Sửa lỗi deploy `0.10.1`: bỏ cờ `DOCKER_BUILDKIT=1` (vì docker CLI tĩnh trong container không có plugin `buildx`), giữ `KEEP_BUILD_CACHE=20GB` và `--filter until=48h`.
-
-## [0.10.1] — 20/12/2026
-- Responsive 3 mức theo Orca (giai đoạn 2): màn `769–1279px` khung phải phủ lên chat thay vì ép chat; mobile `≤768px` khung phải toàn màn hình, nút topbar/tab tối thiểu 38–40px, quota thu thành chấm màu, thêm container query cho `.main`.
-- Tách bundle JS (lazy-load `OverviewHost`, `OrchestratorModal`, `KitPage`, `StoragePage`, `KanboardDrawer`): chunk chính giảm xuống `443 KB`.
-- Tăng tốc deploy: bật `DOCKER_BUILDKIT=1`, nâng giới hạn build cache từ `8GB` lên `20GB` và chỉ prune layer cũ hơn `48h` (tránh tải/build lại các layer Chromium/CLI/Rust mỗi lần sửa UI).
-
 ## Cũ hơn
-- Bản 0.8–0.10.0: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.
+- Bản 0.10: `docs/changelog-0.10.md`. Bản 0.8–0.9: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.

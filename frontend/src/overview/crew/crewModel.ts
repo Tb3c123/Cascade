@@ -5,6 +5,9 @@ export const LEAD = "Arthur";
 
 export const TABLE = { cx: 210, cy: 126, rx: 136, ry: 70 };
 
+export const tableFor = (total: number) =>
+  total > 8 ? { cx: TABLE.cx, cy: TABLE.cy, rx: 152, ry: 82 } : TABLE;
+
 const ROLES: Record<string, string> = {
   lead: "Lead", "pm-lead": "Lead", architect: "Architect", backend: "Backend",
   frontend: "UI", qa: "QA", review: "Review", docs: "Docs", reporter: "Report",
@@ -39,7 +42,7 @@ const SUFFIX = { working: " · làm", done: " · ✓", error: " · !", standby: 
 export function seatPill(seat: Seat, total: number, live: boolean): { text: string; width: number } {
   let suffix = !live && seat.state === "working" ? "" : SUFFIX[seat.state];
   if (seat.name === LEAD) suffix = seat.state === "error" ? " · !" : " · Lead";
-  const text = clip(seat.name, total > 8 ? 8 : 11) + suffix;
+  const text = clip(seat.name, total > 8 ? 7 : 11) + suffix;
   return { text, width: Math.ceil(text.length * 5 + 10) };
 }
 
@@ -52,9 +55,10 @@ export function layoutSeats(members: CrewMember[]): Seat[] {
   const total = others.length + 1;
   const head = { name: LEAD, role: "Lead", cli: lead?.cli ?? null, state: lead?.state ?? ("standby" as const) };
   const rest = others.map((m) => ({ name: m.name, role: shortRole(m.role), cli: m.cli, state: m.state }));
+  const t = tableFor(total);
   return [head, ...rest].map((s, i) => {
     const a = -Math.PI / 2 + (2 * Math.PI * i) / total;
-    return { ...s, x: Math.round(TABLE.cx + TABLE.rx * Math.cos(a)), y: Math.round(TABLE.cy + TABLE.ry * Math.sin(a)) };
+    return { ...s, x: Math.round(t.cx + t.rx * Math.cos(a)), y: Math.round(t.cy + t.ry * Math.sin(a)) };
   });
 }
 

@@ -5,7 +5,7 @@ import { build } from "esbuild";
 
 const entry = fileURLToPath(new URL("../src/overview/crew/crewModel.ts", import.meta.url));
 const out = await build({ entryPoints: [entry], bundle: true, format: "esm", write: false, platform: "node" });
-const { layoutSeats, recentFlows, flowLabel, shortRole } = await import(
+const { layoutSeats, recentFlows, flowLabel, shortRole, tableFor } = await import(
   `data:text/javascript,${encodeURIComponent(out.outputFiles[0].text)}`
 );
 
@@ -45,4 +45,12 @@ test("nhãn role và luồng", () => {
   assert.equal(shortRole("QA"), "QA");
   assert.equal(flowLabel(msg(1, "Devon", "Marcus", "bugfix")), "Devon → Marcus (1/2)");
   assert.match(flowLabel(msg(2, "Devon", "Arthur", "escalate")), /^↑ leo thang/);
+});
+
+test("trên 8 ghế thì nới rộng elip để thẻ tên không sát nhau", () => {
+  const big = Array.from({ length: 9 }, (_, i) => member(`Dev${i + 1}`, "backend"));
+  const seats = layoutSeats(big);
+  assert.equal(seats.length, 10);
+  assert.ok(tableFor(10).rx > tableFor(8).rx);
+  assert.ok(seats[0].y < 56);
 });

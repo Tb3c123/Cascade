@@ -83,6 +83,7 @@ async fn project_threads_are_told_to_write_plans_as_html() {
     let (with_ws, _) = build_turn_prompt(&proj, &app.config, "claude", &[], &[], "Lập kế hoạch");
     let (sandbox, _) = build_turn_prompt(&free, &app.config, "claude", &[], &[], "Chào");
     assert!(with_ws.contains("[Cascade Context]") && with_ws.contains(HTML_HINT.trim()));
+    assert!(with_ws.contains("crew_propose"));
     assert!(with_ws.contains(".ai/") && with_ws.ends_with("[Yêu cầu hiện tại]\nLập kế hoạch"));
     assert!(sandbox.contains("[Cascade Context]") && !sandbox.contains(HTML_HINT.trim()));
 }

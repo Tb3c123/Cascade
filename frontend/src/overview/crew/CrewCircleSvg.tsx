@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { CrewSnapshot } from "./crewApi";
-import { type Flow, LEAD, type Seat, TABLE, flowLabel, labelSpot, layoutSeats, recentFlows, seatInitials, seatPill } from "./crewModel";
+import { type Flow, LEAD, type Seat, flowLabel, labelSpot, layoutSeats, recentFlows, seatInitials, seatPill, tableFor } from "./crewModel";
 
 const TONES = ["claude", "codex", "agy", "lead"] as const;
 
@@ -34,6 +34,7 @@ export function CrewCircleSvg({ crew }: { crew: CrewSnapshot }) {
   const uid = useId().replace(/:/g, "");
   const live = crew.session.status === "active";
   const seats = layoutSeats(crew.members);
+  const table = tableFor(seats.length);
   const r = seats.length > 8 ? 17 : 21;
   const flows = recentFlows(crew.messages, seats, r);
   const last = flows[flows.length - 1];
@@ -57,8 +58,8 @@ export function CrewCircleSvg({ crew }: { crew: CrewSnapshot }) {
             </marker>
           ))}
         </defs>
-        <ellipse className="cw-table" {...TABLE} />
-        <ellipse className="cw-orbit" {...TABLE} />
+        <ellipse className="cw-table" {...table} />
+        <ellipse className="cw-orbit" {...table} />
         {flows.map((f) => (
           <path key={f.msg.id} id={pathId(f)} d={f.d} markerEnd={`url(#${uid}-${flowTone(f)})`}
             className={`cw-flow cw-${flowTone(f)}${f === last ? " latest" : ""}`} />

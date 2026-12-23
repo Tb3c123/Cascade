@@ -38,6 +38,7 @@ pub async fn merge(State(st): State<AppState>, AuthSession(_): AuthSession, Path
         (None, None) if seats.is_empty() => return Err(AppError::BadRequest("Không có nhánh nào để gộp.".into())),
         (None, None) => return Err(AppError::BadRequest(format!("Hãy chọn một nhánh: {}.", seats.join(", ")))),
     };
+    let kb_task = thread.kanboard_task_id;
     let dir = own.as_ref().map(|w| w.path.clone()).or(thread.workspace_path)
         .ok_or_else(|| AppError::BadRequest("Chat không thuộc dự án nào.".into()))?;
     let name = branch.clone();
@@ -53,7 +54,23 @@ pub async fn merge(State(st): State<AppState>, AuthSession(_): AuthSession, Path
             }
         }
     }).await.map_err(|e| AppError::Internal(format!("crew merge: {e}")))?;
-    Ok(Json(report(&branch, result)))
+    let out = report(&branch, result);
+    if out.get("merged").and_then(Value::as_bool) == Some(true) {
+        if let (Some(task_id), Some(msg)) = (kb_task, out.get("message").and_then(Value::as_str)) {
+            spawn_kb_comment(st.config.clone(), task_id, format!("Bàn tròn gộp nhánh: {msg}"));
+        }
+    }
+    Ok(Json(out))
+}
+
+pub(super) fn spawn_kb_comment(config: std::sync::Arc<crate::config::AppConfig>, task_id: i64, content: String) {
+    tokio::spawn(async move {
+        if crate::workspace::kanboard::KanboardConfig::load(&config).is_configured() {
+            if let Err(err) = crate::workspace::kanboard::add_comment(&config, task_id, &content).await {
+                tracing::warn!(task_id, "crew kanboard comment failed: {err}");
+            }
+        }
+    });
 }
 
 fn report(branch: &str, result: Result<&'static str, String>) -> Value {

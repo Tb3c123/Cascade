@@ -110,10 +110,22 @@ pub async fn approve(State(st): State<AppState>, AuthSession(_): AuthSession, Pa
         "done" => "done",
         _ => return Err(AppError::BadRequest("action phải là approve, cancel hoặc done.".into())),
     };
-    st.db.run(move |conn| {
+    let tid = id.clone();
+    let (snap, kb_task) = st.db.run(move |conn| {
         crew_repo::set_status(conn, &id, &req.session_id, status, unix_now())?;
-        snapshot(conn, &id)
-    }).await.map(Json)
+        let kb = thread_repo::get_thread(conn, &id)?.and_then(|t| t.kanboard_task_id);
+        Ok((snapshot(conn, &id)?, kb))
+    }).await?;
+    if status == "done" {
+        if let Some(task_id) = kb_task {
+            let note = format!(
+                "Bàn tròn xong: {} ({} ghế, {} tin, ước lượng {:.1}% quota 5h, thread {}).",
+                snap.session.title, snap.members.len(), snap.messages.len(), snap.session.est_quota_pct, tid
+            );
+            super::crew_merge::spawn_kb_comment(st.config.clone(), task_id, note);
+        }
+    }
+    Ok(Json(snap))
 }
 
 pub async fn post_message(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
