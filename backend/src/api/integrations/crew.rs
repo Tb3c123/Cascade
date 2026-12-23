@@ -41,13 +41,13 @@ pub struct MessageRes {
     pub escalated: bool,
 }
 
-fn require_thread(conn: &Connection, id: &str) -> Result<(), AppError> {
+pub(super) fn require_thread(conn: &Connection, id: &str) -> Result<(), AppError> {
     thread_repo::get_thread(conn, id)?
         .map(|_| ())
         .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))
 }
 
-fn snapshot(conn: &Connection, thread_id: &str) -> Result<CrewSnapshot, AppError> {
+pub(super) fn snapshot(conn: &Connection, thread_id: &str) -> Result<CrewSnapshot, AppError> {
     crew_repo::get_latest(conn, thread_id)?
         .ok_or_else(|| AppError::NotFound("Thread chưa có phiên Bàn tròn.".into()))
 }
@@ -72,13 +72,34 @@ pub async fn get_crew(State(st): State<AppState>, AuthSession(_): AuthSession, P
     }).await.map(Json)
 }
 
-pub async fn propose(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
-    Json(req): Json<PlanInput>) -> Result<Json<CrewSnapshot>, AppError> {
+pub(super) async fn do_propose(st: &AppState, id: String, req: PlanInput) -> Result<CrewSnapshot, AppError> {
     st.db.run(move |conn| {
         require_thread(conn, &id)?;
         crew_repo::propose(conn, &id, req, unix_now())?;
         snapshot(conn, &id)
-    }).await.map(Json)
+    }).await
+}
+
+pub(super) async fn do_message(st: &AppState, id: String, req: MessageReq) -> Result<MessageRes, AppError> {
+    st.db.run(move |conn| {
+        let sid = session_of(conn, &id, req.session_id)?;
+        let (message, escalated) = crew_repo::post_message(
+            conn, &sid, &req.from_name, &req.to_name, &req.kind, &req.content, unix_now())?;
+        Ok(MessageRes { message, escalated })
+    }).await
+}
+
+pub(super) async fn do_member(st: &AppState, id: String, name: String, req: MemberReq) -> Result<CrewSnapshot, AppError> {
+    st.db.run(move |conn| {
+        let sid = session_of(conn, &id, req.session_id)?;
+        crew_repo::update_member(conn, &sid, &name, req.patch, unix_now())?;
+        snapshot(conn, &id)
+    }).await
+}
+
+pub async fn propose(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
+    Json(req): Json<PlanInput>) -> Result<Json<CrewSnapshot>, AppError> {
+    do_propose(&st, id, req).await.map(Json)
 }
 
 pub async fn approve(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
@@ -97,19 +118,10 @@ pub async fn approve(State(st): State<AppState>, AuthSession(_): AuthSession, Pa
 
 pub async fn post_message(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
     Json(req): Json<MessageReq>) -> Result<Json<MessageRes>, AppError> {
-    st.db.run(move |conn| {
-        let sid = session_of(conn, &id, req.session_id)?;
-        let (message, escalated) = crew_repo::post_message(
-            conn, &sid, &req.from_name, &req.to_name, &req.kind, &req.content, unix_now())?;
-        Ok(MessageRes { message, escalated })
-    }).await.map(Json)
+    do_message(&st, id, req).await.map(Json)
 }
 
 pub async fn update_member(State(st): State<AppState>, AuthSession(_): AuthSession,
     Path((id, name)): Path<(String, String)>, Json(req): Json<MemberReq>) -> Result<Json<CrewSnapshot>, AppError> {
-    st.db.run(move |conn| {
-        let sid = session_of(conn, &id, req.session_id)?;
-        crew_repo::update_member(conn, &sid, &name, req.patch, unix_now())?;
-        snapshot(conn, &id)
-    }).await.map(Json)
+    do_member(&st, id, name, req).await.map(Json)
 }

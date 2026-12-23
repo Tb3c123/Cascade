@@ -77,6 +77,11 @@ pub fn merge(repo: &Path, path: &Path, branch: &str, base_ref: &str) -> Result<&
     if dirty(path, true) {
         return Err("Nhánh còn thay đổi chưa commit. Nhờ agent commit trước khi gộp.".into());
     }
+    merge_into(repo, branch, base_ref)
+}
+
+/// Phần gộp khi nhánh không còn worktree nào (không có thay đổi dở để kiểm tra).
+pub fn merge_into(repo: &Path, branch: &str, base_ref: &str) -> Result<&'static str, String> {
     let current = run(repo, &["rev-parse", "--abbrev-ref", "HEAD"])?;
     if current != base_ref {
         return Err(format!("Thư mục chính đang ở nhánh {current}, không phải {base_ref}."));
@@ -99,4 +104,25 @@ pub fn merge(repo: &Path, path: &Path, branch: &str, base_ref: &str) -> Result<&
         return Err(format!("Gộp không thành: {why}"));
     }
     Err(format!("Xung đột ở: {files}. Đã hủy gộp; hãy nhờ agent rebase nhánh lên {base_ref} rồi gộp lại."))
+}
+
+/// Thư mục worktree đang checkout `branch`, nếu có.
+pub fn worktree_of(repo: &Path, branch: &str) -> Option<PathBuf> {
+    let list = run(repo, &["worktree", "list", "--porcelain"]).ok()?;
+    let want = format!("branch refs/heads/{branch}");
+    list.split("\n\n").find(|block| block.lines().any(|l| l == want))?
+        .lines().find_map(|l| l.strip_prefix("worktree ")).map(PathBuf::from)
+}
+
+/// Nhánh đang checkout của `repo`, sau khi chắc rằng `branch` là một nhánh cục bộ thật.
+pub fn target_of(repo: &Path, branch: &str) -> Result<String, String> {
+    let full = format!("refs/heads/{branch}");
+    if branch.starts_with('-') || run(repo, &["rev-parse", "--verify", "-q", &full]).is_err() {
+        return Err(format!("Không có nhánh {branch} trong dự án."));
+    }
+    let current = run(repo, &["rev-parse", "--abbrev-ref", "HEAD"])?;
+    if current == "HEAD" {
+        return Err("Thư mục đích đang ở trạng thái detached HEAD.".into());
+    }
+    Ok(current)
 }

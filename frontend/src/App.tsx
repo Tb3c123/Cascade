@@ -32,6 +32,8 @@ export function App() {
   const [rightFile, setRightFile] = useState<{ key: number; path: string } | null>(null);
   const [draftInject, setDraftInject] = useState<{ key: number; text: string } | null>(null);
   const [actionError, setActionError] = useState("");
+  const [crewKey, setCrewKey] = useState(0);
+  const openCrew = () => { setCrewKey(Date.now()); setOverviewOpen(true); };
   const onAuthenticated = useCallback(() => setAuthenticated(true), []);
   const { workersByMsg, ...chat } = useChatStream();
   const data = useAppData(authenticated, chat.activeRunThreadId !== null);
@@ -56,12 +58,12 @@ export function App() {
   const sessions = controller.activeDetail?.native_sessions ?? [];
   const inject = (text: string) => setDraftInject({ key: Date.now(), text });
   // Phải đứng sau effect loadMessages ở trên: lượt đầu của "Chạy thẻ này" gửi sau khi thread đã nạp.
-  const runner = useKanboardRunner({ controller, ready, workspaces: data.workspaces, activeWsId, sendTurn: chat.sendTurn, upsert: data.upsertThread, inject, onError: setActionError });
+  const runner = useKanboardRunner({ controller, ready, workspaces: data.workspaces, activeWsId, sendTurn: chat.sendTurn, upsert: data.upsertThread, inject, openCrew, onError: setActionError });
   const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up === true,
     upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
     inject, onError: setActionError, refreshSessions: controller.refreshSessions });
   const onCloseMenu = useCallback(() => setMenuOpen(false), []);
-  const openRight = useCallback((path: string) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); }, []);
+  const openRight = useCallback((path: string) => { setCrewKey(0); setRightFile({ key: Date.now(), path }); setOverviewOpen(true); }, []);
   useAutoOpenArtifact(chat.messages, chat.streamingMsgId, activeWsId, openRight);
   const onToggleOv = useCallback(() => setOverviewOpen((o) => !o), []);
   const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, onToggleOv);
@@ -135,7 +137,7 @@ export function App() {
       </main>
       {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
         onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={openAdmin} />}
-      <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => setOverviewOpen(false)} onInsertPrompt={inject} />}</Suspense>
+      <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} crewKey={crewKey} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => { setCrewKey(0); setOverviewOpen(false); }} onInsertPrompt={inject} />}</Suspense>
       <Suspense fallback={null}>{runner.view === "admin" && <AdminView settings={data.settings} models={data.models} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} onClose={() => runner.setView("chat")} />}</Suspense>
       <ErrorToast message={actionError || controller.error || data.error || chat.streamError} onRetry={data.error ? data.refresh : undefined}
         onClose={() => { setActionError(""); controller.clearError(); data.clearError(); chat.clearStreamError(); }} />

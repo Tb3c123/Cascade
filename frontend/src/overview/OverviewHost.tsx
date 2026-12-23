@@ -20,6 +20,8 @@ export interface OverviewHostProps {
   workers: WorkerRunEntry[];
   running: boolean;
   externalFile?: { key: number; path: string } | null;
+  /** Khác 0 và đổi giá trị thì mở tab Bàn tròn. */
+  crewKey?: number;
   onResize: (w: number) => void;
   onClose: () => void;
   onInsertPrompt: (text: string) => void;
@@ -64,6 +66,13 @@ export function OverviewHost(p: OverviewHostProps) {
     setTabs((prev) => (prev.includes("file") ? prev : [...prev, "file"]));
     setActive("file");
   }, [p.externalFile]);
+
+  // Đứng sau effect mở tệp: khi panel vừa được gắn, yêu cầu mở Bàn tròn phải thắng.
+  useEffect(() => {
+    if (!p.crewKey) return;
+    setTabs((prev) => (prev.includes("crew") ? prev : [...prev, "crew"]));
+    setActive("crew");
+  }, [p.crewKey]);
 
   // Lượt bắt đầu hoặc kết thúc làm đổi tệp, nên đọc lại để trạng thái artifact và số dòng sửa không bị cũ.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `running` chỉ dùng để kích hoạt đọc lại.

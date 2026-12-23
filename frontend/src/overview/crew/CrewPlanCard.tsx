@@ -18,12 +18,18 @@ export function CrewPlanCard({ crew, busy, onAction }: Props) {
     );
   }
   if (session.status !== "proposed") return null;
+  const quota = session.est_quota_pct;
+  const heavy = quota !== undefined && quota > 15;
   return (
     <section className="cw-plan" aria-label="Kế hoạch phân bổ">
       <span className="cw-tag">Kế hoạch phân bổ · chờ duyệt</span>
       <h3>{session.title}</h3>
       {session.reason && <p>{session.reason}</p>}
-      <p>Ước lượng: {session.est_rounds} vòng · {members.length} thành viên</p>
+      <span className={`cw-quota${heavy ? " warn" : ""}`}>
+        Ước lượng: {quota !== undefined && `~${Math.round(quota)}% quota 5h · `}tối đa {session.est_rounds} vòng
+      </span>
+      {heavy && <p className="cw-quotanote">Tốn hơn 15% quota: cân nhắc hạ về Orchestrator.</p>}
+      <p>{members.length} thành viên</p>
       <div className="cw-tablewrap">
         <table>
           <thead>

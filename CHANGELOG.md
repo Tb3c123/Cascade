@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.1] — 23/12/2026
+- **MCP Bàn tròn & Lean Crew:** thêm `/internal/crew/{propose,send,member,status}` (`x-internal-token`), 3 MCP tools (`crew_propose`, `crew_send` cắt gói P2P `≤ 1.5KB` + trần 2 vòng, `crew_status`), và `est_quota_pct` cảnh báo vàng nếu `>15%` trên `CrewPlanCard`.
+- **Tích hợp 2 chiều Bàn tròn ↔ Kanboard & Gộp nhánh:** `GET /api/kanboard/tasks` trả `crew_summaries` hiện chip trên `TaskCard`/`TaskDetailPanel`, thêm nút **▶ Chạy bằng Bàn tròn**, và API `POST /api/threads/:id/crew/merge` + nút **Gộp nhánh** trong `CrewPane`.
+- **Chống phình task Kanboard:** cột `Done`/`Cancel` mặc định hiện 10 thẻ mới nhất + *Xem thêm (N)*, thêm ô tìm kiếm & bộ lọc (*Tất cả / Ẩn Phát hành / Có Bàn tròn*); `scripts/release_notes.py` gom bình luận theo nhánh minor (`0.20.x`) thay vì đẻ thẻ patch mới.
+
 ## [0.20.0] — 23/12/2026
 - **Bàn tròn (Crew) v3 — Backend & API:** thêm 3 bảng SQLite (`crew_sessions`, `crew_members`, `crew_messages` tại `db/schema/crew.rs`), ánh xạ tên tiếng Anh cố định theo role (`Arthur`, `Sofia`, `Marcus`, `Elena`, `Devon`, `Lucas`, `Noah`), 5 endpoint `/api/threads/:id/crew…` và trần trao đổi chéo 2 vòng tự leo thang lên `Arthur`.
 - **Tab “Bàn tròn” trong OverviewHost:** sơ đồ SVG động tích hợp Pipeline có mũi tên định hướng chảy đúng chiều gửi → nhận, legend màu CLI ở góc, ghế đang chạy phát sáng / tạm nghỉ mờ dịu, khung LIVE LOG & THINKING gọn 1 dòng/mục và thẻ Kế hoạch phân bổ duyệt trước khi chạy.
@@ -137,11 +142,5 @@ Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ g
 - Banner `bwrap` chỉ hiện khi chọn `codex` ở chế độ Plan/Edit và có nút ẩn (lưu trình duyệt).
 - Nút `Revert` và `Git` trên tin nhắn chỉ hiện khi di chuột, focus hoặc chạm; sửa chip nhánh trên topbar hiện đúng nhánh worktree và ưu tiên chỗ cho tiêu đề chat.
 
-## [0.9.0] — 20/12/2026
-- Mỗi chat làm được trên nhánh git riêng: tick "Làm trên nhánh riêng" ở màn chat mới của một dự án. Cascade tạo worktree ở `CASCADE_DATA_DIR/worktrees/<dự án>/<chat>` với nhánh `cascade/<tên-chat>-<mã>` tách từ nhánh đang checkout; CLI chạy trong worktree nên không đụng thư mục chính.
-- Tệp git bỏ qua mà agent cần (luật riêng máy, `.ai/`, `memory/`, `.claude/…`, `node_modules`, `.env`, thêm đường dẫn trong `.worktreeinclude`) được nối symlink từ thư mục chính; báo cáo `.ai/` vẫn về một chỗ và cả ba CLI được ghi vào đó.
-- Thanh ngữ cảnh hiện nhánh và nút "Gộp vào nhánh chính": fast-forward nếu được, không thì merge commit; xung đột thì hủy gộp và báo tệp để nhờ agent rebase. Thanh bên hiện tên nhánh dưới tên chat; tab Review có thêm phạm vi "Cả nhánh".
-- Xóa chat gỡ worktree và nhánh; nhánh còn việc chưa commit hoặc chưa gộp thì hỏi lại trước. Xóa dự án gỡ worktree nhưng giữ nhánh. Chat tiếp nối (wrap-up) làm tiếp trên cùng worktree.
-
 ## Cũ hơn
-- Bản 0.8: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.
+- Bản 0.8–0.9: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.

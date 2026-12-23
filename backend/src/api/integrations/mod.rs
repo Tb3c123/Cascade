@@ -1,6 +1,9 @@
 pub mod cli_auth_routes;
 pub mod cli_budget;
 pub mod crew;
+mod crew_internal;
+mod crew_merge;
+pub mod crew_routes;
 pub mod delegate;
 mod delegate_route;
 pub mod files;

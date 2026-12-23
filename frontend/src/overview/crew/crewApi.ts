@@ -13,6 +13,7 @@ export interface CrewSession {
   status: CrewStatus;
   reason: string;
   est_rounds: number;
+  est_quota_pct?: number;
   created_at: number;
   updated_at: number;
 }
@@ -60,4 +61,15 @@ export function approveCrew(threadId: string, sessionId: string, action: CrewAct
     method: "POST",
     body: jsonBody({ session_id: sessionId, action }),
   });
+}
+
+export interface CrewMergeResult {
+  ok: boolean;
+  merged: boolean;
+  message: string;
+  conflicts?: string[];
+}
+
+export function mergeCrew(threadId: string, branch?: string): Promise<CrewMergeResult> {
+  return apiFetch<CrewMergeResult>(`${base(threadId)}/merge`, { method: "POST", body: jsonBody(branch ? { branch } : {}) });
 }

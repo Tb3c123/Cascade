@@ -1,8 +1,10 @@
 //! Lưu trữ Bàn tròn (Crew) và luật trần 2 vòng trao đổi ngang hàng.
 mod models;
 mod read;
+mod summary;
 pub use models::*;
 pub use read::get_latest;
+pub use summary::latest_by_task;
 
 use crate::auth::random_hex;
 use crate::error::AppError;
@@ -118,6 +120,7 @@ pub fn post_message(conn: &Connection, session_id: &str, from_name: &str, to_nam
             (to, kind, round_no, escalated) = (LEAD.into(), "escalate".into(), count + 1, true);
         }
     }
+    content = cap_content(content);
     let seq: i64 = conn.query_row("SELECT COALESCE(MAX(seq), 0) + 1 FROM crew_messages WHERE session_id = ?1",
         params![session_id], |r| r.get(0)).map_err(db_err)?;
     let msg = CrewMessage { id: format!("cmsg_{}", random_hex::<8>()?), session_id: session_id.into(), seq,

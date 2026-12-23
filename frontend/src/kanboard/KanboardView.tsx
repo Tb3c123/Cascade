@@ -3,6 +3,8 @@ import { createKanboardTask, updateKanboardTask } from "../api/integrations/kanb
 import type { WorkspaceInfo } from "../api/types";
 import { IconPlus, IconRefresh } from "../shared/icons";
 import type { RunTaskInput } from "../useKanboardRunner";
+import { BoardToolbar } from "./BoardToolbar";
+import { type BoardFilter, filterTasks, isClosedColumn, limitColumn } from "./filters";
 import { NewTaskForm } from "./NewTaskForm";
 import { TaskCard } from "./TaskCard";
 import { TaskDetailPanel } from "./TaskDetailPanel";
@@ -40,10 +42,15 @@ function Board(p: Props & { workspace: WorkspaceInfo; picker: React.ReactNode })
   const projectId = p.workspace.kanboard_project_id ?? 0;
   const { board, error, busy, run, refresh } = useBoard(projectId);
   const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<BoardFilter>("all");
+  const [expanded, setExpanded] = useState<number[]>([]);
   const { onSelectTask } = p;
   const close = useCallback(() => onSelectTask(null), [onSelectTask]);
   const columns = [...(board?.columns ?? [])].sort((a, b) => a.position - b.position);
   const threadsOf = (id: number) => board?.linked_threads?.[String(id)] ?? [];
+  const crewOf = (id: number) => board?.crew_summaries?.[String(id)];
+  const visible = filterTasks(board?.tasks ?? [], query, filter, board?.crew_summaries);
   return <>
     <header className="kbv-head">
       <h1>{kb.title}</h1>
@@ -60,27 +67,30 @@ function Board(p: Props & { workspace: WorkspaceInfo; picker: React.ReactNode })
       setAdding(false);
       await refresh();
     })} />}
+    {board?.configured && <BoardToolbar query={query} filter={filter} onQuery={setQuery} onFilter={setFilter} />}
     <div className="kbv-body">
       <div className="kbv-cols">
         {columns.map((column) => {
-          const tasks = board?.tasks.filter((t) => t.column_id === column.id) ?? [];
+          const tasks = visible.filter((t) => t.column_id === column.id);
+          const { shown, hidden } = limitColumn(tasks, isClosedColumn(column.title), expanded.includes(column.id));
           return (
             <section key={column.id} className="kbv-col" aria-label={column.title}>
               <h2><span>{column.title}</span><span>{tasks.length}</span></h2>
-              {tasks.length === 0 && <p className="kbv-muted">{kb.emptyColumn}</p>}
-              {tasks.map((t) => (
-                <TaskCard key={t.id} task={t} columns={columns} threads={threadsOf(t.id)} selected={p.taskId === t.id} disabled={!!busy}
+              {tasks.length === 0 && <p className="kbv-muted">{query || filter !== "all" ? kb.noMatch : kb.emptyColumn}</p>}
+              {shown.map((t) => (
+                <TaskCard key={t.id} task={t} crew={crewOf(t.id)} columns={columns} threads={threadsOf(t.id)} selected={p.taskId === t.id} disabled={!!busy}
                   onSelect={() => p.onSelectTask(p.taskId === t.id ? null : t.id)}
                   onMove={(columnId) => void run(`move-${t.id}`, () => updateKanboardTask(t.id, { project_id: projectId, column_id: columnId }).then(refresh))} />
               ))}
+              {hidden > 0 && <button type="button" className="btn ghost kbv-more" onClick={() => setExpanded((ids) => [...ids, column.id])}>{kb.more(hidden)}</button>}
             </section>
           );
         })}
       </div>
       {p.taskId !== null && board?.configured && (
-        <TaskDetailPanel key={p.taskId} taskId={p.taskId} task={board.tasks.find((t) => t.id === p.taskId)} threads={threadsOf(p.taskId)}
+        <TaskDetailPanel key={p.taskId} taskId={p.taskId} task={board.tasks.find((t) => t.id === p.taskId)} threads={threadsOf(p.taskId)} crew={crewOf(p.taskId)}
           starting={p.starting} onClose={close} onOpenThread={p.onOpenThread}
-          onRun={(task, cli, mode) => p.onRun({ task, cli, mode, projectId, workspaceId: p.workspace.id })} />
+          onRun={(task, cli, mode, crew) => p.onRun({ task, cli, mode, crew, projectId, workspaceId: p.workspace.id })} />
       )}
     </div>
   </>;

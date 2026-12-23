@@ -33,3 +33,12 @@
 .cw-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--danger-bg); color: var(--danger); font-size: var(--fs-sm); }
 
 @keyframes cw-blink { 50% { opacity: 0.35; } }
+
+.cw-quota { align-self: flex-start; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 999px; font: 600 11px var(--font-mono); color: var(--text-2); }
+.cw-quota.warn { border-color: var(--warn); color: var(--warn); }
+.cw-plan p.cw-quotanote { color: var(--warn); }
+.cw-merge { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); }
+.cw-mergerow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cw-mergerow span { min-width: 0; }
+.cw-mergeok { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.cw-merge ul { margin: 4px 0 0; padding-left: 18px; font-family: var(--font-mono); overflow-wrap: anywhere; }

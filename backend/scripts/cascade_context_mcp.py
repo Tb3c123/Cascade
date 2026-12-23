@@ -5,6 +5,7 @@ import os
 import sqlite3
 import sys
 
+from cascade_crew_mcp import CREW_CALLS, CREW_TOOLS
 from cascade_delegate_mcp import post_internal, start_delegate, wait_delegate
 
 E = lambda k, d=None: os.environ.get(k) or d
@@ -30,7 +31,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]}},
     {"name": "cascade_ask_question", "description": "Hiển thị QuestionCard trắc nghiệm trên UI Cascade cho cả agy/claude/codex rồi kết thúc lượt chờ người dùng chọn.",
      "inputSchema": {"type": "object", "required": ["questions"], "properties": {"questions": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["question", "options"], "properties": {"question": {"type": "string"}, "header": {"type": "string"}, "multiSelect": {"type": "boolean"},
-             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}]
+             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *CREW_TOOLS]
 
 def read_file(path, limit=CAP, tail=False):
     try:
@@ -117,14 +118,13 @@ def call(name, args):
     fn = {"get_workspace_context": lambda _: workspace_context(), "get_thread_handoff": lambda _: thread_handoff(),
           "save_handoff_note": save_note, "save_workspace_context": save_ws_ctx,
           "get_cli_budget": cli_budget_tool, "delegate_to_cli": delegate_cli, "wait_delegate": lambda a: wait_delegate(a.get("job_id", "")),
-          "cascade_ask_question": ask_question_tool}.get(name)
+          "cascade_ask_question": ask_question_tool, **CREW_CALLS}.get(name)
     if not fn: raise KeyError(name)
     return fn(args)
-
 def handle(req):
     m, p = req.get("method"), req.get("params") or {}
     if m == "initialize":
-        return {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "cascade_context", "version": "1.2"}}
+        return {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "cascade_context", "version": "1.3"}}
     if m == "tools/list":
         return {"tools": TOOLS}
     if m == "tools/call":

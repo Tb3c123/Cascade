@@ -122,7 +122,7 @@ export interface KanboardComment { id: number; username?: string; comment: strin
 // biome-ignore format: compact
 export interface LinkedKanboardThread { id: string; title: string; preferred_cli: string; updated_at: number; has_active_run: boolean }
 // biome-ignore format: compact
-export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; linked_threads?: Record<string, LinkedKanboardThread[]>; error?: string | null }
+export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; linked_threads?: Record<string, LinkedKanboardThread[]>; crew_summaries?: Record<string, { session_id: string; status: string; working_count: number; member_count: number; title: string }>; error?: string | null }
 // biome-ignore format: compact
 export interface FileReadResp { path: string; name: string; kind: "markdown" | "html" | "code" | "image"; lang: string; content: string; total_lines: number; truncated: boolean; age_secs: number }
 // biome-ignore format: compact

@@ -1,0 +1,54 @@
+mod common;
+use axum::body::Body;
+use axum::http::{header, Request, StatusCode};
+use axum::Router;
+use cascade_server::api::build_router;
+use cascade_server::db::crew_repo::latest_by_task;
+use cascade_server::state::AppState;
+use common::{new_test_app, send};
+use serde_json::{json, Value};
+
+async fn call(router: &Router, token: &str, what: &str, body: Value) -> (StatusCode, Value) {
+    let req = Request::post(format!("/internal/crew/{what}")).header(header::CONTENT_TYPE, "application/json")
+        .header("x-internal-token", token).body(Body::from(body.to_string())).unwrap();
+    let (st, _, out) = send(router, req).await;
+    (st, out)
+}
+
+#[tokio::test]
+async fn mcp_flow_caps_packets_estimates_quota_and_feeds_kanboard() {
+    let app = new_test_app();
+    app.db.run(|c| {
+        c.execute_batch("INSERT INTO threads (id,title,kanboard_project_id,kanboard_task_id,created_at,updated_at)
+            VALUES ('t','L',6,156,0,0)").unwrap();
+        Ok(())
+    }).await.unwrap();
+    let st = AppState::new(app.config.clone(), app.db.clone());
+    let (token, router) = (st.internal_token.clone(), build_router(st));
+    let plan = json!({ "thread_id": "t", "title": "API", "est_rounds": 4, "members": [
+        { "role": "backend", "cli": "claude" }, { "role": "dev-qa", "cli": "codex" }] });
+    for what in ["propose", "send", "member", "status"] {
+        assert!(call(&router, "sai", what, plan.clone()).await.0.is_client_error());
+    }
+    assert_eq!(call(&router, "sai", "propose", plan.clone()).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(call(&router, &token, "status", json!({ "thread_id": "t" })).await, (StatusCode::OK, Value::Null));
+    let (code, snap) = call(&router, &token, "propose", plan).await;
+    assert_eq!(code, StatusCode::OK, "{snap}");
+    assert_eq!(snap["session"]["est_quota_pct"], 9.0);
+
+    let msg = json!({ "thread_id": "t", "from_name": "Devon", "to_name": "Marcus", "kind": "bugfix",
+        "content": "ộ".repeat(2000) });
+    for _ in 0..2 {
+        let (_, sent) = call(&router, &token, "send", msg.clone()).await;
+        assert_eq!(sent["content"].as_str().unwrap().len(), 1500, "{sent}");
+    }
+    let (_, third) = call(&router, &token, "send", msg).await;
+    assert_eq!((&third["to_name"], &third["escalated"]), (&json!("Arthur"), &json!(true)));
+    assert!(third["content"].as_str().unwrap().len() <= 1500);
+
+    let seat = json!({ "thread_id": "t", "name": "Marcus", "state": "working" });
+    assert_eq!(call(&router, &token, "member", seat).await.1["members"][0]["state"], "working");
+    let map = app.db.run(|c| latest_by_task(c, 6)).await.unwrap();
+    assert_eq!((&map["156"]["working_count"], &map["156"]["member_count"]), (&json!(1), &json!(2)));
+    assert_eq!((&map["156"]["status"], &map["156"]["title"]), (&json!("proposed"), &json!("API")));
+}
