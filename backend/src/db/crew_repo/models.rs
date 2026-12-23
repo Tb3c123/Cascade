@@ -101,7 +101,7 @@ fn short_role(role: &str) -> String {
 pub fn est_quota_pct(members: &[CrewMember], rounds: i64) -> f64 {
     let workers: f64 = members.iter().map(|m| match short_role(&m.role).as_str() {
         "lead" | "pm-lead" => 0.0,
-        "qa" | "docs" | "review" | "light" => 1.0,
+        "qa" | "docs" | "review" | "reporter" | "light" => 1.0,
         _ => 3.0,
     }).sum();
     let factor = (rounds as f64 / 2.0).max(1.0);
@@ -117,6 +117,7 @@ pub fn default_member_name(role: &str) -> &'static str {
         "qa" => "Devon",
         "review" => "Lucas",
         "docs" => "Noah",
+        "reporter" => "Claire",
         _ => "Alex",
     }
 }

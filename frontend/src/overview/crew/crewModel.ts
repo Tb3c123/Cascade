@@ -7,7 +7,7 @@ export const TABLE = { cx: 180, cy: 110, rx: 128, ry: 58 };
 
 const ROLES: Record<string, string> = {
   lead: "Lead", "pm-lead": "Lead", architect: "Architect", backend: "Backend",
-  frontend: "UI", qa: "QA", review: "Review", docs: "Docs",
+  frontend: "UI", qa: "QA", review: "Review", docs: "Docs", reporter: "Report",
 };
 
 export function shortRole(role: string): string {

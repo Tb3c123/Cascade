@@ -9,7 +9,8 @@ use serde_json::{json, Value};
 fn member_names_are_fixed_per_role() {
     let table = [("lead", "dev-pm-lead", "Arthur"), ("architect", "dev-architect", "Sofia"),
         ("backend", "dev-backend", "Marcus"), ("frontend", "dev-frontend", "Elena"),
-        ("qa", "dev-qa", "Devon"), ("review", "dev-review", "Lucas"), ("docs", "dev-docs", "Noah")];
+        ("qa", "dev-qa", "Devon"), ("review", "dev-review", "Lucas"), ("docs", "dev-docs", "Noah"),
+        ("reporter", "dev-reporter", "Claire")];
     for (short, full, name) in table {
         assert_eq!(default_member_name(short), name);
         assert_eq!(default_member_name(full), name);
