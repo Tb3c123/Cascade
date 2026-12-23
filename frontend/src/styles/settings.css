@@ -1,10 +1,4 @@
 /* Cascade — Dashboard Cài đặt (0.11.0). */
-#orchestrator-modal.modal-wide {
-  width: min(1000px, 95vw); height: min(760px, 88vh); padding: 0;
-  display: flex; flex-direction: column; overflow: hidden;
-}
-#orchestrator-modal > h2 { padding: 16px 20px 12px; margin: 0; border-bottom: 1px solid var(--border); flex: none; font-size: var(--fs-md); }
-#orchestrator-modal .modal-x { top: 12px; right: 12px; }
 .set-shell { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
 .set-nav { border-right: 1px solid var(--border); padding: 10px 8px; display: flex; flex-direction: column; gap: 3px; background: var(--surface); overflow-y: auto; }
 .set-nav button {
@@ -53,7 +47,6 @@
 .usage-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 @media (max-width: 960px) { .tier-matrix { grid-template-columns: 1fr; } }
 @media (max-width: 768px) {
-  #orchestrator-modal.modal-wide { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .set-shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .set-nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--border); overflow-x: auto; padding: 6px 8px; }
   .set-nav button { width: auto; flex: none; white-space: nowrap; }

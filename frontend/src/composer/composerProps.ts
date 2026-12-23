@@ -34,10 +34,10 @@ export function composerProps({ controller, chat, data, thread, activeId, active
     onChangeModel: (m) => thread ? perform(controller.updateThreadPatch({ preferred_model: m })) : controller.setDraftModel(m),
     onChangeEffort: (e) => thread ? perform(controller.updateThreadPatch({ preferred_effort: e })) : controller.setDraftEffort(e),
     ensureThread: controller.ensureThreadForSend,
-    onSend: async (id, req) => {
+    onSend: async (id, req, attachments) => {
       await controller.waitForUpdates();
       if (!controller.isActiveThread(id)) return false;
-      const ok = await chat.sendTurn(id, req);
+      const ok = await chat.sendTurn(id, req, attachments);
       if (ok) perform(getThread(id).then((detail) => data.upsertThread(detail.thread)));
       return ok;
     },

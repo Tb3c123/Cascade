@@ -4,6 +4,7 @@ import type { StreamHandle } from "../api/stream";
 // biome-ignore format: Keep the type imports within the file line cap.
 import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
+import { optimisticTurn } from "./optimisticTurn";
 import { mergeTool } from "./tools/toolTiming";
 import { updateWorkers } from "./workerRuns";
 
@@ -113,7 +114,7 @@ export function useChatStream() {
       if (resumeRunId && msg) connect(thread, resumeRunId, msg.id, epoch);
     } catch (err) { if (generation.current === epoch) set((s) => ({ ...s, loading: false, streamError: err instanceof ApiError && err.status === 404 ? "" : vi.errors.network })); }
   }, [connect]);
-  const sendTurn = useCallback(async (thread: string, req: SendMessageReq) => {
+  const sendTurn = useCallback(async (thread: string, req: SendMessageReq, attachments?: MessageRow["attachments"]) => {
     if (pending.current || run.current) return false;
     pending.current = true;
     view.current = thread;
@@ -122,8 +123,7 @@ export function useChatStream() {
     const temp = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const base = { thread_id: thread, run_id: "", cli: req.cli && req.cli !== "auto" ? req.cli : null, status: "pending", created_at: Date.now() / 1000 };
     set((s) => ({ ...s, loading: false, streamError: "", streamingMsgId: temp,
-      messages: [...s.messages, { ...base, id: `${temp}-user`, seq: s.messages.length + 1, role: "user", content: req.content },
-        { ...base, id: temp, seq: s.messages.length + 2, role: "assistant", content: "" }] }));
+      messages: [...s.messages, ...optimisticTurn(base, temp, s.messages.length, req.content, attachments)] }));
     try {
       const result = await sendMessage(thread, req);
       if (generation.current !== epoch) return true;

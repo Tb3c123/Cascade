@@ -33,7 +33,7 @@ export function AppRail(p: Props) {
       <Item label="Hội thoại" on={p.view === "chat"} onClick={p.onChat}>{CHAT}</Item>
       <Item label="Bảng việc" on={p.view === "kanboard"} onClick={p.onKanboard}>{BOARD}</Item>
       <Item label="Tổng quan" pressed={p.view === "chat" && p.overviewOpen} onClick={p.onToggleOverview}>{PANEL}</Item>
-      <Item label="Cài đặt" className="rail-end" onClick={p.onSettings}><IconSettings /></Item>
+      <Item label="Cài đặt" on={p.view === "admin"} className="rail-end" onClick={p.onSettings}><IconSettings /></Item>
     </nav>
   );
 }

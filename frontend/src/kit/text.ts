@@ -1,5 +1,4 @@
 export const kitVi = {
-  open: "Nguồn kiến thức",
   title: "Nguồn kiến thức",
   intro: "Luật, skill, mẫu và tool dùng chung cho mọi dự án và cả ba CLI. Cập nhật từ GitHub chỉ chạy khi không ghi đè phần sửa trên máy.",
   loading: "Đang kiểm tra GitHub…",

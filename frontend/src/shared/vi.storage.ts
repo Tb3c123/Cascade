@@ -1,5 +1,5 @@
 export const storageVi = {
-  open: "Quản lý hội thoại CLI", title: "Hội thoại CLI", loading: "Đang quét dung lượng…", failed: "Không tải được dữ liệu. Thử lại.",
+  title: "Hội thoại CLI", loading: "Đang quét dung lượng…", failed: "Không tải được dữ liệu. Thử lại.",
   all: "Tất cả", orphan: "Đã thay thế", old: "Quá 30 ngày", bySize: "Dung lượng", byAge: "Cũ nhất",
   free: "Ngoài dự án", empty: "Không có hội thoại nào khớp bộ lọc.", noTokens: "token: không có dữ liệu",
   tokens: (n: string) => `Cộng dồn ${n} token`, context: (n: string) => `Hiện tại ${n}`, count: (n: number) => `${n} hội thoại`, orphans: (n: number) => `${n} đã thay thế`,

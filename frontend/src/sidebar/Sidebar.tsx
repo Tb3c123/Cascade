@@ -24,9 +24,6 @@ export interface SidebarProps {
   onUpdateProjectFolder?: (id: string, path: string, name?: string) => Promise<void>;
   onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
-  onOpenSettings: () => void;
-  /** Mở một tệp ở tab bên phải (trang Nguồn kiến thức dùng). */
-  onOpenFile: (path: string) => void;
   onLoggedOut: () => void;
 }
 
@@ -102,7 +99,7 @@ export function Sidebar(p: SidebarProps) {
           onDeleteProject={p.onDeleteProject}
           onTogglePin={p.onTogglePin}
         />
-        <SidebarFooter onOpenSettings={p.onOpenSettings} onLoggedOut={p.onLoggedOut} onOpenFile={p.onOpenFile} />
+        <SidebarFooter onLoggedOut={p.onLoggedOut} />
       </aside>
       <button type="button" className="scrim" aria-label={vi.sidebar.closeMenu} hidden={!p.open} onClick={p.onClose} />
     </>

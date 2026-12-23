@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import type { CliName } from "../api";
 import { type Conversation, type DeleteOutcome, deleteConversations, getInventory } from "../api/storage";
 import { useBusy } from "../shared/busy/useBusy";
 import { cliLabel } from "../shared/format";
-import { IconRefresh, IconX } from "../shared/icons";
+import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { StorageTree } from "./StorageTree";
 import { type Filter, formatBytes, groupBy, keyOf, type Sort, totals, visible } from "./tree";
 import "./storage.css";
 
-export function StoragePage({ onClose }: { onClose: () => void }) {
+export function StoragePage() {
   const [items, setItems] = useState<Conversation[] | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [cliFilter, setCliFilter] = useState<CliName | null>(null);
@@ -57,8 +56,8 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
   };
 
   const ready = preview?.filter((r) => r.ok) ?? [];
-  return createPortal(
-    <div className="st-page" role="dialog" aria-modal="true" aria-label={s.title}>
+  return (
+    <div className="st-page" role="region" aria-label={s.title}>
       <div className="ds-wrap">
         <header className="st-head">
           <div className="ds-title">
@@ -66,7 +65,6 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
             {items && <span className="ds-pill">{formatBytes(allStats.bytes)} · {s.count(items.length)}</span>}
           </div>
           <button type="button" className="btn icon ghost" aria-label={vi.quota.refresh} aria-busy={busy === "load"} disabled={!!busy} onClick={() => void run("load", load)}><IconRefresh /></button>
-          <button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={onClose}><IconX /></button>
         </header>
 
         {items && (
@@ -142,7 +140,6 @@ export function StoragePage({ onClose }: { onClose: () => void }) {
           </footer>
         )}
       </div>
-    </div>,
-    document.body,
+    </div>
   );
 }

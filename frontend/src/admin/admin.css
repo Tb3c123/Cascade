@@ -1,0 +1,13 @@
+/* Cascade — Trang Quản trị toàn màn hình (phủ sidebar + chat, chừa App Rail). */
+.adm { position: absolute; inset: 0 0 0 var(--rail-w); z-index: 30; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.adm-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; min-height: var(--topbar-h); padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.adm-head h1 { margin: 0; font-size: var(--fs-md); }
+.adm-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.adm-tabs button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; }
+.adm-tabs button:hover { background: var(--hover); color: var(--text); }
+.adm-tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); font-weight: 600; }
+.adm-tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.adm-back { margin-left: auto; }
+.adm-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.adm-panel[hidden] { display: none; }
+@media (max-width: 768px) { .adm { inset: var(--rail-w) 0 0 0; } }

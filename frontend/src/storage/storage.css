@@ -1,5 +1,5 @@
 /* Cascade — Shared Dashboard tokens (ds-*) + Quản lý hội thoại CLI (st-*). */
-.st-page { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: center; padding: 14px 16px; background: var(--bg); overflow: hidden; }
+.st-page { flex: 1; min-width: 0; min-height: 0; display: flex; justify-content: center; padding: 14px 16px; background: var(--bg); overflow: hidden; }
 .ds-wrap { width: 100%; max-width: 1120px; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .st-head { display: flex; align-items: center; gap: 8px; flex: none; }
 .ds-title { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }

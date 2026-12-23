@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-// biome-ignore format: Keep OrchestratorModal within the 150-line cap.
+// biome-ignore format: Keep SettingsPanel within the 150-line cap.
 import { type ModelCatalog, type OrchestratorSettings, refreshModels, saveOrchestratorSettings } from "../api";
 import { type UsageBreakdown, getUsageBreakdown } from "../api/workspace";
 import { McpTab } from "../mcp/McpTab";
-import { Modal } from "../shared/Modal";
 import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { type ConnDraft, ConnectionsEditor, emptyConnDraft, loadConnections, saveConnections } from "./ConnectionsEditor";
@@ -11,11 +10,9 @@ import { SettingsOverview } from "./SettingsOverview";
 import { TierMapEditor } from "./TierMapEditor";
 import { ContextGuardEditor } from "./guard/ContextGuardEditor";
 
-export interface OrchestratorModalProps {
-  open: boolean;
+export interface SettingsPanelProps {
   settings: OrchestratorSettings;
   models: ModelCatalog;
-  onClose: () => void;
   onSaved: (next: OrchestratorSettings) => void;
   onModelsRefreshed: (next: ModelCatalog) => void;
 }
@@ -31,7 +28,7 @@ function isValid(s: OrchestratorSettings): boolean {
     && Object.values(g.remind_tokens).every((n) => n >= 0);
 }
 
-export function OrchestratorModal(p: OrchestratorModalProps) {
+export function SettingsPanel(p: SettingsPanelProps) {
   const [draft, setDraft] = useState(p.settings);
   const [tab, setTab] = useState<Tab>("overview");
   const [status, setStatus] = useState<Status>("idle");
@@ -40,14 +37,11 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
   const [usage, setUsage] = useState<UsageBreakdown | null>(null);
 
   useEffect(() => {
-    if (p.open) {
-      setDraft(p.settings);
-      void loadConnections().then(setConn).catch(() => {});
-      void getUsageBreakdown().then(setUsage).catch(() => {});
-    } else setStatus("idle");
-  }, [p.open, p.settings]);
+    setDraft(p.settings);
+    void loadConnections().then(setConn).catch(() => {});
+    void getUsageBreakdown().then(setUsage).catch(() => {});
+  }, [p.settings]);
 
-  if (!p.open) return null;
   const dirty = JSON.stringify(draft) !== JSON.stringify(p.settings) || conn.kbDirty || Boolean(conn.stitchKey.trim()) || Boolean(conn.kbToken.trim());
   const change = (next: OrchestratorSettings) => { setDraft(next); setStatus("idle"); };
   const reset = () => { setDraft(p.settings); setStatus("idle"); void loadConnections().then(setConn).catch(() => {}); };
@@ -80,34 +74,32 @@ export function OrchestratorModal(p: OrchestratorModalProps) {
   const msgCls = status === "saved" ? "ok" : status === "invalid" || status === "failed" ? "err" : dirty ? "warn" : "";
 
   return (
-    <Modal id="orchestrator-modal" wide title={vi.settings.title} titleId="orch-title" onClose={p.onClose}>
-      <div className="set-shell">
-        <nav className="set-nav" role="tablist" aria-label={vi.settings.title}>
-          {tabs.map(([id, label, dot]) => (
-            <button key={id} type="button" role="tab" aria-checked={tab === id} aria-selected={tab === id} onClick={() => setTab(id)}>
-              <span>{label}</span>
-              {dot && <span className={`set-nav-dot ${dot}`} aria-hidden="true" />}
-            </button>
-          ))}
-        </nav>
-        <div className="set-main">
-          <div className="set-body" role="tabpanel">
-            {tab === "overview" && <SettingsOverview draft={draft} models={p.models} conn={conn} usage={usage} onJump={setTab} />}
-            {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
-            {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} />}
-            {tab === "mcp" && <McpTab />}
-            {tab === "connections" && <ConnectionsEditor draft={conn} onChange={(next) => { setConn(next); setStatus("idle"); }} />}
-          </div>
-          <div className="set-foot">
-            <span className={`set-foot-msg ${msgCls}`} role="status">{msg}</span>
-            {dirty && <button type="button" className="btn ghost" disabled={!!busy} onClick={reset}>Hoàn tác</button>}
-            <button type="button" className="btn ghost" aria-busy={busy === "refresh"} disabled={!!busy} onClick={refresh} style={{ flex: "none", border: "1px solid var(--border)" }}>
-              <IconRefresh />{vi.settings.refreshModels}
-            </button>
-            <button type="button" className="btn primary" aria-busy={busy === "save"} disabled={!!busy} onClick={save}>{vi.app.save}</button>
-          </div>
+    <div className="set-shell">
+      <nav className="set-nav" role="tablist" aria-label={vi.settings.title}>
+        {tabs.map(([id, label, dot]) => (
+          <button key={id} type="button" role="tab" aria-checked={tab === id} aria-selected={tab === id} onClick={() => setTab(id)}>
+            <span>{label}</span>
+            {dot && <span className={`set-nav-dot ${dot}`} aria-hidden="true" />}
+          </button>
+        ))}
+      </nav>
+      <div className="set-main">
+        <div className="set-body" role="tabpanel">
+          {tab === "overview" && <SettingsOverview draft={draft} models={p.models} conn={conn} usage={usage} onJump={setTab} />}
+          {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
+          {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} />}
+          {tab === "mcp" && <McpTab />}
+          {tab === "connections" && <ConnectionsEditor draft={conn} onChange={(next) => { setConn(next); setStatus("idle"); }} />}
+        </div>
+        <div className="set-foot">
+          <span className={`set-foot-msg ${msgCls}`} role="status">{msg}</span>
+          {dirty && <button type="button" className="btn ghost" disabled={!!busy} onClick={reset}>Hoàn tác</button>}
+          <button type="button" className="btn ghost" aria-busy={busy === "refresh"} disabled={!!busy} onClick={refresh} style={{ flex: "none", border: "1px solid var(--border)" }}>
+            <IconRefresh />{vi.settings.refreshModels}
+          </button>
+          <button type="button" className="btn primary" aria-busy={busy === "save"} disabled={!!busy} onClick={save}>{vi.app.save}</button>
         </div>
       </div>
-    </Modal>
+    </div>
   );
 }

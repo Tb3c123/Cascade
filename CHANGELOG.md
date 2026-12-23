@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.19.1] — 23/12/2026
+- **Trang Quản trị 3 tab & Dọn nút trùng:** gộp `Cài đặt AI`, `Hội thoại & Lưu trữ`, `Nguồn kiến thức` thành `AdminView` toàn màn hình trên `AppRail`; gỡ nút Tổng quan trùng ở `Topbar` và rút gọn menu Chủ Workspace chỉ còn Đăng xuất.
+- **Sửa hiển thị ảnh đính kèm khi gửi:** gắn metadata `attachments` từ `Composer` vào tin nhắn tạm trong `useChatStream` (`optimisticTurn`) để ảnh hiện ngay trên khung chat.
+
 ## [0.19.0] — 23/12/2026
 - **App Rail 44px & Bố cục điều hướng mới:** thêm thanh rail bên trái gồm 4 mục (*Chat, Bảng việc, Tổng quan, Cài đặt*), giữ nguyên bảng màu `DESIGN.md` và hỗ trợ chuyển view mượt mà không mất stream đang chạy.
 - **Bảng việc Kanboard toàn màn hình & Liên kết 2 chiều:** tách `KanboardView` dạng cột ngang + panel chi tiết trượt bên phải; lưu `kanboard_task_id` và `kanboard_project_id` trong SQLite (`threads`) để hiển thị chip Thread trên thẻ Kanboard, badge `KB #id` trên topbar Chat, và nút **▶ Chạy thẻ này** tự tạo Thread gắn thẻ và gửi lượt đầu.

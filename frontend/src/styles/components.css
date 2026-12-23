@@ -75,7 +75,7 @@ button.ctl:hover:not(:disabled) { background: var(--hover); color: var(--text); 
 .ctl select { border: 0; background: none; outline: 0; font-size: var(--fs-sm); max-width: 150px; }
 .ctl select option { background: var(--elevated); }
 .seg { display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); }
-#orchestrator-modal .seg[role="tablist"] { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.set-shell .seg[role="tablist"] { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--text-3); font-size: var(--fs-xs); white-space: nowrap; }
 .seg button[aria-checked="true"] { background: var(--hover); color: var(--text); }
 .seg.mode button[aria-checked="true"] { color: var(--m); background: var(--mbg); }

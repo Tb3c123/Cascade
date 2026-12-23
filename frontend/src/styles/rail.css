@@ -8,7 +8,7 @@
 .rail-label { display: none; }
 .rail-end { margin-top: auto; }
 /* Chat chỉ bị che (không gỡ khỏi DOM) để giữ stream, bản nháp và vị trí cuộn. */
-.app.view-kanboard > :is(.sidebar, .main, .right-pane) { visibility: hidden; }
+.app:is(.view-kanboard, .view-admin) > :is(.sidebar, .main, .right-pane) { visibility: hidden; }
 
 @media (max-width: 768px) {
   .app-rail { flex-direction: row; justify-content: space-around; padding: 0 6px; border-right: 0; border-bottom: 1px solid var(--border); }

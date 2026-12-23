@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { ApiError } from "../api/client";
 import { useBusy } from "../shared/busy/useBusy";
-import { IconRefresh, IconX } from "../shared/icons";
+import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { ChangeList } from "./ChangeList";
 import { KitLibrary } from "./KitLibrary";
@@ -14,7 +13,7 @@ import "./kit.css";
 
 const errText = (e: unknown) => (e instanceof ApiError && e.message ? e.message : t.failed);
 
-export function KitPage({ onClose, onOpenFile }: { onClose: () => void; onOpenFile: (path: string) => void }) {
+export function KitPage({ onOpenFile }: { onOpenFile: (path: string) => void }) {
   const [st, setSt] = useState<KitStatus | null>(null);
   const [blocker, setBlocker] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -54,8 +53,8 @@ export function KitPage({ onClose, onOpenFile }: { onClose: () => void; onOpenFi
   const local = !!st && !st.remote;
   const mine = st?.local_changes.filter((c) => inKit(st.kit_prefix, c.path)) ?? [];
   const other = st?.local_changes.filter((c) => !inKit(st.kit_prefix, c.path)) ?? [];
-  return createPortal(
-    <div className="st-page" role="dialog" aria-modal="true" aria-label={t.title}>
+  return (
+    <div className="st-page" role="region" aria-label={t.title}>
       <div className="ds-wrap">
         <header className="st-head">
           <div className="ds-title">
@@ -63,7 +62,6 @@ export function KitPage({ onClose, onOpenFile }: { onClose: () => void; onOpenFi
             {st && <span className="ds-pill">{t.branch(st.branch, st.head)}</span>}
           </div>
           <button type="button" className="btn icon ghost" aria-label={vi.quota.refresh} aria-busy={busy === "load"} disabled={!!busy} onClick={() => void run("load", load)}><IconRefresh /></button>
-          <button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={onClose}><IconX /></button>
         </header>
         <p className="kit-dim">{t.intro}</p>
         {notice && <p className="st-notice ds-banner" role="status">{notice}</p>}
@@ -131,13 +129,12 @@ export function KitPage({ onClose, onOpenFile }: { onClose: () => void; onOpenFi
                 )}
               </div>
               <div className="kit-col">
-                <KitLibrary onOpen={(path) => { onOpenFile(path); onClose(); }} onStats={setLibStat} />
+                <KitLibrary onOpen={onOpenFile} onStats={setLibStat} />
               </div>
             </div>
           </div>
         )}
       </div>
-    </div>,
-    document.body,
+    </div>
   );
 }

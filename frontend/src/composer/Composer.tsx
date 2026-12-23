@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type FileSearchItem, uploadAttachment } from "../api";
-import type { AttachmentRow, ExecutionMode, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
+import type { AttachmentRow, ExecutionMode, MessageRow, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
 import { IconFolder, IconPaperclip } from "../shared/icons";
 import { modeHint } from "../shared/modeFlags";
 import { vi } from "../shared/vi";
@@ -23,7 +23,7 @@ export interface ComposerProps extends CliModelPickerProps {
   mode: ExecutionMode; busy: boolean; disabled?: boolean;
   onChangeMode: (mode: ExecutionMode) => void;
   ensureThread: (content: string) => Promise<string>;
-  onSend: (threadId: string, req: SendMessageReq) => Promise<boolean>;
+  onSend: (threadId: string, req: SendMessageReq, attachments?: MessageRow["attachments"]) => Promise<boolean>;
   onStop: () => unknown;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
@@ -53,8 +53,7 @@ export function Composer(p: ComposerProps) {
     const { nextText, nextCursor } = mention.select(item, text, area.current.selectionStart);
     pendingCursor.current = nextCursor; setText(nextText); setCursor(nextCursor);
   };
-  const attachmentThread = useRef<string | null>(null); const scope = useRef(p.threadId);
-  scope.current = p.threadId; const locked = useRef(false);
+  const attachmentThread = useRef<string | null>(null); const scope = useRef(p.threadId); scope.current = p.threadId; const locked = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Clear attachments only when the thread changes.
   useEffect(() => {
     if (attachmentThread.current !== p.threadId) { setItems([]); clearPreviews(); }
@@ -100,7 +99,8 @@ export function Composer(p: ComposerProps) {
       const selected = p.models[activeCli].find((m) => m.id === effModel);
       const eff = selected?.efforts.length ? { effort: selected.efforts.includes(effEffort) ? effEffort : selected.efforts[0] } : {};
       const ok = await p.onSend(id, { content, cli: activeCli, tier: p.tier, auto_failover: autoFailover,
-        ...(effModel ? { model: effModel } : {}), ...eff, attachment_ids: prevItems.map((item) => item.id) });
+        ...(effModel ? { model: effModel } : {}), ...eff, attachment_ids: prevItems.map((item) => item.id) },
+        prevItems.map(({ id, filename, media_type }) => ({ id, filename, media_type })));
       if (!ok) { setText(prevText); setItems(prevItems); }
     } catch (err) { setText(prevText); setItems(prevItems); setError(err instanceof Error && err.message ? err.message : vi.chat.sendFailed); }
     finally { locked.current = false; setSending(false); }
