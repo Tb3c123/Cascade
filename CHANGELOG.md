@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.2] — 23/12/2026
+- **Role `dev-reporter` (`Claire`) cho Bàn tròn:** thêm ánh xạ `reporter / dev-reporter → Claire` tại `crew_repo/models.rs` (trọng số quota `1.0`), `crewModel.ts` và test `crew_flow.rs`.
+- **Report Studio (kho `shared`):** liên kết 4 mẫu báo cáo mới (`dashboard`, `before_after`, `timeline`, `scorecard`), kho snippet SVG và tool `suggest.py` chống lặp mẫu/màu accent.
+
 ## [0.20.1] — 23/12/2026
 - **MCP Bàn tròn & Lean Crew:** thêm `/internal/crew/{propose,send,member,status}` (`x-internal-token`), 3 MCP tools (`crew_propose`, `crew_send` cắt gói P2P `≤ 1.5KB` + trần 2 vòng, `crew_status`), và `est_quota_pct` cảnh báo vàng nếu `>15%` trên `CrewPlanCard`.
 - **Tích hợp 2 chiều Bàn tròn ↔ Kanboard & Gộp nhánh:** `GET /api/kanboard/tasks` trả `crew_summaries` hiện chip trên `TaskCard`/`TaskDetailPanel`, thêm nút **▶ Chạy bằng Bàn tròn**, và API `POST /api/threads/:id/crew/merge` + nút **Gộp nhánh** trong `CrewPane`.
