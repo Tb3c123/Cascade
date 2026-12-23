@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.19.2] — 23/12/2026
+- **Đọc Skill, Agent & Luật 2 cột tại chỗ:** tách `KitPage` thành 2 sub-tab (*Thư viện & Đọc tại chỗ*, *Đồng bộ Git & Dự án*); danh sách trái + khung đọc `KitReader` (`FilePane`) bên phải cuộn độc lập, mở liên kết tệp nội bộ ngay tại chỗ kèm nút **← Quay lại** (không còn văng sang tab Chat).
+
 ## [0.19.1] — 23/12/2026
 - **Trang Quản trị 3 tab & Dọn nút trùng:** gộp `Cài đặt AI`, `Hội thoại & Lưu trữ`, `Nguồn kiến thức` thành `AdminView` toàn màn hình trên `AppRail`; gỡ nút Tổng quan trùng ở `Topbar` và rút gọn menu Chủ Workspace chỉ còn Đăng xuất.
 - **Sửa hiển thị ảnh đính kèm khi gửi:** gắn metadata `attachments` từ `Composer` vào tin nhắn tạm trong `useChatStream` (`optimisticTurn`) để ảnh hiện ngay trên khung chat.
@@ -140,9 +143,7 @@ Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ g
 - Sửa tab Review: các tệp trong diff bị ép dẹt thành vạch mỏng khi có nhiều tệp, không đọc được. Nay mỗi tệp giữ đủ chiều cao và khung tự cuộn.
 
 ## [0.8.0] — 20/12/2026
-- Tab Review thành bộ xem diff có ghi chú (học cách làm của Orca, tự viết lại, không dùng mã của họ): chọn phạm vi "Lượt này" (từ lúc bắt đầu lượt gần nhất của chat, gồm cả commit trong lượt), "Chưa commit" (gồm tệp mới chưa add) hoặc "Commit gần nhất"; mỗi tệp có số dòng hai bên, thu gọn được.
-- Di chuột vào dòng hiện nút **+**, kéo để chọn nhiều dòng rồi ghi chú. Nút "Gửi N ghi chú" gộp mọi ghi chú chưa gửi thành một tin ghi rõ tệp và dòng trong ô chat để xem lại trước khi gửi. Ghi chú lưu theo chat, đánh dấu Xong được, hiện lại khi diff đổi.
-- API mới `GET /api/git/diff`; diff dài được cắt ở ranh giới tệp (400 KB), tệp mới quá lớn chỉ ghi tên.
+- Tab Review thành bộ xem diff có ghi chú (`GET /api/git/diff`, cắt 400 KB): chọn phạm vi *Lượt này* / *Chưa commit* / *Commit gần nhất*, kéo chọn nhiều dòng để ghi chú rồi gộp vào ô chat.
 
 ## Cũ hơn
 - Bản 0.5 đến 0.7: `docs/changelog-0.5-0.7.md`.

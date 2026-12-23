@@ -6,7 +6,8 @@ import { kitVi as t } from "./text";
 type Tab = "agents" | "skills" | "rules";
 const TABS: Tab[] = ["agents", "skills", "rules"];
 
-export function KitLibrary({ onOpen, onStats }: {
+export function KitLibrary({ selectedPath, onOpen, onStats }: {
+  selectedPath?: string;
   onOpen: (path: string) => void;
   onStats?: (s: { agents: number; skills: number; rules: number }) => void;
 }) {
@@ -14,6 +15,7 @@ export function KitLibrary({ onOpen, onStats }: {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("skills");
   const [query, setQuery] = useState("");
+  const [agent, setAgent] = useState("");
 
   useEffect(() => {
     getKitLibrary().then((d) => {
@@ -29,7 +31,9 @@ export function KitLibrary({ onOpen, onStats }: {
   }, [lib, query]);
 
   if (!lib) return <section className="ds-card" aria-label={t.library}><h3>{t.library}</h3><span className="kit-dim">{error || t.loading}</span></section>;
-  const open = (rel: string) => onOpen(`${lib.kit_dir.replace(/\/+$/, "")}/${rel}`);
+  const full = (rel: string) => `${lib.kit_dir.replace(/\/+$/, "")}/${rel}`;
+  const open = (rel: string) => onOpen(full(rel));
+  const tile = (on: boolean) => ({ className: on ? "kit-tile is-active" : "kit-tile", "aria-current": on || undefined });
   const count: Record<Tab, number> = { agents: lib.agents.length, skills: lib.skills.length, rules: lib.rules.length };
 
   return (
@@ -59,7 +63,7 @@ export function KitLibrary({ onOpen, onStats }: {
       {tab === "agents" && (
         <div className="kit-lib-grid">
           {lib.agents.map((a) => (
-            <button key={a.id} type="button" className="kit-tile" disabled={!lib.agents_doc} onClick={() => lib.agents_doc && open(lib.agents_doc)}>
+            <button key={a.id} type="button" {...tile(agent === a.id && !!lib.agents_doc && selectedPath === full(lib.agents_doc))} disabled={!lib.agents_doc} onClick={() => { if (!lib.agents_doc) return; setAgent(a.id); open(lib.agents_doc); }}>
               <div className="kit-tile-top"><b>{a.name}</b><span className="ds-pill">{a.group}</span></div>
               <code>{a.id}</code>
               <span className="kit-dim kit-clamp">{a.duty}</span>
@@ -70,7 +74,7 @@ export function KitLibrary({ onOpen, onStats }: {
       {tab === "skills" && (skills.length === 0 ? <span className="kit-dim">{lib.skills.length ? t.noMatch : t.empty}</span> : (
         <div className="kit-lib-grid">
           {skills.map((s) => (
-            <button key={s.slug} type="button" className="kit-tile" disabled={!s.exists} title={s.exists ? s.path : t.missing} onClick={() => open(s.path)}>
+            <button key={s.slug} type="button" {...tile(selectedPath === full(s.path))} disabled={!s.exists} title={s.exists ? s.path : t.missing} onClick={() => open(s.path)}>
               <div className="kit-tile-top"><code>{s.slug}</code>{!s.exists && <span className="ds-pill is-warn">Thiếu</span>}</div>
               <span className="kit-dim kit-clamp">{s.summary}</span>
             </button>
@@ -80,7 +84,7 @@ export function KitLibrary({ onOpen, onStats }: {
       {tab === "rules" && (lib.rules.length === 0 ? <span className="kit-dim">{t.empty}</span> : (
         <div className="kit-lib-grid">
           {lib.rules.map((d) => (
-            <button key={d.path} type="button" className="kit-tile" onClick={() => open(d.path)}>
+            <button key={d.path} type="button" {...tile(selectedPath === full(d.path))} onClick={() => open(d.path)}>
               <b>{d.title}</b>
               <code className="kit-dim">{d.path}</code>
             </button>

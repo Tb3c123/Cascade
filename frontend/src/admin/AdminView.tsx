@@ -14,7 +14,6 @@ interface Props {
   models: ModelCatalog;
   onSaved: (next: OrchestratorSettings) => void;
   onModelsRefreshed: (next: ModelCatalog) => void;
-  onOpenFile: (path: string) => void;
   onClose: () => void;
 }
 
@@ -25,7 +24,7 @@ export function AdminView(p: Props) {
   const open = (next: AdminTab) => { setTab(next); setVisited((v) => new Set(v).add(next)); };
   const panel = (id: AdminTab) => {
     if (id === "storage") return <StoragePage />;
-    if (id === "kit") return <KitPage onOpenFile={p.onOpenFile} />;
+    if (id === "kit") return <KitPage />;
     if (!p.settings) return <p className="empty">{vi.app.loading}</p>;
     return <SettingsPanel settings={p.settings} models={p.models} onSaved={p.onSaved} onModelsRefreshed={p.onModelsRefreshed} />;
   };
