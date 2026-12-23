@@ -70,7 +70,7 @@
   --dur-1: 120ms;
   --dur-2: 180ms;
   --dur-3: 260ms;
-  --sidebar-w: 260px;
+  --sidebar-w: 260px; --rail-w: 44px;
   --topbar-h: 52px;
   --col-w: 860px;
 }

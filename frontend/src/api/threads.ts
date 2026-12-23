@@ -29,8 +29,11 @@ export interface CreateThreadReq {
   preferred_effort?: EffortLevel;
   /** Làm trên nhánh git riêng (worktree) của dự án. */
   worktree?: boolean;
+  /** Thẻ Kanboard mà hội thoại này thực hiện. */
+  kanboard_task_id?: number;
+  kanboard_project_id?: number;
 }
-export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id" | "worktree">>;
+export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id" | "worktree" | "kanboard_task_id" | "kanboard_project_id">>;
 
 function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const u = new URLSearchParams();

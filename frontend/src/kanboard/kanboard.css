@@ -1,0 +1,36 @@
+/* Cascade — Bảng việc toàn màn hình (phủ sidebar + chat, chừa App Rail). */
+.kbv { position: absolute; inset: 0 0 0 var(--rail-w); z-index: 30; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.kbv-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: var(--topbar-h); padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.kbv-head h1 { margin: 0; font-size: var(--fs-md); }
+.kbv-end { margin-left: auto; }
+.kbv-empty { padding: 12px 16px; margin: 0; }
+.kbv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kbv-new { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.kbv input, .kbv select, .kbv textarea { min-width: 0; max-width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+.kbv-row input, .kbv-row textarea { flex: 1 1 180px; }
+.kbv-body { display: flex; flex: 1; min-height: 0; position: relative; }
+.kbv-cols { display: flex; flex: 1; gap: 12px; min-width: 0; padding: 12px 16px; overflow-x: auto; }
+.kbv-col { display: flex; flex-direction: column; gap: 8px; flex: 1 0 240px; max-width: 340px; min-height: 0; padding: 8px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.kbv-col h2 { display: flex; justify-content: space-between; margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.kbv-card { display: flex; flex-direction: column; flex: none; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); }
+.kbv-card.selected { border-color: var(--primary); }
+.kbv-card-open { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.kbv-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; padding: 1px 8px; border-radius: 999px; background: var(--cbg, var(--hover)); font-size: var(--fs-xs); white-space: nowrap; }
+.kbv-chip-title { overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.kbv-chip.running .dot { animation: blink 1s steps(2) infinite; }
+.kbv-muted { margin: 0; color: var(--text-2); font-size: var(--fs-xs); }
+.kbv-warn { margin: 0; color: var(--warn); font-size: var(--fs-xs); }
+.kbv-panel { display: flex; flex-direction: column; flex: none; gap: 10px; width: min(360px, 100%); padding: 12px 14px; overflow-y: auto; border-left: 1px solid var(--border); background: var(--surface); }
+.kbv-panel h2 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.kbv-desc { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.kbv-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.kbv-sec h3 { margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
+.kbv-thread { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.kbv-thread .btn { flex: none; }
+.kbv-comment { font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.att.kb-chip { border-color: var(--primary); color: var(--primary); }
+
+@media (max-width: 768px) {
+  .kbv { inset: var(--rail-w) 0 0 0; }
+  .kbv-panel { position: absolute; inset: 0; width: 100%; border-left: 0; }
+}

@@ -24,6 +24,8 @@ export interface ThreadContextBarProps {
   compactBusy?: boolean;
   kanboardProjectId?: number | null;
   onInjectTask?: (text: string) => void;
+  kanboardTaskId?: number | null;
+  onOpenKanboard?: (taskId: number) => void;
   onCompact?: (cli: CliName) => void;
   onZeroCostRollover?: () => void;
   onWrapUp?: () => void;
@@ -72,6 +74,9 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
             </button>
           );
         })}
+        {p.threadId && p.kanboardTaskId != null && (
+          <button type="button" className="att kb-chip" style={chip} title={vi.context.kanboardTip} onClick={() => p.onOpenKanboard?.(p.kanboardTaskId as number)}>KB #{p.kanboardTaskId}</button>
+        )}
         {p.threadId && p.branch && <WorktreeChip key={p.threadId} threadId={p.threadId} branch={p.branch} />}
         <button type="button" className="ctl ctx-more-btn" aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Thao tác ngữ cảnh" onClick={() => setMoreOpen((o) => !o)}>
           {p.wrapUpRunning && <span className="spin" aria-hidden="true" />}⋯

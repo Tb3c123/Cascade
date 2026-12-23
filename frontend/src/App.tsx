@@ -1,20 +1,24 @@
 import { type CSSProperties, Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { attachSession, createWorkspace, getThread, updateWorkspaceFolder } from "./api";
+import { attachSession, createWorkspace, updateWorkspaceFolder } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
+import { composerProps } from "./composer/composerProps";
 import { useChatStream } from "./chat/useChatStream";
+import { KanboardView } from "./kanboard/KanboardView";
 import { useAutoOpenArtifact } from "./overview/useAutoOpenArtifact";
 const OverviewHost = lazy(() => import("./overview").then((m) => ({ default: m.OverviewHost })));
 const OrchestratorModal = lazy(() => import("./settings/OrchestratorModal").then((m) => ({ default: m.OrchestratorModal })));
 import { getStored } from "./shared/hooks/alertStorage";
+import { BwrapBanner, ErrorToast } from "./shared/AppNotices";
 import { useIdeShortcuts } from "./shared/hooks/useIdeShortcuts";
 import { useThreadAlerts } from "./shared/hooks/useThreadAlerts";
-import { IconX } from "./shared/icons";
 import { useTheme } from "./shared/theme";
 import { vi } from "./shared/vi";
+import { AppRail } from "./sidebar/AppRail";
 import { Sidebar } from "./sidebar/Sidebar";
 import { Topbar } from "./topbar/Topbar";
 import { useAppData } from "./useAppData";
+import { useKanboardRunner } from "./useKanboardRunner";
 import { useRevert } from "./useRevert";
 import { useThreadController } from "./useThreadController";
 import { useWrapUp } from "./useWrapUp";
@@ -51,41 +55,48 @@ export function App() {
     void chat.loadMessages(activeId, resumeId);
   }, [authenticated, ready, activeId, resumeId, chat.loadMessages]);
   const sessions = controller.activeDetail?.native_sessions ?? [];
+  const inject = (text: string) => setDraftInject({ key: Date.now(), text });
+  // Phải đứng sau effect loadMessages ở trên: lượt đầu của "Chạy thẻ này" gửi sau khi thread đã nạp.
+  const runner = useKanboardRunner({ controller, ready, workspaces: data.workspaces, activeWsId, sendTurn: chat.sendTurn, upsert: data.upsertThread, inject, onError: setActionError });
   const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up === true,
     upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
-    inject: (text) => setDraftInject({ key: Date.now(), text }), onError: setActionError, refreshSessions: controller.refreshSessions });
+    inject, onError: setActionError, refreshSessions: controller.refreshSessions });
   const onCloseMenu = useCallback(() => setMenuOpen(false), []);
   const openRight = useCallback((path: string) => { setRightFile({ key: Date.now(), path }); setOverviewOpen(true); }, []);
   useAutoOpenArtifact(chat.messages, chat.streamingMsgId, activeWsId, openRight);
   const onToggleOv = useCallback(() => setOverviewOpen((o) => !o), []);
   const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, onToggleOv);
+  const toggleOverview = () => { if (runner.view === "chat") onToggleOv(); else { runner.setView("chat"); setOverviewOpen(true); } };
+  const selectThread = (id: string) => {
+    alerts.markRead(id);
+    setMenuOpen(false);
+    runner.setView("chat");
+    const go = () => perform(controller.selectThread(id));
+    const doc = document as { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition) doc.startViewTransition(go); else go();
+  };
   const perform = (job: Promise<unknown>) => {
     setActionError("");
     return job.then(() => {}).catch(() => setActionError(vi.errors.generic));
   };
-  const onRevert = useRevert(chat, activeId, perform, (text) => setDraftInject({ key: Date.now(), text }), controller.refreshSessions);
+  const onRevert = useRevert(chat, activeId, perform, inject, controller.refreshSessions);
   const loggedOut = () => {
     setAuthenticated(false);
     setAuthKey((k) => k + 1);
     setSettingsOpen(false);
     setMenuOpen(false);
+    runner.setView("chat");
     void controller.selectThread(null);
   };
-  const [bwrapHidden, setBwrapHidden] = useState(() => { try { return localStorage.getItem("cascade_hide_bwrap") === "1"; } catch { return false; } });
-  const showBwrap = !bwrapHidden && data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit");
+  const needsBwrap = !!data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit");
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
-    {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
+    {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}${runner.view === "kanboard" ? " view-kanboard" : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
+      <AppRail view={runner.view} overviewOpen={overviewOpen} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onToggleOverview={toggleOverview} onSettings={() => setSettingsOpen(true)} />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
-        onSelectThread={(id) => {
-          alerts.markRead(id);
-          setMenuOpen(false);
-          const go = () => perform(controller.selectThread(id));
-          const doc = document as { startViewTransition?: (cb: () => void) => unknown };
-          if (doc.startViewTransition) doc.startViewTransition(go); else go();
-        }}
+        onSelectThread={selectThread}
         onSelectProject={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
@@ -96,12 +107,12 @@ export function App() {
         onOpenSettings={() => setSettingsOpen(true)} onLoggedOut={loggedOut} onOpenFile={(path) => { setMenuOpen(false); openRight(path); }} />
       <main className="main">
         <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={onToggleOv} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
-        {showBwrap && <div aria-live="polite" className="guard-banner warn"><span>{vi.errors.bwrap}</span><button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setBwrapHidden(true); try { localStorage.setItem("cascade_hide_bwrap", "1"); } catch { /* ignore */ } }}><IconX /></button></div>}
+        <BwrapBanner needed={needsBwrap} />
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
             selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
-            onInjectTask: (text) => setDraftInject({ key: Date.now(), text }),
+            onInjectTask: inject, kanboardTaskId: thread?.kanboard_task_id, onOpenKanboard: (taskId: number) => runner.openTask(taskId, thread?.kanboard_project_id),
             nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns, remindTokens: data.settings.context_guard.manual_remind ? data.settings.context_guard.remind_tokens : undefined,
             wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy, compactBusy: wrap.compactBusy,
             onCompact: (c) => void wrap.compact(c), onZeroCostRollover: wrap.quick, onWrapUp: wrap.start,
@@ -120,30 +131,15 @@ export function App() {
           }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId,
-            quotas: data.quotas, worktree: controller.draftWorktree, onWorktree: controller.setDraftWorktree, onQuickTask: (text) => setDraftInject({ key: Date.now(), text }) }}
-          composer={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, onSelectWorkspace: controller.setDraftWorkspaceId, draftInject,
-            mode, cli, tier, model: thread ? (thread.preferred_model ?? "") : controller.draftModel,
-            effort: (thread?.preferred_effort || controller.draftEffort || "medium") as "low" | "medium" | "high",
-            models: data.models, settings: data.settings,
-            busy: !!chat.streamingMsgId, disabled: !ready || chat.loading || wrap.busy,
-            onChangeMode: (m) => thread ? perform(controller.updateThreadPatch({ execution_mode: m })) : controller.setDraftMode(m),
-            onChangeCli: (c) => { if (thread) { void perform(controller.updateThreadPatch({ preferred_cli: c, preferred_model: "" })); } else { controller.setDraftCli(c); controller.setDraftModel(""); } },
-            onChangeTier: (t) => thread ? perform(controller.updateThreadPatch({ preferred_tier: t })) : controller.setDraftTier(t),
-            onChangeModel: (m) => thread ? perform(controller.updateThreadPatch({ preferred_model: m })) : controller.setDraftModel(m),
-            onChangeEffort: (e) => thread ? perform(controller.updateThreadPatch({ preferred_effort: e })) : controller.setDraftEffort(e),
-            ensureThread: controller.ensureThreadForSend, onSend: async (id, req) => {
-              await controller.waitForUpdates();
-              if (!controller.isActiveThread(id)) return false;
-              const ok = await chat.sendTurn(id, req);
-              if (ok) perform(getThread(id).then((detail) => data.upsertThread(detail.thread)));
-              return ok;
-            }, onStop: chat.stop }} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
+            quotas: data.quotas, worktree: controller.draftWorktree, onWorktree: controller.setDraftWorktree, onQuickTask: inject }}
+          composer={composerProps({ controller, chat, data, thread, activeId, activeWsId, mode, cli, tier, draftInject, disabled: !ready || chat.loading || wrap.busy, perform })} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
       </main>
-      <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => setOverviewOpen(false)} onInsertPrompt={(text) => setDraftInject({ key: Date.now(), text })} />}</Suspense>
+      {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
+        onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={() => setSettingsOpen(true)} />}
+      <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => setOverviewOpen(false)} onInsertPrompt={inject} />}</Suspense>
       <Suspense fallback={null}>{settingsOpen && data.settings && <OrchestratorModal open={settingsOpen} settings={data.settings} models={data.models} onClose={() => setSettingsOpen(false)} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} />}</Suspense>
-      {(actionError || controller.error || data.error || chat.streamError) && <div role="alert" className="toast-err">
-        <span style={{ flex: 1 }}>{actionError || controller.error || data.error || chat.streamError}</span>{data.error && <button type="button" className="btn ghost" onClick={data.refresh}>{vi.app.retry}</button>}
-        <button type="button" className="btn icon ghost" aria-label={vi.app.close} onClick={() => { setActionError(""); controller.clearError(); data.clearError(); chat.clearStreamError(); }}><IconX /></button></div>}
+      <ErrorToast message={actionError || controller.error || data.error || chat.streamError} onRetry={data.error ? data.refresh : undefined}
+        onClose={() => { setActionError(""); controller.clearError(); data.clearError(); chat.clearStreamError(); }} />
     </div>}
   </>;
 }

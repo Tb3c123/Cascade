@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, attachSession, createThread, deleteThread, deleteWorkspace, getThread, listRoles, patchThread } from "./api";
-import type { PatchThreadReq } from "./api/threads";
+import type { CreateThreadReq, PatchThreadReq } from "./api/threads";
 // biome-ignore format: compact
 import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
 import { getStored } from "./shared/hooks/alertStorage";
@@ -73,11 +73,11 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     setDraftWorkspaceId(workspaceId);
     void selectThread(null);
   }, [selectThread]);
-  const createAndSelect = async (workspaceId: string | null, title: string = vi.topbar.untitled): Promise<string> => {
+  const createAndSelect = async (workspaceId: string | null, title: string = vi.topbar.untitled, extra?: Partial<CreateThreadReq>): Promise<string> => {
     const version = ++selection.current;
     const row = await createThread({ title, workspace_id: workspaceId, execution_mode: draftMode,
       preferred_cli: draftCli, preferred_tier: draftTier, preferred_model: draftModel, preferred_effort: draftEffort,
-      agent_role: draftRole, skills: [], worktree: draftWorktree && !!workspaceId });
+      agent_role: draftRole, skills: [], worktree: draftWorktree && !!workspaceId, ...extra });
     setDraftWorktree(false);
     upsert(row);
     if (selection.current === version) {

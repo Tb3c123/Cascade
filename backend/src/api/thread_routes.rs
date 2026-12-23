@@ -1,14 +1,10 @@
 //! Thread CRUD routes (list, create, get). Mutations live in thread_actions.rs.
 
-use crate::auth::middleware::AuthSession;
-use crate::auth::{random_hex, unix_now};
+use crate::auth::{middleware::AuthSession, random_hex, unix_now};
 use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
-use crate::{orchestrator::settings::load_settings, session::context_size, state::AppState};
-use crate::workspace::{catalog, roles};
-use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
-use axum::Json;
+use crate::{orchestrator::settings::load_settings, session::context_size, state::AppState, workspace::{catalog, roles}};
+use axum::{extract::{Path, Query, State}, http::StatusCode, Json};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -31,6 +27,8 @@ pub struct CreateThreadReq {
     pub preferred_model: Option<String>,
     pub preferred_effort: Option<String>,
     pub worktree: Option<bool>,
+    pub kanboard_task_id: Option<i64>,
+    pub kanboard_project_id: Option<i64>,
 }
 
 pub fn validate_mode(mode: &str) -> Result<(), AppError> {
@@ -126,6 +124,8 @@ pub async fn create_thread(
         worktree_branch: None,
         created_at: now,
         updated_at: now,
+        kanboard_task_id: req.kanboard_task_id,
+        kanboard_project_id: req.kanboard_project_id,
     };
     let row = crate::worktree::api::create_with(&st, row, req.worktree.unwrap_or(false)).await?;
     Ok((StatusCode::CREATED, Json(row)))

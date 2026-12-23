@@ -1,0 +1,18 @@
+/* Cascade — App Rail 44px và chuyển view Chat / Bảng việc. */
+.app { position: relative; }
+.app-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; min-height: 0; padding: 8px 0; background: var(--bg); border-right: 1px solid var(--border); }
+.rail-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; height: 34px; flex: none; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); cursor: pointer; }
+.rail-btn:hover { background: var(--hover); color: var(--text); }
+.rail-btn[aria-current="page"], .rail-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+.rail-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rail-label { display: none; }
+.rail-end { margin-top: auto; }
+/* Chat chỉ bị che (không gỡ khỏi DOM) để giữ stream, bản nháp và vị trí cuộn. */
+.app.view-kanboard > :is(.sidebar, .main, .right-pane) { visibility: hidden; }
+
+@media (max-width: 768px) {
+  .app-rail { flex-direction: row; justify-content: space-around; padding: 0 6px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .rail-btn { width: auto; height: 40px; padding: 0 8px; }
+  .rail-label { display: inline; font-size: var(--fs-xs); white-space: nowrap; }
+  .rail-end { margin-top: 0; }
+}

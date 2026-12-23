@@ -69,6 +69,7 @@ export const vi = {
     activeTip: (cli: string) => `Phiên ${cli} trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${cli}.`,
     idleTip: (cli: string, next: string) => `Phiên ${cli} đã dùng trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${next}.`,
     attachExisting: "Gắn phiên có sẵn…", attachHint: "Nối luồng này với một phiên CLI đã có (vd. chạy ở terminal) để giữ nguyên ngữ cảnh",
+    kanboardTip: "Mở thẻ Kanboard của hội thoại này",
     sessions: "Phiên gốc", attached: "Đã gắn phiên", external: "Phiên ngoài ứng dụng",
   },
   composer: {

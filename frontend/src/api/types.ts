@@ -1,12 +1,10 @@
-// Kiểu dữ liệu khớp 1-1 với backend/src/api/* (.state/runs/phase3_contract.md).
-// Các interface dưới đây được gom nhiều trường/dòng có chủ đích (giữ tệp <= 140 dòng).
+// Kiểu dữ liệu khớp 1-1 với backend/src/api/* (.state/runs/phase3_contract.md); gom trường/dòng có chủ đích (<= 150 dòng).
 export type CliName = "agy" | "claude" | "codex";
 export type CliPref = "auto" | CliName;
 export type ExecutionMode = "plan" | "edit" | "auto" | "turbo";
 export type EffortLevel = "low" | "medium" | "high" | "xhigh" | "max";
 export type TierName = "light" | "balanced" | "deep" | "orchestrator";
 export type AuthStage = "totp" | "active";
-
 // biome-ignore format: compact
 export interface HealthInfo { ok: boolean; db: string; bwrap_ready: boolean; workspace_root: string }
 // biome-ignore format: compact
@@ -59,7 +57,7 @@ export interface ThreadRow {
   execution_mode: ExecutionMode; agent_role: string; skills: string[];
   preferred_cli: CliPref; preferred_tier: TierName; preferred_model?: string; preferred_effort?: EffortLevel;
   created_at: number; updated_at: number; parent_thread_id: string | null; checkpoint_summary: string | null;
-  has_active_run?: boolean; worktree_branch?: string | null;
+  has_active_run?: boolean; worktree_branch?: string | null; kanboard_task_id?: number | null; kanboard_project_id?: number | null;
 }
 // biome-ignore format: compact
 export interface CliSessionRow {
@@ -122,7 +120,9 @@ export interface KanboardTask { id: number; title: string; description: string; 
 // biome-ignore format: compact
 export interface KanboardComment { id: number; username?: string; comment: string; date_creation: number }
 // biome-ignore format: compact
-export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; error?: string | null }
+export interface LinkedKanboardThread { id: string; title: string; preferred_cli: string; updated_at: number; has_active_run: boolean }
+// biome-ignore format: compact
+export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; linked_threads?: Record<string, LinkedKanboardThread[]>; error?: string | null }
 // biome-ignore format: compact
 export interface FileReadResp { path: string; name: string; kind: "markdown" | "html" | "code" | "image"; lang: string; content: string; total_lines: number; truncated: boolean; age_secs: number }
 // biome-ignore format: compact

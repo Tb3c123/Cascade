@@ -1,9 +1,9 @@
-/* Cascade — Layout (DESIGN.md §5, §8). Desktop 260px + linh hoạt; Mobile <= 768px drawer. */
-.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
+/* Cascade — Layout (DESIGN.md §5, §8). Desktop rail 44px + 260px + linh hoạt; Mobile <= 768px drawer. */
+.app { display: grid; grid-template-columns: var(--rail-w) var(--sidebar-w) minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
 /* Hàng cao đúng bằng màn hình: danh sách dài tự cuộn, không đẩy chân sidebar và ô nhập ra ngoài. */
 .app { grid-template-rows: minmax(0, 1fr); }
 /* Cột phải tự co theo màn hình để khung chat luôn còn ít nhất 360px. */
-.app.has-right { grid-template-columns: var(--sidebar-w) minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - var(--sidebar-w) - 360px)); }
+.app.has-right { grid-template-columns: var(--rail-w) var(--sidebar-w) minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - var(--rail-w) - var(--sidebar-w) - 360px)); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; container: main / inline-size; }
 
 /* ---- Sidebar ---- */
@@ -89,7 +89,7 @@
 
 /* ---- Mobile <= 768px: off-canvas drawer, 100dvh, 0 tràn ngang ---- */
 @media (max-width: 768px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--rail-w) minmax(0, 1fr); }
   .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: min(84vw, 300px); transform: translateX(-100%); transition: transform 200ms var(--ease); padding-top: max(12px, env(safe-area-inset-top)); }
   .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
   .scrim { position: fixed; inset: 0; z-index: 40; width: 100%; border: 0; padding: 0; background: var(--scrim); }
@@ -111,8 +111,8 @@
 }
 @media (min-width: 769px) {
   .scrim { display: none; }
-  .app.sb-collapsed { grid-template-columns: minmax(0, 1fr); }
-  .app.sb-collapsed.has-right { grid-template-columns: minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - 360px)); }
+  .app.sb-collapsed { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .app.sb-collapsed.has-right { grid-template-columns: var(--rail-w) minmax(0, 1fr) clamp(260px, var(--right-w, 380px), calc(100vw - var(--rail-w) - 360px)); }
   .app.sb-collapsed .sidebar { display: none; }
 }
 .chat-drop-zone {

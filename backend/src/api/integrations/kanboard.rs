@@ -1,12 +1,14 @@
 //! Kanboard board/task/comment HTTP endpoints backed by JSON-RPC via python3.
 use crate::auth::middleware::AuthSession;
+use crate::db::{cli_session_repo, thread_repo};
 use crate::error::AppError;
 use crate::state::AppState;
 use crate::workspace::kanboard::{self, KanboardConfig};
 use axum::extract::{Path, Query, State};
 use axum::Json;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use rusqlite::Connection;
+use serde_json::{json, Map, Value};
 
 #[derive(Debug, Deserialize)]
 pub struct BoardQuery {
@@ -18,7 +20,26 @@ pub async fn get_tasks(
     AuthSession(_): AuthSession,
     Query(q): Query<BoardQuery>,
 ) -> Result<Json<Value>, AppError> {
-    Ok(Json(kanboard::get_board(&st.config, q.project_id).await?))
+    let mut board = kanboard::get_board(&st.config, q.project_id).await?;
+    board["linked_threads"] = st.db.run(move |conn| linked_threads(conn, q.project_id)).await?;
+    Ok(Json(board))
+}
+
+/// Map `task_id` (chuỗi) sang các chat đã gắn với thẻ đó.
+fn linked_threads(conn: &Connection, project_id: i64) -> Result<Value, AppError> {
+    let running = cli_session_repo::active_run_thread_ids(conn)?;
+    let mut map = Map::new();
+    for t in thread_repo::list_by_kanboard_project(conn, project_id)? {
+        let Some(task_id) = t.kanboard_task_id else { continue };
+        let item = json!({
+            "id": t.id, "title": t.title, "preferred_cli": t.preferred_cli,
+            "updated_at": t.updated_at, "has_active_run": running.contains(&t.id),
+        });
+        if let Value::Array(items) = map.entry(task_id.to_string()).or_insert_with(|| json!([])) {
+            items.push(item);
+        }
+    }
+    Ok(Value::Object(map))
 }
 
 #[derive(Debug, Deserialize)]

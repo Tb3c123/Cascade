@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS threads (
   preferred_tier TEXT NOT NULL DEFAULT 'balanced'
     CHECK (preferred_tier IN ('light','balanced','deep','orchestrator')),
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  kanboard_task_id INTEGER, kanboard_project_id INTEGER
 );
 CREATE INDEX IF NOT EXISTS threads_updated ON threads(updated_at DESC);
 CREATE TABLE IF NOT EXISTS thread_cli_sessions (
@@ -122,6 +123,8 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "thread_cli_sessions", "ctx_turn", "INTEGER")?;
     ensure_column(conn, "thread_cli_sessions", "ctx_tokens", "INTEGER")?;
     ensure_column(conn, "threads", "turn_base_head", "TEXT")?;
+    ensure_column(conn, "threads", "kanboard_task_id", "INTEGER")?;
+    ensure_column(conn, "threads", "kanboard_project_id", "INTEGER")?;
     let _ = conn.execute_batch(
         "UPDATE threads SET preferred_model = 'gemini-4-hydrogen', preferred_effort = 'medium' \
          WHERE preferred_model = '' AND preferred_cli IN ('agy', 'auto');",
