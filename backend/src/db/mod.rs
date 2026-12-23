@@ -3,6 +3,7 @@
 pub mod auth;
 pub use auth::{attempt_repo, auth_repo};
 pub mod cli_session_repo;
+pub mod crew_repo;
 pub mod ledger_repo;
 pub mod run_repo;
 pub mod schema;

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { type OverviewResp, type WorkerRunEntry, type WorkspaceInfo, getProjectOverview } from "../api";
 import { IconX } from "../shared/icons";
+import { CrewPane } from "./crew/CrewPane";
 import { KanboardDrawer } from "../topbar/KanboardDrawer";
 import { DesignPane } from "./design/DesignPane";
 import { FilePane } from "./FilePane";
 import { OverviewDrawer } from "./OverviewDrawer";
 import { ReviewPane } from "./review/ReviewPane";
 
-export type RightTab = "overview" | "design" | "review" | "kanboard" | "file";
+export type RightTab = "overview" | "design" | "review" | "kanboard" | "file" | "crew";
 
 export interface OverviewHostProps {
   open: boolean;
@@ -34,6 +35,7 @@ const LABELS: Record<RightTab, string> = {
   review: "Review",
   kanboard: "Kanboard",
   file: "File",
+  crew: "Bàn tròn",
 };
 
 // biome-ignore format: Keep OverviewHost compact within line cap.
@@ -119,10 +121,11 @@ export function OverviewHost(p: OverviewHostProps) {
       {active === "overview" && (
         <OverviewDrawer overview={overview} workers={p.workers} viewing={tabs.includes("file") ? filePath : ""}
           onOpenDesign={() => openTab("design")} onOpenReview={() => openTab("review")}
-          onOpenKanboard={() => openTab("kanboard")} onOpenFile={(fp) => { setFilePath(fp); openTab("file"); }} />
+          onOpenKanboard={() => openTab("kanboard")} onOpenCrew={() => openTab("crew")} onOpenFile={(fp) => { setFilePath(fp); openTab("file"); }} />
       )}
       {active === "design" && <DesignPane workspaceId={p.workspaceId} onInsertPrompt={p.onInsertPrompt} />}
       {active === "review" && <ReviewPane workspaceId={p.workspaceId} threadId={p.threadId} running={p.running} onInsertPrompt={p.onInsertPrompt} />}
+      {active === "crew" && <CrewPane key={p.threadId ?? ""} threadId={p.threadId} running={p.running} />}
       {/* key có lần mở: mở lại cùng đường dẫn phải tải nội dung mới. */}
       {active === "file" && filePath && <FilePane key={`${p.workspaceId}:${p.externalFile?.key}:${filePath}`} filePath={filePath} workspaceId={p.workspaceId} onAddComment={p.onInsertPrompt} onOpenFile={setFilePath} />}
       {active === "kanboard" && (

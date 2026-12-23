@@ -1,6 +1,7 @@
 //! Idempotent SQLite DDL for auth, threads, native sessions, usage, and orchestrator.
 use crate::error::AppError;
 use rusqlite::Connection;
+mod crew;
 const CORE_DDL: &str = "
 CREATE TABLE IF NOT EXISTS auth_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -131,6 +132,7 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     );
     crate::worktree::store::init(conn)?;
     crate::storage::linked_ws::init(conn)?;
+    crew::init(conn)?;
     crate::db::ledger_repo::init(conn)
 }
 

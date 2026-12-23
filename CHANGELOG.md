@@ -2,6 +2,10 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.0] — 23/12/2026
+- **Bàn tròn (Crew) v3 — Backend & API:** thêm 3 bảng SQLite (`crew_sessions`, `crew_members`, `crew_messages` tại `db/schema/crew.rs`), ánh xạ tên tiếng Anh cố định theo role (`Arthur`, `Sofia`, `Marcus`, `Elena`, `Devon`, `Lucas`, `Noah`), 5 endpoint `/api/threads/:id/crew…` và trần trao đổi chéo 2 vòng tự leo thang lên `Arthur`.
+- **Tab “Bàn tròn” trong OverviewHost:** sơ đồ SVG động tích hợp Pipeline có mũi tên định hướng chảy đúng chiều gửi → nhận, legend màu CLI ở góc, ghế đang chạy phát sáng / tạm nghỉ mờ dịu, khung LIVE LOG & THINKING gọn 1 dòng/mục và thẻ Kế hoạch phân bổ duyệt trước khi chạy.
+
 ## [0.19.2] — 23/12/2026
 - **Đọc Skill, Agent & Luật 2 cột tại chỗ:** tách `KitPage` thành 2 sub-tab (*Thư viện & Đọc tại chỗ*, *Đồng bộ Git & Dự án*); danh sách trái + khung đọc `KitReader` (`FilePane`) bên phải cuộn độc lập, mở liên kết tệp nội bộ ngay tại chỗ kèm nút **← Quay lại** (không còn văng sang tab Chat).
 
@@ -139,13 +143,5 @@ Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ g
 - Thanh ngữ cảnh hiện nhánh và nút "Gộp vào nhánh chính": fast-forward nếu được, không thì merge commit; xung đột thì hủy gộp và báo tệp để nhờ agent rebase. Thanh bên hiện tên nhánh dưới tên chat; tab Review có thêm phạm vi "Cả nhánh".
 - Xóa chat gỡ worktree và nhánh; nhánh còn việc chưa commit hoặc chưa gộp thì hỏi lại trước. Xóa dự án gỡ worktree nhưng giữ nhánh. Chat tiếp nối (wrap-up) làm tiếp trên cùng worktree.
 
-## [0.8.1] — 20/12/2026
-- Sửa tab Review: các tệp trong diff bị ép dẹt thành vạch mỏng khi có nhiều tệp, không đọc được. Nay mỗi tệp giữ đủ chiều cao và khung tự cuộn.
-
-## [0.8.0] — 20/12/2026
-- Tab Review thành bộ xem diff có ghi chú (`GET /api/git/diff`, cắt 400 KB): chọn phạm vi *Lượt này* / *Chưa commit* / *Commit gần nhất*, kéo chọn nhiều dòng để ghi chú rồi gộp vào ô chat.
-
 ## Cũ hơn
-- Bản 0.5 đến 0.7: `docs/changelog-0.5-0.7.md`.
-- Bản 0.4: `docs/changelog-0.4.md`.
-- Bản 0.3 trở về trước: `docs/changelog-0.3.md`.
+- Bản 0.8: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.

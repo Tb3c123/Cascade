@@ -1,0 +1,36 @@
+/* Bàn tròn: màu CLI và sơ đồ. Mỗi lớp cw-<cli> đặt --cw cho mọi phần tử bên trong. */
+.cw-pane { --cw-blue: #2B7DE9; --cw-cl: #e58e62; --cw-cx: #4cc26b; --cw-ag: #9590f7; }
+[data-theme="light"] .cw-pane { --cw-cl: #a94f26; --cw-cx: #1b7a3a; --cw-ag: #5446d4; }
+.cw-pane > * { flex: none; }
+.cw-claude { --cw: var(--cw-cl); }
+.cw-codex { --cw: var(--cw-cx); }
+.cw-agy { --cw: var(--cw-ag); }
+.cw-lead { --cw: var(--cw-blue); }
+
+.cw-stage { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); padding: 6px; }
+.cw-legend { display: flex; justify-content: flex-end; gap: 8px; font: 600 11px var(--font-mono); color: var(--text-2); }
+.cw-legend b { display: inline-flex; align-items: center; gap: 4px; }
+.cw-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--cw); }
+.cw-svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 4px auto 0; font-family: var(--font-mono); text-anchor: middle; }
+.cw-table { fill: none; stroke: var(--border-strong); stroke-width: 2; opacity: 0.6; }
+
+.cw-face { fill: var(--surface); stroke: var(--cw); stroke-width: 2.2; }
+.cw-ring { fill: var(--cw); opacity: 0.2; transform-box: fill-box; transform-origin: center; animation: cw-pulse 2s ease-in-out infinite; }
+.cw-seat.idle .cw-face { stroke-width: 1.4; stroke-dasharray: 3 3; }
+.cw-seat.idle { opacity: 0.65; }
+.cw-seat.error .cw-face { stroke: var(--danger); }
+.cw-seat.error .cw-state { fill: var(--danger); }
+.cw-name { fill: var(--text); font-size: 8.4px; }
+.cw-role { fill: var(--cw); font-size: 6.8px; }
+.cw-state { fill: var(--cw); font-size: 7.2px; }
+
+.cw-head { fill: var(--cw); }
+.cw-flow { fill: none; stroke: var(--cw); stroke-width: 1.4; stroke-opacity: 0.55; stroke-dasharray: 4 8; }
+.cw-flow.latest { stroke-width: 2.2; stroke-opacity: 1; stroke-dasharray: 5 7; }
+.cw-flow.live { animation: cw-flow 2s linear infinite; }
+.cw-flow.latest.live { animation-duration: 0.9s; }
+.cw-label rect { fill: var(--surface); stroke: var(--cw); }
+.cw-label text { fill: var(--text); font-size: 7.4px; }
+
+@keyframes cw-pulse { 0%, 100% { opacity: 0.12; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.12); } }
+@keyframes cw-flow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }

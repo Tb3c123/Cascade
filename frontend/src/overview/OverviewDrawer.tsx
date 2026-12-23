@@ -8,6 +8,7 @@ export interface OverviewDrawerProps {
   onOpenDesign: () => void;
   onOpenReview: () => void;
   onOpenKanboard: () => void;
+  onOpenCrew: () => void;
   onOpenFile: (path: string) => void;
 }
 
@@ -18,6 +19,7 @@ export function OverviewDrawer({
   onOpenDesign,
   onOpenReview,
   onOpenKanboard,
+  onOpenCrew,
   onOpenFile,
 }: OverviewDrawerProps) {
   const changes = overview?.git_changes ?? [];
@@ -46,6 +48,10 @@ export function OverviewDrawer({
         <button type="button" className="ov-row" onClick={onOpenKanboard}>
           <span>Kanboard</span>
           <span className="ov-badge">Board</span>
+        </button>
+        <button type="button" className="ov-row" onClick={onOpenCrew}>
+          <span>Bàn tròn</span>
+          <span className="ov-badge">Crew</span>
         </button>
       </nav>
       <div className="ov-sec">
