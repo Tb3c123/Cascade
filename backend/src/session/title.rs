@@ -14,16 +14,17 @@ pub fn line(thread: &ThreadRow, request: &str) -> String {
     format!("[{}] {name}", thread.workspace_id.as_deref().filter(|w| !w.is_empty()).unwrap_or("Cascade"))
 }
 
-/// Tên chat tiếp nối: "X" → "X (phần 2)" → "X (phần 3)". "(Tiếp nối)" của bản cũ tính là phần 2.
+/// Tên chat tiếp nối giữ nguyên tên gốc: trim khoảng trắng, cắt mọi hậu tố cũ
+/// `" (Tiếp nối)"` hoặc `" (phần N)"` (N là số nguyên) ở cuối tên.
 pub fn next_part(title: &str) -> String {
-    let title = title.trim();
-    if let Some(base) = title.strip_suffix(" (Tiếp nối)") {
-        return format!("{} (phần 3)", base.trim_end_matches(" (Tiếp nối)"));
-    }
-    let numbered = title.strip_suffix(')').and_then(|t| t.rsplit_once(" (phần "))
-        .and_then(|(base, n)| Some((base, n.parse::<u32>().ok()?)));
-    match numbered {
-        Some((base, n)) => format!("{base} (phần {})", n.saturating_add(1)),
-        None => format!("{title} (phần 2)"),
+    let mut name = title.trim();
+    loop {
+        let numbered = name.strip_suffix(')').and_then(|t| t.rsplit_once(" (phần "))
+            .filter(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+            .map(|(base, _)| base);
+        match name.strip_suffix(" (Tiếp nối)").or(numbered) {
+            Some(base) => name = base.trim_end(),
+            None => return name.to_string(),
+        }
     }
 }

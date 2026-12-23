@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.18.2] — 23/12/2026
+- **Giữ nguyên tên gốc khi rollover:** bỏ hậu tố `(phần N)` tăng dần ở `session::title::next_part`, tự cắt bỏ `(phần N)` hoặc `(Tiếp nối)` nếu thread cũ đang có sẵn.
+
 ## [0.18.1] — 22/12/2026
 - **Popover ngữ cảnh theo giới hạn từng phiên:** backend (`context_size.rs` / `limits.rs`) trả thêm `remind_limit` trong `with_levels`/`levels` theo model và chế độ `%` hoặc thủ công; `ThreadContextPopover` dùng `remind_limit` để vẽ lại thanh tiến độ và hiển thị `đã_dùng/giới_hạn`.
 - **Dọn cảnh báo import Biome:** sắp xếp lại thứ tự import tại `App.tsx`, `OrchestratorModal.tsx` và `ContextGuardEditor.tsx`.

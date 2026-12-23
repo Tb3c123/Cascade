@@ -115,7 +115,7 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     assert!(base.root.join("data").join(rbody["checkpoint_ref"].as_str().unwrap()).is_file());
     let nt = &rbody["new_thread"];
     assert_ne!(nt["id"], tid);
-    assert_eq!(nt["title"], "Test SSE (phần 2)");
+    assert_eq!(nt["title"], "Test SSE");
     assert_eq!(nt["parent_thread_id"], tid);
     assert_eq!(nt["checkpoint_summary"], rbody["summary_lines"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect::<Vec<_>>().join("\n"));
     for key in ["workspace_id", "workspace_path", "execution_mode", "agent_role", "skills", "preferred_cli", "preferred_tier"] {
@@ -140,6 +140,6 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     let (_, _, same) = send(&router, Request::post(format!("/api/threads/{new_id}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(r#"{"create_new_thread":false}"#)).unwrap()).await;
     assert!(same["new_thread"].is_null());
     let (_, _, chained) = send(&router, Request::post(format!("/api/threads/{new_id}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from("{}")).unwrap()).await;
-    assert_eq!(chained["new_thread"]["title"], "Test SSE (phần 3)");
+    assert_eq!(chained["new_thread"]["title"], "Test SSE");
     assert_eq!(chained["new_thread"]["parent_thread_id"], new_id);
 }
