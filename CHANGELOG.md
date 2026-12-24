@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.8] — 24/12/2026
+- **Sửa hiển thị ảnh trong báo cáo HTML trên Safari/sandbox:** chuyển `blob:` sang `data:` URL trong `htmlBridge.ts` (khắc phục lỗi sandbox opaque origin chặn `blob:`) và bỏ giải đường dẫn lặp `.ai/.ai/` khi bấm thumbnail (`FilePane.tsx`).
+
 ## [0.20.7] — 24/12/2026
 - **Xem ảnh trực tiếp trong Báo cáo HTML & Mở tại chỗ (Không Popup):** thêm `overview/htmlBridge.ts` và nâng cấp `FilePane.tsx` tự nạp ảnh nội bộ (`blob:` URL) vào `srcDoc` + cầu nối `postMessage` mở ảnh/tệp ngay trong khung phải kèm nút **← Quay lại** (`htmlBridge.test.mjs`).
 

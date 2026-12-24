@@ -54,7 +54,7 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
     const onMsg = (e: MessageEvent) => {
       if (e.source !== iframeRef.current?.contentWindow) return;
       if (e.data?.type !== "cascade-open" || typeof e.data.href !== "string") return;
-      const next = resolveReportRef(resolved || path, e.data.href);
+      const next = e.data.resolved ? e.data.href : resolveReportRef(resolved || path, e.data.href);
       if (next && next !== current) setHistory((prev) => [...prev, next]);
     };
     window.addEventListener("message", onMsg);

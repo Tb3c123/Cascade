@@ -30,11 +30,20 @@ export function resolveReportRef(reportPath: string, rawHref: string): string | 
 
 /** Chèn bridge bắt click link/ảnh trong iframe báo cáo để mở ngay tại khung phải. */
 export function injectLinkBridge(html: string): string {
-  const bridge = `<script>(function(){document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var a=t.closest("a[href]");if(a){var h=a.getAttribute("href")||"";if(h&&!/^(?:https?:|mailto:|javascript:|#)/i.test(h)){e.preventDefault();window.parent.postMessage({type:"cascade-open",href:h},"*");}return;}var im=t.closest("img[data-cascade-ref]");if(im){e.preventDefault();window.parent.postMessage({type:"cascade-open",href:im.getAttribute("data-cascade-ref")},"*");}});})();</script>`;
+  const bridge = `<script>(function(){document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var a=t.closest("a[href]");if(a){var h=a.getAttribute("href")||"";if(h&&!/^(?:https?:|mailto:|javascript:|#)/i.test(h)){e.preventDefault();window.parent.postMessage({type:"cascade-open",href:h},"*");}return;}var im=t.closest("img[data-cascade-ref]");if(im){e.preventDefault();window.parent.postMessage({type:"cascade-open",href:im.getAttribute("data-cascade-ref"),resolved:true},"*");}});})();</script>`;
   return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${bridge}</body>`) : `${html}${bridge}`;
 }
 
-/** Nạp ảnh nội bộ trong HTML sang blob URL bằng phiên đăng nhập hiện tại. */
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Nạp ảnh nội bộ trong HTML sang data URL (tương thích mọi sandbox/Safari). */
 export async function inlineReportAssets(
   html: string,
   reportPath: string,
@@ -46,25 +55,23 @@ export async function inlineReportAssets(
     const resolved = resolveReportRef(reportPath, raw);
     if (resolved && !refs.has(raw)) refs.set(raw, resolved);
   }
-  const blobs = new Map<string, string>();
-  const created: string[] = [];
+  const dataUrls = new Map<string, string>();
   await Promise.all(
     [...refs.entries()].map(async ([raw, resolved]) => {
       try {
         const res = await fetch(rawWorkspaceFileUrl(resolved, workspaceId), { credentials: "same-origin" });
         if (!res.ok) return;
-        const url = URL.createObjectURL(await res.blob());
-        created.push(url);
-        blobs.set(raw, url);
+        const url = await blobToDataUrl(await res.blob());
+        if (url) dataUrls.set(raw, url);
       } catch {
         // Giữ nguyên src gốc nếu không tải được ảnh nội bộ.
       }
     }),
   );
   const out = html.replace(IMG_SRC_RE, (full, pre, q, src) => {
-    const blob = blobs.get(src);
+    const url = dataUrls.get(src);
     const resolved = refs.get(src);
-    return blob && resolved ? `${pre}${q}${blob}${q} data-cascade-ref=${q}${resolved}${q}` : full;
+    return url && resolved ? `${pre}${q}${url}${q} data-cascade-ref=${q}${resolved}${q}` : full;
   });
-  return { html: injectLinkBridge(out), revoke: () => created.forEach((u) => URL.revokeObjectURL(u)) };
+  return { html: injectLinkBridge(out), revoke: () => {} };
 }
