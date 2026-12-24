@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.2] — 24/12/2026
+- **Trang quản lý Link chia sẻ:** thêm tab **Link chia sẻ** trong `AdminView` (`SharesPage.tsx` + `shares.css`) để tìm kiếm, làm mới và thu hồi từng link hoặc **Thu hồi tất cả** (`DELETE /api/shares` ở `share/mod.rs`, `revoke_all` ở `share/repo.rs`, `evict_all` ở `share/guard.rs`); chỉ quản lý các link đã được bấm chia sẻ từ chat, kiểm chứng 2/2 test `share_flow`.
+
 ## [0.21.1] — 24/12/2026
 - **Siết điều phối chủ động & Lưới an toàn `[CASCADE_SOLO]`:** cập nhật `ORCH_HINT` (`header.rs`) bắt buộc giao ≥1 mảng qua `delegate_to_cli` khi chạm `>=4` tệp mã hoặc `>=2` mảng (không giao phải ghi `Tự làm vì: …`); `cli_budget.rs` + `cascade_context_mcp.py` nhận `caller_cli`/`dispatch_depth`, tính `cooldown_until` vào `warn` và trả `recommended_cli` + `next_action`; `turn_end.rs` + `SoloCard.tsx` gắn thẻ gợi ý **"Giao review cho codex"** khi sửa `>=6` tệp mã không có worker.
 

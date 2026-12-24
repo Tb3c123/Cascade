@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type ShareItem, createShare, listShares, revokeShare } from "../../api";
+import { type ShareItem, createShare, hoursLeft, listShares, revokeShare } from "../../api";
 import { inlineReportAssets } from "../htmlBridge";
 
 interface Props {
@@ -62,8 +62,6 @@ export function ShareBar({ title, sourcePath, rawHtml, workspaceId }: Props) {
     await revokeShare(id).catch(() => {});
     setItems((prev) => prev.filter((x) => x.id !== id));
   };
-
-  const hoursLeft = (exp: number) => Math.max(1, Math.ceil((exp * 1000 - Date.now()) / 3600000));
 
   return (
     <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border)", background: "var(--panel)", display: "grid", gap: 6, fontSize: "var(--fs-xs)" }}>

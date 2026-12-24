@@ -95,6 +95,19 @@ pub fn revoke(conn: &Connection, data_dir: &Path, id: &str) -> Result<bool, AppE
     Ok(changed > 0)
 }
 
+/// Thu hồi toàn bộ link chưa bị thu hồi và xóa snapshot tương ứng.
+pub fn revoke_all(conn: &Connection, data_dir: &Path) -> Result<usize, AppError> {
+    let mut stmt = conn.prepare("UPDATE shared_reports SET revoked = 1 WHERE revoked = 0 RETURNING id")
+        .map_err(|e| AppError::Internal(format!("prepare revoke all: {e}")))?;
+    let ids = stmt.query_map([], |r| r.get::<_, String>(0))
+        .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
+        .map_err(|e| AppError::Internal(format!("revoke all shares: {e}")))?;
+    for id in &ids {
+        let _ = fs::remove_file(snapshot_path(data_dir, id));
+    }
+    Ok(ids.len())
+}
+
 pub fn find_valid(conn: &Connection, token_hash: &str, now: i64) -> Result<Option<(String, i64, bool)>, AppError> {
     conn.query_row(
         "SELECT id, expires_at, revoked FROM shared_reports WHERE token_hash = ?1",

@@ -89,6 +89,12 @@ pub fn put_cached(token_hash: String, entry: CachedShare) {
     g.cache.insert(token_hash, entry);
 }
 
+pub fn evict_all() {
+    let Ok(mut g) = state().lock() else { return; };
+    g.cache.clear();
+    g.order.clear();
+}
+
 pub fn evict_id(id: &str) {
     let Ok(mut g) = state().lock() else { return; };
     g.cache.retain(|_, v| v.id != id);

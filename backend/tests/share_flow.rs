@@ -67,3 +67,46 @@ async fn share_48h_sanitizes_paths_caches_revokes_and_rate_limits() {
     let (gone, _, _) = get_raw(&app.router, &url, "5.6.7.8", None).await;
     assert_eq!(gone, StatusCode::GONE);
 }
+
+#[tokio::test]
+async fn revoke_all_revokes_every_link_and_clears_cache() {
+    let app = new_test_app();
+    let (cookie, csrf, _) = setup_active_session(&app.router).await;
+    let mut urls = Vec::new();
+    for name in ["a", "b"] {
+        let body = json!({ "title": name, "source_path": format!(".ai/{name}.html"), "html": "<p>Ok</p>" });
+        let req = Request::post("/api/shares")
+            .header(header::COOKIE, &cookie)
+            .header("x-csrf-token", &csrf)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let (st, _, out) = send(&app.router, req).await;
+        assert_eq!(st, StatusCode::OK, "{out}");
+        urls.push(out["url"].as_str().unwrap().to_string());
+    }
+    // Mở trước để nạp cache RAM, kiểm tra thu hồi có xóa cache.
+    for url in &urls {
+        assert_eq!(get_raw(&app.router, url, "7.7.7.7", None).await.0, StatusCode::OK);
+    }
+
+    let list = Request::get("/api/shares").header(header::COOKIE, &cookie).body(Body::empty()).unwrap();
+    let (st, _, out) = send(&app.router, list).await;
+    assert_eq!(st, StatusCode::OK, "{out}");
+    assert_eq!(out["items"].as_array().unwrap().len(), 2, "{out}");
+
+    let anon = Request::delete("/api/shares").body(Body::empty()).unwrap();
+    assert!(send(&app.router, anon).await.0.is_client_error());
+
+    let del = Request::delete("/api/shares")
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .body(Body::empty())
+        .unwrap();
+    let (st, _, out) = send(&app.router, del).await;
+    assert_eq!(st, StatusCode::OK, "{out}");
+    assert_eq!(out, json!({ "ok": true, "revoked": 2 }));
+    for url in &urls {
+        assert_eq!(get_raw(&app.router, url, "7.7.7.7", None).await.0, StatusCode::GONE);
+    }
+}

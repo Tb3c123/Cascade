@@ -31,7 +31,7 @@ pub struct ListQuery {
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/shares", get(list).post(create))
+        .route("/api/shares", get(list).post(create).delete(revoke_all))
         .route("/api/shares/:id", delete(revoke))
         .route("/r/:token", get(view_public))
 }
@@ -56,6 +56,14 @@ async fn revoke(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id
     let dir = st.config.data_dir.clone();
     let ok = st.db.run(move |c| repo::revoke(c, &dir, &id)).await?;
     Ok(Json(json!({ "ok": ok })))
+}
+
+async fn revoke_all(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
+    let dir = st.config.data_dir.clone();
+    let count = st.db.run(move |c| repo::revoke_all(c, &dir)).await?;
+    // Xóa cache sau khi DB đã cập nhật để lượt xem xen giữa không nạp lại bản cũ.
+    guard::evict_all();
+    Ok(Json(json!({ "ok": true, "revoked": count })))
 }
 
 fn rate_limited() -> Response {

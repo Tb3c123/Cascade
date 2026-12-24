@@ -1,0 +1,10 @@
+/* Cascade — Tab Quản trị "Link chia sẻ". */
+.shr-page { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; width: 100%; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.shr-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.shr-search { flex: 1 1 220px; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); color: var(--text); font-size: var(--fs-sm); }
+.shr-bar .btn:disabled, .shr-row .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.shr-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.shr-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.shr-info { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.shr-badge { display: inline-block; padding: 1px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shr-meta { margin-top: 4px; color: var(--text-3); font-size: var(--fs-xs); }

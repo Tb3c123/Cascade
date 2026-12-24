@@ -15,12 +15,20 @@ export async function createShare(title: string, sourcePath: string, html: strin
   });
 }
 
-export async function listShares(sourcePath: string): Promise<ShareItem[]> {
-  const q = new URLSearchParams({ source_path: sourcePath });
-  const data = await apiFetch<{ items: ShareItem[] }>(`/api/shares?${q.toString()}`);
+/** Bỏ trống `sourcePath` để lấy toàn bộ link đang hoạt động. */
+export async function listShares(sourcePath?: string): Promise<ShareItem[]> {
+  const q = sourcePath ? `?${new URLSearchParams({ source_path: sourcePath }).toString()}` : "";
+  const data = await apiFetch<{ items: ShareItem[] }>(`/api/shares${q}`);
   return data.items ?? [];
 }
 
 export async function revokeShare(id: string): Promise<void> {
   await apiFetch(`/api/shares/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+export async function revokeAllShares(): Promise<{ ok: boolean; revoked: number }> {
+  return apiFetch("/api/shares", { method: "DELETE" });
+}
+
+/** Số giờ còn lại (làm tròn lên, tối thiểu 1) từ mốc hết hạn tính bằng giây. */
+export const hoursLeft = (expiresAt: number): number => Math.max(1, Math.ceil((expiresAt * 1000 - Date.now()) / 3600000));

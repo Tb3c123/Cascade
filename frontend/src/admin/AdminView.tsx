@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { ModelCatalog, OrchestratorSettings } from "../api";
 import { KitPage } from "../kit/KitPage";
+import { SharesPage } from "../overview/artifacts/SharesPage";
 import { SettingsPanel } from "../settings/SettingsPanel";
 import { vi } from "../shared/vi";
 import { StoragePage } from "../storage/StoragePage";
 import "./admin.css";
 
-const TABS = [["settings", "Cài đặt AI"], ["storage", "Hội thoại & Lưu trữ"], ["kit", "Nguồn kiến thức"]] as const;
+const TABS = [["settings", "Cài đặt AI"], ["storage", "Hội thoại & Lưu trữ"], ["kit", "Nguồn kiến thức"], ["shares", "Link chia sẻ"]] as const;
 type AdminTab = (typeof TABS)[number][0];
 
 interface Props {
@@ -25,6 +26,7 @@ export function AdminView(p: Props) {
   const panel = (id: AdminTab) => {
     if (id === "storage") return <StoragePage />;
     if (id === "kit") return <KitPage />;
+    if (id === "shares") return <SharesPage />;
     if (!p.settings) return <p className="empty">{vi.app.loading}</p>;
     return <SettingsPanel settings={p.settings} models={p.models} onSaved={p.onSaved} onModelsRefreshed={p.onModelsRefreshed} />;
   };
