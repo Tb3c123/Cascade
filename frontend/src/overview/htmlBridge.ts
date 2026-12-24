@@ -14,18 +14,19 @@ export function resolveReportRef(reportPath: string, rawHref: string): string | 
   if (!clean) return null;
   if (clean.startsWith("/")) return clean;
   const base = reportPath.includes("/") ? reportPath.slice(0, reportPath.lastIndexOf("/")) : "";
+  const abs = base.startsWith("/");
   const parts = (base ? `${base}/${clean}` : clean).split("/");
   const stack: string[] = [];
   for (const seg of parts) {
     if (!seg || seg === ".") continue;
     if (seg === "..") {
       if (stack.length > 0 && stack[stack.length - 1] !== "..") stack.pop();
-      else stack.push("..");
+      else if (!abs) stack.push("..");
     } else {
       stack.push(seg);
     }
   }
-  return stack.join("/");
+  return `${abs ? "/" : ""}${stack.join("/")}`;
 }
 
 /** Chèn bridge bắt click link/ảnh trong iframe báo cáo để mở ngay tại khung phải. */

@@ -18,6 +18,14 @@ test("resolveReportRef chuẩn hóa link file:// và đường dẫn tương đ�
   assert.equal(resolveReportRef(".ai/REPORT-gd3.html", "../docs/SPEC.md#sec"), "docs/SPEC.md");
   assert.equal(resolveReportRef(".ai/REPORT-gd3.html", "https://example.com/a.png"), null);
   assert.equal(resolveReportRef(".ai/REPORT-gd3.html", "#section"), null);
+  assert.equal(
+    resolveReportRef("/mnt/disk1/Workspace/Wedding/.ai/REPORT.html", "screenshots/a.png"),
+    "/mnt/disk1/Workspace/Wedding/.ai/screenshots/a.png",
+  );
+  assert.equal(
+    resolveReportRef("/mnt/disk1/Workspace/Wedding/.ai/REPORT.html", "../docs/a.png"),
+    "/mnt/disk1/Workspace/Wedding/docs/a.png",
+  );
 });
 
 test("injectLinkBridge chèn script postMessage trước </body>", () => {

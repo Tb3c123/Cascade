@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.12] — 24/12/2026
+- **Giữ dấu `/` đầu cho đường dẫn tuyệt đối trong báo cáo HTML:** sửa `resolveReportRef` tại `overview/htmlBridge.ts` giữ `/` đầu khi mở báo cáo bằng đường dẫn tuyệt đối từ khung Chat, tránh tìm sai ảnh rời; bổ sung test trong `htmlBridge.test.mjs`.
+
 ## [0.20.11] — 24/12/2026
 - **Nâng trần đọc tệp báo cáo HTML & ảnh:** `file_reader.rs` nâng trần riêng cho `.html/.htm` lên **4 MB / 6000 dòng** (thay vì cắt 256 KB như code thường) và ảnh raw lên **10 MB**, giữ nguyên trần 256 KB / 1500 dòng cho tệp mã; thêm test trong `file_reader_tests.rs`.
 
