@@ -132,5 +132,11 @@ pub fn post_message(conn: &Connection, session_id: &str, from_name: &str, to_nam
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![msg.id, msg.session_id, msg.seq, msg.from_name, msg.to_name, msg.kind, msg.round_no, msg.content, msg.created_at],
     ).map_err(db_err)?;
+    if msg.kind == "done" && msg.from_name == LEAD {
+        conn.execute(
+            "UPDATE crew_sessions SET status = 'done', updated_at = ?2 WHERE id = ?1 AND status IN ('proposed', 'active')",
+            params![session_id, now],
+        ).map_err(db_err)?;
+    }
     Ok((msg, escalated))
 }

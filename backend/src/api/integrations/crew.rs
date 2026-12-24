@@ -81,12 +81,22 @@ pub(super) async fn do_propose(st: &AppState, id: String, req: PlanInput) -> Res
 }
 
 pub(super) async fn do_message(st: &AppState, id: String, req: MessageReq) -> Result<MessageRes, AppError> {
-    st.db.run(move |conn| {
+    let tid = id.clone();
+    let (message, escalated, kb_note) = st.db.run(move |conn| {
         let sid = session_of(conn, &id, req.session_id)?;
         let (message, escalated) = crew_repo::post_message(
             conn, &sid, &req.from_name, &req.to_name, &req.kind, &req.content, unix_now())?;
-        Ok(MessageRes { message, escalated })
-    }).await
+        let kb_note = if message.kind == "done" && message.from_name == crew_repo::LEAD {
+            let kb = thread_repo::get_thread(conn, &id)?.and_then(|t| t.kanboard_task_id);
+            kb.zip(crew_repo::get_latest(conn, &id)?).map(|(task_id, s)| (task_id, format!(
+                "Bàn tròn xong: {} ({} ghế, {} tin, ước lượng {:.1}% quota 5h, thread {}).",
+                s.session.title, s.members.len(), s.messages.len(), s.session.est_quota_pct, tid
+            )))
+        } else { None };
+        Ok((message, escalated, kb_note))
+    }).await?;
+    if let Some((task_id, note)) = kb_note { super::crew_merge::spawn_kb_comment(st.config.clone(), task_id, note); }
+    Ok(MessageRes { message, escalated })
 }
 
 pub(super) async fn do_member(st: &AppState, id: String, name: String, req: MemberReq) -> Result<CrewSnapshot, AppError> {

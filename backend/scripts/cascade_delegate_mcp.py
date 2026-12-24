@@ -42,7 +42,8 @@ def start_delegate(payload, wait_secs=None):
         _JOBS[job_id] = box
 
     def run():
-        data, err = post_internal("", payload, 600)
+        body = {**payload, "dispatch_depth": int(E("CASCADE_DISPATCH_DEPTH", "0") or 0)}
+        data, err = post_internal("", body, 600)
         box["result"] = err if err else data.get("text", "")
         ev.set()
 

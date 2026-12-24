@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.9] — 24/12/2026
+- **Tự chốt Bàn tròn & Mở quyền `get_cli_budget`/`crew_*` khi dispatch chéo:** `crew_repo::post_message` + `crew::do_message` tự chuyển session sang `done` (và ghi bình luận Kanboard) khi `Arthur` gửi `kind="done"`; `target_dispatch.rs` giữ `internal_token` ở `dispatch_depth=1` để dùng `get_cli_budget`/`crew_*`, còn `delegate.rs` chặn `delegate_to_cli` lồng nhau; nới `shared/tools/html_report/check.py` cho ảnh tương đối trong `.ai/`.
+
 ## [0.20.8] — 24/12/2026
 - **Sửa hiển thị ảnh trong báo cáo HTML trên Safari/sandbox:** chuyển `blob:` sang `data:` URL trong `htmlBridge.ts` (khắc phục lỗi sandbox opaque origin chặn `blob:`) và bỏ giải đường dẫn lặp `.ai/.ai/` khi bấm thumbnail (`FilePane.tsx`).
 

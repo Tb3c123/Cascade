@@ -51,4 +51,9 @@ async fn mcp_flow_caps_packets_estimates_quota_and_feeds_kanboard() {
     let map = app.db.run(|c| latest_by_task(c, 6)).await.unwrap();
     assert_eq!((&map["156"]["working_count"], &map["156"]["member_count"]), (&json!(1), &json!(2)));
     assert_eq!((&map["156"]["status"], &map["156"]["title"]), (&json!("proposed"), &json!("API")));
+
+    let done = json!({ "thread_id": "t", "from_name": "Arthur", "to_name": "Arthur", "kind": "done", "content": "Xong" });
+    assert_eq!(call(&router, &token, "send", done).await.0, StatusCode::OK);
+    let done_map = app.db.run(|c| latest_by_task(c, 6)).await.unwrap();
+    assert_eq!(done_map["156"]["status"], "done");
 }

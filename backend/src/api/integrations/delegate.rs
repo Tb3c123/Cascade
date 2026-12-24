@@ -36,6 +36,8 @@ pub struct DelegateReq {
     pub workspace_id: String,
     pub tier: Option<String>,
     pub task_group: Option<String>,
+    #[serde(default)]
+    pub dispatch_depth: u32,
 }
 
 pub async fn delegate_cli(
@@ -46,6 +48,9 @@ pub async fn delegate_cli(
     let tok = headers.get("x-internal-token").and_then(|v| v.to_str().ok()).unwrap_or("");
     if tok != st.internal_token {
         return Err(AppError::Unauthorized("Invalid internal token".into()));
+    }
+    if req.dispatch_depth >= 1 {
+        return Err(AppError::Forbidden("Không cho phép delegate lồng nhau ở phiên dispatch.".into()));
     }
     let worker_id = format!("w-{}", WORKER_SEQ.fetch_add(1, Ordering::Relaxed));
     let ch = (!req.run_id.is_empty()).then(|| st.runs.get(&req.run_id)).flatten();

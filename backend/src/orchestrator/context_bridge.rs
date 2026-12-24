@@ -48,6 +48,7 @@ fn mcp_env(config: &AppConfig, spec: &RunSpec) -> Value {
         "CASCADE_THREAD_ID": spec.thread_id,
         "CASCADE_INTERNAL_URL": format!("http://127.0.0.1:{}/internal/delegate", config.port),
         "CASCADE_INTERNAL_TOKEN": spec.internal_token,
+        "CASCADE_DISPATCH_DEPTH": spec.dispatch_depth,
         "CASCADE_RUN_ID": spec.run_id,
         "CASCADE_ACTIVE_MSG_ID": spec.message_id,
         "CASCADE_CLI": spec.cli,
