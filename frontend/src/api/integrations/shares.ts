@@ -6,6 +6,7 @@ export interface ShareItem {
   source_path: string;
   expires_at: number;
   created_at: number;
+  url?: string | null;
 }
 
 export async function createShare(title: string, sourcePath: string, html: string): Promise<{ item: ShareItem; url: string }> {

@@ -1,4 +1,5 @@
 //! Lưu trữ & dọn dẹp snapshot báo cáo HTML chia sẻ (TTL 48h, che đường dẫn máy chủ).
+use super::seal;
 use crate::auth::random_hex;
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -17,6 +18,8 @@ pub struct ShareItem {
     pub source_path: String,
     pub expires_at: i64,
     pub created_at: i64,
+    /// `/r/<token>`; `None` với link tạo trước 0.21.3.
+    pub url: Option<String>,
 }
 
 pub fn hash_token(token: &str) -> String {
@@ -55,7 +58,7 @@ pub fn purge_expired(conn: &Connection, data_dir: &Path, now: i64) {
     let _ = conn.execute("DELETE FROM shared_reports WHERE expires_at <= ?1 OR revoked = 1", params![now]);
 }
 
-pub fn create(conn: &Connection, data_dir: &Path, title: &str, source_path: &str, html: &str, now: i64) -> Result<(ShareItem, String), AppError> {
+pub fn create(conn: &Connection, data_dir: &Path, key: &[u8; 32], title: &str, source_path: &str, html: &str, now: i64) -> Result<ShareItem, AppError> {
     let clean = sanitize_html(html);
     if clean.len() > MAX_HTML_BYTES {
         return Err(AppError::PayloadTooLarge("Báo cáo chia sẻ vượt quá 4 MB.".into()));
@@ -71,20 +74,26 @@ pub fn create(conn: &Connection, data_dir: &Path, title: &str, source_path: &str
     }
     fs::write(&file, clean.as_bytes()).map_err(|e| AppError::Internal(format!("write share: {e}")))?;
     conn.execute(
-        "INSERT INTO shared_reports (id, token_hash, title, source_path, expires_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-        params![id, thash, title.trim(), source_path, expires_at, now],
+        "INSERT INTO shared_reports (id, token_hash, title, source_path, expires_at, created_at, token_enc) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![id, thash, title.trim(), source_path, expires_at, now, seal::seal(key, &id, &token)],
     ).map_err(|e| AppError::Internal(format!("insert share: {e}")))?;
-    Ok((ShareItem { id, title: title.trim().into(), source_path: source_path.into(), expires_at, created_at: now }, token))
+    let url = Some(format!("/r/{token}"));
+    Ok(ShareItem { id, title: title.trim().into(), source_path: source_path.into(), expires_at, created_at: now, url })
 }
 
-pub fn list_active(conn: &Connection, source_path: Option<&str>, now: i64) -> Result<Vec<ShareItem>, AppError> {
-    let sql = "SELECT id, title, source_path, expires_at, created_at FROM shared_reports
+pub fn list_active(conn: &Connection, key: &[u8; 32], source_path: Option<&str>, now: i64) -> Result<Vec<ShareItem>, AppError> {
+    let sql = "SELECT id, title, source_path, expires_at, created_at, token_enc FROM shared_reports
                WHERE revoked = 0 AND expires_at > ?1 AND (?2 IS NULL OR source_path = ?2)
                ORDER BY created_at DESC LIMIT 20";
     let mut stmt = conn.prepare(sql).map_err(|e| AppError::Internal(format!("prepare list shares: {e}")))?;
-    let rows = stmt.query_map(params![now, source_path], |r| Ok(ShareItem {
-        id: r.get(0)?, title: r.get(1)?, source_path: r.get(2)?, expires_at: r.get(3)?, created_at: r.get(4)?,
-    })).map_err(|e| AppError::Internal(format!("query list shares: {e}")))?;
+    let rows = stmt.query_map(params![now, source_path], |r| {
+        let id: String = r.get(0)?;
+        let token = r.get::<_, Option<String>>(5)?.and_then(|enc| seal::open(key, &id, &enc));
+        Ok(ShareItem {
+            id, title: r.get(1)?, source_path: r.get(2)?, expires_at: r.get(3)?, created_at: r.get(4)?,
+            url: token.map(|t| format!("/r/{t}")),
+        })
+    }).map_err(|e| AppError::Internal(format!("query list shares: {e}")))?;
     rows.collect::<Result<Vec<_>, _>>().map_err(|e| AppError::Internal(format!("collect shares: {e}")))
 }
 

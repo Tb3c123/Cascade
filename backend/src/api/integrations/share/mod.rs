@@ -1,6 +1,7 @@
 //! API chia sẻ báo cáo HTML 48h (0 mật khẩu) + endpoint công khai `/r/:token` chống DDoS.
 mod guard;
 mod repo;
+mod seal;
 
 use crate::auth::middleware::AuthSession;
 use crate::auth::unix_now;
@@ -42,12 +43,15 @@ async fn create(State(st): State<AppState>, AuthSession(_): AuthSession, Json(re
     }
     let title = if req.title.trim().is_empty() { "Báo cáo Cascade".into() } else { req.title };
     let dir = st.config.data_dir.clone();
-    let (item, token) = st.db.run(move |c| repo::create(c, &dir, &title, &req.source_path, &req.html, unix_now())).await?;
-    Ok(Json(json!({ "item": item, "url": format!("/r/{token}") })))
+    let key = st.config.master_key;
+    let item = st.db.run(move |c| repo::create(c, &dir, &key, &title, &req.source_path, &req.html, unix_now())).await?;
+    let url = item.url.clone();
+    Ok(Json(json!({ "item": item, "url": url })))
 }
 
 async fn list(State(st): State<AppState>, AuthSession(_): AuthSession, Query(q): Query<ListQuery>) -> Result<Json<Value>, AppError> {
-    let items = st.db.run(move |c| repo::list_active(c, q.source_path.as_deref(), unix_now())).await?;
+    let key = st.config.master_key;
+    let items = st.db.run(move |c| repo::list_active(c, &key, q.source_path.as_deref(), unix_now())).await?;
     Ok(Json(json!({ "items": items })))
 }
 

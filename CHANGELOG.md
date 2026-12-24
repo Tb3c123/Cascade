@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.3] — 24/12/2026
+- **Mở xem & Chép lại link trong Quản trị Link chia sẻ:** bổ sung cột `token_enc` trong `shared_reports` (`HMAC-SHA256(master_key, id)` tại `share/seal.rs`), `GET /api/shares` trả thêm `url` (`/r/<token>`, trả `null` với link cũ trước 0.21.3); thêm nút **Mở xem** và **Chép link** (kèm phản hồi *Đã chép*) tại `SharesPage.tsx`.
+
 ## [0.21.2] — 24/12/2026
 - **Trang quản lý Link chia sẻ:** thêm tab **Link chia sẻ** trong `AdminView` (`SharesPage.tsx` + `shares.css`) để tìm kiếm, làm mới và thu hồi từng link hoặc **Thu hồi tất cả** (`DELETE /api/shares` ở `share/mod.rs`, `revoke_all` ở `share/repo.rs`, `evict_all` ở `share/guard.rs`); chỉ quản lý các link đã được bấm chia sẻ từ chat, kiểm chứng 2/2 test `share_flow`.
 

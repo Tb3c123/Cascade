@@ -3,12 +3,14 @@ import { type ShareItem, hoursLeft, listShares, revokeAllShares, revokeShare } f
 import "./shares.css";
 
 const EMPTY = "Chưa có link chia sẻ nào đang hoạt động. Chỉ các báo cáo được bấm Chia sẻ trong chat mới xuất hiện tại đây.";
+const NO_URL = "Link tạo trước 0.21.3 không lưu URL";
 
-/** Tab Quản trị: xem và thu hồi mọi link chia sẻ báo cáo đang hoạt động. */
+/** Tab Quản trị: xem, mở lại, chép và thu hồi mọi link chia sẻ báo cáo đang hoạt động. */
 export function SharesPage() {
   const [items, setItems] = useState<ShareItem[] | null>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copiedId, setCopiedId] = useState("");
   const [err, setErr] = useState("");
 
   const run = useCallback(async (task: () => Promise<void>, fallback: string) => {
@@ -42,6 +44,18 @@ export function SharesPage() {
     }, "Không thu hồi được các link.");
   };
 
+  const onCopy = async (it: ShareItem) => {
+    if (!it.url) return;
+    try {
+      const full = new URL(it.url, window.location.origin).href;
+      await navigator.clipboard.writeText(full);
+      setCopiedId(it.id);
+      window.setTimeout(() => setCopiedId((cur) => (cur === it.id ? "" : cur)), 2000);
+    } catch {
+      setErr("Không sao chép được link vào clipboard.");
+    }
+  };
+
   const needle = query.trim().toLowerCase();
   const shown = items?.filter((x) => `${x.title}\n${x.source_path}`.toLowerCase().includes(needle)) ?? [];
 
@@ -63,7 +77,17 @@ export function SharesPage() {
               <b>{it.title}</b> <span className="shr-badge">Còn ~{hoursLeft(it.expires_at)}g</span>
               <div className="shr-meta">Nguồn: <code>{it.source_path}</code> · ID: <code>{it.id}</code></div>
             </div>
-            <button type="button" className="btn outline" disabled={busy} aria-label={`Thu hồi link ${it.title} (${it.id})`} onClick={() => void onRevoke(it.id)}>Thu hồi</button>
+            <div className="shr-actions">
+              {it.url ? (
+                <a className="btn outline pri" href={it.url} target="_blank" rel="noopener noreferrer" aria-label={`Mở xem ${it.title}`}>Mở xem</a>
+              ) : (
+                <button type="button" className="btn outline" disabled title={NO_URL}>Mở xem</button>
+              )}
+              <button type="button" className="btn outline" disabled={busy || !it.url} title={it.url ? undefined : NO_URL} aria-label={`Chép link ${it.title}`} onClick={() => void onCopy(it)}>
+                {copiedId === it.id ? "Đã chép" : "Chép link"}
+              </button>
+              <button type="button" className="btn outline danger" disabled={busy} aria-label={`Thu hồi link ${it.title} (${it.id})`} onClick={() => void onRevoke(it.id)}>Thu hồi</button>
+            </div>
           </li>
         ))}
       </ul>

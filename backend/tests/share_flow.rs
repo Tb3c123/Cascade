@@ -73,6 +73,7 @@ async fn revoke_all_revokes_every_link_and_clears_cache() {
     let app = new_test_app();
     let (cookie, csrf, _) = setup_active_session(&app.router).await;
     let mut urls = Vec::new();
+    let mut ids = Vec::new();
     for name in ["a", "b"] {
         let body = json!({ "title": name, "source_path": format!(".ai/{name}.html"), "html": "<p>Ok</p>" });
         let req = Request::post("/api/shares")
@@ -84,6 +85,7 @@ async fn revoke_all_revokes_every_link_and_clears_cache() {
         let (st, _, out) = send(&app.router, req).await;
         assert_eq!(st, StatusCode::OK, "{out}");
         urls.push(out["url"].as_str().unwrap().to_string());
+        ids.push(out["item"]["id"].as_str().unwrap().to_string());
     }
     // Mở trước để nạp cache RAM, kiểm tra thu hồi có xóa cache.
     for url in &urls {
@@ -94,6 +96,21 @@ async fn revoke_all_revokes_every_link_and_clears_cache() {
     let (st, _, out) = send(&app.router, list).await;
     assert_eq!(st, StatusCode::OK, "{out}");
     assert_eq!(out["items"].as_array().unwrap().len(), 2, "{out}");
+    // Danh sách trả đúng link đã cấp lúc tạo và link đó mở được.
+    for item in out["items"].as_array().unwrap() {
+        let i = ids.iter().position(|id| item["id"] == id.as_str()).unwrap();
+        assert_eq!(item["url"], urls[i].as_str(), "{item}");
+        assert_eq!(get_raw(&app.router, item["url"].as_str().unwrap(), "8.8.8.8", None).await.0, StatusCode::OK);
+    }
+
+    // Bản ghi từ 0.21.2 (token_enc NULL) trả url null.
+    let old = ids[0].clone();
+    app.db.run(move |c| Ok(c.execute("UPDATE shared_reports SET token_enc = NULL WHERE id = ?1", [old]).unwrap())).await.unwrap();
+    let list = Request::get("/api/shares").header(header::COOKIE, &cookie).body(Body::empty()).unwrap();
+    let (_, _, out) = send(&app.router, list).await;
+    for item in out["items"].as_array().unwrap() {
+        assert_eq!(item["url"].is_null(), item["id"] == ids[0].as_str(), "{item}");
+    }
 
     let anon = Request::delete("/api/shares").body(Body::empty()).unwrap();
     assert!(send(&app.router, anon).await.0.is_client_error());

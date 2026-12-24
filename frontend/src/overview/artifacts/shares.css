@@ -8,3 +8,6 @@
 .shr-info { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
 .shr-badge { display: inline-block; padding: 1px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .shr-meta { margin-top: 4px; color: var(--text-3); font-size: var(--fs-xs); }
+.shr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.shr-actions a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.shr-actions .btn.pri { border-color: var(--accent, #2B7DE9); color: var(--accent, #2B7DE9); }
