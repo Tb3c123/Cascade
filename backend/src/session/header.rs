@@ -9,7 +9,12 @@ pub const END: &str = "[/Cascade Context]";
 
 // Câu cũ chỉ kể "điều tra, đề xuất" nên việc code xong bị coi là trả lời thường: nói rõ khi nào bắt buộc có báo cáo.
 pub const HTML_HINT: &str = "\nXong việc có sửa mã, phát hành, điều tra hoặc sự cố thì viết báo cáo .ai/REPORT-<việc>.html (kế hoạch: .ai/PLAN-<việc>.html) theo kỹ năng html-report TRƯỚC khi trả lời, rồi chỉ tóm tắt và nhắc đường dẫn trong chat. Chỉ hỏi đáp ngắn mới trả lời thẳng bằng chữ.";
-pub const ORCH_HINT: &str = "\nĐiều phối chủ động (bắt buộc): việc nhỏ (hỏi đáp, tra cứu, đọc 1 file) thì tự làm. Việc vừa/lớn (từ 2 file trở lên, sửa tính năng, review, test, việc nhiều bước) BẮT BUỘC gọi MCP tool get_cli_budget để kiểm tra gói/quota/usage. Nếu kế hoạch có ≥2 mảng độc lập (vd: backend+frontend, mã+QA/docs), chủ động đánh giá và gọi crew_propose (Lean Crew: QA/docs gói light, chờ PO duyệt trước khi thực thi); ngược lại điều phối đơn qua delegate_to_cli(cli=\"auto\" hoặc \"claude\"/\"codex\", tier=light|balanced|deep|orchestrator, task_group=architecture|backend|frontend|qa|review|docs). Nếu chính bạn đang nhận việc được giao (tin nhắn mở đầu [Dispatch → …]) thì tự làm, không giao tiếp.";
+pub const ORCH_HINT: &str = "\nĐiều phối (bắt buộc):\
+\n- Việc nhỏ (<=3 tệp mã, hỏi đáp, tra cứu): tự làm.\
+\n- Từ 4 tệp mã hoặc >=2 mảng (vd: backend+frontend, mã+QA/docs): BẮT BUỘC giao ít nhất 1 mảng qua MCP tool delegate_to_cli TRƯỚC khi sửa file (cli=\"auto\"|\"claude\"|\"codex\", tier=light|balanced|deep|orchestrator, task_group=architecture|backend|frontend|qa|review|docs). get_cli_budget chỉ để chọn CLI, gọi nó chưa phải là đã giao.\
+\n- Nếu không giao, ghi 1 dòng `Tự làm vì: …`.\
+\n- Chỉ dùng crew_propose khi có >=3 vai độc lập hoặc PO yêu cầu (chờ PO duyệt trước khi thực thi).\
+\n- Ngoại lệ: nếu chính bạn đang nhận việc được giao (tin nhắn mở đầu [Dispatch → …]) thì tự làm, không giao tiếp.";
 pub const UI_GATE_HINT: &str = "\nCổng giao diện (khi làm UI mới/sửa giao diện): TRƯỚC khi viết mã UI, bắt buộc tạo mockup/màn hình mẫu (ưu tiên MCP stitch nếu có hoặc prototype HTML trực quan) gắn vào .ai/PLAN-<việc>.html để PO duyệt giao diện trước. SAU khi xong UI, bắt buộc chụp ảnh thực tế các kích thước chính (Playwright: Desktop/Mobile hoặc TV nếu là app TV) nhúng vào .ai/REPORT-<việc>.html trước khi báo hoàn thành.";
 pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1 dòng rồi xuống dòng trống: 🎭 Role: <role> (<project>) | 🧩 Skills: <skills | none>.";
 

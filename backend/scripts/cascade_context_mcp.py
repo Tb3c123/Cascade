@@ -100,7 +100,7 @@ def delegate_cli(args):
     })
 
 def cli_budget_tool(_args):
-    data, err = post_internal("cli_budget", {}, 15)
+    data, err = post_internal("cli_budget", {"caller_cli": E("CASCADE_CLI", ""), "dispatch_depth": int(E("CASCADE_DISPATCH_DEPTH", "0") or 0)}, 15)
     return err if err else json.dumps(data, ensure_ascii=False)
 
 def ask_question_tool(args):

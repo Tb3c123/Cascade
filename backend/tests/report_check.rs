@@ -1,6 +1,6 @@
 //! Nhắc báo cáo: có commit mới mà không có `.ai/*.html` mới thì gắn thẻ; có HTML mới hoặc không commit thì thôi.
 
-use cascade_server::orchestrator::turn_end::{missing_report, snapshot, tag_if_missing};
+use cascade_server::orchestrator::turn_end::{missing_report, snapshot, tag_if_missing, tag_if_solo};
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -42,4 +42,23 @@ async fn tags_commits_without_new_html() {
     assert_eq!(missing_report(&plain, &snapshot(&plain).await).await, None, "không phải repo git");
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_dir_all(&plain);
+}
+
+#[tokio::test]
+async fn tags_large_solo_turns() {
+    let dir = std::env::temp_dir().join(format!("cascade_solo_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("docs")).unwrap();
+    git(&dir, &["init", "-q"]);
+    commit(&dir, "base.rs");
+    let snap = snapshot(&dir).await;
+    for name in ["a.rs", "b.rs", "c.rs"] { commit(&dir, name); }
+    for name in ["d.rs", "e.rs", "CHANGELOG.md", "Cargo.lock", "docs/x.md"] { fs::write(dir.join(name), name).unwrap(); }
+    let mut text = "Xong.".to_string();
+    tag_if_solo(&dir, &snap, &mut text).await;
+    assert_eq!(text, "Xong.", "5 tệp mã thì chưa gắn");
+    fs::write(dir.join("base.rs"), "sửa").unwrap();
+    tag_if_solo(&dir, &snap, &mut text).await;
+    assert_eq!(text, "Xong.\n[CASCADE_SOLO]{\"files\":6}[/CASCADE_SOLO]");
+    let _ = fs::remove_dir_all(&dir);
 }

@@ -8,12 +8,17 @@ use crate::error::AppError;
 use crate::state::AppState;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::json;
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::SystemTime;
 use tokio::process::Command;
 
 pub const TAG_OPEN: &str = "[CASCADE_NO_REPORT]";
 pub const TAG_CLOSE: &str = "[/CASCADE_NO_REPORT]";
+pub const SOLO_OPEN: &str = "[CASCADE_SOLO]";
+pub const SOLO_CLOSE: &str = "[/CASCADE_SOLO]";
+/// Từ số tệp mã này mà không có worker nào thì coi là tự làm việc lớn.
+const SOLO_MIN_FILES: usize = 6;
 
 pub struct Snapshot {
     head: Option<String>,
@@ -81,6 +86,36 @@ pub async fn tag_if_missing(cwd: &Path, snap: &Snapshot, text: &mut String) {
     }
 }
 
+fn is_code_file(path: &str) -> bool {
+    let mut parts = path.split('/').rev();
+    let name = parts.next().unwrap_or("");
+    !(name == "CHANGELOG.md" || name == "package-lock.json" || name.ends_with(".lock"))
+        && !parts.any(|dir| dir == ".ai" || dir == "docs")
+}
+
+/// Số tệp mã đổi trong lượt: đã commit từ đầu lượt, cộng tệp chưa commit được sửa trong lượt
+/// (lọc theo giờ sửa để không tính phần dở dang có từ trước).
+pub async fn changed_code_files(cwd: &Path, snap: &Snapshot) -> usize {
+    let Some(before) = snap.head.as_deref() else { return 0 };
+    let lines = |out: Option<String>| out.unwrap_or_default().lines().map(str::to_string).collect::<Vec<_>>();
+    let range = format!("{before}..HEAD");
+    let diff = ["-c", "core.quotepath=false", "diff", "--name-only", "--relative"];
+    let mut files: BTreeSet<String> = lines(git(cwd, &[&diff[..], &[range.as_str()]].concat()).await).into_iter().collect();
+    let mut dirty = lines(git(cwd, &[&diff[..], &["HEAD"]].concat()).await);
+    dirty.extend(lines(git(cwd, &["-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard"]).await));
+    files.extend(dirty.into_iter().filter(|f| {
+        std::fs::metadata(cwd.join(f)).and_then(|m| m.modified()).is_ok_and(|t| t >= snap.started)
+    }));
+    files.iter().filter(|f| is_code_file(f)).count()
+}
+
+pub async fn tag_if_solo(cwd: &Path, snap: &Snapshot, text: &mut String) {
+    let n = changed_code_files(cwd, snap).await;
+    if n >= SOLO_MIN_FILES {
+        text.push_str(&format!("\n{SOLO_OPEN}{{\"files\":{n}}}{SOLO_CLOSE}"));
+    }
+}
+
 /// Nội dung cuối cùng của tin trả lời khi lượt chạy xong bình thường.
 #[allow(clippy::too_many_arguments)]
 pub async fn complete_text(
@@ -95,6 +130,9 @@ pub async fn complete_text(
     let workers = ch.snapshot_workers();
     if !workers.is_empty() { text.push_str(&format!("\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", json!(workers))); }
     crate::orchestrator::context_bridge::append_workspace_context(&st.config, workspace_id, cli, &text);
-    if let Some(s) = snap { tag_if_missing(cwd, s, &mut text).await; }
+    if let Some(s) = snap {
+        tag_if_missing(cwd, s, &mut text).await;
+        if workers.is_empty() { tag_if_solo(cwd, s, &mut text).await; }
+    }
     text
 }

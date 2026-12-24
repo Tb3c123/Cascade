@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.1] — 24/12/2026
+- **Siết điều phối chủ động & Lưới an toàn `[CASCADE_SOLO]`:** cập nhật `ORCH_HINT` (`header.rs`) bắt buộc giao ≥1 mảng qua `delegate_to_cli` khi chạm `>=4` tệp mã hoặc `>=2` mảng (không giao phải ghi `Tự làm vì: …`); `cli_budget.rs` + `cascade_context_mcp.py` nhận `caller_cli`/`dispatch_depth`, tính `cooldown_until` vào `warn` và trả `recommended_cli` + `next_action`; `turn_end.rs` + `SoloCard.tsx` gắn thẻ gợi ý **"Giao review cho codex"** khi sửa `>=6` tệp mã không có worker.
+
 ## [0.21.0] — 24/12/2026
 - **Chia sẻ nhanh Báo cáo HTML 48h (0 mật khẩu · chống DDoS):** thêm `api/integrations/share/` (`POST /api/shares`, `GET/DELETE /api/shares`, `GET /r/:token`) lưu snapshot tĩnh sau khi che đường dẫn `/mnt/`/`/DATA/`, cache RAM LRU + `ETag`, rate limit **20 req/phút/IP** + Circuit Breaker **300 req/phút/link**, header `CSP sandbox` + `X-Robots-Tag: noindex`; thêm nút **Chia sẻ** (`ShareBar.tsx`) tạo link 48h và tải `.html` tự chứa trong `FilePane.tsx`.
 

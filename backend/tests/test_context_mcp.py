@@ -104,8 +104,9 @@ class ContextMcpTest(unittest.TestCase):
 
     def test_get_cli_budget(self):
         seen = self.serve()
+        self.env.update(CASCADE_CLI="claude", CASCADE_DISPATCH_DEPTH="1")
         self.assertEqual(json.loads(self.call("get_cli_budget"))["quota_rotate_pct"], 80)
-        self.assertEqual(seen, [("/internal/cli_budget", "tok", {})])
+        self.assertEqual(seen, [("/internal/cli_budget", "tok", {"caller_cli": "claude", "dispatch_depth": 1})])
 
     def test_delegate_forwards_tier_and_task_group(self):
         seen = self.serve()

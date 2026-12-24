@@ -4,7 +4,7 @@ import { splitMarkdownBlocks } from "../../shared/markdown";
 import { vi } from "../../shared/vi";
 import { CodeBlock } from "../CodeBlock";
 import { ToolLog } from "../tools/ToolLog";
-import { extractNoReport, QuestionCard, ReportCard, SubAgentCard, ThinkingBox } from "../widgets";
+import { extractNoReport, extractSolo, QuestionCard, ReportCard, SoloCard, SubAgentCard, ThinkingBox } from "../widgets";
 import { extractWorkers } from "../workerRuns";
 
 const T_TAG = /\[CASCADE_THINKING\]([\s\S]*?)\[\/CASCADE_THINKING\]/g;
@@ -40,7 +40,8 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>; onOpenFile?: (path: string) => void;
 }) {
   const cli = msg.cli ?? "agy";
-  const { clean: noTag, commits } = extractNoReport(msg.content);
+  const { clean: noSolo, soloFiles } = extractSolo(msg.content);
+  const { clean: noTag, commits } = extractNoReport(noSolo);
   const { clean: content, workers: savedWorkers } = extractWorkers(noTag);
   const workers = liveWorkers?.length ? liveWorkers : savedWorkers;
   const { clean, extracted } = extractThinking(content);
@@ -77,6 +78,9 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
     )}
     {commits > 0 && isLastAiBeforeUser && onAnswerQuestion && (
       <ReportCard commits={commits} busy={streaming} onWrite={(t) => onAnswerQuestion(cli, t)} />
+    )}
+    {soloFiles > 0 && isLastAiBeforeUser && onAnswerQuestion && (
+      <SoloCard files={soloFiles} busy={streaming} onReview={(t) => onAnswerQuestion(cli, t)} />
     )}
     {msg.status === "cancelled" && <div className="stopped">{vi.chat.stoppedByUser}</div>}
   </>;
