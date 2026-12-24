@@ -1,5 +1,5 @@
 //! Internal sub-agent delegation endpoint with live SSE worker streaming.
-use super::{delegate_route, target_dispatch};
+use super::{delegate_route, delegate_usage, target_dispatch};
 use crate::db::worker_repo::find_thread_by_workspace_role;
 use crate::error::AppError;
 use crate::runner::process::{run_cli_process, StreamSignal};
@@ -113,6 +113,8 @@ pub async fn delegate_cli(
     });
 
     let res = run_cli_process(&st.config, &spec, cancel_rx, sig_tx).await;
+    let usage = res.as_ref().ok().and_then(|out| out.usage);
+    delegate_usage::record(&st, &req, &worker_id, (&req.cli, req.model.as_deref().unwrap_or("")), None, usage).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
     let (ok, final_text) = match res {
         Ok(out) if out.fatal.is_none() && out.rate_limited.is_none() => (true, if out.full_text.is_empty() { text_acc } else { out.full_text }),

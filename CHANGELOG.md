@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.4] — 24/12/2026
+- **Trần P2P 2 vòng chỉ chặn `bugfix` & Ghi usage `delegate_to_cli` & Quota thật trên Bàn tròn:**
+  - `crew_repo.rs::post_message` chỉ đếm/leo thang `bugfix` (vòng 3 mới leo thang `Arthur`), cho `handoff` luôn đi qua, chặn tin nhắn khi phiên đã `done`/`cancelled` và chặn `done` khi phiên còn `proposed`; cập nhật mô tả `crew_send` (`cascade_crew_mcp.py`) và bổ sung test trong `crew_flow.rs`.
+  - `delegate.rs` & `target_dispatch.rs` ghi `cli_usage_events` cho các lượt được giao (kể cả qua thread vai trò) để `CrewUsageBar` cộng đủ usage; `latest_models` bỏ qua dòng worker để tránh lệch cảnh báo ngữ cảnh chat gốc.
+  - Bỏ `%` giả `est_quota_pct`; `crew_repo/quota.rs` trả `cli_quotas` đọc từ ảnh chụp DB (`h5_used_pct`, `week_used_pct`, `stale`, `cooldown_until`, `over_threshold`) để `CrewPlanCard.tsx` & `CrewUsageBar.tsx` hiển thị quota thật từng CLI.
+
 ## [0.21.3] — 24/12/2026
 - **Mở xem & Chép lại link trong Quản trị Link chia sẻ:** bổ sung cột `token_enc` trong `shared_reports` (`HMAC-SHA256(master_key, id)` tại `share/seal.rs`), `GET /api/shares` trả thêm `url` (`/r/<token>`, trả `null` với link cũ trước 0.21.3); thêm nút **Mở xem** và **Chép link** (kèm phản hồi *Đã chép*) tại `SharesPage.tsx`.
 

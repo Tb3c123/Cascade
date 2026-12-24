@@ -16,7 +16,9 @@ CREW_TOOLS = [
              "role": _STR, "cli": {"type": "string", "enum": ["agy", "claude", "codex"]},
              "name": _STR, "worktree_branch": _STR}}}}}},
     {"name": "crew_send", "description": (
-        "Gửi gói ngắn giữa các ghế (tối đa 1500 byte, phần dư bị cắt). Quá 2 vòng bugfix giữa một cặp thì tự leo thang Arthur."),
+        "Gửi gói ngắn giữa các ghế (tối đa 1500 byte, phần dư bị cắt). bugfix CHỈ dùng để báo lỗi: "
+        "quá 2 vòng bugfix giữa một cặp thì tự leo thang Arthur. Trả bản sửa hoặc giao kết quả thì dùng handoff "
+        "(không tính vòng). Phiên đã done/cancelled không nhận tin."),
      "inputSchema": {"type": "object", "required": ["from_name", "to_name", "kind", "content"], "properties": {
          "from_name": _STR, "to_name": _STR, "kind": {"type": "string", "enum": KINDS},
          "content": _STR, "session_id": _STR}}},
@@ -37,7 +39,9 @@ def _brief(snapshot, messages):
     if not snapshot:
         return "Chat này chưa có phiên Bàn tròn."
     session = snapshot["session"]
-    out = {k: session.get(k) for k in ("id", "title", "status", "est_rounds", "est_quota_pct")}
+    out = {k: session.get(k) for k in ("id", "title", "status", "est_rounds")}
+    if snapshot.get("cli_quotas"):
+        out["cli_quotas"] = snapshot["cli_quotas"]
     out["members"] = [{k: m.get(k) for k in ("name", "role", "cli", "state", "worktree_branch")}
                       for m in snapshot.get("members", [])]
     if messages:

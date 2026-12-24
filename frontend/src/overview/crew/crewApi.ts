@@ -13,9 +13,20 @@ export interface CrewSession {
   status: CrewStatus;
   reason: string;
   est_rounds: number;
-  est_quota_pct?: number;
   created_at: number;
   updated_at: number;
+}
+
+export interface CrewCliQuota {
+  cli: CrewCli;
+  h5_used_pct: number | null;
+  week_used_pct: number | null;
+  h5_reset_at: string | null;
+  week_reset_at: string | null;
+  stale: boolean;
+  cooldown_until: number | null;
+  plan_type: string | null;
+  over_threshold: boolean;
 }
 
 export interface CrewMember {
@@ -62,6 +73,7 @@ export interface CrewSnapshot {
   members: CrewMember[];
   messages: CrewMessage[];
   usage?: CrewUsage;
+  cli_quotas?: CrewCliQuota[];
 }
 
 export type CrewAction = "approve" | "cancel" | "done";

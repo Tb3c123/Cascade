@@ -1,9 +1,11 @@
 //! Lưu trữ Bàn tròn (Crew) và luật trần 2 vòng trao đổi ngang hàng.
 mod models;
+mod quota;
 mod read;
 mod summary;
 mod usage;
 pub use models::*;
+pub use quota::CrewCliQuota;
 pub use read::get_latest;
 pub use summary::latest_by_task;
 pub use usage::{CrewCliUsage, CrewUsage};
@@ -110,20 +112,21 @@ fn resolve_name(conn: &Connection, session_id: &str, raw: &str) -> Result<String
 /// Trả về tin đã ghi và cờ `escalated`. Gọi trong `Db::run` nên đếm + ghi không bị chen ngang.
 pub fn post_message(conn: &Connection, session_id: &str, from_name: &str, to_name: &str, kind: &str, content: &str, now: i64) -> Result<(CrewMessage, bool), AppError> {
     one_of(kind, &["assign", "handoff", "bugfix", "escalate", "thinking", "done"], "Loại tin")?;
+    read::ensure_open(conn, session_id)?;
     let from = resolve_name(conn, session_id, from_name)?;
     let mut to = resolve_name(conn, session_id, to_name)?;
     let (mut kind, mut content, mut round_no, mut escalated) = (kind.to_string(), content.to_string(), 1, false);
-    // `thinking`/`done` chỉ là báo trạng thái, không tính là trao đổi chéo.
-    if (kind == "bugfix" || kind == "handoff") && from != LEAD && to != LEAD && from != to {
+    // Chỉ `bugfix` tính vòng; `handoff` (trả bản sửa) luôn đi thẳng tới người nhận.
+    if kind == "bugfix" && from != LEAD && to != LEAD && from != to {
         let count: i64 = conn.query_row(
             "SELECT COUNT(*) FROM crew_messages WHERE session_id = ?1 AND kind = 'bugfix'
              AND ((from_name = ?2 AND to_name = ?3) OR (from_name = ?3 AND to_name = ?2))",
             params![session_id, from, to], |r| r.get(0),
         ).map_err(db_err)?;
-        round_no = if kind == "bugfix" { count + 1 } else { count.max(1) };
+        round_no = count + 1;
         if count >= MAX_P2P_ROUNDS {
             content = format!("[Leo thang 2 vòng] {content}");
-            (to, kind, round_no, escalated) = (LEAD.into(), "escalate".into(), count + 1, true);
+            (to, kind, escalated) = (LEAD.into(), "escalate".into(), true);
         }
     }
     content = cap_content(content);
@@ -138,7 +141,7 @@ pub fn post_message(conn: &Connection, session_id: &str, from_name: &str, to_nam
     ).map_err(db_err)?;
     if msg.kind == "done" && msg.from_name == LEAD {
         conn.execute(
-            "UPDATE crew_sessions SET status = 'done', updated_at = ?2 WHERE id = ?1 AND status IN ('proposed', 'active')",
+            "UPDATE crew_sessions SET status = 'done', updated_at = ?2 WHERE id = ?1 AND status = 'active'",
             params![session_id, now],
         ).map_err(db_err)?;
     }

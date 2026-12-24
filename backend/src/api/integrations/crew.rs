@@ -64,6 +64,12 @@ fn session_of(conn: &Connection, thread_id: &str, wanted: Option<String>) -> Res
     owned.then_some(sid).ok_or_else(|| AppError::NotFound("Không tìm thấy phiên Bàn tròn.".into()))
 }
 
+/// Bình luận Kanboard khi phiên xong, dùng số đo thật từ `cli_usage_events`.
+fn done_note(s: &CrewSnapshot) -> String {
+    format!("Bàn tròn xong: {} ({} ghế, {} tin, {} lượt CLI, {} token, thread {}).", s.session.title, s.members.len(),
+        s.messages.len(), s.usage.runs, s.usage.input_tokens + s.usage.output_tokens, s.session.thread_id)
+}
+
 pub async fn get_crew(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>)
     -> Result<Json<Option<CrewSnapshot>>, AppError> {
     st.db.run(move |conn| {
@@ -81,17 +87,15 @@ pub(super) async fn do_propose(st: &AppState, id: String, req: PlanInput) -> Res
 }
 
 pub(super) async fn do_message(st: &AppState, id: String, req: MessageReq) -> Result<MessageRes, AppError> {
-    let tid = id.clone();
     let (message, escalated, kb_note) = st.db.run(move |conn| {
         let sid = session_of(conn, &id, req.session_id)?;
         let (message, escalated) = crew_repo::post_message(
             conn, &sid, &req.from_name, &req.to_name, &req.kind, &req.content, unix_now())?;
+        // `done` khi phiên chưa duyệt không chốt phiên, nên cũng không báo xong lên Kanboard.
         let kb_note = if message.kind == "done" && message.from_name == crew_repo::LEAD {
             let kb = thread_repo::get_thread(conn, &id)?.and_then(|t| t.kanboard_task_id);
-            kb.zip(crew_repo::get_latest(conn, &id)?).map(|(task_id, s)| (task_id, format!(
-                "Bàn tròn xong: {} ({} ghế, {} tin, ước lượng {:.1}% quota 5h, thread {}).",
-                s.session.title, s.members.len(), s.messages.len(), s.session.est_quota_pct, tid
-            )))
+            let closed = crew_repo::get_latest(conn, &id)?.filter(|s| s.session.id == sid && s.session.status == "done");
+            kb.zip(closed).map(|(task_id, s)| (task_id, done_note(&s)))
         } else { None };
         Ok((message, escalated, kb_note))
     }).await?;
@@ -120,7 +124,6 @@ pub async fn approve(State(st): State<AppState>, AuthSession(_): AuthSession, Pa
         "done" => "done",
         _ => return Err(AppError::BadRequest("action phải là approve, cancel hoặc done.".into())),
     };
-    let tid = id.clone();
     let (snap, kb_task) = st.db.run(move |conn| {
         crew_repo::set_status(conn, &id, &req.session_id, status, unix_now())?;
         let kb = thread_repo::get_thread(conn, &id)?.and_then(|t| t.kanboard_task_id);
@@ -128,11 +131,7 @@ pub async fn approve(State(st): State<AppState>, AuthSession(_): AuthSession, Pa
     }).await?;
     if status == "done" {
         if let Some(task_id) = kb_task {
-            let note = format!(
-                "Bàn tròn xong: {} ({} ghế, {} tin, ước lượng {:.1}% quota 5h, thread {}).",
-                snap.session.title, snap.members.len(), snap.messages.len(), snap.session.est_quota_pct, tid
-            );
-            super::crew_merge::spawn_kb_comment(st.config.clone(), task_id, note);
+            super::crew_merge::spawn_kb_comment(st.config.clone(), task_id, done_note(&snap));
         }
     }
     Ok(Json(snap))

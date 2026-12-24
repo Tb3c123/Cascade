@@ -6,6 +6,7 @@ mod crew_merge;
 pub mod crew_routes;
 pub mod delegate;
 mod delegate_route;
+mod delegate_usage;
 pub mod files;
 pub mod init_project;
 pub mod kanboard;

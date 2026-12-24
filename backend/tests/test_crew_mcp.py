@@ -11,7 +11,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import cascade_context_mcp as mcp
 import cascade_crew_mcp as crew
 
-SNAP = {"session": {"id": "crew_1", "title": "API", "status": "proposed", "est_rounds": 4, "est_quota_pct": 9.0},
+SNAP = {"session": {"id": "crew_1", "title": "API", "status": "proposed", "est_rounds": 4},
+        "cli_quotas": [{"cli": "claude", "h5_used_pct": 42.0, "over_threshold": False}],
         "members": [{"name": "Marcus", "role": "backend", "cli": "claude", "state": "standby", "id": "cm"}],
         "messages": [{"from_name": "Arthur", "to_name": "Marcus", "kind": "assign", "content": f"m{i}"} for i in range(9)]}
 
@@ -31,7 +32,8 @@ class CrewMcpTest(unittest.TestCase):
         text, post = self.call("crew_propose", {"title": "API", "members": members}, (SNAP, None))
         post.assert_called_once_with("crew/propose", {"title": "API", "members": members, "thread_id": "t1"}, 15)
         out = json.loads(text)
-        self.assertEqual((out["est_quota_pct"], out["members"][0]["name"]), (9.0, "Marcus"))
+        self.assertEqual((out["cli_quotas"], out["members"][0]["name"]), (SNAP["cli_quotas"], "Marcus"))
+        self.assertNotIn("est_quota_pct", out)
         self.assertNotIn("messages", out)
 
     def test_send_forwards_fields_and_reports_escalation(self):
@@ -47,6 +49,8 @@ class CrewMcpTest(unittest.TestCase):
         self.assertEqual([m["content"] for m in json.loads(text)["messages"]], [f"m{i}" for i in range(3, 9)])
         self.assertIn("chưa có", self.call("crew_status", {}, (None, None))[0])
         self.assertEqual(self.call("crew_status", {}, (None, "Lỗi HTTP 401"))[0], "Lỗi HTTP 401")
+        old = {k: v for k, v in SNAP.items() if k != "cli_quotas"}
+        self.assertNotIn("cli_quotas", json.loads(self.call("crew_status", {}, (old, None))[0]))
         text, post = self.call("crew_status", {}, (SNAP, None), thread="")
         self.assertIn("CASCADE_THREAD_ID", text)
         post.assert_not_called()

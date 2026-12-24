@@ -3,7 +3,7 @@ use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use axum::Router;
 use cascade_server::api::build_router;
-use cascade_server::db::crew_repo::latest_by_task;
+use cascade_server::db::crew_repo::{latest_by_task, set_status};
 use cascade_server::state::AppState;
 use common::{new_test_app, send};
 use serde_json::{json, Value};
@@ -16,7 +16,7 @@ async fn call(router: &Router, token: &str, what: &str, body: Value) -> (StatusC
 }
 
 #[tokio::test]
-async fn mcp_flow_caps_packets_estimates_quota_and_feeds_kanboard() {
+async fn mcp_flow_caps_packets_reports_quota_and_feeds_kanboard() {
     let app = new_test_app();
     app.db.run(|c| {
         c.execute_batch("INSERT INTO threads (id,title,kanboard_project_id,kanboard_task_id,created_at,updated_at)
@@ -34,7 +34,9 @@ async fn mcp_flow_caps_packets_estimates_quota_and_feeds_kanboard() {
     assert_eq!(call(&router, &token, "status", json!({ "thread_id": "t" })).await, (StatusCode::OK, Value::Null));
     let (code, snap) = call(&router, &token, "propose", plan).await;
     assert_eq!(code, StatusCode::OK, "{snap}");
-    assert_eq!(snap["session"]["est_quota_pct"], 9.0);
+    assert!(snap["session"].get("est_quota_pct").is_none());
+    let clis: Vec<_> = snap["cli_quotas"].as_array().unwrap().iter().map(|q| q["cli"].as_str().unwrap()).collect();
+    assert_eq!(clis, ["claude", "codex"]);
 
     let msg = json!({ "thread_id": "t", "from_name": "Devon", "to_name": "Marcus", "kind": "bugfix",
         "content": "ộ".repeat(2000) });
@@ -53,6 +55,8 @@ async fn mcp_flow_caps_packets_estimates_quota_and_feeds_kanboard() {
     assert_eq!((&map["156"]["status"], &map["156"]["title"]), (&json!("proposed"), &json!("API")));
 
     let done = json!({ "thread_id": "t", "from_name": "Arthur", "to_name": "Arthur", "kind": "done", "content": "Xong" });
+    let sid = snap["session"]["id"].as_str().unwrap().to_string();
+    app.db.run(move |c| set_status(c, "t", &sid, "active", 1)).await.unwrap();
     assert_eq!(call(&router, &token, "send", done).await.0, StatusCode::OK);
     let done_map = app.db.run(|c| latest_by_task(c, 6)).await.unwrap();
     assert_eq!(done_map["156"]["status"], "done");

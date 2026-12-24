@@ -1,5 +1,5 @@
 //! Kiểu dữ liệu của Bàn tròn và danh bạ tên cố định theo vai trò.
-use super::CrewUsage;
+use super::{CrewCliQuota, CrewUsage};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
@@ -11,8 +11,6 @@ pub struct CrewSession {
     pub status: String,
     pub reason: String,
     pub est_rounds: i64,
-    /// Ước lượng % quota 5h, tính từ thành viên và số vòng (không lưu DB).
-    pub est_quota_pct: f64,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -49,6 +47,8 @@ pub struct CrewSnapshot {
     pub members: Vec<CrewMember>,
     pub messages: Vec<CrewMessage>,
     pub usage: CrewUsage,
+    /// Quota thật của các CLI có ghế trong phiên.
+    pub cli_quotas: Vec<CrewCliQuota>,
 }
 
 #[derive(Deserialize)]
@@ -97,17 +97,6 @@ pub fn cap_content(mut text: String) -> String {
 fn short_role(role: &str) -> String {
     let key = role.trim().to_lowercase();
     key.strip_prefix("dev-").unwrap_or(&key).to_string()
-}
-
-/// Lean Crew: lead 0.5; ghế sửa mã 3.0; qa/docs/review/light 1.0. Nhân nửa số vòng (tối thiểu 1), trần 99.
-pub fn est_quota_pct(members: &[CrewMember], rounds: i64) -> f64 {
-    let workers: f64 = members.iter().map(|m| match short_role(&m.role).as_str() {
-        "lead" | "pm-lead" => 0.0,
-        "qa" | "docs" | "review" | "reporter" | "light" => 1.0,
-        _ => 3.0,
-    }).sum();
-    let factor = (rounds as f64 / 2.0).max(1.0);
-    ((0.5 + workers) * factor).min(99.0)
 }
 
 pub fn default_member_name(role: &str) -> &'static str {

@@ -79,12 +79,12 @@ pub struct UsageEventInput<'a> {
     pub cost_micro_usd: i64,
 }
 
-/// Model gần nhất mà từng CLI đã dùng trong một thread.
+/// Model gần nhất mà từng CLI đã dùng trong một thread, bỏ qua lượt của worker ngầm (`…:w-<số>`).
 pub fn latest_models(conn: &Connection, thread_id: &str) -> Result<std::collections::HashMap<String, String>, AppError> {
     let err = |e: rusqlite::Error| AppError::Internal(format!("latest_models: {e}"));
     let mut stmt = conn.prepare(
         "SELECT u.cli, u.model FROM cli_usage_events u JOIN messages m ON m.id = u.message_id
-         WHERE m.thread_id = ?1 AND u.model <> '' ORDER BY m.seq, u.observed_at",
+         WHERE m.thread_id = ?1 AND u.model <> '' AND u.source_key NOT LIKE '%:w-%' ORDER BY m.seq, u.observed_at",
     ).map_err(err)?;
     let rows = stmt.query_map([thread_id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(err)?;
     rows.collect::<Result<_, _>>().map_err(err)

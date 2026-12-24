@@ -1,7 +1,8 @@
 mod common;
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
-use cascade_server::db::crew_repo::default_member_name;
+use cascade_server::db::crew_repo::{self, default_member_name, PlanInput};
+use cascade_server::error::AppError;
 use common::{new_test_app, send, setup_active_session};
 use serde_json::{json, Value};
 
@@ -66,4 +67,55 @@ async fn propose_approve_then_third_bugfix_escalates_to_lead() {
     assert_eq!(after["members"][0]["state"], "working");
     assert_eq!(after["members"][0]["cli"], "claude");
     assert_eq!(after["messages"].as_array().unwrap().len(), 3);
+}
+
+/// Tạo Thread `t` kèm phiên `proposed` có Marcus và Devon, trả về id phiên.
+fn propose_pair(c: &rusqlite::Connection) -> Result<String, AppError> {
+    c.execute("INSERT INTO threads (id, title, created_at, updated_at) VALUES ('t', 'x', 1, 1)", []).unwrap();
+    let plan: PlanInput = serde_json::from_value(json!({ "title": "API", "members": [
+        { "role": "backend", "cli": "claude" }, { "role": "dev-qa", "cli": "codex" }] })).unwrap();
+    crew_repo::propose(c, "t", plan, 1)?;
+    Ok(crew_repo::get_latest(c, "t")?.unwrap().session.id)
+}
+
+#[tokio::test]
+async fn handoff_never_counts_and_only_third_bugfix_escalates() {
+    let app = new_test_app();
+    app.db.run(|c| {
+        let sid = propose_pair(c)?;
+        crew_repo::set_status(c, "t", &sid, "active", 2)?;
+        let post = |from: &str, to: &str, kind: &str| crew_repo::post_message(c, &sid, from, to, kind, "x", 3);
+        for (from, to, kind, round) in [("Devon", "Marcus", "bugfix", 1), ("Marcus", "Devon", "handoff", 1),
+            ("Devon", "Marcus", "bugfix", 2), ("Marcus", "Devon", "handoff", 1)] {
+            let (msg, escalated) = post(from, to, kind)?;
+            assert_eq!((msg.kind.as_str(), msg.to_name.as_str(), msg.round_no, escalated), (kind, to, round, false));
+        }
+        let (msg, escalated) = post("Devon", "Marcus", "bugfix")?;
+        assert_eq!((msg.kind.as_str(), msg.to_name.as_str(), msg.round_no, escalated), ("escalate", "Arthur", 3, true));
+        // Đã leo thang rồi thì trả bản sửa vẫn tới đúng người.
+        let (msg, escalated) = post("Marcus", "Devon", "handoff")?;
+        assert_eq!((msg.kind.as_str(), msg.to_name.as_str(), escalated), ("handoff", "Devon", false));
+        Ok(())
+    }).await.unwrap();
+}
+
+#[tokio::test]
+async fn lead_done_closes_only_active_session_and_closed_session_rejects_messages() {
+    let app = new_test_app();
+    app.db.run(|c| {
+        let sid = propose_pair(c)?;
+        let status = || crew_repo::get_latest(c, "t").unwrap().unwrap().session.status;
+        let done = || crew_repo::post_message(c, &sid, "Arthur", "Arthur", "done", "Xong", 3);
+        done()?;
+        assert_eq!(status(), "proposed", "chưa duyệt thì không được chốt");
+        crew_repo::set_status(c, "t", &sid, "active", 4)?;
+        done()?;
+        assert_eq!(status(), "done");
+        assert!(matches!(done(), Err(AppError::BadRequest(_))));
+        c.execute("UPDATE crew_sessions SET status = 'cancelled'", []).unwrap();
+        let late = crew_repo::post_message(c, &sid, "Devon", "Marcus", "handoff", "x", 5);
+        assert!(matches!(late, Err(AppError::BadRequest(_))));
+        assert_eq!(crew_repo::get_latest(c, "t")?.unwrap().messages.len(), 2);
+        Ok(())
+    }).await.unwrap();
 }

@@ -13,7 +13,7 @@ export function CrewUsageBar({ crew }: { crew: CrewSnapshot }) {
   const { session, usage } = crew;
   const total = (usage?.input_tokens ?? 0) + (usage?.output_tokens ?? 0);
   const cost = usage?.cost_usd ?? 0;
-  const quota = session.est_quota_pct;
+  const hasWarn = (crew.cli_quotas ?? []).some((q) => q.over_threshold || q.cooldown_until !== null);
   const byCli = CLIS.map((cli) => ({ cli, data: usage?.by_cli.find((u) => u.cli === cli) }));
 
   return (
@@ -24,9 +24,7 @@ export function CrewUsageBar({ crew }: { crew: CrewSnapshot }) {
           <span>{formatTokens(total)} tok</span>
           <span className="cw-usagedim">· {usage?.runs ?? 0} lượt</span>
           {cost > 0 && <span>· ${cost.toFixed(2)}</span>}
-          {quota !== undefined && (
-            <span className={quota > 15 ? "cw-usagewarn" : "cw-usagedim"}>· dự kiến ~{Math.round(quota)}%</span>
-          )}
+          {hasWarn && <span className="cw-usagewarn">· gần ngưỡng quota</span>}
         </div>
         <div className="cw-usagepills">
           {byCli.map(({ cli, data }) => (

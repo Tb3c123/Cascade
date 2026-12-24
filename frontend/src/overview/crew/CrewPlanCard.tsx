@@ -1,10 +1,21 @@
-import type { CrewAction, CrewSnapshot } from "./crewApi";
+import type { CrewAction, CrewCliQuota, CrewSnapshot } from "./crewApi";
 import { shortRole } from "./crewModel";
 
 interface Props {
   crew: CrewSnapshot;
   busy: boolean;
   onAction: (action: CrewAction) => void;
+}
+
+const fmtLeft = (used: number | null, label: string) => (used === null ? `${label}: không rõ` : `${label}: còn ${Math.max(0, Math.round(100 - used))}%`);
+
+function quotaText(q: CrewCliQuota): string {
+  if (q.h5_used_pct === null && q.week_used_pct === null) return `${q.cli}: không rõ quota`;
+  const parts = [fmtLeft(q.h5_used_pct, "5h")];
+  if (q.week_used_pct !== null) parts.push(fmtLeft(q.week_used_pct, "tuần"));
+  if (q.cooldown_until) parts.push("cooldown");
+  else if (q.stale) parts.push("số cũ");
+  return `${q.cli}: ${parts.join(" · ")}`;
 }
 
 export function CrewPlanCard({ crew, busy, onAction }: Props) {
@@ -18,18 +29,22 @@ export function CrewPlanCard({ crew, busy, onAction }: Props) {
     );
   }
   if (session.status !== "proposed") return null;
-  const quota = session.est_quota_pct;
-  const heavy = quota !== undefined && quota > 15;
+  const quotas = crew.cli_quotas ?? [];
+  const hasWarn = quotas.some((q) => q.over_threshold || q.cooldown_until !== null);
   return (
     <section className="cw-plan" aria-label="Kế hoạch phân bổ">
       <span className="cw-tag">Kế hoạch phân bổ · chờ duyệt</span>
       <h3>{session.title}</h3>
       {session.reason && <p>{session.reason}</p>}
-      <span className={`cw-quota${heavy ? " warn" : ""}`}>
-        Ước lượng: {quota !== undefined && `~${Math.round(quota)}% quota 5h · `}tối đa {session.est_rounds} vòng
-      </span>
-      {heavy && <p className="cw-quotanote">Tốn hơn 15% quota: cân nhắc hạ về Orchestrator.</p>}
-      <p>{members.length} thành viên</p>
+      <div className="cw-quotalist">
+        <span className="cw-quota">Tối đa {session.est_rounds} vòng · {members.length} thành viên</span>
+        {quotas.map((q) => (
+          <span key={q.cli} className={`cw-quota${q.over_threshold || q.cooldown_until ? " warn" : ""}`}>
+            {quotaText(q)}
+          </span>
+        ))}
+      </div>
+      {hasWarn && <p className="cw-quotanote">CLI sắp chạm ngưỡng xoay hoặc đang cooldown: cân nhắc đổi CLI hoặc hạ về Orchestrator.</p>}
       <div className="cw-tablewrap">
         <table>
           <thead>

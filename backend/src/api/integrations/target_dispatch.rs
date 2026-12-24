@@ -1,5 +1,5 @@
 //! Hybrid Target-Thread Dispatch: run a delegated task inside an existing role thread.
-use super::delegate::DelegateReq;
+use super::{delegate::DelegateReq, delegate_usage};
 use crate::auth::{random_hex, unix_now};
 use crate::db::thread_repo::ThreadRow;
 use crate::db::{cli_session_repo, run_repo, worker_repo, Db};
@@ -68,12 +68,10 @@ pub async fn run_in_target_thread(
     let fwd = spawn_forwarder(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id);
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
-    let ctx_tokens = res.as_ref().ok().and_then(|o| o.context_tokens);
+    let (ctx_tokens, usage) = res.as_ref().map(|o| (o.context_tokens, o.usage)).unwrap_or_default();
+    delegate_usage::record(st, req, worker_id, (&eff_cli, &model), Some(&asst_id), usage).await;
     let (ok, final_text, sid) = match res {
-        Ok(out) if out.fatal.is_none() && out.rate_limited.is_none() => {
-            let t = if out.full_text.is_empty() { text_acc } else { out.full_text };
-            (true, t, out.session_id)
-        }
+        Ok(out) if out.fatal.is_none() && out.rate_limited.is_none() => (true, if out.full_text.is_empty() { text_acc } else { out.full_text }, out.session_id),
         Ok(out) => (false, out.fatal.or_else(|| out.rate_limited.map(|(_, r)| r)).unwrap_or_else(|| "Worker error".into()), out.session_id),
         Err(e) => (false, e.to_string(), None),
     };
