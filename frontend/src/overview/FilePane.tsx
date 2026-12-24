@@ -4,7 +4,7 @@ import { splitFileRef } from "../shared/fileRefs";
 import { FileDoc } from "./FileDoc";
 import { FileLines } from "./FileLines";
 import { fileVi as t } from "./fileText";
-import { injectLinkBridge, inlineReportAssets, resolveReportRef } from "./htmlBridge";
+import { hasLocalReportAssets, injectLinkBridge, inlineReportAssets, resolveReportRef } from "./htmlBridge";
 import { ShareBar } from "./artifacts/ShareBar";
 import { useFileContent } from "./useFileContent";
 
@@ -36,10 +36,15 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
       return;
     }
     const raw = data?.content ?? "";
-    setHtmlDoc(injectLinkBridge(raw));
+    const basePath = resolved || path;
+    if (!hasLocalReportAssets(raw, basePath)) {
+      setHtmlDoc(injectLinkBridge(raw));
+      return;
+    }
+    setHtmlDoc("");
     let cancelled = false;
     let revokeFn = () => {};
-    void inlineReportAssets(raw, resolved || path, workspaceId).then(({ html, revoke }) => {
+    void inlineReportAssets(raw, basePath, workspaceId).then(({ html, revoke }) => {
       if (cancelled) revoke();
       else {
         revokeFn = revoke;
@@ -111,7 +116,11 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
         <>
           {data.truncated && <p className="ov-empty">{t.truncated}</p>}
           {isHtml && !source ? (
-            <iframe ref={iframeRef} className="design-frame" sandbox="allow-scripts" title={resolved} srcDoc={htmlDoc} />
+            htmlDoc ? (
+              <iframe ref={iframeRef} className="design-frame" sandbox="allow-scripts" title={resolved} srcDoc={htmlDoc} />
+            ) : (
+              <p className="ov-empty">{t.loading}</p>
+            )
           ) : isDoc && !source ? (
             <FileDoc path={data.path} content={data.content ?? ""} onOpenFile={onOpenFile} />
           ) : (

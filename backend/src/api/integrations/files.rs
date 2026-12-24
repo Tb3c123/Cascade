@@ -2,17 +2,34 @@
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::workspace::file_reader;
+use crate::workspace::{file_reader, raw_image};
 use axum::extract::{Query, State};
-use axum::http::header;
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
+
+const RAW_CACHE: &str = "private, max-age=60, must-revalidate";
 
 #[derive(Debug, Deserialize)]
 pub struct FileQuery {
     pub path: String,
     pub workspace_id: Option<String>,
+}
+
+/// Run synchronous filesystem work off the async worker threads.
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, AppError> + Send + 'static) -> Result<T, AppError> {
+    tokio::task::spawn_blocking(f).await.map_err(|e| AppError::Internal(format!("file task: {e}")))?
+}
+
+fn etag_matches(headers: &HeaderMap, etag: &str) -> bool {
+    headers
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(','))
+        .map(str::trim)
+        .any(|t| t == "*" || t.strip_prefix("W/").unwrap_or(t) == etag)
 }
 
 pub async fn read_file(
@@ -21,7 +38,10 @@ pub async fn read_file(
     Query(q): Query<FileQuery>,
 ) -> Result<Json<file_reader::FilePreview>, AppError> {
     let linked = st.db.run(crate::storage::linked_ws::list).await?;
-    let preview = file_reader::read_file_preview_with_linked(&st.config, &linked, &q.path, q.workspace_id.as_deref())?;
+    let preview = blocking(move || {
+        file_reader::read_file_preview_with_linked(&st.config, &linked, &q.path, q.workspace_id.as_deref())
+    })
+    .await?;
     Ok(Json(preview))
 }
 
@@ -29,8 +49,17 @@ pub async fn read_raw(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
     Query(q): Query<FileQuery>,
+    headers: HeaderMap,
 ) -> Result<Response, AppError> {
     let linked = st.db.run(crate::storage::linked_ws::list).await?;
-    let (content_type, bytes) = file_reader::read_raw_image_with_linked(&st.config, &linked, &q.path, q.workspace_id.as_deref())?;
-    Ok(([(header::CONTENT_TYPE, content_type)], bytes).into_response())
+    blocking(move || {
+        let img = raw_image::stat_raw_image(&st.config, &linked, &q.path, q.workspace_id.as_deref())?;
+        let cache = [(header::ETAG, img.etag.clone()), (header::CACHE_CONTROL, RAW_CACHE.to_string())];
+        if etag_matches(&headers, &img.etag) {
+            return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
+        }
+        let bytes = img.read()?;
+        Ok((cache, [(header::CONTENT_TYPE, img.content_type)], bytes).into_response())
+    })
+    .await
 }

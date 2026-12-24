@@ -5,7 +5,7 @@ import { build } from "esbuild";
 
 const entry = fileURLToPath(new URL("../src/overview/htmlBridge.ts", import.meta.url));
 const out = await build({ entryPoints: [entry], bundle: true, format: "esm", write: false, platform: "node" });
-const { resolveReportRef, injectLinkBridge } = await import(
+const { resolveReportRef, injectLinkBridge, hasLocalReportAssets, inlineReportAssets } = await import(
   `data:text/javascript,${encodeURIComponent(out.outputFiles[0].text)}`
 );
 
@@ -31,4 +31,13 @@ test("resolveReportRef chuẩn hóa link file:// và đường dẫn tương đ�
 test("injectLinkBridge chèn script postMessage trước </body>", () => {
   const res = injectLinkBridge("<html><body><a href='a.png'>x</a></body></html>");
   assert.match(res, /cascade-open.*<\/body><\/html>$/);
+});
+
+test("hasLocalReportAssets và inlineReportAssets bỏ qua khi chỉ có ảnh ngoài hoặc không có ảnh", async () => {
+  const html = '<html><body><img src="data:image/png;base64,AA=="><img src="shots/a.png"></body></html>';
+  assert.equal(hasLocalReportAssets(html, ".ai/REPORT.html"), true);
+  const plain = '<html><body><img src="data:image/png;base64,AA=="></body></html>';
+  assert.equal(hasLocalReportAssets(plain, ".ai/REPORT.html"), false);
+  const res = await inlineReportAssets(plain, ".ai/REPORT.html", null, false);
+  assert.equal(res.html, plain);
 });

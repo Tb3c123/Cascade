@@ -6,6 +6,7 @@ pub mod file_reader;
 pub mod kanboard;
 pub mod models;
 pub mod native_sessions;
+pub mod raw_image;
 pub mod roles;
 pub mod slash;
 

@@ -3,6 +3,7 @@ use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::storage::linked_ws::LinkedWorkspace;
 use crate::workspace::discovery;
+pub use crate::workspace::raw_image::{read_raw_image, read_raw_image_with_linked};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -11,7 +12,6 @@ const MAX_BYTES: u64 = 256 * 1024;
 const MAX_LINES: usize = 1500;
 const MAX_HTML_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_HTML_LINES: usize = 6000;
-const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
 const SENSITIVE_EXT: &[&str] = &["sqlite", "db", "pem", "key"];
 
 #[derive(Debug, Serialize)]
@@ -114,29 +114,6 @@ pub fn read_file_preview_with_linked(config: &AppConfig, linked: &[LinkedWorkspa
     let line_truncated = total_lines > max_l;
     let content = if line_truncated { all_lines[..max_l].join("\n") } else { all_lines.join("\n") };
     Ok(FilePreview { path, name, kind: kind.into(), lang: ext, content, total_lines, truncated: byte_truncated || line_truncated, age_secs })
-}
-
-pub fn read_raw_image(config: &AppConfig, raw_path: &str, workspace_id: Option<&str>) -> Result<(String, Vec<u8>), AppError> {
-    read_raw_image_with_linked(config, &[], raw_path, workspace_id)
-}
-
-pub fn read_raw_image_with_linked(config: &AppConfig, linked: &[LinkedWorkspace], raw_path: &str, workspace_id: Option<&str>) -> Result<(String, Vec<u8>), AppError> {
-    let full = resolve_safe_path_with_linked(config, linked, raw_path, workspace_id)?;
-    let ext = full.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
-    let content_type = match ext.as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "webp" => "image/webp",
-        "svg" => "image/svg+xml",
-        "gif" => "image/gif",
-        _ => return Err(AppError::BadRequest("Định dạng ảnh không hỗ trợ.".into())),
-    };
-    let meta = fs::metadata(&full).map_err(|e| AppError::Internal(format!("stat: {e}")))?;
-    if meta.len() > MAX_IMAGE_BYTES {
-        return Err(AppError::PayloadTooLarge("Ảnh vượt quá 5 MB.".into()));
-    }
-    let bytes = fs::read(&full).map_err(|e| AppError::Internal(format!("read: {e}")))?;
-    Ok((content_type.to_string(), bytes))
 }
 
 #[cfg(test)]
