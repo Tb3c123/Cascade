@@ -8,10 +8,15 @@ use crate::error::AppError;
 use crate::state::AppState;
 use axum::body::Body;
 use axum::extract::{Multipart, Path, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::Json;
-use std::fs;
+use tokio::fs;
+
+#[path = "attachment_helpers.rs"]
+mod helpers;
+pub use helpers::by_message;
+use helpers::sanitize_filename;
 
 const MAX_BYTES: usize = 10 * 1024 * 1024;
 
@@ -74,9 +79,11 @@ pub async fn upload(
 
     let att_dir = st.config.attachments_dir();
     fs::create_dir_all(&att_dir)
+        .await
         .map_err(|e| AppError::Internal(format!("create attachments dir: {e}")))?;
     let key = random_hex::<16>()?;
     fs::write(att_dir.join(&key), &bytes)
+        .await
         .map_err(|e| AppError::Internal(format!("write attachment: {e}")))?;
 
     let row = AttachmentRow {
@@ -99,6 +106,7 @@ pub async fn upload(
 pub async fn download(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
+    headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Response, AppError> {
     let row = st
@@ -106,10 +114,19 @@ pub async fn download(
         .run(move |conn| settings_repo::get_attachment(conn, &id))
         .await?
         .ok_or_else(|| AppError::NotFound("Không tìm thấy tệp đính kèm.".into()))?;
+    let etag = format!("\"{}\"", row.id);
+    if headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) == Some(etag.as_str()) {
+        let mut resp = Response::new(Body::empty());
+        *resp.status_mut() = StatusCode::NOT_MODIFIED;
+        set_cache_headers(resp.headers_mut(), &etag);
+        return Ok(resp);
+    }
     let bytes = fs::read(st.config.attachments_dir().join(&row.storage_key))
+        .await
         .map_err(|_| AppError::NotFound("Tệp không còn trên đĩa.".into()))?;
     let mut resp = Response::new(Body::from(bytes));
     *resp.status_mut() = StatusCode::OK;
+    set_cache_headers(resp.headers_mut(), &etag);
     if let Ok(ct) = HeaderValue::from_str(&row.media_type) {
         resp.headers_mut().insert(header::CONTENT_TYPE, ct);
     }
@@ -120,29 +137,9 @@ pub async fn download(
     Ok(resp)
 }
 
-fn sanitize_filename(raw: &str) -> String {
-    let clean: String = raw
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
-        .collect();
-    if clean.is_empty() {
-        "upload.bin".to_string()
-    } else {
-        clean.chars().take(80).collect()
+fn set_cache_headers(headers: &mut HeaderMap, etag: &str) {
+    if let Ok(tag) = HeaderValue::from_str(etag) {
+        headers.insert(header::ETAG, tag);
     }
-}
-
-/// Tệp đã gắn vào tin nhắn của thread, theo số thứ tự tin: để lịch sử chat hiện lại ảnh.
-pub fn by_message(conn: &rusqlite::Connection, thread_id: &str) -> Result<serde_json::Map<String, serde_json::Value>, AppError> {
-    let err = |e: rusqlite::Error| AppError::Internal(format!("attachments by message: {e}"));
-    let mut stmt = conn.prepare("SELECT message_seq, id, filename, media_type FROM attachments
-        WHERE thread_id = ?1 AND message_seq IS NOT NULL ORDER BY created_at").map_err(err)?;
-    let mut out = serde_json::Map::new();
-    let rows = stmt.query_map([thread_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?))).map_err(err)?;
-    for row in rows {
-        let (seq, id, filename, media_type) = row.map_err(err)?;
-        let list = out.entry(seq.to_string()).or_insert_with(|| serde_json::json!([]));
-        if let Some(a) = list.as_array_mut() { a.push(serde_json::json!({ "id": id, "filename": filename, "media_type": media_type })); }
-    }
-    Ok(out)
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=86400, immutable"));
 }

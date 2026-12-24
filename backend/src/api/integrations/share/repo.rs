@@ -32,17 +32,24 @@ pub fn snapshot_path(data_dir: &Path, id: &str) -> PathBuf {
     data_dir.join("shares").join(format!("{id}.html"))
 }
 
-/// Che đường dẫn tuyệt đối của máy chủ trước khi xuất bản ra ngoài.
+/// Che đường dẫn tuyệt đối của máy chủ trước khi xuất bản ra ngoài (bỏ qua data: URL).
 pub fn sanitize_html(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
-    while let Some(pos) = rest.find("/mnt/").or_else(|| rest.find("/DATA/")) {
-        out.push_str(&rest[..pos]);
+    while let Some(pos) = [rest.find("/mnt/"), rest.find("/DATA/")].into_iter().flatten().min() {
+        let before = &rest[..pos];
+        let in_data_uri = before.rfind("data:").is_some_and(|d| {
+            !before[d..].contains(|c: char| matches!(c, '"' | '\'' | '<' | '>' | ' ' | '\n' | '\r' | ')'))
+        });
+        out.push_str(before);
         let tail = &rest[pos..];
         let end = tail.find(|c: char| matches!(c, '"' | '\'' | '<' | '>' | ' ' | '\n' | '\r' | ')')).unwrap_or(tail.len());
-        let seg = &tail[..end];
-        let base = seg.rsplit('/').next().filter(|s| !s.is_empty()).unwrap_or("file");
-        out.push_str(&format!("[shared]/{base}"));
+        if in_data_uri {
+            out.push_str(&tail[..end]);
+        } else {
+            let base = tail[..end].rsplit('/').next().filter(|s| !s.is_empty()).unwrap_or("file");
+            out.push_str(&format!("[shared]/{base}"));
+        }
         rest = &tail[end..];
     }
     out.push_str(rest);

@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, jsonBody } from "./client";
+import { ApiError, apiFetch, getCsrfToken, jsonBody } from "./client";
 import type {
   AttachmentRow,
   CliName,
@@ -110,9 +110,31 @@ export function revertThreadMessages(id: string, seq: number, restoreGit = false
     post({ seq, restore_git: restoreGit }),
   );
 }
-export function uploadAttachment(threadId: string, file: File): Promise<AttachmentRow> {
+export function uploadAttachment(threadId: string, file: File, onProgress?: (pct: number) => void): Promise<AttachmentRow> {
   const fd = new FormData();
   fd.append("thread_id", threadId);
   fd.append("file", file);
-  return apiFetch<AttachmentRow>("/api/attachments", { method: "POST", body: fd });
+  if (!onProgress || typeof XMLHttpRequest === "undefined") {
+    return apiFetch<AttachmentRow>("/api/attachments", { method: "POST", body: fd });
+  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/attachments");
+    xhr.withCredentials = true;
+    const csrf = getCsrfToken();
+    if (csrf) xhr.setRequestHeader("x-csrf-token", csrf);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { resolve(JSON.parse(xhr.responseText) as AttachmentRow); }
+        catch { reject(new Error("Phản hồi tải tệp không hợp lệ.")); }
+      } else {
+        reject(new Error(`Tải tệp thất bại (${xhr.status})`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Lỗi kết nối khi tải tệp."));
+    xhr.send(fd);
+  });
 }

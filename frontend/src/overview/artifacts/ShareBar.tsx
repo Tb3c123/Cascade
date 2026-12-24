@@ -26,8 +26,7 @@ export function ShareBar({ title, sourcePath, rawHtml, workspaceId }: Props) {
     setErr("");
     setNote("");
     try {
-      const packed = await packHtml();
-      const { item, url } = await createShare(title, sourcePath, packed);
+      const { item, url } = await createShare(title, sourcePath, undefined, workspaceId);
       setItems((prev) => [item, ...prev]);
       const full = `${window.location.origin}${url}`;
       await navigator.clipboard?.writeText(full).catch(() => {});

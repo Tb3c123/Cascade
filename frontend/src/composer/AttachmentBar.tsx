@@ -19,8 +19,10 @@ export function extractClipboardFiles(e: ClipboardEvent<HTMLElement>): File[] {
 }
 
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function AttachmentBar({ items, uploading, error, onRemove, previews }: {
-  previews?: Record<string, string>; items: AttachmentRow[]; uploading: boolean; error: string; onRemove: (id: string) => void;
+import type { PendingUpload } from "./uploadQueue";
+
+export function AttachmentBar({ items, pending, uploading, error, onRemove, previews }: {
+  previews?: Record<string, string>; pending?: PendingUpload[]; items: AttachmentRow[]; uploading: boolean; error: string; onRemove: (id: string) => void;
 }) {
   return <div className="attach-list" aria-live="polite">
     {items.map((item) => <span className="att" key={item.id}>
@@ -28,6 +30,12 @@ export function AttachmentBar({ items, uploading, error, onRemove, previews }: {
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.filename}</span>
       <button type="button" aria-label={vi.composer.removeAttach} onClick={() => onRemove(item.id)}><IconX /></button>
     </span>)}
-    {uploading && <span>{vi.composer.uploading}</span>}{error && <span role="alert">{error}</span>}
+    {pending?.map((p) => <span className="att att-pending" key={p.tempId}>
+      {p.previewUrl && <img className="att-thumb" src={p.previewUrl} alt={p.filename} />}
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.filename}</span>
+      <span className="att-prog"><i style={{ width: `${p.progress}%` }} /></span>
+      <span className="att-pct">{p.progress}%</span>
+    </span>)}
+    {uploading && !pending?.length && <span>{vi.composer.uploading}</span>}{error && <span role="alert">{error}</span>}
   </div>;
 }

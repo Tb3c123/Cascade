@@ -1,5 +1,6 @@
 //! API chia sẻ báo cáo HTML 48h (0 mật khẩu) + endpoint công khai `/r/:token` chống DDoS.
 mod guard;
+mod pack;
 mod repo;
 mod seal;
 
@@ -22,7 +23,10 @@ use std::sync::Arc;
 pub struct CreateReq {
     pub title: String,
     pub source_path: String,
-    pub html: String,
+    /// Bỏ trống thì máy chủ tự đóng gói từ `source_path`.
+    #[serde(default)]
+    pub html: Option<String>,
+    pub workspace_id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -38,13 +42,17 @@ pub fn routes() -> Router<AppState> {
 }
 
 async fn create(State(st): State<AppState>, AuthSession(_): AuthSession, Json(req): Json<CreateReq>) -> Result<Json<Value>, AppError> {
-    if req.html.trim().is_empty() {
+    let html = match req.html.filter(|h| !h.trim().is_empty()) {
+        Some(h) => h,
+        None => pack::pack_from_disk(&st, &req.source_path, req.workspace_id.as_deref()).await?,
+    };
+    if html.trim().is_empty() {
         return Err(AppError::BadRequest("Nội dung báo cáo trống.".into()));
     }
     let title = if req.title.trim().is_empty() { "Báo cáo Cascade".into() } else { req.title };
     let dir = st.config.data_dir.clone();
     let key = st.config.master_key;
-    let item = st.db.run(move |c| repo::create(c, &dir, &key, &title, &req.source_path, &req.html, unix_now())).await?;
+    let item = st.db.run(move |c| repo::create(c, &dir, &key, &title, &req.source_path, &html, unix_now())).await?;
     let url = item.url.clone();
     Ok(Json(json!({ "item": item, "url": url })))
 }

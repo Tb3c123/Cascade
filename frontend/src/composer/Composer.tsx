@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { type FileSearchItem, uploadAttachment } from "../api";
+import type { FileSearchItem } from "../api";
 import type { AttachmentRow, ExecutionMode, MessageRow, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
 import { IconFolder, IconPaperclip } from "../shared/icons";
 import { modeHint } from "../shared/modeFlags";
 import { vi } from "../shared/vi";
 import { AttachmentBar, extractClipboardFiles } from "./AttachmentBar";
+import { type PendingUpload, runUploadQueue } from "./uploadQueue";
 import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelPicker";
 import { MentionMenu } from "./MentionMenu";
 import { ModeSegmented } from "./ModeSegmented";
@@ -33,6 +34,7 @@ export function Composer(p: ComposerProps) {
   const slash = useSlashMenu(p.workspaceId, p.cli, text, cursor);
   const mention = useMentionMenu(p.workspaceId, text, cursor);
   const [autoFailover, setAutoFailover] = useState(true); const [items, setItems] = useState<AttachmentRow[]>([]);
+  const [pending, setPending] = useState<PendingUpload[]>([]);
   const [uploading, setUploading] = useState(false); const [sending, setSending] = useState(false);
   const [error, setError] = useState(""); const [previews, setPreviews] = useState<Record<string, string>>({});
   const previewUrls = useRef<Record<string, string>>({}); const mounted = useRef(true);
@@ -66,28 +68,26 @@ export function Composer(p: ComposerProps) {
     if (!files?.length || locked.current) return;
     locked.current = true; setUploading(true); setError("");
     try {
-      const id = p.threadId ?? await p.ensureThread(text || files[0].name);
+      const list = Array.from(files); const id = p.threadId ?? await p.ensureThread(text || list[0].name);
       attachmentThread.current = id;
-      for (const file of Array.from(files)) {
-        const item = await uploadAttachment(id, file);
-        if (mounted.current && (scope.current === id || scope.current === null)) {
-          if (file.type.startsWith("image/")) { previewUrls.current[item.id] = URL.createObjectURL(file); setPreviews({ ...previewUrls.current }); }
+      const alive = () => mounted.current && (scope.current === id || scope.current === null);
+      await runUploadQueue(list, id, {
+        onPendingChange: (next) => { if (alive()) setPending(next); },
+        onDone: (item, previewUrl) => {
+          if (!alive()) return previewUrl ? URL.revokeObjectURL(previewUrl) : undefined;
+          if (previewUrl) { previewUrls.current[item.id] = previewUrl; setPreviews({ ...previewUrls.current }); }
           setItems((old) => [...old, item]);
-        }
-      }
+        },
+      });
     } catch { setError(vi.composer.uploadFailed); }
-    finally {
-      locked.current = false; setUploading(false);
-      if (input.current) input.current.value = "";
-    }
+    finally { setPending([]); locked.current = false; setUploading(false); if (input.current) input.current.value = ""; }
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: Each drop key starts one upload.
   useEffect(() => { if (p.droppedFiles) void upload(p.droppedFiles.files); }, [p.droppedFiles?.key]);
   const send = async () => {
     if (locked.current || p.busy || p.disabled || (!text.trim() && !items.length)) return;
     locked.current = true; setSending(true); setError("");
-    const prevText = text;
-    const prevItems = items;
+    const prevText = text; const prevItems = items;
     const content = text.trim() || items.map((item) => item.filename).join(", ");
     setText(""); setItems([]); clearPreviews();
     try {
@@ -110,7 +110,7 @@ export function Composer(p: ComposerProps) {
     setPreviews({ ...previewUrls.current }); setItems((old) => old.filter((i) => i.id !== id));
   };
   return <div className="composer">
-    <AttachmentBar items={items} uploading={uploading} error={error} previews={previews} onRemove={removeAttachment} />
+    <AttachmentBar items={items} pending={pending} uploading={uploading} error={error} previews={previews} onRemove={removeAttachment} />
     {slash.open && <SlashMenu id={menuId} options={slash.options} activeIndex={slash.activeIndex} onSelect={selectSlash} />}
     {!slash.open && mention.open && <MentionMenu id={`${menuId}-m`} options={mention.options} activeIndex={mention.activeIndex} onSelect={selectMention} />}
     {(p.threadId !== null || (p.workspaces && p.onSelectWorkspace)) && <div className="composer-loc"><IconFolder />

@@ -88,6 +88,10 @@ button.ctl:hover:not(:disabled) { background: var(--hover); color: var(--text); 
 .attach-list:not(:empty) { padding: 0 2px 8px; }
 .att { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 8px; border-radius: var(--r-sm); background: var(--hover); font-size: var(--fs-xs); max-width: 260px; }
 .att button { border: 0; background: none; color: var(--text-3); padding: 2px; display: inline-flex; }
+.att-pending { opacity: 0.9; }
+.att-prog { width: 44px; height: 4px; border-radius: 99px; background: var(--border); overflow: hidden; flex-shrink: 0; }
+.att-prog i { display: block; height: 100%; background: var(--accent, #2B7DE9); transition: width .12s linear; }
+.att-pct { font-variant-numeric: tabular-nums; color: var(--text-2); flex-shrink: 0; }
 /* ---- Modal Đăng nhập + TOTP ---- */
 .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 12px; background: var(--scrim); backdrop-filter: blur(4px); }
 .modal { position: relative; width: min(400px, 100%); padding: 28px 24px 24px; background: var(--elevated); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); }

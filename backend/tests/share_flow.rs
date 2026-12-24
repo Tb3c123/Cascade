@@ -19,6 +19,18 @@ async fn get_raw(router: &axum::Router, url: &str, ip: &str, etag: Option<&str>)
     (st, hdr, String::from_utf8_lossy(&bytes).into_owned())
 }
 
+async fn post_share(app: &axum::Router, cookie: &str, csrf: &str, body: serde_json::Value) -> serde_json::Value {
+    let req = Request::post("/api/shares")
+        .header(header::COOKIE, cookie)
+        .header("x-csrf-token", csrf)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let (st, _, out) = send(app, req).await;
+    assert_eq!(st, StatusCode::OK, "{out}");
+    out
+}
+
 #[tokio::test]
 async fn share_48h_sanitizes_paths_caches_revokes_and_rate_limits() {
     let app = new_test_app();
@@ -28,14 +40,7 @@ async fn share_48h_sanitizes_paths_caches_revokes_and_rate_limits() {
         "source_path": ".ai/REPORT.html",
         "html": "<html><body><h1>Ok</h1><p>/mnt/disk1/Workspace/secret/a.png</p></body></html>"
     });
-    let req = Request::post("/api/shares")
-        .header(header::COOKIE, &cookie)
-        .header("x-csrf-token", &csrf)
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(body.to_string()))
-        .unwrap();
-    let (st, _, out) = send(&app.router, req).await;
-    assert_eq!(st, StatusCode::OK, "{out}");
+    let out = post_share(&app.router, &cookie, &csrf, body).await;
     let share_id = out["item"]["id"].as_str().unwrap().to_string();
     let url = out["url"].as_str().unwrap().to_string();
     assert_eq!(out["item"]["expires_at"].as_i64().unwrap() - out["item"]["created_at"].as_i64().unwrap(), 48 * 3600);
@@ -76,14 +81,7 @@ async fn revoke_all_revokes_every_link_and_clears_cache() {
     let mut ids = Vec::new();
     for name in ["a", "b"] {
         let body = json!({ "title": name, "source_path": format!(".ai/{name}.html"), "html": "<p>Ok</p>" });
-        let req = Request::post("/api/shares")
-            .header(header::COOKIE, &cookie)
-            .header("x-csrf-token", &csrf)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let (st, _, out) = send(&app.router, req).await;
-        assert_eq!(st, StatusCode::OK, "{out}");
+        let out = post_share(&app.router, &cookie, &csrf, body).await;
         urls.push(out["url"].as_str().unwrap().to_string());
         ids.push(out["item"]["id"].as_str().unwrap().to_string());
     }
@@ -126,4 +124,21 @@ async fn revoke_all_revokes_every_link_and_clears_cache() {
     for url in &urls {
         assert_eq!(get_raw(&app.router, url, "7.7.7.7", None).await.0, StatusCode::GONE);
     }
+}
+
+#[tokio::test]
+async fn share_without_html_packs_file_and_images_from_disk() {
+    let app = new_test_app();
+    let (cookie, csrf, _) = setup_active_session(&app.router).await;
+    let ai = app.config.workspace_root.join("Cascade/.ai");
+    std::fs::create_dir_all(ai.join("shots")).unwrap();
+    std::fs::write(ai.join("shots/a.png"), b"png").unwrap();
+    let html = r#"<img alt="a>b" src="./shots/a.png?v=1"><IMG SRC='../.ai/shots/a.png'><img src="mat.png"><img data-src="shots/a.png">"#;
+    std::fs::write(ai.join("R.html"), html).unwrap();
+    let body = json!({ "title": "Đĩa", "source_path": ".ai/R.html", "workspace_id": "cascade" });
+    let out = post_share(&app.router, &cookie, &csrf, body).await;
+    let (st, _, raw) = get_raw(&app.router, out["url"].as_str().unwrap(), "4.4.4.4", None).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(raw.matches("data:image/png;base64,cG5n").count(), 2, "{raw}");
+    assert!(raw.contains(r#"src="mat.png""#) && raw.contains(r#"data-src="shots/a.png""#), "{raw}");
 }

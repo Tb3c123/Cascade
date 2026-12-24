@@ -9,10 +9,10 @@ export interface ShareItem {
   url?: string | null;
 }
 
-export async function createShare(title: string, sourcePath: string, html: string): Promise<{ item: ShareItem; url: string }> {
+export async function createShare(title: string, sourcePath: string, html?: string, workspaceId?: string | null): Promise<{ item: ShareItem; url: string }> {
   return apiFetch("/api/shares", {
     method: "POST",
-    body: JSON.stringify({ title, source_path: sourcePath, html }),
+    body: JSON.stringify({ title, source_path: sourcePath, ...(html !== undefined ? { html } : {}), ...(workspaceId ? { workspace_id: workspaceId } : {}) }),
   });
 }
 

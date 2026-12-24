@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.5] — 24/12/2026
+- **Tối ưu tốc độ tạo link Share & gửi ảnh lên Chat (giảm tải qua Cloudflare Tunnel):**
+  - **Tạo link Share phía Server:** `POST /api/shares` nhận `html` tùy chọn và `workspace_id`; khi không gửi `html`, `share/pack.rs` tự đọc báo cáo và nhúng ảnh nội bộ trực tiếp trên ổ đĩa NAS, `ShareBar.tsx` chỉ gửi ~150 byte thay vì tải ảnh về trình duyệt rồi đẩy ngược 1–4 MB JSON; sửa `sanitize_html` (`share/repo.rs`) chọn vị trí sớm nhất giữa `/mnt/` và `/DATA/` và bỏ qua chuỗi `data:`.
+  - **Gửi ảnh lên Chat:** thêm `imageCompress.ts` tự nén ảnh `> 300 KB` (trừ GIF/SVG) sang WebP `<= 1920px`; `uploadQueue.ts` + `AttachmentBar.tsx` + `threads.ts` hiện thumbnail ngay lập tức, upload song song tối đa 3 tệp kèm thanh `%` tiến độ qua `XMLHttpRequest`.
+  - **Tải đính kèm:** `attachment_routes.rs` chuyển sang `tokio::fs` và trả `Cache-Control: private, max-age=86400, immutable` + `ETag` (`304 Not Modified`).
+
 ## [0.21.4] — 24/12/2026
 - **Trần P2P 2 vòng chỉ chặn `bugfix` & Ghi usage `delegate_to_cli` & Quota thật trên Bàn tròn:**
   - `crew_repo.rs::post_message` chỉ đếm/leo thang `bugfix` (vòng 3 mới leo thang `Arthur`), cho `handoff` luôn đi qua, chặn tin nhắn khi phiên đã `done`/`cancelled` và chặn `done` khi phiên còn `proposed`; cập nhật mô tả `crew_send` (`cascade_crew_mcp.py`) và bổ sung test trong `crew_flow.rs`.
