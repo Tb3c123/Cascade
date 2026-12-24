@@ -73,3 +73,14 @@ fn reads_kit_outside_workspace_but_not_credentials() {
     assert!(resolve_safe_path(&c, &kit.join("A.md").to_string_lossy(), None).is_ok());
     assert!(resolve_safe_path(&c, &kit.join("git/credentials").to_string_lossy(), None).is_err());
 }
+
+#[test]
+fn html_allows_up_to_4mb_without_truncation() {
+    let dir = std::env::temp_dir().join("cascade_fr_test_html_big");
+    fs::create_dir_all(&dir).unwrap();
+    let body = format!("<img src=\"data:image/png;base64,{}\">", "A".repeat(400_000));
+    fs::write(dir.join("big.html"), &body).unwrap();
+    fs::write(dir.join("big.txt"), &body).unwrap();
+    assert!(!read_file_preview(&cfg(&dir), "big.html", None).unwrap().truncated);
+    assert!(read_file_preview(&cfg(&dir), "big.txt", None).unwrap().truncated);
+}

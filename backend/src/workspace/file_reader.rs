@@ -9,20 +9,15 @@ use std::{env, fs};
 
 const MAX_BYTES: u64 = 256 * 1024;
 const MAX_LINES: usize = 1500;
-const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
+const MAX_HTML_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_HTML_LINES: usize = 6000;
+const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
 const SENSITIVE_EXT: &[&str] = &["sqlite", "db", "pem", "key"];
 
 #[derive(Debug, Serialize)]
 pub struct FilePreview {
-    pub path: String,
-    pub name: String,
-    pub kind: String,
-    pub lang: String,
-    pub content: String,
-    pub total_lines: usize,
-    pub truncated: bool,
-    /// Số giây từ lần sửa cuối, tính bằng đồng hồ máy chủ để không lệ thuộc giờ của trình duyệt.
-    pub age_secs: u64,
+    pub path: String, pub name: String, pub kind: String, pub lang: String, pub content: String,
+    pub total_lines: usize, pub truncated: bool, pub age_secs: u64,
 }
 
 fn block_sensitive(raw: &str) -> Result<(), AppError> {
@@ -108,15 +103,16 @@ pub fn read_file_preview_with_linked(config: &AppConfig, linked: &[LinkedWorkspa
     if is_image_ext(&ext) {
         return Ok(FilePreview { path, name, kind: "image".into(), lang: ext, content: String::new(), total_lines: 0, truncated: false, age_secs });
     }
+    let kind = match ext.as_str() { "md" | "markdown" => "markdown", "html" | "htm" => "html", _ => "code" };
+    let (max_b, max_l) = if kind == "html" { (MAX_HTML_BYTES, MAX_HTML_LINES) } else { (MAX_BYTES, MAX_LINES) };
     let bytes = fs::read(&full).map_err(|e| AppError::Internal(format!("read: {e}")))?;
-    let byte_truncated = bytes.len() as u64 > MAX_BYTES;
-    let capped = if byte_truncated { &bytes[..MAX_BYTES as usize] } else { &bytes[..] };
+    let byte_truncated = bytes.len() as u64 > max_b;
+    let capped = if byte_truncated { &bytes[..max_b as usize] } else { &bytes[..] };
     let text = String::from_utf8_lossy(capped).to_string();
     let all_lines: Vec<&str> = text.lines().collect();
     let total_lines = all_lines.len();
-    let line_truncated = total_lines > MAX_LINES;
-    let content = if line_truncated { all_lines[..MAX_LINES].join("\n") } else { all_lines.join("\n") };
-    let kind = match ext.as_str() { "md" | "markdown" => "markdown", "html" | "htm" => "html", _ => "code" };
+    let line_truncated = total_lines > max_l;
+    let content = if line_truncated { all_lines[..max_l].join("\n") } else { all_lines.join("\n") };
     Ok(FilePreview { path, name, kind: kind.into(), lang: ext, content, total_lines, truncated: byte_truncated || line_truncated, age_secs })
 }
 

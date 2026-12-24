@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.11] — 24/12/2026
+- **Nâng trần đọc tệp báo cáo HTML & ảnh:** `file_reader.rs` nâng trần riêng cho `.html/.htm` lên **4 MB / 6000 dòng** (thay vì cắt 256 KB như code thường) và ảnh raw lên **10 MB**, giữ nguyên trần 256 KB / 1500 dòng cho tệp mã; thêm test trong `file_reader_tests.rs`.
+
 ## [0.20.10] — 24/12/2026
 - **Tự đóng phiên Bàn tròn `proposed` cũ khi lập phiên mới:** `crew_repo::propose` tự chuyển các phiên `proposed` trước đó của cùng thread sang `cancelled` trước khi tạo phiên mới (kiểm chứng trong `crew_internal.rs`).
 
