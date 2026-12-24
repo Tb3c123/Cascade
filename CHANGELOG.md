@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.6] — 24/12/2026
+- **Cổng giao diện & Ảnh nghiệm thu trong `[Cascade Context]`:** thêm `UI_GATE_HINT` tại `session/header.rs` nhắc bắt buộc trình mockup (MCP `stitch` hoặc prototype HTML trong `.ai/PLAN-*.html`) trước khi code UI, và chụp ảnh thực tế bằng Playwright nhúng vào `.ai/REPORT-*.html` sau khi xong UI (`orphan_sessions.rs` kiểm chứng); đồng bộ `scaffold.py`.
+
 ## [0.20.5] — 23/12/2026
 - **Nhắc `crew_propose` (Lean Crew) trong `[Cascade Context]`:** cập nhật `ORCH_HINT` tại `session/header.rs` để Lead chủ động đánh giá và gọi `crew_propose` khi kế hoạch có `≥2` mảng độc lập (QA/docs gói `light`, chờ PO duyệt trước khi thực thi), kèm kiểm thử `orphan_sessions.rs`.
 - **Tự ghi bình luận Kanboard khi Bàn tròn `done` / `merge`:** `crew.rs` (`approve`) và `crew_merge.rs` (`merge`) tự gọi `kanboard::add_comment` nền (không chặn phản hồi HTTP) khi thread gắn thẻ Kanboard.
