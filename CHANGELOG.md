@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.20.7] — 24/12/2026
+- **Xem ảnh trực tiếp trong Báo cáo HTML & Mở tại chỗ (Không Popup):** thêm `overview/htmlBridge.ts` và nâng cấp `FilePane.tsx` tự nạp ảnh nội bộ (`blob:` URL) vào `srcDoc` + cầu nối `postMessage` mở ảnh/tệp ngay trong khung phải kèm nút **← Quay lại** (`htmlBridge.test.mjs`).
+
 ## [0.20.6] — 24/12/2026
 - **Cổng giao diện & Ảnh nghiệm thu trong `[Cascade Context]`:** thêm `UI_GATE_HINT` tại `session/header.rs` nhắc bắt buộc trình mockup (MCP `stitch` hoặc prototype HTML trong `.ai/PLAN-*.html`) trước khi code UI, và chụp ảnh thực tế bằng Playwright nhúng vào `.ai/REPORT-*.html` sau khi xong UI (`orphan_sessions.rs` kiểm chứng); đồng bộ `scaffold.py`.
 
@@ -135,15 +138,5 @@ Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ g
 - Hỗ trợ **MCP tùy chỉnh** (`Giai đoạn C`): thêm, sửa, xóa, bật/tắt, chọn CLI (`agy`, `claude`, `codex`), kiểm tra kết nối (`initialize` + `tools/list`) cho các MCP HTTP hoặc `stdio` ngoài danh mục gợi ý (ví dụ KOA Gateway). Khóa/biến môi trường được mã hóa bằng khóa chủ và không trả lại qua API.
 - Tự động quét và hiển thị **MCP cài ngoài (External)** từ `~/.claude.json`, `$CODEX_HOME/config.toml` và `agy mcp list` kèm nút *Quét lại* trong tab **Cài đặt › MCP**.
 
-## [0.11.1] — 21/12/2026
-- Gộp tab **Vai trò** (`RoleRouteEditor`) vào mục thu gọn *“Nâng cao: Định tuyến theo vai trò (chỉ chạy khi CLI = Auto)”* trong tab **Điều phối & Ngữ cảnh**; menu Cài đặt gọn còn **5 mục**.
-- Tab **Tầng Model**: rút gọn nhãn model trong `<select>` (bỏ hậu tố `(Alias)`… khỏi bị cắt), cân đều chiều cao 3 cột `agy | claude | codex`, và thêm dòng giải thích khi nào bảng được dùng.
-
-## [0.11.0] — 20/12/2026
-- Nâng cấp UI Cài đặt sang dạng **Dashboard 2 cột** (rộng `1000px`, cao `88vh`, mobile toàn màn hình `100dvh`): thêm menu dọc bên trái có chấm trạng thái, header & footer cố định có chỉ báo *“Có thay đổi chưa lưu”* và nút **Hoàn tác**.
-- Thêm tab **Tổng quan** (mặc định khi mở Cài đặt) với 4 thẻ KPI bấm nhảy thẳng sang mục tương ứng và bảng tổng tiêu hao usage theo CLI.
-- Mục **Tầng Model** đổi sang **lưới 3 cột ngang (`agy | claude | codex`)** dễ so sánh, kèm badge usage ở đầu mỗi cột và **bảng chi tiết usage theo CLI & Model** có lọc nhanh.
-- Backend bổ sung cột `model` trong `cli_usage_events` (tương thích ngược với 296 bản ghi cũ) và endpoint mới `GET /api/quota/usage`.
-
 ## Cũ hơn
-- Bản 0.10: `docs/changelog-0.10.md`. Bản 0.8–0.9: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.
+- Bản 0.11: `docs/changelog-0.11.md`. Bản 0.10: `docs/changelog-0.10.md`. Bản 0.8–0.9: xem lịch sử Git. Bản 0.5–0.7: `docs/changelog-0.5-0.7.md`. Bản 0.4: `docs/changelog-0.4.md`. Bản 0.3 trở về trước: `docs/changelog-0.3.md`.
