@@ -34,6 +34,10 @@ pub fn propose(conn: &Connection, thread_id: &str, input: PlanInput, now: i64) -
         return Err(AppError::BadRequest("Kế hoạch cần tiêu đề và ít nhất 1 thành viên.".into()));
     }
     let tx = conn.unchecked_transaction().map_err(db_err)?;
+    tx.execute(
+        "UPDATE crew_sessions SET status = 'cancelled', updated_at = ?2 WHERE thread_id = ?1 AND status = 'proposed'",
+        params![thread_id, now],
+    ).map_err(db_err)?;
     let sid = format!("crew_{}", random_hex::<8>()?);
     tx.execute(
         "INSERT INTO crew_sessions (id, thread_id, title, mode, reason, est_rounds, created_at, updated_at)

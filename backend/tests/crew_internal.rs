@@ -56,4 +56,12 @@ async fn mcp_flow_caps_packets_estimates_quota_and_feeds_kanboard() {
     assert_eq!(call(&router, &token, "send", done).await.0, StatusCode::OK);
     let done_map = app.db.run(|c| latest_by_task(c, 6)).await.unwrap();
     assert_eq!(done_map["156"]["status"], "done");
+
+    let p2 = json!({ "thread_id": "t", "title": "API v2", "members": [{ "role": "backend", "cli": "claude" }] });
+    assert_eq!(call(&router, &token, "propose", p2.clone()).await.0, StatusCode::OK);
+    assert_eq!(call(&router, &token, "propose", p2).await.0, StatusCode::OK);
+    let stale: i64 = app.db.run(|c| Ok(c.query_row(
+        "SELECT COUNT(*) FROM crew_sessions WHERE thread_id='t' AND status='proposed'", [], |r| r.get(0)
+    ).unwrap())).await.unwrap();
+    assert_eq!(stale, 1);
 }
