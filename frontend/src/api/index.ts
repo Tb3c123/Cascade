@@ -2,6 +2,7 @@ export * from "./auth";
 export * from "./client";
 export * from "./integrations/files";
 export * from "./integrations/kanboard";
+export * from "./integrations/shares";
 export * from "./integrations/stitch";
 export * from "./stream";
 export * from "./threads";

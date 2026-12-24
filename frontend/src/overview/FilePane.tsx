@@ -5,6 +5,7 @@ import { FileDoc } from "./FileDoc";
 import { FileLines } from "./FileLines";
 import { fileVi as t } from "./fileText";
 import { injectLinkBridge, inlineReportAssets, resolveReportRef } from "./htmlBridge";
+import { ShareBar } from "./artifacts/ShareBar";
 import { useFileContent } from "./useFileContent";
 
 export interface FilePaneProps {
@@ -22,6 +23,7 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
   const { data, error, busy, choices, pick, resolved } = useFileContent(path, workspaceId);
   const [source, setSource] = useState(line !== null);
   const [zen, setZen] = useState(false);
+  const [share, setShare] = useState(false);
   const [htmlDoc, setHtmlDoc] = useState("");
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const rawUrl = rawWorkspaceFileUrl(resolved, workspaceId);
@@ -80,10 +82,18 @@ export function FilePane({ filePath, workspaceId, onAddComment, onOpenFile }: Fi
             {zen ? "Thu nhỏ" : "Toàn màn hình"}
           </button>
         )}
+        {isHtml && (
+          <button type="button" className="btn sm ghost" aria-pressed={share} onClick={() => setShare(!share)}>
+            Chia sẻ
+          </button>
+        )}
         <a className="btn sm ghost" href={rawUrl} target="_blank" rel="noreferrer">
           {t.raw}
         </a>
       </div>
+      {isHtml && share && data?.content && (
+        <ShareBar title={data.name || resolved} sourcePath={resolved} rawHtml={data.content} workspaceId={workspaceId} />
+      )}
       {busy && <p className="ov-empty">{t.loading}</p>}
       {error && <p className="err">{error}</p>}
       {choices.length > 0 && (

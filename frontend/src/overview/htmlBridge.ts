@@ -49,6 +49,7 @@ export async function inlineReportAssets(
   html: string,
   reportPath: string,
   workspaceId?: string | null,
+  bridge = true,
 ): Promise<{ html: string; revoke: () => void }> {
   const refs = new Map<string, string>();
   for (const m of html.matchAll(IMG_SRC_RE)) {
@@ -74,5 +75,5 @@ export async function inlineReportAssets(
     const resolved = refs.get(src);
     return url && resolved ? `${pre}${q}${url}${q} data-cascade-ref=${q}${resolved}${q}` : full;
   });
-  return { html: injectLinkBridge(out), revoke: () => {} };
+  return { html: bridge ? injectLinkBridge(out) : out, revoke: () => {} };
 }

@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.0] — 24/12/2026
+- **Chia sẻ nhanh Báo cáo HTML 48h (0 mật khẩu · chống DDoS):** thêm `api/integrations/share/` (`POST /api/shares`, `GET/DELETE /api/shares`, `GET /r/:token`) lưu snapshot tĩnh sau khi che đường dẫn `/mnt/`/`/DATA/`, cache RAM LRU + `ETag`, rate limit **20 req/phút/IP** + Circuit Breaker **300 req/phút/link**, header `CSP sandbox` + `X-Robots-Tag: noindex`; thêm nút **Chia sẻ** (`ShareBar.tsx`) tạo link 48h và tải `.html` tự chứa trong `FilePane.tsx`.
+
 ## [0.20.12] — 24/12/2026
 - **Giữ dấu `/` đầu cho đường dẫn tuyệt đối trong báo cáo HTML:** sửa `resolveReportRef` tại `overview/htmlBridge.ts` giữ `/` đầu khi mở báo cáo bằng đường dẫn tuyệt đối từ khung Chat, tránh tìm sai ảnh rời; bổ sung test trong `htmlBridge.test.mjs`.
 

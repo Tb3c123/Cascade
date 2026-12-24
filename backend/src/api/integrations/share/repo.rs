@@ -1,0 +1,105 @@
+//! Lưu trữ & dọn dẹp snapshot báo cáo HTML chia sẻ (TTL 48h, che đường dẫn máy chủ).
+use crate::auth::random_hex;
+use crate::error::AppError;
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+pub const TTL_SECS: i64 = 48 * 3600;
+const MAX_HTML_BYTES: usize = 4 * 1024 * 1024;
+
+#[derive(Serialize)]
+pub struct ShareItem {
+    pub id: String,
+    pub title: String,
+    pub source_path: String,
+    pub expires_at: i64,
+    pub created_at: i64,
+}
+
+pub fn hash_token(token: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(token.as_bytes());
+    hex::encode(h.finalize())
+}
+
+pub fn snapshot_path(data_dir: &Path, id: &str) -> PathBuf {
+    data_dir.join("shares").join(format!("{id}.html"))
+}
+
+/// Che đường dẫn tuyệt đối của máy chủ trước khi xuất bản ra ngoài.
+pub fn sanitize_html(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(pos) = rest.find("/mnt/").or_else(|| rest.find("/DATA/")) {
+        out.push_str(&rest[..pos]);
+        let tail = &rest[pos..];
+        let end = tail.find(|c: char| matches!(c, '"' | '\'' | '<' | '>' | ' ' | '\n' | '\r' | ')')).unwrap_or(tail.len());
+        let seg = &tail[..end];
+        let base = seg.rsplit('/').next().filter(|s| !s.is_empty()).unwrap_or("file");
+        out.push_str(&format!("[shared]/{base}"));
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+pub fn purge_expired(conn: &Connection, data_dir: &Path, now: i64) {
+    let Ok(mut stmt) = conn.prepare("SELECT id FROM shared_reports WHERE expires_at <= ?1 OR revoked = 1") else { return; };
+    let Ok(rows) = stmt.query_map(params![now], |r| r.get::<_, String>(0)) else { return; };
+    for id in rows.flatten() {
+        let _ = fs::remove_file(snapshot_path(data_dir, &id));
+    }
+    let _ = conn.execute("DELETE FROM shared_reports WHERE expires_at <= ?1 OR revoked = 1", params![now]);
+}
+
+pub fn create(conn: &Connection, data_dir: &Path, title: &str, source_path: &str, html: &str, now: i64) -> Result<(ShareItem, String), AppError> {
+    let clean = sanitize_html(html);
+    if clean.len() > MAX_HTML_BYTES {
+        return Err(AppError::PayloadTooLarge("Báo cáo chia sẻ vượt quá 4 MB.".into()));
+    }
+    purge_expired(conn, data_dir, now);
+    let id = format!("sh_{}", random_hex::<6>()?);
+    let token = random_hex::<16>()?;
+    let thash = hash_token(&token);
+    let expires_at = now + TTL_SECS;
+    let file = snapshot_path(data_dir, &id);
+    if let Some(p) = file.parent() {
+        fs::create_dir_all(p).map_err(|e| AppError::Internal(format!("mkdir shares: {e}")))?;
+    }
+    fs::write(&file, clean.as_bytes()).map_err(|e| AppError::Internal(format!("write share: {e}")))?;
+    conn.execute(
+        "INSERT INTO shared_reports (id, token_hash, title, source_path, expires_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![id, thash, title.trim(), source_path, expires_at, now],
+    ).map_err(|e| AppError::Internal(format!("insert share: {e}")))?;
+    Ok((ShareItem { id, title: title.trim().into(), source_path: source_path.into(), expires_at, created_at: now }, token))
+}
+
+pub fn list_active(conn: &Connection, source_path: Option<&str>, now: i64) -> Result<Vec<ShareItem>, AppError> {
+    let sql = "SELECT id, title, source_path, expires_at, created_at FROM shared_reports
+               WHERE revoked = 0 AND expires_at > ?1 AND (?2 IS NULL OR source_path = ?2)
+               ORDER BY created_at DESC LIMIT 20";
+    let mut stmt = conn.prepare(sql).map_err(|e| AppError::Internal(format!("prepare list shares: {e}")))?;
+    let rows = stmt.query_map(params![now, source_path], |r| Ok(ShareItem {
+        id: r.get(0)?, title: r.get(1)?, source_path: r.get(2)?, expires_at: r.get(3)?, created_at: r.get(4)?,
+    })).map_err(|e| AppError::Internal(format!("query list shares: {e}")))?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(|e| AppError::Internal(format!("collect shares: {e}")))
+}
+
+pub fn revoke(conn: &Connection, data_dir: &Path, id: &str) -> Result<bool, AppError> {
+    let changed = conn.execute("UPDATE shared_reports SET revoked = 1 WHERE id = ?1", params![id])
+        .map_err(|e| AppError::Internal(format!("revoke share: {e}")))?;
+    let _ = fs::remove_file(snapshot_path(data_dir, id));
+    Ok(changed > 0)
+}
+
+pub fn find_valid(conn: &Connection, token_hash: &str, now: i64) -> Result<Option<(String, i64, bool)>, AppError> {
+    conn.query_row(
+        "SELECT id, expires_at, revoked FROM shared_reports WHERE token_hash = ?1",
+        params![token_hash],
+        |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)? != 0)),
+    ).optional().map_err(|e| AppError::Internal(format!("find share: {e}")))
+        .map(|opt| opt.map(|(id, exp, rev)| (id, exp, rev || exp <= now)))
+}

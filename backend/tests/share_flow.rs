@@ -1,0 +1,69 @@
+mod common;
+
+use axum::body::Body;
+use axum::http::{header, Request, StatusCode};
+use common::{new_test_app, send, setup_active_session};
+use http_body_util::BodyExt;
+use serde_json::json;
+use tower::ServiceExt;
+
+async fn get_raw(router: &axum::Router, url: &str, ip: &str, etag: Option<&str>) -> (StatusCode, axum::http::HeaderMap, String) {
+    let mut b = Request::get(url).header("cf-connecting-ip", ip);
+    if let Some(e) = etag {
+        b = b.header(header::IF_NONE_MATCH, e);
+    }
+    let resp = router.clone().oneshot(b.body(Body::empty()).unwrap()).await.unwrap();
+    let st = resp.status();
+    let hdr = resp.headers().clone();
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    (st, hdr, String::from_utf8_lossy(&bytes).into_owned())
+}
+
+#[tokio::test]
+async fn share_48h_sanitizes_paths_caches_revokes_and_rate_limits() {
+    let app = new_test_app();
+    let (cookie, csrf, _) = setup_active_session(&app.router).await;
+    let body = json!({
+        "title": "Báo cáo GĐ4",
+        "source_path": ".ai/REPORT.html",
+        "html": "<html><body><h1>Ok</h1><p>/mnt/disk1/Workspace/secret/a.png</p></body></html>"
+    });
+    let req = Request::post("/api/shares")
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let (st, _, out) = send(&app.router, req).await;
+    assert_eq!(st, StatusCode::OK, "{out}");
+    let share_id = out["item"]["id"].as_str().unwrap().to_string();
+    let url = out["url"].as_str().unwrap().to_string();
+    assert_eq!(out["item"]["expires_at"].as_i64().unwrap() - out["item"]["created_at"].as_i64().unwrap(), 48 * 3600);
+
+    let (st1, hdr1, raw) = get_raw(&app.router, &url, "1.2.3.4", None).await;
+    assert_eq!(st1, StatusCode::OK);
+    assert!(!raw.contains("/mnt/disk1/Workspace"), "lộ path máy chủ: {raw}");
+    assert!(raw.contains("[shared]/a.png"), "{raw}");
+    assert_eq!(hdr1.get("x-robots-tag").unwrap(), "noindex, nofollow");
+    let etag = hdr1.get(header::ETAG).unwrap().to_str().unwrap().to_string();
+
+    let (st304, _, _) = get_raw(&app.router, &url, "1.2.3.4", Some(&etag)).await;
+    assert_eq!(st304, StatusCode::NOT_MODIFIED);
+
+    for _ in 0..20 {
+        let (s, _, _) = get_raw(&app.router, &url, "9.9.9.9", None).await;
+        assert_eq!(s, StatusCode::OK);
+    }
+    let (s21, hdr21, _) = get_raw(&app.router, &url, "9.9.9.9", None).await;
+    assert_eq!(s21, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(hdr21.get(header::RETRY_AFTER).unwrap(), "60");
+
+    let del = Request::delete(format!("/api/shares/{share_id}"))
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app.router, del).await.0, StatusCode::OK);
+    let (gone, _, _) = get_raw(&app.router, &url, "5.6.7.8", None).await;
+    assert_eq!(gone, StatusCode::GONE);
+}
