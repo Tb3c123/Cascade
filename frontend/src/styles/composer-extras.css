@@ -142,3 +142,4 @@
 .worker-status { margin-left: auto; font-size: var(--fs-xs); flex: none; color: var(--text-2); }
 .worker-status[data-status="done"] { color: var(--ok); }
 .worker-status[data-status="error"] { color: var(--danger); }
+.worker-status[data-status="cancelled"] { color: var(--warn); }

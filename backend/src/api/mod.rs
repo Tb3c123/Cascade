@@ -2,6 +2,7 @@
 
 pub mod workspace;
 pub use workspace::{attachment_routes, storage_routes, workspace_crud, workspace_routes};
+pub mod auth_extra;
 pub mod auth_routes;
 pub mod chat_routes;
 pub mod integrations;
@@ -23,7 +24,7 @@ use serde_json::{json, Value};
 pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health))
-        .route("/api/auth/me", get(auth_routes::me))
+        .merge(auth_extra::routes())
         .route("/api/auth/setup", post(auth_routes::setup))
         .route("/api/auth/login", post(auth_routes::login))
         .route("/api/auth/verify-totp", post(auth_routes::verify_totp))

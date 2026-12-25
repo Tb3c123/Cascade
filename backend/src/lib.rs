@@ -32,6 +32,7 @@ pub async fn serve(
     ready_port: Option<tokio::sync::oneshot::Sender<u16>>,
 ) -> Result<(), AppError> {
     let db = Db::open(&cfg.db_path)?;
+    auth::recovery::apply_reset_flag(&cfg.data_dir, &db).await;
     match db.run(cli_session_repo::fail_interrupted_runs).await {
         Ok(0) => {}
         Ok(n) => tracing::warn!("Đánh dấu {n} lượt chat bị ngắt do khởi động lại"),

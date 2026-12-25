@@ -116,6 +116,13 @@ pub async fn tag_if_solo(cwd: &Path, snap: &Snapshot, text: &mut String) {
     }
 }
 
+/// Lượt bị Dừng vẫn giữ thẻ worker; worker chưa kịp báo về được ghi là đã dừng.
+pub fn append_stopped_workers(ch: &RunChannel, text: &mut String) {
+    let mut workers = ch.snapshot_workers();
+    for w in workers.iter_mut().filter(|w| w["status"] == "running") { w["status"] = json!("cancelled"); }
+    if !workers.is_empty() { text.push_str(&format!("\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", json!(workers))); }
+}
+
 /// Nội dung cuối cùng của tin trả lời khi lượt chạy xong bình thường.
 #[allow(clippy::too_many_arguments)]
 pub async fn complete_text(

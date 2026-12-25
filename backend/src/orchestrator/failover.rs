@@ -86,6 +86,7 @@ async fn run_turn_loop(
                 let status = if out.cancelled { "cancelled" } else { "complete" };
                 let mut full_text = if carry_text.is_empty() { out.full_text } else { format!("{carry_text}\n\n{}", out.full_text) };
                 if lost { full_text.insert_str(0, store::LOST_NOTE); }
+                if out.cancelled { turn_end::append_stopped_workers(&ch, &mut full_text); }
                 if status == "complete" {
                     full_text = turn_end::complete_text(&st, &ch, thread.workspace_id.as_deref(), &cand.cli, &msg_id, &run_id, full_text, snap.as_ref(), &cwd).await;
                 }

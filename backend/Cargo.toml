@@ -1,6 +1,6 @@
 [package]
 name = "cascade-server"
-version = "0.22.0"
+version = "0.23.0"
 edition = "2021"
 
 [dependencies]
@@ -15,6 +15,7 @@ hmac = "0.12"
 sha1 = "0.10"
 sha2 = "0.10"
 subtle = "2"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 getrandom = "0.2"
 hex = "0.4"
 base64 = "0.22"

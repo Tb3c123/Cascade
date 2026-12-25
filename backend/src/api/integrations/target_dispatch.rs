@@ -1,8 +1,8 @@
 //! Hybrid Target-Thread Dispatch: run a delegated task inside an existing role thread.
-use super::{delegate::DelegateReq, delegate_usage};
+use super::{delegate::DelegateReq, delegate_usage, target_forward};
 use crate::auth::{random_hex, unix_now};
 use crate::db::thread_repo::ThreadRow;
-use crate::db::{cli_session_repo, run_repo, worker_repo, Db};
+use crate::db::{cli_session_repo, run_repo, worker_repo};
 use crate::error::AppError;
 use crate::orchestrator::handshake;
 use crate::runner::process::{run_cli_process, StreamSignal};
@@ -28,6 +28,11 @@ pub async fn run_in_target_thread(
     worker_id: &str,
     caller_ch: &Option<Arc<RunChannel>>,
 ) -> Result<Json<Value>, AppError> {
+    if caller_ch.as_ref().is_some_and(|c| c.is_cancelled()) {
+        let base = json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "target_thread_id": target.id});
+        finish_worker(st, req, caller_ch, &base, "cancelled", "", "").await;
+        return Ok(Json(json!({ "ok": false, "cancelled": true, "worker_id": worker_id, "text": "Đã dừng theo yêu cầu." })));
+    }
     let eff_cli = pick_cli(&req.cli, &target.preferred_cli);
     let target_run_id = format!("run_{}", random_hex::<8>()?);
     let now = unix_now();
@@ -49,6 +54,7 @@ pub async fn run_in_target_thread(
     };
     let target_ch = st.runs.create(&target_run_id, &target.id);
     if let Some(c) = caller_ch {
+        c.attach_child(&target_ch);
         c.upsert_worker(merge(&base, json!({"status": "running", "thinking": "", "text": "", "target_run_id": target_run_id})));
     }
     store::drop_lost(&st.db, &st.config, &eff_cli, &mut sessions).await;
@@ -65,17 +71,18 @@ pub async fn run_in_target_thread(
     };
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
     let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1 });
-    let fwd = spawn_forwarder(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id);
+    let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id);
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
     let (ctx_tokens, usage) = res.as_ref().map(|o| (o.context_tokens, o.usage)).unwrap_or_default();
     delegate_usage::record(st, req, worker_id, (&eff_cli, &model), Some(&asst_id), usage).await;
+    let cancelled = matches!(&res, Ok(out) if out.cancelled);
     let (ok, final_text, sid) = match res {
-        Ok(out) if out.fatal.is_none() && out.rate_limited.is_none() => (true, if out.full_text.is_empty() { text_acc } else { out.full_text }, out.session_id),
+        Ok(out) if out.cancelled || (out.fatal.is_none() && out.rate_limited.is_none()) => (!cancelled, if out.full_text.is_empty() { text_acc } else { out.full_text }, out.session_id),
         Ok(out) => (false, out.fatal.or_else(|| out.rate_limited.map(|(_, r)| r)).unwrap_or_else(|| "Worker error".into()), out.session_id),
         Err(e) => (false, e.to_string(), None),
     };
-    let status = if ok { "complete" } else { "failed" };
+    let (status, phase) = if cancelled { ("cancelled", "cancelled") } else if ok { ("complete", "done") } else { ("failed", "error") };
     let (mid, cli, txt, tid, add_b) = (asst_id.clone(), eff_cli.clone(), final_text.clone(), target.id.clone(), final_text.len() as i64);
     let _ = st.db.run(move |conn| {
         let now = unix_now();
@@ -87,14 +94,14 @@ pub async fn run_in_target_thread(
         }
         Ok(())
     }).await;
-    if ok {
+    if ok || cancelled {
         target_ch.emit("done", json!({"message_id": asst_id, "cli": eff_cli, "model": model, "status": status}), &target_run_id);
     } else {
         target_ch.emit("error", json!({"message_id": asst_id, "code": "cli_error", "message": final_text, "retryable": false}), &target_run_id);
     }
     target_ch.mark_finished();
-    finish_worker(st, req, caller_ch, &base, if ok { "done" } else { "error" }, &think_acc, &final_text).await;
-    Ok(Json(json!({ "ok": ok, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text })))
+    finish_worker(st, req, caller_ch, &base, phase, &think_acc, &final_text).await;
+    Ok(Json(json!({ "ok": ok, "cancelled": cancelled, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text })))
 }
 fn merge(base: &Value, extra: Value) -> Value {
     let mut v = base.clone();
@@ -108,41 +115,8 @@ async fn finish_worker(st: &AppState, req: &DelegateReq, ch: &Option<Arc<RunChan
     let ev_text = (phase == "error").then_some(text);
     c.emit("worker", merge(base, json!({"message_id": req.message_id, "phase": phase, "text": ev_text})), &req.run_id);
     c.upsert_worker(wv.clone());
-    if c.is_finished() && !req.message_id.is_empty() {
+    if (c.is_finished() || c.is_cancelled()) && !req.message_id.is_empty() {
         let mid = req.message_id.clone();
         let _ = st.db.run(move |conn| worker_repo::upsert_message_worker(conn, &mid, &wv)).await;
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn spawn_forwarder(
-    mut rx: mpsc::UnboundedReceiver<StreamSignal>, tch: Arc<RunChannel>, cch: Option<Arc<RunChannel>>,
-    req: &DelegateReq, wid: &str, (db, turn): (Db, forward::Turn), trid: &str, amid: &str,
-) -> tokio::task::JoinHandle<(String, String)> {
-    let (wid, cli, trid, amid) = (wid.to_string(), turn.cli.clone(), trid.to_string(), amid.to_string());
-    let (cmid, crid, role) = (req.message_id.clone(), req.run_id.clone(), req.role.clone());
-    tokio::spawn(async move {
-        let (mut think, mut text) = (String::new(), String::new());
-        while let Some(sig) = rx.recv().await {
-            let (is_think, delta) = match sig {
-                StreamSignal::Session(id) => { forward::bind(&db, &turn, id).await; continue; }
-                StreamSignal::Token(t) => { tch.emit("token", json!({"message_id": amid, "text": t}), &trid); (false, t) }
-                StreamSignal::Thinking(t) => { tch.emit("thinking", json!({"message_id": amid, "text": t}), &trid); (true, t) }
-                StreamSignal::Tool { tool_id, name, phase, summary } => {
-                    let msg = format!("\n[tool: {name}] {summary}\n");
-                    tch.emit("tool", json!({"tool_id": tool_id, "name": name, "phase": phase, "summary": summary}), &trid);
-                    if name.is_empty() { continue; }
-                    (true, msg)
-                }
-                _ => continue,
-            };
-            if is_think { think.push_str(&delta) } else { text.push_str(&delta) }
-            if let Some(c) = &cch {
-                c.append_worker_delta(&wid, is_think, &delta);
-                let ph = if is_think { "thinking" } else { "token" };
-                c.emit("worker", json!({"message_id": cmid, "worker_id": wid, "cli": cli, "role": role, "phase": ph, "text": delta}), &crid);
-            }
-        }
-        (think, text)
-    })
 }

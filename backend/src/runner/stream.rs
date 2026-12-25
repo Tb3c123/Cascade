@@ -3,7 +3,7 @@
 use crate::error::AppError;
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
-use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex, Weak};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::{broadcast, watch};
 
@@ -20,7 +20,8 @@ pub struct RunChannel {
     buffer: Mutex<VecDeque<SseEnvelope>>,
     next_id: Mutex<u64>,
     tx: broadcast::Sender<SseEnvelope>,
-    cancel_tx: watch::Sender<bool>,
+    pub(super) cancel_tx: watch::Sender<bool>,
+    pub(super) children: Mutex<Vec<Weak<RunChannel>>>,
     finished: AtomicBool,
     workers: Mutex<Vec<Value>>,
     question: Mutex<Option<Value>>,
@@ -32,7 +33,7 @@ impl RunChannel {
         let (cancel_tx, _) = watch::channel(false);
         Self {
             thread_id, buffer: Mutex::new(VecDeque::with_capacity(128)), next_id: Mutex::new(1),
-            tx, cancel_tx, finished: AtomicBool::new(false), workers: Mutex::new(Vec::new()), question: Mutex::new(None),
+            tx, cancel_tx, finished: AtomicBool::new(false), workers: Mutex::new(Vec::new()), question: Mutex::new(None), children: Mutex::default(),
         }
     }
     pub fn upsert_worker(&self, w: Value) {
@@ -79,10 +80,6 @@ impl RunChannel {
 
     pub fn mark_finished(&self) {
         self.finished.store(true, Ordering::SeqCst);
-    }
-
-    pub fn cancel_rx(&self) -> watch::Receiver<bool> {
-        self.cancel_tx.subscribe()
     }
 }
 
@@ -141,7 +138,7 @@ impl RunHub {
         if ch.finished.load(Ordering::SeqCst) {
             return StopStatus::AlreadyDone;
         }
-        let _ = ch.cancel_tx.send(true);
+        ch.cancel();
         StopStatus::Stopping
     }
 }

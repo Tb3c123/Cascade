@@ -6,9 +6,10 @@ import { SchedulesPage } from "../overview/schedules/SchedulesPage";
 import { SettingsPanel } from "../settings/SettingsPanel";
 import { vi } from "../shared/vi";
 import { StoragePage } from "../storage/StoragePage";
+import { SecurityPage } from "./SecurityPage";
 import "./admin.css";
 
-const TABS = [["settings", "Cài đặt AI"], ["storage", "Hội thoại & Lưu trữ"], ["kit", "Nguồn kiến thức"], ["shares", "Link chia sẻ"], ["schedules", "Lịch chạy"]] as const;
+const TABS = [["settings", "Cài đặt AI"], ["storage", "Hội thoại & Lưu trữ"], ["kit", "Nguồn kiến thức"], ["shares", "Link chia sẻ"], ["schedules", "Lịch chạy"], ["security", "Bảo mật"]] as const;
 type AdminTab = (typeof TABS)[number][0];
 
 interface Props {
@@ -28,6 +29,7 @@ export function AdminView(p: Props) {
   const panel = (id: AdminTab) => {
     if (id === "storage") return <StoragePage />;
     if (id === "kit") return <KitPage />;
+    if (id === "security") return <SecurityPage />;
     if (id === "shares") return <SharesPage />;
     if (id === "schedules") return <SchedulesPage onOpenThread={(tid) => { p.onOpenThread?.(tid); p.onClose(); }} />;
     if (!p.settings) return <p className="empty">{vi.app.loading}</p>;

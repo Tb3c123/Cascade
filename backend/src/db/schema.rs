@@ -1,6 +1,7 @@
 //! Idempotent SQLite DDL for auth, threads, native sessions, usage, and orchestrator.
 use crate::error::AppError;
 use rusqlite::Connection;
+mod auth_extra;
 mod columns;
 mod crew;
 mod schedules;
@@ -136,6 +137,7 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     );
     crate::worktree::store::init(conn)?;
     crate::storage::linked_ws::init(conn)?;
+    auth_extra::init(conn)?;
     crew::init(conn)?;
     shares::init(conn)?;
     schedules::init(conn)?;

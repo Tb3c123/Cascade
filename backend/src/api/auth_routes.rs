@@ -1,13 +1,13 @@
-//! Auth HTTP endpoints: me, initial setup, password login, TOTP 2FA verify, logout.
+//! Auth HTTP endpoints: initial setup, password login, TOTP 2FA verify, logout.
 
 use crate::auth::middleware::{AuthSession, ChallengeSession};
 use crate::auth::password::{hash_password, verify_password};
 use crate::auth::session::{
-    build_cookie, check_attempt_lock, check_origin, clear_cookie, extract_cookie, issue_session,
-    derive_csrf, record_failed_attempt, ACTIVE_STAGE_TTL, TOTP_STAGE_TTL,
+    build_cookie, check_attempt_lock, check_origin, clear_cookie, issue_session, record_failed_attempt,
+    IssuedSession, ACTIVE_STAGE_TTL, TOTP_STAGE_TTL,
 };
 use crate::auth::totp::{decrypt_secret, encrypt_secret, otpauth_uri, verify_totp_code};
-use crate::auth::{random_bytes, sha256_hex, unix_now};
+use crate::auth::{random_bytes, unix_now};
 use crate::db::{attempt_repo, auth_repo};
 use crate::error::AppError;
 use crate::state::AppState;
@@ -15,6 +15,7 @@ use axum::extract::State;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -24,7 +25,7 @@ pub struct PasswordReq { pub password: String }
 #[derive(Deserialize)]
 pub struct TotpReq { pub code: String }
 
-fn with_cookie(status: StatusCode, cookie: String, body: serde_json::Value) -> Response {
+pub(crate) fn with_cookie(status: StatusCode, cookie: String, body: serde_json::Value) -> Response {
     let mut resp = (status, Json(body)).into_response();
     if let Ok(val) = HeaderValue::from_str(&cookie) {
         resp.headers_mut().insert(header::SET_COOKIE, val);
@@ -32,27 +33,22 @@ fn with_cookie(status: StatusCode, cookie: String, body: serde_json::Value) -> R
     resp
 }
 
-pub async fn me(State(st): State<AppState>, headers: HeaderMap) -> Result<Response, AppError> {
-    let raw = extract_cookie(&headers);
-    let now = unix_now();
-    let (configured, sess) = st.db.run(move |conn| {
-        let cfg = auth_repo::get_auth_config(conn)?;
-        let row = match raw {
-            Some(tok) => auth_repo::get_session(conn, &sha256_hex(&tok))?,
-            None => None,
-        };
-        Ok((cfg.is_some(), row))
-    }).await?;
-    let active = sess.filter(|s| s.expires_at > now);
-    if crate::config::is_local_desktop() && active.as_ref().is_none_or(|s| s.stage != "active") {
-        let issued = st.db.run(move |conn| issue_session(conn, &st.config.master_key, "active", ACTIVE_STAGE_TTL)).await?;
-        let cookie = build_cookie(&issued.raw_token, ACTIVE_STAGE_TTL, false);
-        return Ok(with_cookie(StatusCode::OK, cookie, json!({ "setup_required": false, "stage": "active", "csrf_token": issued.raw_csrf })));
+/// Phản hồi chung khi vừa cấp phiên `active`.
+pub(crate) fn active_response(issued: &IssuedSession, secure: bool) -> Response {
+    let cookie = build_cookie(&issued.raw_token, ACTIVE_STAGE_TTL, secure);
+    with_cookie(StatusCode::OK, cookie, json!({ "stage": "active", "csrf_token": issued.raw_csrf }))
+}
+
+/// Ghi một lần thử sai: 401 kèm lý do, hoặc 429 khi vừa chạm ngưỡng khóa.
+pub(crate) fn reject_attempt(conn: &Connection, scope: &str, why: &str) -> AppError {
+    match record_failed_attempt(conn, scope) {
+        Ok(Some(retry_after)) => AppError::TooManyRequests {
+            retry_after,
+            message: format!("Thử sai quá 5 lần. Khóa {retry_after}s."),
+        },
+        Ok(None) => AppError::Unauthorized(why.to_string()),
+        Err(e) => e,
     }
-    let (stage, csrf) = active.map(|s| {
-        (Some(s.stage), Some(derive_csrf(&st.config.master_key, &s.token_hash)))
-    }).unwrap_or((None, None));
-    Ok((StatusCode::OK, Json(json!({ "setup_required": !configured, "stage": stage, "csrf_token": csrf }))).into_response())
 }
 
 pub async fn setup(
@@ -86,22 +82,22 @@ pub async fn login(
     check_origin(&headers)?;
     let pw = req.password;
     let secure = st.config.cookie_secure;
-    let issued = st.db.run(move |conn| {
+    let (issued, totp_off) = st.db.run(move |conn| {
         check_attempt_lock(conn, "login")?;
         let cfg = auth_repo::get_auth_config(conn)?
             .ok_or_else(|| AppError::Conflict("Chưa thiết lập mật khẩu ban đầu.".into()))?;
         if !verify_password(&pw, &cfg.password_hash) {
-            if let Some(retry_after) = record_failed_attempt(conn, "login")? {
-                return Err(AppError::TooManyRequests {
-                    retry_after,
-                    message: format!("Sai mật khẩu quá 5 lần. Khóa {retry_after}s."),
-                });
-            }
-            return Err(AppError::Unauthorized("Mật khẩu không đúng.".into()));
+            return Err(reject_attempt(conn, "login", "Mật khẩu không đúng."));
         }
         attempt_repo::clear_attempt(conn, "login")?;
-        issue_session(conn, &st.config.master_key, "totp", TOTP_STAGE_TTL)
+        // Từng bật TOTP rồi bị tắt nghĩa là đã khôi phục: mật khẩu mới là đủ. Chưa từng bật thì vẫn phải bật.
+        let totp_off = !cfg.totp_enabled && cfg.last_totp_step.is_some();
+        let (stage, ttl) = if totp_off { ("active", ACTIVE_STAGE_TTL) } else { ("totp", TOTP_STAGE_TTL) };
+        issue_session(conn, &st.config.master_key, stage, ttl).map(|s| (s, totp_off))
     }).await?;
+    if totp_off {
+        return Ok(active_response(&issued, secure));
+    }
     let cookie = build_cookie(&issued.raw_token, TOTP_STAGE_TTL, secure);
     Ok(with_cookie(StatusCode::OK, cookie, json!({ "stage": "totp", "csrf_token": issued.raw_csrf })))
 }
@@ -121,21 +117,14 @@ pub async fn verify_totp(
             .ok_or_else(|| AppError::Unauthorized("Chưa có cấu hình TOTP.".into()))?;
         let secret = decrypt_secret(&key, &cfg.totp_secret_enc)?;
         let Some(step) = verify_totp_code(&secret, &code, now, cfg.last_totp_step)? else {
-            if let Some(retry_after) = record_failed_attempt(conn, "totp")? {
-                return Err(AppError::TooManyRequests {
-                    retry_after,
-                    message: format!("Sai mã TOTP quá 5 lần. Khóa {retry_after}s."),
-                });
-            }
-            return Err(AppError::Unauthorized("Mã TOTP không hợp lệ hoặc đã sử dụng.".into()));
+            return Err(reject_attempt(conn, "totp", "Mã TOTP không hợp lệ hoặc đã sử dụng."));
         };
         attempt_repo::clear_attempt(conn, "totp")?;
         auth_repo::update_totp_step(conn, step, true)?;
         auth_repo::delete_session(conn, &chal.token_hash)?;
         issue_session(conn, &key, "active", ACTIVE_STAGE_TTL)
     }).await?;
-    let cookie = build_cookie(&issued.raw_token, ACTIVE_STAGE_TTL, secure);
-    Ok(with_cookie(StatusCode::OK, cookie, json!({ "stage": "active", "csrf_token": issued.raw_csrf })))
+    Ok(active_response(&issued, secure))
 }
 
 pub async fn logout(State(st): State<AppState>, AuthSession(sess): AuthSession) -> Result<Response, AppError> {

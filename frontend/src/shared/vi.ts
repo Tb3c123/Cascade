@@ -92,7 +92,7 @@ export const vi = {
     dropHint: "Thả tệp hoặc ảnh chụp màn hình để đính kèm",
   },
   chat: {
-    workerStatus: { running: "Đang chạy...", done: "Hoàn tất", error: "Lỗi" },
+    workerStatus: { running: "Đang chạy...", done: "Hoàn tất", error: "Lỗi", cancelled: "Đã dừng" },
     workerPrompt: "Yêu cầu", viewImage: (name: string) => `Phóng to hoặc thu nhỏ ảnh ${name}`,
     workerReply: "Trả lời",
     you: "Bạn",

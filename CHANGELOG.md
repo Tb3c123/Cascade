@@ -2,6 +2,14 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.23.0] — 25/12/2026
+- **Đăng nhập Passkey làm gốc, Khôi phục không cần Terminal & Quản trị Bảo mật:**
+  - **Màn hình Đăng nhập (`AuthGate.tsx`, `PasskeyLogin.tsx`, `RecoveryPanel.tsx`, `OAuthLogin.tsx`):** thêm nút **Đăng nhập bằng Passkey** (WebAuthn ES256) trên cùng khi đã đăng ký; nút đăng nhập/khôi phục tùy chọn qua **GitHub (Device Flow)** / **Google (OAuth 2.0)**; đặt nút **"Quên mật khẩu / Khôi phục truy cập?"** dễ thấy ngay trên màn Login (và cả bước TOTP) mở hướng dẫn trực quan 2 cách không cần SSH: kéo-thả/nhập tệp `Cascade-Recovery-Key.txt` (8 mã 1 lần) hoặc tạo tệp rỗng `RESET_AUTH` trong *CasaOS → Files → `/DATA/AppData/cascade/`* (giữ nguyên 100% dự án & dữ liệu).
+  - **Tab Bảo mật trong Quản trị (`AdminView.tsx`, `SecurityPage.tsx`):** đăng ký/xóa nhiều Passkey, tạo lại & tải/chép tệp `Cascade-Recovery-Key.txt`, cấu hình & liên kết/gỡ tài khoản GitHub/Google tùy chọn.
+- **Sửa nút Dừng (Stop) hủy đồng bộ toàn bộ Worker bên trong (Cascade Stop):**
+  - **Backend (`stream.rs`, `cancel.rs`, `process.rs`, `delegate.rs`, `target_dispatch.rs`, `turn_end.rs`, `failover.rs`):** thêm cơ chế lan truyền tín hiệu hủy phân tầng (`attach_child` + `send_replace(true)`), chống race condition khi worker sắp spawn (`*cancel_rx.borrow()` + `wait_for`), chạy handler delegate trong `tokio::spawn` để vẫn dọn dẹp và lưu trạng thái `cancelled` khi MCP dừng cùng CLI cha, giữ nguyên thẻ worker khi lượt cha bị Dừng; bổ sung 3 integration tests (`tests/stop_cascade.rs`).
+  - **Frontend (`types.ts`, `workerRuns.ts`, `useChatStream.ts`, `vi.ts`):** bổ sung trạng thái `"cancelled"` (*Đã dừng*) và cập nhật lạc quan ngay khi bấm Dừng; thêm unit test `tests/workerCancel.test.mjs`.
+
 ## [0.22.0] — 25/12/2026
 - **Cascade Unified Scheduler cho cả 3 CLI (`agy`, `claude`, `codex`):**
   - **Backend Engine & API:** thêm bảng `schedules` và `schedule_runs` (`db/schema/schedules.rs`), parser cron 5 trường theo giờ VN UTC+7 (`scheduler/cron.rs`), vòng lặp nền 30 giây (`scheduler/worker.rs`) chống chạy chồng (`skip_if_running`), tự tạm dừng sau 3 lỗi liên tiếp, hỗ trợ chế độ tạo Thread mới (`new`) hoặc nối tiếp Thread cố định (`reuse`) và xoay vòng quota `auto`/failover 429; bổ sung REST API `/api/schedules*` và internal routes `/internal/schedules/*` (`api/integrations/schedules.rs`).

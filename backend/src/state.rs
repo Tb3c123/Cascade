@@ -1,5 +1,6 @@
 //! Shared Axum application state holding config, SQLite pool, caches, and hubs.
 
+use crate::auth::flows::AuthFlows;
 use crate::config::AppConfig;
 use crate::db::Db;
 use crate::orchestrator::rollover_guard::RolloverLocks;
@@ -22,6 +23,7 @@ pub struct AppState {
     pub rollovers: RolloverLocks,
     pub schedules: RunningSchedules,
     pub internal_token: String,
+    pub auth_flows: Arc<AuthFlows>,
 }
 
 impl AppState {
@@ -40,6 +42,7 @@ impl AppState {
             rollovers: RolloverLocks::default(),
             schedules: RunningSchedules::default(),
             internal_token,
+            auth_flows: Arc::new(AuthFlows::new()),
         }
     }
 }

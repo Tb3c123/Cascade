@@ -1,19 +1,17 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { ApiError, getMe, loginAuth, setOnUnauthorized, setupAuth } from "../api";
+import { type AuthMe, getMe, loginAuth, passkeySupported, setOnUnauthorized, setupAuth } from "../api";
 import { Modal } from "../shared/Modal";
 import { vi } from "../shared/vi";
+import { errorText } from "./errorText";
+import { OAuthLogin } from "./OAuthLogin";
+import { clearOAuthResult, readOAuthResult } from "./oauthResult";
+import { PasskeyLogin } from "./PasskeyLogin";
+import { RecoveryPanel } from "./RecoveryPanel";
+import { authText } from "./text";
 import { TotpStep } from "./TotpStep";
+import "./auth.css";
 
 type Phase = "loading" | "setup" | "login" | "totp" | "active";
-
-function errorText(e: unknown): string {
-  if (e instanceof ApiError) {
-    if (e.status === 0) return vi.errors.network;
-    if (e.status === 429) return vi.auth.tooMany(e.retryAfter ?? 30);
-    if (e.message) return e.message;
-  }
-  return vi.errors.generic;
-}
 
 export function AuthGate({ onAuthenticated }: { onAuthenticated: () => void }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -22,10 +20,14 @@ export function AuthGate({ onAuthenticated }: { onAuthenticated: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [uri, setUri] = useState<string | null>(null);
+  const [me, setMe] = useState<AuthMe | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const [notice, setNotice] = useState(() => readOAuthResult(window.location.search));
 
   const refresh = useCallback(async () => {
     try {
       const me = await getMe();
+      setMe(me);
       if (me.stage === "active") setPhase("active");
       else if (me.stage === "totp") setPhase("totp");
       else setPhase(me.setup_required ? "setup" : "login");
@@ -34,6 +36,8 @@ export function AuthGate({ onAuthenticated }: { onAuthenticated: () => void }) {
       setPhase("login");
     }
   }, []);
+
+  useEffect(clearOAuthResult, []);
 
   useEffect(() => {
     void refresh();
@@ -68,15 +72,30 @@ export function AuthGate({ onAuthenticated }: { onAuthenticated: () => void }) {
     }
   };
 
-  if (phase === "active" || phase === "loading") return null;
+  const activate = () => { setRecovering(false); setNotice(null); setPhase("active"); };
+  if (phase === "loading") return null;
+  if (phase === "active") {
+    return notice && (
+      <Modal title="Google" onClose={() => setNotice(null)}>
+        <div className={notice.ok ? "auth-msg ok" : "auth-msg err"} role="status">{notice.text}</div>
+      </Modal>
+    );
+  }
   const isSetup = phase === "setup";
-  const title = phase === "totp" ? vi.auth.totpTitle : isSetup ? vi.auth.setupTitle : vi.auth.loginTitle;
+  const title = recovering ? authText.recoverTitle : phase === "totp" ? vi.auth.totpTitle : isSetup ? vi.auth.setupTitle : vi.auth.loginTitle;
 
   return (
     <Modal id="auth-modal" title={title} closable={false}>
-      {phase === "totp" ? (
-        <TotpStep otpauthUri={uri} onVerified={() => setPhase("active")} />
+      {recovering ? (
+        <RecoveryPanel me={me} onActive={activate} onBack={() => setRecovering(false)} />
+      ) : phase === "totp" ? (
+        <TotpStep otpauthUri={uri} onVerified={activate} />
       ) : (
+        <>
+        {phase === "login" && !!me?.passkey_count && passkeySupported() && (
+          <PasskeyLogin onActive={activate} />
+        )}
+        {notice && !notice.ok && <div className="auth-msg err" role="alert">{notice.text}</div>}
         <form onSubmit={submit}>
           <p>{isSetup ? vi.auth.setupDesc : vi.auth.loginDesc}</p>
           <label className="field">
@@ -108,6 +127,11 @@ export function AuthGate({ onAuthenticated }: { onAuthenticated: () => void }) {
             {vi.auth.continue}
           </button>
         </form>
+        {phase === "login" && me && <OAuthLogin me={me} onActive={activate} />}
+        </>
+      )}
+      {!recovering && !isSetup && (
+        <button type="button" className="auth-link" onClick={() => { setError(""); setRecovering(true); }}>{authText.forgot}</button>
       )}
     </Modal>
   );

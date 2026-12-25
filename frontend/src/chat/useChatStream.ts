@@ -6,7 +6,7 @@ import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, Tool
 import { vi } from "../shared/vi";
 import { optimisticTurn } from "./optimisticTurn";
 import { mergeTool } from "./tools/toolTiming";
-import { updateWorkers } from "./workerRuns";
+import { cancelWorkers, updateWorkers } from "./workerRuns";
 
 // biome-ignore format: Keep the typed state shape readable within the file line cap.
 const initial = {
@@ -141,7 +141,7 @@ export function useChatStream() {
   const stop = async () => {
     const target = run.current;
     if (!target) return;
-    try { await stopRun(target.thread, target.id); if (run.current !== target) return; set((s) => ({ ...s, messages: s.messages.map((m) => m.id === target.msg ? { ...m, status: "cancelled" } : m) })); finish(); }
+    try { await stopRun(target.thread, target.id); set((s) => ({ ...s, workersByMsg: cancelWorkers(s.workersByMsg, target.msg) })); if (run.current !== target) return; set((s) => ({ ...s, messages: s.messages.map((m) => m.id === target.msg ? { ...m, status: "cancelled" } : m) })); finish(); }
     catch { if (run.current === target) set((s) => ({ ...s, streamError: vi.errors.network })); }
   };
   useEffect(() => () => { ++generation.current; stream.current?.close(); }, []);

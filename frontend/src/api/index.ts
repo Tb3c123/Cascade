@@ -1,4 +1,5 @@
 export * from "./auth";
+export * from "./authExtra";
 export * from "./client";
 export * from "./integrations/files";
 export * from "./integrations/kanboard";
@@ -8,4 +9,5 @@ export * from "./integrations/stitch";
 export * from "./stream";
 export * from "./threads";
 export * from "./types";
+export * from "./webauthn";
 export * from "./workspace";

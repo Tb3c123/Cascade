@@ -1,9 +1,13 @@
 //! Authentication primitives: Argon2id password, RFC 6238 TOTP, sessions, CSRF.
 
+pub mod flows;
 pub mod middleware;
+pub mod oauth_http;
 pub mod password;
+pub mod recovery;
 pub mod session;
 pub mod totp;
+pub mod webauthn;
 
 use crate::error::AppError;
 use sha2::{Digest, Sha256};

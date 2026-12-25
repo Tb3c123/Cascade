@@ -1,0 +1,12 @@
+/* Cascade — Quản trị → Bảo mật. */
+.sec-page { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
+.sec-wrap { display: flex; flex-direction: column; gap: 12px; max-width: 720px; margin: 0 auto; }
+.sec-hint { margin: 0; color: var(--text-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.sec-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sec-list li, .sec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sec-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.sec-grow small { color: var(--text-3); font-size: var(--fs-xs); }
+.sec-row input { flex: 1; min-width: 180px; height: 32px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); }
+.sec-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0; padding: 10px; list-style: none; background: var(--bg); border-radius: var(--r-sm); font-family: var(--font-mono); font-size: var(--fs-sm); user-select: all; }
+.sec-provider { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.sec-danger { color: var(--danger); border: 1px solid var(--danger); }

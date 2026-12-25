@@ -3,8 +3,7 @@ use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, question::QuestionPrompt, CliEvent, RunSpec};
 use std::{process::Stdio, time::Duration};
-use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
-use tokio::{process::Command, sync::{mpsc, watch}};
+use tokio::{io::{AsyncBufReadExt, AsyncRead, BufReader}, process::Command, sync::{mpsc, watch}};
 #[derive(Default, Debug)]
 pub struct ProcessOutcome {
     pub cancelled: bool,
@@ -49,6 +48,7 @@ pub async fn run_cli_process(
     if spec.cli == "claude" && spec.execution_mode == "turbo" { cmd.env("IS_SANDBOX", "1"); } // claude từ chối bỏ hỏi duyệt khi chạy root, trừ khi biết mình nằm trong container.
     #[cfg(unix)]
     unsafe { cmd.pre_exec(|| { libc::setsid(); Ok(()) }); }
+    if *cancel_rx.borrow() { return Ok(ProcessOutcome { cancelled: true, ..Default::default() }); }
     let mut child = cmd.spawn().map_err(|e| AppError::Internal(format!("spawn {bin}: {e}")))?;
     let pid = child.id();
     let (line_tx, mut line_rx) = mpsc::unbounded_channel::<(bool, String)>();
@@ -114,8 +114,8 @@ pub async fn run_cli_process(
                 }
                 None => break,
             },
-            res_ch = cancel_rx.changed(), if !kill_started => {
-                if res_ch.is_ok() && *cancel_rx.borrow() {
+            stopped = async { cancel_rx.wait_for(|&v| v).await.is_ok() }, if !kill_started => {
+                if stopped {
                     kill_started = true;
                     res.cancelled = true;
                     if let Some(p) = pid { spawn_kill_group(p); }

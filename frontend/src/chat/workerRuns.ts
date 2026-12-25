@@ -15,7 +15,7 @@ export function extractWorkers(content: string) {
               typeof w.worker_id === "string" &&
               typeof w.role === "string" &&
               (w.cli === "agy" || w.cli === "claude" || w.cli === "codex") &&
-              (w.status === "running" || w.status === "done" || w.status === "error") &&
+              (w.status === "running" || w.status === "done" || w.status === "error" || w.status === "cancelled") &&
               typeof w.thinking === "string" &&
               typeof w.text === "string" &&
               (w.prompt == null || typeof w.prompt === "string") &&
@@ -42,9 +42,16 @@ export function updateWorkers(byMessage: Record<string, WorkerRunEntry[]>, event
     role,
     model: event.model || previous?.model,
     prompt: phase === "started" && text ? text : previous?.prompt,
-    status: phase === "done" || phase === "error" ? phase : (previous?.status ?? "running"),
+    status: phase === "done" || phase === "error" || phase === "cancelled" ? phase : (previous?.status ?? "running"),
     thinking: (previous?.thinking ?? "") + (phase === "thinking" ? text : ""),
     text: (previous?.text ?? "") + (phase === "token" || phase === "error" ? text : ""),
   };
   return { ...byMessage, [message_id]: workers };
+}
+
+/** Người dùng bấm Dừng: đánh dấu ngay các worker còn chạy của tin nhắn, không chờ máy chủ. */
+export function cancelWorkers(byMessage: Record<string, WorkerRunEntry[]>, messageId: string) {
+  const workers = byMessage[messageId];
+  if (!workers) return byMessage;
+  return { ...byMessage, [messageId]: workers.map((w) => (w.status === "running" ? { ...w, status: "cancelled" as const } : w)) };
 }

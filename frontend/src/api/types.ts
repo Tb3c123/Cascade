@@ -8,7 +8,7 @@ export type AuthStage = "totp" | "active";
 // biome-ignore format: compact
 export interface HealthInfo { ok: boolean; db: string; bwrap_ready: boolean; workspace_root: string }
 // biome-ignore format: compact
-export interface AuthMe { setup_required: boolean; stage: AuthStage | null; csrf_token: string | null }
+export interface AuthMe { setup_required: boolean; stage: AuthStage | null; csrf_token: string | null; passkey_count?: number; recovery_codes_left?: number; linked_providers?: string[]; oauth_configured?: { github: boolean; google: boolean } }
 // biome-ignore format: compact
 export interface AuthStageResp { stage: AuthStage; csrf_token: string; otpauth_uri?: string }
 
@@ -108,9 +108,9 @@ export interface SseDoneEvent {
 // biome-ignore format: compact
 export interface SseErrorEvent { message_id: string; code: string; message: string; retryable: boolean }
 // biome-ignore format: compact
-export interface WorkerRunEntry { worker_id: string; cli: CliName; role: string; status: "running" | "done" | "error"; thinking: string; text: string; prompt?: string; model?: string }
+export interface WorkerRunEntry { worker_id: string; cli: CliName; role: string; status: "running" | "done" | "error" | "cancelled"; thinking: string; text: string; prompt?: string; model?: string }
 // biome-ignore format: compact
-export interface SseWorkerEvent { message_id: string; worker_id: string; cli: CliName; role: string; model?: string; phase: "started" | "thinking" | "token" | "done" | "error"; text?: string }
+export interface SseWorkerEvent { message_id: string; worker_id: string; cli: CliName; role: string; model?: string; phase: "started" | "thinking" | "token" | "done" | "error" | "cancelled"; text?: string }
 // biome-ignore format: compact
 export interface SlashItem { name: string; kind: "skill" | "command"; source: string; group: string; description: string; path?: string | null }
 // biome-ignore format: compact
