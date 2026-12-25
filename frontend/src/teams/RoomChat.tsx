@@ -5,9 +5,9 @@ import { MessageForm } from "./MessageForm";
 import { initial, safeLink, vnClock } from "./roomEvents";
 import type { RoomEntry } from "./TeamsView";
 
-interface Props { room: RoomEntry; snap: RoomSnapshot; channel: RoomChannelItem; apply: (ev: RoomWsEvent) => void }
+interface Props { room: RoomEntry; snap: RoomSnapshot; channel: RoomChannelItem; workspaceId?: string | null; apply: (ev: RoomWsEvent) => void }
 
-export function RoomChat({ room, snap, channel, apply }: Props) {
+export function RoomChat({ room, snap, channel, workspaceId, apply }: Props) {
   const end = useRef<HTMLLIElement>(null);
   const messages = snap.messages.filter((m) => m.channel_id === channel.id);
   const lastId = messages[messages.length - 1]?.id;
@@ -42,7 +42,7 @@ export function RoomChat({ room, snap, channel, apply }: Props) {
         })}
         <li ref={end} aria-hidden="true" />
       </ul>
-      <MessageForm key={channel.id} room={room} channelId={channel.id} apply={apply} />
+      <MessageForm key={channel.id} room={room} channelId={channel.id} workspaceId={workspaceId} apply={apply} />
     </div>
   );
 }

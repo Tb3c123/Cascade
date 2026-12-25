@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.24.1] — 25/12/2026
+- **Gắn sâu Project đã có vào Cascade Teams Room (`frontend/src/teams/*`, `sidebar/*`):**
+  - **Mở / Tạo nhanh Teams Room từ Sidebar Project (`ProjectMenu.tsx`, `TeamsView.tsx`, `CreateRoomModal.tsx`):** thêm mục **Teams Room** trong menu `⋮` của từng Project — mở thẳng Room của Project nếu đã có, hoặc mở ngay hộp thoại Tạo Room đã điền sẵn Project và tên phòng.
+  - **Gắn báo cáo HTML 1 bấm từ Project (`ProjectReportPicker.tsx`, `MessageForm.tsx`):** trong thanh đính kèm (`⎇`) của khung chat Room, thêm nút **Chọn báo cáo Project** liệt kê `.ai/REPORT-*.html` & `.ai/PLAN-*.html`, bấm chọn tự gọi `POST /api/shares` tạo link `/r/<token>` và tự điền nhánh Git hiện tại nếu ô đang trống.
+  - **Kéo thẻ việc từ Kanboard (`KanboardImportPicker.tsx`, `RoomTasksPane.tsx`):** với Project có gắn Kanboard, thêm nút **Kéo từ Kanboard** ở đầu Bảng việc chung để nhập nhanh thẻ việc vào Room kèm chống trùng `#<id>`; bổ sung unit test `frontend/tests/roomTools.test.mjs` (46/46 Frontend tests đạt).
+
 ## [0.24.0] — 25/12/2026
 - **Cascade Teams Room (Federated Room — GĐ2 & GĐ3):**
   - **Backend Room Engine & WebSocket (`db/schema/rooms.rs`, `db/rooms/*`, `rooms/hub.rs`, `api/rooms/*`):** mỗi Cascade vừa có thể làm **Host Room** (tạo phòng cho Project, sinh mã mời `TEAM-XXXX-XXXX` có hạn, xoay mã mời, quản lý kênh/tin nhắn/bảng việc) vừa có thể làm **Member** kết nối tới Host khác bằng `Room URL + Invite Code` (cấp `peer_token` lưu SHA-256, bật CORS cho peer endpoints, chống brute-force mã mời 5 lần/15 phút, chặn `javascript:` trên `report_url`, ẩn `invite_code` với Member). WebSocket `/ws/rooms/:id` đồng bộ realtime presence (hỗ trợ nhiều tab), kênh mới, tin nhắn và bảng việc chung; bổ sung integration test `backend/tests/rooms_flow.rs` (195/195 Rust tests đạt).

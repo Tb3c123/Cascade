@@ -4,9 +4,10 @@ import type { WorkspaceInfo } from "../api/types";
 import { Modal } from "../shared/Modal";
 import { ProjectField, TextField } from "./RoomFields";
 
-export function CreateRoomModal({ workspaces, onClose, onDone }: { workspaces: WorkspaceInfo[]; onClose: () => void; onDone: (roomId: string) => void }) {
-  const [workspace, setWorkspace] = useState("");
-  const [name, setName] = useState("");
+export function CreateRoomModal({ workspaces, initialWorkspaceId, onClose, onDone }: { workspaces: WorkspaceInfo[]; initialWorkspaceId?: string; onClose: () => void; onDone: (roomId: string) => void }) {
+  const preset = workspaces.find((w) => w.id === initialWorkspaceId);
+  const [workspace, setWorkspace] = useState(preset?.id ?? "");
+  const [name, setName] = useState(preset?.name.slice(0, 80) ?? "");
   const [host, setHost] = useState("");
   const [device, setDevice] = useState("");
   const [busy, setBusy] = useState(false);

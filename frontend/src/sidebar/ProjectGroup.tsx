@@ -16,6 +16,7 @@ export function ProjectGroup({
   onCreateThread,
   onEditFolder,
   onDeleteProject,
+  onOpenRoom,
   children,
 }: {
   ws: WorkspaceInfo;
@@ -30,6 +31,7 @@ export function ProjectGroup({
   onCreateThread: () => void;
   onEditFolder?: () => void;
   onDeleteProject?: () => void;
+  onOpenRoom?: () => void;
   children: ReactNode;
 }) {
   return (
@@ -44,7 +46,7 @@ export function ProjectGroup({
           {!open && unread > 0 && <b className="proj-unread" title={vi.sidebar.unread}>{unread}</b>}
           {running && <i className="proj-run" role="img" aria-label={vi.sidebar.running} title={vi.sidebar.running} />}
         </button>
-        <ProjectMenu name={ws.name} count={count} onCreateThread={onCreateThread} onEditFolder={onEditFolder} onDeleteProject={onDeleteProject} />
+        <ProjectMenu name={ws.name} count={count} onCreateThread={onCreateThread} onEditFolder={onEditFolder} onDeleteProject={onDeleteProject} onOpenRoom={onOpenRoom} />
       </div>
       {open && <div className="proj-items">{children}</div>}
     </div>

@@ -1,12 +1,14 @@
 import { type FormEvent, useState } from "react";
 import { type RoomSnapshot, type RoomTask, type RoomWsEvent, type TaskStatus, createTask, errorText, updateTask } from "../api/rooms";
+import { KanboardImportPicker } from "./KanboardImportPicker";
 import { safeLink } from "./roomEvents";
+import { hasKanbanTask, kanbanTitle } from "./roomTools";
 import type { RoomEntry } from "./TeamsView";
 
 const LABEL: Record<TaskStatus, string> = { todo: "Chờ", doing: "Đang làm", done: "Xong" };
 const NEXT: Record<TaskStatus, TaskStatus> = { todo: "doing", doing: "done", done: "todo" };
 
-export function RoomTasksPane({ room, snap, apply }: { room: RoomEntry; snap: RoomSnapshot; apply: (ev: RoomWsEvent) => void }) {
+export function RoomTasksPane({ room, snap, kanboardProjectId, apply }: { room: RoomEntry; snap: RoomSnapshot; kanboardProjectId: number; apply: (ev: RoomWsEvent) => void }) {
   const [title, setTitle] = useState("");
   const [assignee, setAssignee] = useState("");
   const [busy, setBusy] = useState("");
@@ -35,6 +37,10 @@ export function RoomTasksPane({ room, snap, apply }: { room: RoomEntry; snap: Ro
   return (
     <aside className="tm-tasks" aria-label="Bảng việc chung">
       <h2 className="tm-grp">Bảng việc chung ({snap.tasks.length})</h2>
+      {kanboardProjectId > 0 && (
+        <KanboardImportPicker projectId={kanboardProjectId} tasks={snap.tasks} busy={!!busy}
+          onPick={(task) => { if (!hasKanbanTask(snap.tasks, task.id)) void run(`kb:${task.id}`, () => createTask(room, { title: kanbanTitle(task) })); }} />
+      )}
       <form className="tm-new" onSubmit={add}>
         <input aria-label="Tiêu đề việc" placeholder="Việc mới…" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div className="tm-row">

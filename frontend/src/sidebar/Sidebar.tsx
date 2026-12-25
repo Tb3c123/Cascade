@@ -25,6 +25,7 @@ export interface SidebarProps {
   onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
   onLoggedOut: () => void;
+  onOpenProjectRoom?: (workspaceId: string) => void;
 }
 
 const SEARCH_KEY = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
@@ -98,6 +99,7 @@ export function Sidebar(p: SidebarProps) {
           onUpdateProjectFolder={p.onUpdateProjectFolder}
           onDeleteProject={p.onDeleteProject}
           onTogglePin={p.onTogglePin}
+          onOpenProjectRoom={p.onOpenProjectRoom && ((id) => { p.onOpenProjectRoom?.(id); p.onClose(); })}
         />
         <SidebarFooter onLoggedOut={p.onLoggedOut} />
       </aside>

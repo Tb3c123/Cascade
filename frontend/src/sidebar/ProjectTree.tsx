@@ -25,6 +25,7 @@ export interface ProjectTreeProps {
   onUpdateProjectFolder?: (id: string, path: string, name?: string) => Promise<void>;
   onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
+  onOpenProjectRoom?: (workspaceId: string) => void;
 }
 
 export function ProjectTree(p: ProjectTreeProps) {
@@ -72,6 +73,7 @@ export function ProjectTree(p: ProjectTreeProps) {
           p.onSelectProject?.(ws.id);
         }}
         onCreateThread={() => p.onCreateThread(ws.id)}
+        onOpenRoom={p.onOpenProjectRoom && (() => p.onOpenProjectRoom?.(ws.id))}
         onEditFolder={ws.id !== "__root__" && ws.kind !== "system" && p.onUpdateProjectFolder ? () => setEditingProj(ws) : undefined}
         onDeleteProject={ws.id !== "__root__" && ws.kind !== "system" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
       >
