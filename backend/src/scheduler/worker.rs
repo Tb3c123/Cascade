@@ -1,7 +1,7 @@
 //! Vòng lặp nền 30 giây và đường chạy chung cho lịch tới giờ lẫn nút "Chạy ngay".
 use super::cron::vn_label;
 use super::models::ScheduleRow;
-use super::{repo, RunTicket};
+use super::{repo, room_run, RunTicket};
 use crate::api::thread_create::{create_row, CreateThreadReq};
 use crate::auth::unix_now;
 use crate::db::thread_repo;
@@ -53,12 +53,11 @@ pub async fn run_due(st: &AppState) {
 }
 
 async fn skip_occurrence(st: &AppState, id: String) {
-    let res = st.db.run(move |conn| {
+    if let Err(e) = st.db.run(move |conn| {
         let mut s = repo::require(conn, &id)?;
         repo::advance_if_due(&mut s, unix_now());
         repo::save(conn, &s)
-    }).await;
-    if let Err(e) = res { tracing::error!("Không dời được lịch đang chạy: {e}"); }
+    }).await { tracing::error!("Không dời được lịch đang chạy: {e}"); }
 }
 
 /// Mở lượt chạy cho lịch rồi trả `thread_id` ngay; phần chờ kết quả chạy nền.
@@ -74,14 +73,16 @@ async fn launch(st: AppState, id: String, ticket: RunTicket) -> Result<String, A
         let run_id = repo::mark_run_start(conn, &sid, unix_now())?;
         Ok((repo::require(conn, &sid)?, run_id))
     }).await?;
+    if !sched.room_id.trim().is_empty() {
+        return room_run::run(&st, &sched, &run_id).await;
+    }
     match open_turn(&st, &sched).await {
         Ok((thread_id, turn)) => {
             let (sid, rid, tid) = (id.clone(), run_id.clone(), thread_id.clone());
             if let Err(e) = st.db.run(move |conn| repo::attach_thread(conn, &sid, &rid, &tid)).await {
                 tracing::error!("Không gắn được chat vào lịch: {e}");
             }
-            let tid = thread_id.clone();
-            tokio::spawn(async move {
+            let tid = thread_id.clone(); tokio::spawn(async move {
                 let (status, error) = wait_outcome(&st, &tid, &turn).await;
                 finish(&st, id, run_id, status, error).await;
                 drop(ticket);
@@ -144,6 +145,6 @@ async fn wait_outcome(st: &AppState, thread_id: &str, turn: &StartedTurn) -> (&'
 }
 
 async fn finish(st: &AppState, id: String, run_id: String, status: &'static str, error: Option<String>) {
-    let res = st.db.run(move |conn| repo::mark_run_finish(conn, &id, &run_id, status, error.as_deref(), unix_now())).await;
-    if let Err(e) = res { tracing::error!("Không ghi được kết quả lịch chạy: {e}"); }
+    let write = st.db.run(move |conn| repo::mark_run_finish(conn, &id, &run_id, status, error.as_deref(), unix_now()));
+    if let Err(e) = write.await { tracing::error!("Không ghi được kết quả lịch chạy: {e}"); }
 }

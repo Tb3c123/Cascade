@@ -1,9 +1,11 @@
 //! Route Issue Workspace dưới `/api/rooms/:id`: Issue, bình luận, Agent, lượt chạy, Inbox, báo cáo.
-mod agent_input;
+pub(crate) mod agent_input;
 mod agents;
 mod comments;
+pub(crate) mod dispatch;
 mod issues;
 pub(crate) mod launch;
+mod mention;
 mod peer_queue;
 pub(crate) mod report;
 pub(super) mod runs;

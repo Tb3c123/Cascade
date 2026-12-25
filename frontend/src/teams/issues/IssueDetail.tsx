@@ -32,7 +32,7 @@ export function IssueDetail({ room, snap, issue, live, workspaceId, apply, onBac
         <IssueProps issue={issue} snap={snap} busy={busy} save={save} />
         {error && <p role="alert" className="tm-error">{error}</p>}
         <IssueRuns room={room} snap={snap} issue={issue} apply={apply} onOpenThread={onOpenThread} />
-        <IssueComments key={issue.id} room={room} issueId={issue.id} comments={snap.comments?.[issue.id] ?? []} members={snap.members} live={live} workspaceId={workspaceId} apply={apply} />
+        <IssueComments key={issue.id} room={room} issueId={issue.id} comments={snap.comments?.[issue.id] ?? []} members={snap.members} agents={snap.agents ?? []} live={live} workspaceId={workspaceId} apply={apply} />
       </div>
     </div>
   );

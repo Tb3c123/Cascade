@@ -6,6 +6,7 @@ import { Modal } from "../../shared/Modal";
 import { ProjectField, TextField } from "../RoomFields";
 import { useAction } from "../useAction";
 import { AgentFields } from "./AgentFields";
+import { applyAutoClaim } from "./agentRules";
 
 const BLANK: AgentLocal = { workspace_id: "", cli: "claude", tier: "balanced", execution_mode: "auto", instructions: "", skills: [], auto_claim: false, daily_limit: 20 };
 
@@ -20,7 +21,7 @@ export function AgentModal({ room, agent, workspaces, defaultWorkspaceId, onClos
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     await run(async () => {
-      const req = { name: name.trim(), role: role.trim(), enabled, local };
+      const req = { name: name.trim(), role: role.trim(), enabled, local: applyAutoClaim(local) };
       onSaved(await (agent ? roomApi.updateAgent(room, agent.id, req) : roomApi.createAgent(room, req)));
     });
   };

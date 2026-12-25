@@ -1,5 +1,7 @@
 //! Máy Member: kéo hàng đợi của Host về, duyệt tay rồi chạy tại chỗ. Kèm việc nền dọn lease của Host.
 mod approve;
+mod auto;
+mod config;
 pub mod http;
 pub mod poller;
 pub mod store;
@@ -22,6 +24,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/peer/inbox", get(approve::inbox))
         .route("/api/rooms/peer/inbox/:run_id/approve", post(approve::approve))
         .route("/api/rooms/peer/inbox/:run_id/dismiss", post(approve::dismiss))
+        .route("/api/rooms/peer/agents/:joined_id/:agent_id", get(config::get).put(config::put))
 }
 
 pub fn spawn(st: AppState) {

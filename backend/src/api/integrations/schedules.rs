@@ -89,6 +89,8 @@ fn mode_rank(mode: &str) -> u8 {
 async fn mcp_create(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<McpCreateReq>) -> Reply {
     check(&st, &headers)?;
     let mut p = req.schedule;
+    // Lượt của Agent dùng chế độ riêng của Agent, vượt được trần quyền bên dưới: MCP không được gắn phòng.
+    (p.room_id, p.agent_id) = (None, None);
     if let Some(caller) = req.caller_thread_id {
         let thread = st.db.run(move |conn| thread_repo::get_thread(conn, &caller)).await?
             .ok_or_else(|| AppError::NotFound("Không tìm thấy chat đang gọi.".into()))?;

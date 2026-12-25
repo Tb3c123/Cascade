@@ -41,6 +41,9 @@ pub fn apply(cfg: &AppConfig, a: &mut Agent, local: &mut Local, req: AgentReq) -
     if let Some(v) = req.instructions { local.instructions = optional(&v, "Chỉ dẫn", 8_000)?; }
     if let Some(v) = req.skills { local.skills = catalog::validate_skills(&v, &catalog::load_skill_catalog(cfg)?)?; }
     if let Some(v) = req.auto_claim { local.auto_claim = v; }
-    if let Some(v) = req.daily_limit { local.daily_limit = v.clamp(0, 500); }
+    if let Some(v) = req.daily_limit { local.daily_limit = v.clamp(1, 100); }
+    if local.auto_claim && !matches!(local.execution_mode.as_str(), "plan" | "edit") {
+        return Err(AppError::BadRequest("Auto-claim chỉ hỗ trợ chế độ Plan hoặc Edit để đảm bảo an toàn.".into()));
+    }
     Ok(())
 }

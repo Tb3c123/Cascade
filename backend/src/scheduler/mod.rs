@@ -3,6 +3,7 @@
 pub mod cron;
 pub mod models;
 pub mod repo;
+mod room_run;
 pub mod service;
 pub mod worker;
 

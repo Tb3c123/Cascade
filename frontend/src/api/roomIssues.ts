@@ -42,8 +42,12 @@ export const roomApi = {
   /** Snapshot chỉ kèm 20 lượt chạy gần nhất; route này trả tới 200. */
   listRuns: async (t: RoomTarget) => (await peer<{ runs: TeamIssueRun[] }>(t, "/issues")).runs,
   listComments: async (t: RoomTarget, iid: string) => (await peer<{ comments: RoomMessage[] }>(t, `/issues/${id(iid)}/comments`)).comments,
-  addComment: (t: RoomTarget, iid: string, req: { body: string; branch?: string; report_url?: string }) =>
-    peer<RoomMessage>(t, `/issues/${id(iid)}/comments`, "POST", req),
+  /** Host bản mới trả `{ comment, triggered_run_ids }`, bản cũ trả thẳng bình luận. */
+  addComment: async (t: RoomTarget, iid: string, req: { body: string; branch?: string; report_url?: string; mention_agent_ids?: string[] }) => {
+    const res = await peer<RoomMessage & { comment?: RoomMessage; triggered_run_ids?: string[] }>(t, `/issues/${id(iid)}/comments`, "POST", req);
+    const { comment, triggered_run_ids, ...flat } = res;
+    return { comment: comment ?? flat, triggered: triggered_run_ids };
+  },
   // Máy chủ nhận cấu hình cục bộ ở dạng phẳng, không lồng trong `local`.
   createAgent: (t: RoomTarget, { local, ...req }: AgentInput) => peer<TeamAgent>(t, "/agents", "POST", { ...req, ...local }),
   updateAgent: (t: RoomTarget, aid: string, { local, ...req }: AgentInput) =>

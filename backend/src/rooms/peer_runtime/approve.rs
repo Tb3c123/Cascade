@@ -22,11 +22,11 @@ use serde_json::{json, Value};
 
 #[derive(Deserialize)]
 pub struct ApproveReq {
-    workspace_id: Option<String>,
-    cli: String,
-    tier: Option<String>,
-    execution_mode: Option<String>,
-    content_hash: String,
+    pub(super) workspace_id: Option<String>,
+    pub(super) cli: String,
+    pub(super) tier: Option<String>,
+    pub(super) execution_mode: Option<String>,
+    pub(super) content_hash: String,
 }
 
 fn changed() -> AppError {
@@ -75,10 +75,10 @@ fn prompt(item: &PeerInboxItem) -> String {
 async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: ApproveReq) -> Result<(ThreadRow, String), AppError> {
     let hash = req.content_hash.clone();
     let thread = open_thread(st, item, room, req).await?;
-    let (rid, room_id, tid) = (item.run_id.clone(), item.room_id.clone(), thread.id.clone());
+    let (rid, room_id, tid, agent) = (item.run_id.clone(), item.room_id.clone(), thread.id.clone(), item.agent_id.clone());
     st.db.run(move |c| {
-        let sql = "INSERT OR REPLACE INTO team_local_runs (run_id, room_ref, thread_id, content_hash, approved_at) VALUES (?1,?2,?3,?4,?5)";
-        c.execute(sql, params![rid, room_id, tid, hash, unix_now()]).map_err(err)?;
+        let sql = "INSERT OR REPLACE INTO team_local_runs (run_id, room_ref, thread_id, content_hash, approved_at, agent_id) VALUES (?1,?2,?3,?4,?5,?6)";
+        c.execute(sql, params![rid, room_id, tid, hash, unix_now(), agent]).map_err(err)?;
         store::set_status(c, &rid, "approved")
     }).await?;
     let turn = start_turn(st.clone(), thread.id.clone(), TurnReq { content: prompt(item), ..TurnReq::default() }).await?;
@@ -91,6 +91,11 @@ pub async fn approve(
     Path(run_id): Path<String>,
     Input(req): Input<ApproveReq>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
+    Ok((StatusCode::CREATED, Json(approve_peer_run(&st, run_id, req).await?)))
+}
+
+/// Đường duy nhất nhận việc, cho cả duyệt tay lẫn auto-claim.
+pub(super) async fn approve_peer_run(st: &AppState, run_id: String, req: ApproveReq) -> Result<Value, AppError> {
     validate_cli_pref(&req.cli, req.tier.as_deref().unwrap_or("balanced"))?;
     validate_mode(req.execution_mode.as_deref().unwrap_or("auto"))?;
     let (item, rooms) = st.db.run(move |c| Ok((store::get_pending(c, &run_id)?, joined::list_all(c)?))).await?;
@@ -111,12 +116,12 @@ pub async fn approve(
         watch::report(&base, &room.peer_token, note).await;
         return Err(changed());
     }
-    match launch(&st, &item, &room, req).await {
+    match launch(st, &item, &room, req).await {
         Ok((thread, local_run)) => {
             let out = json!({ "thread_id": thread.id, "run_id": local_run, "branch": thread.worktree_branch });
             let branch = thread.worktree_branch.unwrap_or_default();
-            tokio::spawn(watch::drive(st, watch::Link { base, token: room.peer_token, thread_id: thread.id, run_id: local_run, branch }));
-            Ok((StatusCode::CREATED, Json(out)))
+            tokio::spawn(watch::drive(st.clone(), watch::Link { base, token: room.peer_token, thread_id: thread.id, run_id: local_run, branch }));
+            Ok(out)
         }
         Err(e) => {
             watch::report(&base, &room.peer_token, json!({ "status": "failed", "error": "Máy nhận không mở được lượt chạy." })).await;

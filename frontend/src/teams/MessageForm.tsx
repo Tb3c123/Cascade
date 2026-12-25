@@ -1,14 +1,19 @@
 import { type FormEvent, type KeyboardEvent, useState } from "react";
+import type { TeamAgent } from "../api/roomIssues";
 import { errorText } from "../api/rooms";
 import { ProjectReportPicker } from "./ProjectReportPicker";
+import { MentionBar } from "./issues/MentionBar";
+import { useMention } from "./issues/useMention";
 
 interface Props {
   workspaceId?: string | null;
   placeholder: string;
-  onSend: (req: { body: string; branch?: string; report_url?: string }) => Promise<void>;
+  /** Có truyền thì bật `@mention` để đánh thức Agent. */
+  agents?: TeamAgent[];
+  onSend: (req: { body: string; branch?: string; report_url?: string; mention_agent_ids?: string[] }) => Promise<void>;
 }
 
-export function MessageForm({ workspaceId, placeholder, onSend }: Props) {
+export function MessageForm({ workspaceId, placeholder, agents, onSend }: Props) {
   const [body, setBody] = useState("");
   const [branch, setBranch] = useState("");
   const [report, setReport] = useState("");
@@ -16,13 +21,15 @@ export function MessageForm({ workspaceId, placeholder, onSend }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sharing, setSharing] = useState(false);
+  const mention = useMention(agents ?? [], body, setBody);
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault();
     if (!body.trim() || busy || sharing) return;
     setBusy(true);
     try {
-      await onSend({ body: body.trim(), branch: branch.trim() || undefined, report_url: report.trim() || undefined });
+      await onSend({ body: body.trim(), branch: branch.trim() || undefined, report_url: report.trim() || undefined, mention_agent_ids: mention.ids.length ? mention.ids : undefined });
+      mention.reset();
       setBody("");
       setBranch("");
       setReport("");
@@ -35,6 +42,7 @@ export function MessageForm({ workspaceId, placeholder, onSend }: Props) {
   };
   // Enter gửi, Shift+Enter xuống dòng; không gửi khi bộ gõ tiếng Việt đang ghép chữ.
   const onKey = (e: KeyboardEvent) => {
+    if (agents && mention.onKey(e)) return;
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
   };
 
@@ -51,9 +59,11 @@ export function MessageForm({ workspaceId, placeholder, onSend }: Props) {
         <ProjectReportPicker workspaceId={workspaceId} onBusy={setSharing}
           onPick={(url, git) => { setReport(url); setBranch((b) => b || git); }} />
       )}
+      {agents && <MentionBar mention={mention} />}
       <div className="tm-row">
         <button type="button" className="btn tm-outline" aria-pressed={extra} title="Gắn nhánh hoặc link báo cáo" aria-label="Gắn nhánh hoặc link báo cáo" onClick={() => setExtra(!extra)}>⎇</button>
-        <textarea aria-label="Tin nhắn" placeholder={placeholder} rows={2} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={onKey} />
+        <textarea aria-label="Tin nhắn" placeholder={placeholder} rows={2} maxLength={20000} value={body} onKeyDown={onKey}
+          onChange={(e) => { setBody(e.target.value); mention.type(e.target.selectionStart); }} onSelect={(e) => mention.move(e.currentTarget.selectionStart)} />
         <button type="submit" className="btn primary" disabled={busy || sharing || !body.trim()}>Gửi</button>
       </div>
     </form>

@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.27.0] — 25/12/2026
+- **Cascade Teams Pha 3 — Tự động hóa có kiểm soát (Hoàn tất trọn 3 Pha Multica 1:1):**
+  - **Auto-claim an toàn có trần 24h (`rooms/peer_runtime/auto.rs`, `config.rs`, `AgentFields.tsx`, `agentRules.ts`):** bật Auto-claim bắt buộc khóa chế độ ở `plan` hoặc `edit` (backend từ chối `400` nếu chọn `auto`/`turbo`), giới hạn trần lượt chạy trong 24h (`daily_limit`, mặc định 20), tự giữ nguyên ở Inbox khi chạm trần; bổ sung endpoint cục bộ `GET/PUT /api/rooms/peer/agents/:joined_id/:agent_id` gắn theo đúng phòng đã tham gia.
+  - **Lịch chạy tạo Issue trong Teams Room (`scheduler/room_run.rs`, `worker.rs`, `ScheduleForm.tsx`, `ScheduleRoomFields.tsx`):** mở rộng `schedules` thêm `room_id` & `agent_id` — khi đến giờ chạy, lịch tự tạo Issue mới trong Room và khởi chạy Agent tương ứng (Host chạy ngay, Peer đẩy `queued`), lưu mã Issue vào `schedule_runs.summary`.
+  - **`@mention` gợi ý đánh thức Agent chống vòng lặp (`api/rooms/work/mention.rs`, `dispatch.rs`, `MentionBar.tsx`, `IssueComments.tsx`):** gõ `@` hoặc bấm nút `@` trong bình luận Issue hiện gợi ý Agent để chọn tường minh (`mention_agent_ids`); chặn tuyệt đối vòng lặp Agent gọi Agent (`author_is_agent`), Member chỉ đánh thức được Agent của mình; bổ sung `backend/tests/rooms_phase3.rs` (208/208 Rust tests đạt) và `frontend/tests/phase3.test.mjs` (65/65 Frontend tests đạt).
+
 ## [0.26.0] — 25/12/2026
 - **Cascade Teams Pha 2 — Federated Peer Runtime (Kéo hàng đợi HTTPS, Lease nguyên tử & Duyệt theo Content Hash):**
   - **Backend Host Peer APIs & Lease Sweep (`db/rooms/work/peer.rs`, `api/rooms/work/peer_queue.rs`):** giao việc cho Agent thuộc máy Peer tạo Run `queued` (không chạy trên Host); thêm `GET /runs/queued`, `POST /runs/:rid/claim` (1 câu UPDATE nguyên tử có `lease_until = 90s`, tranh chấp trả `409`), `POST /runs/:rid/progress` (gia hạn lease + trả cờ `cancel_requested`), `POST /runs/:rid/finish` (lưu Artifact bền có sanitize HTML + đẩy `in_review`); quét hết hạn lease mỗi 30s (chuyển `failed`, không tự chạy lại).

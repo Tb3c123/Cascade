@@ -36,6 +36,7 @@ export function RoomAgentsPane({ room, snap, workspaces, apply }: Props) {
                 <span className="tm-muted">CLI: {a.cli_label}{a.local && ` (${a.local.tier}, ${a.local.execution_mode})`}{a.local?.skills.length ? ` · Skills: ${a.local.skills.join(", ")}` : ""}</span>
                 <div className="tm-meta">
                   <span className="tm-chip">{!a.enabled ? "Tạm tắt" : busyRun ? `Đang chạy ${code ?? ""}` : "Sẵn sàng"}</span>
+                  {a.local?.auto_claim && <span className="tm-chip tm-auto">Auto-claim · ≤{a.local.daily_limit}/ngày</span>}
                   {host && <button type="button" className="btn ghost" onClick={() => setEditing(a)}>Sửa</button>}
                   {host && <button type="button" className="btn ghost tm-danger" disabled={busy} onClick={() => remove(a)}>Xóa</button>}
                 </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type AgentLocal, type SkillItem, roomApi } from "../../api/roomIssues";
+import { applyAutoClaim, clampDailyLimit, modeLocked } from "./agentRules";
 
 const CLIS = ["claude", "codex", "agy"] as const;
 const TIERS = ["light", "balanced", "deep", "orchestrator"] as const;
@@ -26,8 +27,17 @@ export function AgentFields({ local, onChange }: { local: AgentLocal; onChange: 
     </label>
     <label className="field">Chế độ thực thi
       <select value={local.execution_mode} onChange={(e) => set({ execution_mode: e.target.value as AgentLocal["execution_mode"] })}>
-        {MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        {MODES.map(([k, l]) => <option key={k} value={k} disabled={modeLocked(k, local.auto_claim)}>{l}</option>)}
       </select>
+    </label>
+    <label className="tm-check">
+      <input type="checkbox" checked={!!local.auto_claim} onChange={(e) => onChange(applyAutoClaim({ ...local, auto_claim: e.target.checked }))} />
+      Tự động nhận việc (Auto-claim)
+    </label>
+    {local.auto_claim && <p className="tm-warn">Chỉ chạy chế độ Plan hoặc Edit; bật là tin nội dung từ Host này.</p>}
+    <label className="field">Trần lượt / 24h
+      <input type="number" min={1} max={100} step={1} disabled={!local.auto_claim} value={local.daily_limit || ""}
+        onChange={(e) => set({ daily_limit: Number(e.target.value) })} onBlur={() => set({ daily_limit: clampDailyLimit(local.daily_limit) })} />
     </label>
     <label className="field">Chỉ dẫn riêng
       <textarea rows={3} maxLength={4000} value={local.instructions} onChange={(e) => set({ instructions: e.target.value })} />

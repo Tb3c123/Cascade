@@ -105,6 +105,8 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "team_members", "revoked_at", "INTEGER")?;
     conn.execute_batch(DDL).map_err(err)?;
     ensure_column(conn, "team_issue_runs", "content_hash", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "team_issue_runs", "note", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "team_local_runs", "agent_id", "TEXT NOT NULL DEFAULT ''")?;
     migrate_tasks(conn)
 }
 

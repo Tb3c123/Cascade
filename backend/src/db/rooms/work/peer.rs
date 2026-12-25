@@ -13,6 +13,18 @@ pub fn issue_content_hash(title: &str, description: &str, branch: &str) -> Strin
     crate::auth::sha256_hex(&format!("{title}\n---\n{description}\n---\n{branch}"))
 }
 
+/// Ghi chú của lượt nằm trong mô tả gửi đi, nên người duyệt đọc được và content hash bao luôn nó.
+pub fn with_note(description: &str, note: &str) -> String {
+    if note.is_empty() {
+        return description.to_string();
+    }
+    format!("{description}\n\n## Ghi chú bổ sung\n{note}")
+}
+
+pub fn note(conn: &Connection, id: &str) -> Result<String, AppError> {
+    conn.query_row("SELECT note FROM team_issue_runs WHERE id = ?1", [id], |r| r.get(0)).map_err(err)
+}
+
 #[derive(Debug, Serialize)]
 pub struct QueuedRun {
     pub run_id: String,
@@ -28,14 +40,14 @@ pub struct QueuedRun {
 
 pub fn queued_for(conn: &Connection, room_id: &str, member_id: &str) -> Result<Vec<QueuedRun>, AppError> {
     let sql = "SELECT u.id, i.id, r.issue_prefix || '-' || i.seq_no, i.title, i.description, i.branch,
-          u.requested_by, u.agent_id
+          u.requested_by, u.agent_id, u.note
         FROM team_issue_runs u JOIN team_issues i ON i.id = u.issue_id JOIN team_rooms r ON r.id = u.room_id
         JOIN team_agents a ON a.id = u.agent_id AND a.room_id = u.room_id
         WHERE u.room_id = ?1 AND u.status = 'queued' AND a.owner_member_id = ?2 ORDER BY u.rowid";
     let mut items = list(conn, sql, [room_id, member_id], |r| {
         Ok(QueuedRun {
             run_id: r.get(0)?, issue_id: r.get(1)?, issue_code: r.get(2)?, title: r.get(3)?,
-            description: r.get(4)?, branch: r.get(5)?, requested_by: r.get(6)?, agent_id: r.get(7)?,
+            description: with_note(&r.get::<_, String>(4)?, &r.get::<_, String>(8)?), branch: r.get(5)?, requested_by: r.get(6)?, agent_id: r.get(7)?,
             content_hash: String::new(),
         })
     })?;
@@ -45,8 +57,8 @@ pub fn queued_for(conn: &Connection, room_id: &str, member_id: &str) -> Result<V
     Ok(items)
 }
 
-pub fn set_hash(conn: &Connection, id: &str, hash: &str) -> Result<(), AppError> {
-    conn.execute("UPDATE team_issue_runs SET content_hash = ?2 WHERE id = ?1", [id, hash]).map_err(err)?;
+pub fn set_hash(conn: &Connection, id: &str, hash: &str, note: &str) -> Result<(), AppError> {
+    conn.execute("UPDATE team_issue_runs SET content_hash = ?2, note = ?3 WHERE id = ?1", [id, hash, note]).map_err(err)?;
     Ok(())
 }
 

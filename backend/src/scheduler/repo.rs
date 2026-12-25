@@ -24,11 +24,11 @@ pub fn save(conn: &Connection, s: &ScheduleRow) -> Result<(), AppError> {
     conn.execute(
         "UPDATE schedules SET title=?2, workspace_id=?3, thread_id=?4, thread_mode=?5, cli=?6, tier=?7,
          execution_mode=?8, prompt=?9, cron_expr=?10, run_once_at=?11, enabled=?12, next_run_at=?13, last_run_at=?14,
-         last_status=?15, last_thread_id=?16, last_error=?17, fail_streak=?18, max_runs=?19, run_count=?20, updated_at=?21
+         last_status=?15, last_thread_id=?16, last_error=?17, fail_streak=?18, max_runs=?19, run_count=?20, updated_at=?21, room_id=?22, agent_id=?23
          WHERE id=?1",
         params![s.id, s.title, s.workspace_id, s.thread_id, s.thread_mode, s.cli, s.tier, s.execution_mode, s.prompt,
             s.cron_expr, s.run_once_at, s.enabled, s.next_run_at, s.last_run_at, s.last_status, s.last_thread_id,
-            s.last_error, s.fail_streak, s.max_runs, s.run_count, s.updated_at],
+            s.last_error, s.fail_streak, s.max_runs, s.run_count, s.updated_at, s.room_id, s.agent_id],
     ).map(|_| ()).map_err(map_err)
 }
 
@@ -62,11 +62,11 @@ pub fn list_due(conn: &Connection, now: i64) -> Result<Vec<ScheduleRow>, AppErro
 }
 
 pub fn list_runs(conn: &Connection, schedule_id: &str, limit: usize) -> Result<Vec<RunRow>, AppError> {
-    let mut stmt = conn.prepare("SELECT id, schedule_id, thread_id, status, error, started_at, finished_at FROM schedule_runs
+    let mut stmt = conn.prepare("SELECT id, schedule_id, thread_id, status, error, started_at, finished_at, summary FROM schedule_runs
         WHERE schedule_id = ?1 ORDER BY started_at DESC, rowid DESC LIMIT ?2").map_err(map_err)?;
     let rows = stmt.query_map(params![schedule_id, limit as i64], |r| Ok(RunRow {
         id: r.get(0)?, schedule_id: r.get(1)?, thread_id: r.get(2)?, status: r.get(3)?,
-        error: r.get(4)?, started_at: r.get(5)?, finished_at: r.get(6)?,
+        error: r.get(4)?, started_at: r.get(5)?, finished_at: r.get(6)?, summary: r.get(7)?,
     })).map_err(map_err)?;
     rows.collect::<Result<_, _>>().map_err(map_err)
 }
@@ -100,6 +100,10 @@ pub fn attach_thread(conn: &Connection, id: &str, run_id: &str, thread_id: &str)
         WHERE id = ?1", params![id, thread_id]).map(|_| ()).map_err(map_err)
 }
 
+pub fn set_summary(conn: &Connection, run_id: &str, summary: &str) -> Result<(), AppError> {
+    conn.execute("UPDATE schedule_runs SET summary = ?2 WHERE id = ?1", params![run_id, summary]).map(|_| ()).map_err(map_err)
+}
+
 /// Chốt một lần chạy và quyết định lịch có chạy tiếp không. Lịch đã bị xóa giữa chừng thì bỏ qua.
 pub fn mark_run_finish(conn: &Connection, id: &str, run_id: &str, status: &str, error: Option<&str>, now: i64) -> Result<(), AppError> {
     conn.execute("UPDATE schedule_runs SET status = ?2, error = ?3, finished_at = ?4 WHERE id = ?1",
@@ -110,7 +114,7 @@ pub fn mark_run_finish(conn: &Connection, id: &str, run_id: &str, status: &str, 
         if once_spent && s.enabled { s.next_run_at = Some(now + RETRY_BUSY_SECS); }
     } else {
         s.run_count += 1;
-        match status { "failed" => s.fail_streak += 1, "success" => s.fail_streak = 0, _ => {} }
+        match status { "failed" => s.fail_streak += 1, "success" | "completed" => s.fail_streak = 0, _ => {} }
         let used_up = s.max_runs.is_some_and(|m| s.run_count >= m);
         if once_spent || used_up || s.fail_streak >= MAX_FAILS { (s.enabled, s.next_run_at) = (false, None); }
     }

@@ -40,22 +40,26 @@ pub async fn queued(State(st): State<AppState>, Peer(me): Peer) -> Result<Json<V
 }
 
 pub async fn claim(State(st): State<AppState>, Peer(me): Peer, Path((_, id)): Path<(String, String)>) -> Result<Json<Value>, AppError> {
-    let (run, issue, hash) = st
+    let (run, issue, sent, hash) = st
         .db
         .run(move |c| {
             let run = owned(c, &me, &id)?;
             let mut issue = work::get(c, &run.room_id, &run.issue_id)?;
-            let hash = peer::issue_content_hash(&issue.title, &issue.description, &issue.branch);
+            // Chỉ bản gửi đi mang ghi chú; Issue trong CSDL giữ nguyên mô tả.
+            let sent = peer::with_note(&issue.description, &peer::note(c, &id)?);
+            let hash = peer::issue_content_hash(&issue.title, &sent, &issue.branch);
             peer::claim(c, &id, &hash, unix_now())?;
             issue.status = "in_progress".into();
             issue.updated_at = unix_now();
             work::update(c, &issue)?;
-            Ok((runs::get(c, &run.room_id, &id)?, issue, hash))
+            let mut out = issue.clone();
+            out.description = sent;
+            Ok((runs::get(c, &run.room_id, &id)?, issue, out, hash))
         })
         .await?;
     publish_run(&st, &run);
     publish_issue(&st, &issue);
-    Ok(Json(json!({ "run": run, "issue": issue, "content_hash": hash })))
+    Ok(Json(json!({ "run": run, "issue": sent, "content_hash": hash })))
 }
 
 #[derive(Deserialize)]

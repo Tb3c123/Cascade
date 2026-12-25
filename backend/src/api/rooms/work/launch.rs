@@ -15,6 +15,7 @@ pub struct Job {
     pub agent: Agent,
     pub local: Option<Local>,
     pub comments: Vec<Message>,
+    pub note: String,
 }
 
 fn prompt(job: &Job, local: &Local) -> String {
@@ -31,6 +32,9 @@ fn prompt(job: &Job, local: &Local) -> String {
         for c in &job.comments[job.comments.len().saturating_sub(PROMPT_COMMENTS)..] {
             out.push_str(&format!("- {}: {}\n", c.sender_name, c.body));
         }
+    }
+    if !job.note.is_empty() {
+        out.push_str(&format!("\n## Ghi chú bổ sung\n{}\n", job.note));
     }
     out.push_str(&format!(
         "\nLàm xong thì tóm tắt ngắn. Nếu có báo cáo, lưu tại .ai/REPORT-{}.html và nhắc đường dẫn đó.",

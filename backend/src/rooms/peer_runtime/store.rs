@@ -78,3 +78,9 @@ pub fn set_status(conn: &Connection, run_id: &str, status: &str) -> Result<(), A
     conn.execute("UPDATE team_peer_inbox SET status = ?2 WHERE run_id = ?1", [run_id, status]).map_err(err)?;
     Ok(())
 }
+
+/// Số lượt Agent này đã chạy trên máy này kể từ `since`.
+pub fn count_local_runs_24h(conn: &Connection, agent_id: &str, since: i64) -> Result<i64, AppError> {
+    let sql = "SELECT COUNT(*) FROM team_local_runs WHERE agent_id = ?1 AND approved_at >= ?2";
+    conn.query_row(sql, params![agent_id, since], |r| r.get(0)).map_err(err)
+}

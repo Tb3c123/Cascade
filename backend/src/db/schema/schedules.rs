@@ -1,4 +1,5 @@
 //! Bảng `schedules` (lịch chạy của cả 3 CLI) và `schedule_runs` (lịch sử các lần chạy).
+use super::columns::ensure_column;
 use crate::error::AppError;
 use rusqlite::Connection;
 
@@ -40,5 +41,8 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
         );
         CREATE INDEX IF NOT EXISTS schedule_runs_recent ON schedule_runs(schedule_id, started_at DESC);",
     )
-    .map_err(|e| AppError::Internal(format!("init schedules: {e}")))
+    .map_err(|e| AppError::Internal(format!("init schedules: {e}")))?;
+    ensure_column(conn, "schedules", "room_id", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "schedules", "agent_id", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "schedule_runs", "summary", "TEXT NOT NULL DEFAULT ''")
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CliPref, ExecutionMode, ScheduleDraft, ScheduleItem, ThreadMode, TierName, WorkspaceInfo } from "../../api";
+import { ScheduleRoomFields } from "./ScheduleRoomFields";
 
 const PRESETS: [string, string][] = [
   ["08:00 hằng ngày", "0 8 * * *"],
@@ -35,6 +36,7 @@ export function ScheduleForm({ initial, workspaces, busy, onCancel, onSave }: Pr
   const [mode, setMode] = useState<ExecutionMode>(initial?.execution_mode ?? "auto");
   const [threadMode, setThreadMode] = useState<ThreadMode>(initial?.thread_mode ?? "new");
   const [prompt, setPrompt] = useState(initial?.prompt ?? "");
+  const [room, setRoom] = useState({ room_id: initial?.room_id ?? "", agent_id: initial?.agent_id ?? "" });
   const [localErr, setLocalErr] = useState("");
 
   const submit = (e: React.FormEvent) => {
@@ -57,6 +59,7 @@ export function ScheduleForm({ initial, workspaces, busy, onCancel, onSave }: Pr
       tier,
       execution_mode: mode,
       prompt: prompt.trim(),
+      ...room,
       cron_expr: kind === "cron" ? cronExpr.trim() : null,
       run_once_at: kind === "once" ? runOnce : null,
     });
@@ -71,6 +74,7 @@ export function ScheduleForm({ initial, workspaces, busy, onCancel, onSave }: Pr
           {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
       </label>
+      <ScheduleRoomFields roomId={room.room_id} agentId={room.agent_id} onChange={(room_id, agent_id) => setRoom({ room_id, agent_id })} />
       <label className="sch-field">Kiểu lịch
         <select value={kind} onChange={(e) => setKind(e.target.value as "cron" | "once")}>
           <option value="cron">Định kỳ (Cron 5 trường · Giờ VN)</option>

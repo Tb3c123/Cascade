@@ -98,13 +98,29 @@ pub fn save(conn: &Connection, a: &Agent, local: Option<&Local>) -> Result<(), A
         params![a.id, a.room_id, a.owner_member_id, a.name, a.role, a.cli_label, a.enabled, a.created_at],
     )
     .map_err(err)?;
-    let Some(l) = local else { return Ok(()) };
+    match local {
+        Some(l) => save_local(conn, &a.id, &a.room_id, l),
+        None => Ok(()),
+    }
+}
+
+/// Cấu hình gắn với đúng phòng `room_ref`.
+pub fn local_in(conn: &Connection, room_ref: &str, agent_id: &str) -> Result<Option<Local>, AppError> {
+    let sql = "SELECT COUNT(*) FROM team_local_agents WHERE agent_id = ?1 AND room_ref = ?2";
+    let n: i64 = conn.query_row(sql, [agent_id, room_ref], |r| r.get(0)).map_err(err)?;
+    if n == 0 {
+        return Ok(None);
+    }
+    local(conn, agent_id)
+}
+
+pub fn save_local(conn: &Connection, agent_id: &str, room_ref: &str, l: &Local) -> Result<(), AppError> {
     let skills = serde_json::to_string(&l.skills).unwrap_or_else(|_| "[]".into());
     conn.execute(
         "INSERT OR REPLACE INTO team_local_agents (agent_id, room_ref, workspace_id, cli, tier,
            execution_mode, instructions, skills_json, auto_claim, daily_limit)
          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
-        params![a.id, a.room_id, l.workspace_id, l.cli, l.tier, l.execution_mode, l.instructions,
+        params![agent_id, room_ref, l.workspace_id, l.cli, l.tier, l.execution_mode, l.instructions,
             skills, l.auto_claim, l.daily_limit],
     )
     .map_err(err)?;

@@ -3,6 +3,7 @@ import {
   type ScheduleDraft, type ScheduleItem, type ScheduleRun, type WorkspaceInfo,
   createSchedule, deleteSchedule, listScheduleRuns, listSchedules, listWorkspaces, runScheduleNow, updateSchedule,
 } from "../../api";
+import { listRooms } from "../../api/rooms";
 import { ScheduleForm } from "./ScheduleForm";
 import "./schedules.css";
 
@@ -13,6 +14,7 @@ const fmtVn = (ts: number | null) =>
 export function SchedulesPage({ onOpenThread }: { onOpenThread?: (threadId: string) => void }) {
   const [items, setItems] = useState<ScheduleItem[] | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
+  const [roomNames, setRoomNames] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<ScheduleItem | "new" | null>(null);
   const [runsById, setRunsById] = useState<Record<string, ScheduleRun[]>>({});
   const [openRuns, setOpenRuns] = useState<string | null>(null);
@@ -31,6 +33,9 @@ export function SchedulesPage({ onOpenThread }: { onOpenThread?: (threadId: stri
   }, "Không tải được danh sách lịch chạy."), [run]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    listRooms().then((r) => setRoomNames(Object.fromEntries(r.hosted.map((x) => [x.id, x.name])))).catch(() => {});
+  }, []);
 
   const onSave = (draft: ScheduleDraft) => run(async () => {
     if (editing && editing !== "new") {
@@ -91,6 +96,7 @@ export function SchedulesPage({ onOpenThread }: { onOpenThread?: (threadId: stri
                 <span className="sch-badges">
                   <span className={`sch-badge ${it.enabled ? "ok" : ""}`}>{it.enabled ? "Đang bật" : "Tạm dừng"}</span>
                   <span className="sch-badge pri">{it.cli} · {it.tier}</span>
+                  {it.room_id && <span className="sch-badge pri">Tạo Issue · {roomNames[it.room_id] ?? "Teams Room"}</span>}
                   {it.fail_streak >= 3 && <span className="sch-badge err">Tự dừng (3 lỗi)</span>}
                 </span>
                 <div className="sch-meta">
@@ -111,7 +117,7 @@ export function SchedulesPage({ onOpenThread }: { onOpenThread?: (threadId: stri
               <div className="sch-runs">
                 {(runsById[it.id] ?? []).length === 0 ? <span>Chưa có lượt chạy nào.</span> : (runsById[it.id] ?? []).map((r) => (
                   <div key={r.id} className="sch-run">
-                    <span><b>{r.status}</b> · {fmtVn(r.started_at)}{r.error ? ` — ${r.error}` : ""}</span>
+                    <span><b>{r.status}</b> · {fmtVn(r.started_at)}{r.summary ? ` · ${r.summary}` : ""}{r.error ? ` — ${r.error}` : ""}</span>
                     {r.thread_id && onOpenThread && <button type="button" className="btn sm ghost" onClick={() => onOpenThread(r.thread_id!)}>Mở Thread</button>}
                   </div>
                 ))}

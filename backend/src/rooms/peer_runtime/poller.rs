@@ -58,5 +58,5 @@ pub async fn poll_once(st: &AppState) -> Result<(), AppError> {
             tracing::debug!("Phòng {name}: {e}");
         }
     }
-    Ok(())
+    super::auto::claim_pending(st).await
 }

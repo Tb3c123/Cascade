@@ -29,7 +29,8 @@ pub async fn create(st: &AppState, patch: SchedulePatch) -> Result<ScheduleRow, 
 pub async fn update(st: &AppState, id: String, patch: SchedulePatch) -> Result<ScheduleRow, AppError> {
     let now = unix_now();
     // Chỉ kiểm tra dự án và chat khi người dùng đổi chúng, để lịch trỏ tới chat đã xóa vẫn tắt được.
-    let moved = patch.workspace_id.is_some() || patch.thread_id.is_some() || patch.thread_mode.is_some();
+    let moved = patch.workspace_id.is_some() || patch.thread_id.is_some() || patch.thread_mode.is_some()
+        || patch.room_id.is_some() || patch.agent_id.is_some();
     let chosen = matches!(patch.thread_id, Some(Some(_)));
     let (id2, first) = (id.clone(), patch.clone());
     let mut draft = st.db.run(move |conn| {
@@ -59,6 +60,8 @@ fn apply(row: &mut ScheduleRow, p: SchedulePatch, now: i64) -> Result<(), AppErr
     if let Some(v) = p.execution_mode { row.execution_mode = v; }
     if let Some(v) = p.thread_mode { row.thread_mode = v; }
     if let Some(v) = p.max_runs { row.max_runs = v; }
+    if let Some(v) = p.room_id { row.room_id = v.trim().into(); }
+    if let Some(v) = p.agent_id { row.agent_id = v.trim().into(); }
     if let Some(v) = p.workspace_id { row.workspace_id = clean(v).filter(|w| w != "sandbox"); }
     // Đổi dự án hoặc đổi kiểu phiên thì chat cố định cũ không còn đúng chỗ.
     if old_place != (row.workspace_id.clone(), row.thread_mode.clone()) { row.thread_id = None; }
@@ -116,6 +119,7 @@ fn next_run(row: &ScheduleRow, now: i64) -> Result<i64, AppError> {
 /// Chat cố định quyết định dự án; không có chat thì dự án phải có thật. `chosen`: người gọi vừa chỉ định chat,
 /// nên chat không tồn tại là lỗi; chat cũ đã bị xóa thì bỏ qua vì lần chạy tới sẽ tự tạo chat mới.
 async fn check_targets(st: &AppState, row: &mut ScheduleRow, chosen: bool) -> Result<(), AppError> {
+    super::room_run::check(st, row).await?;
     if let Some(tid) = row.thread_id.clone().filter(|_| row.thread_mode == "reuse") {
         let found = st.db.run(move |conn| thread_repo::get_thread(conn, &tid)).await?;
         if let Some(thread) = found {
