@@ -1,0 +1,39 @@
+//! Phòng của máy khác mà Cascade này đã tham gia (phía Member).
+use super::{err, list, JoinedRoom};
+use crate::error::AppError;
+use rusqlite::{params, Connection};
+
+const COLS: &str = "id, host_url, room_id, room_name, member_id, peer_token, display_name, \
+    device_label, local_workspace_id, joined_at";
+
+/// Tham gia lại cùng phòng thì thay bản ghi cũ.
+pub fn save(conn: &Connection, j: &JoinedRoom) -> Result<(), AppError> {
+    let tx = conn.unchecked_transaction().map_err(err)?;
+    tx.execute(
+        "DELETE FROM team_joined_rooms WHERE host_url = ?1 AND room_id = ?2",
+        [&j.host_url, &j.room_id],
+    )
+    .map_err(err)?;
+    tx.execute(
+        &format!("INSERT INTO team_joined_rooms ({COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)"),
+        params![j.id, j.host_url, j.room_id, j.room_name, j.member_id, j.peer_token,
+            j.display_name, j.device_label, j.local_workspace_id, j.joined_at],
+    )
+    .map_err(err)?;
+    tx.commit().map_err(err)
+}
+
+pub fn list_all(conn: &Connection) -> Result<Vec<JoinedRoom>, AppError> {
+    let sql = format!("SELECT {COLS} FROM team_joined_rooms ORDER BY joined_at DESC");
+    list(conn, &sql, [], |r| {
+        Ok(JoinedRoom {
+            id: r.get(0)?, host_url: r.get(1)?, room_id: r.get(2)?, room_name: r.get(3)?,
+            member_id: r.get(4)?, peer_token: r.get(5)?, display_name: r.get(6)?,
+            device_label: r.get(7)?, local_workspace_id: r.get(8)?, joined_at: r.get(9)?,
+        })
+    })
+}
+
+pub fn delete(conn: &Connection, id: &str) -> Result<bool, AppError> {
+    Ok(conn.execute("DELETE FROM team_joined_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
+}

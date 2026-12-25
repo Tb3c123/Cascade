@@ -5,6 +5,7 @@ use crate::config::AppConfig;
 use crate::db::Db;
 use crate::orchestrator::rollover_guard::RolloverLocks;
 use crate::quota::collector::QuotaCollector;
+use crate::rooms::RoomHub;
 use crate::runner::stream::RunHub;
 use crate::scheduler::RunningSchedules;
 use crate::workspace::models::ModelCache;
@@ -24,6 +25,7 @@ pub struct AppState {
     pub schedules: RunningSchedules,
     pub internal_token: String,
     pub auth_flows: Arc<AuthFlows>,
+    pub rooms: Arc<RoomHub>,
 }
 
 impl AppState {
@@ -43,6 +45,7 @@ impl AppState {
             schedules: RunningSchedules::default(),
             internal_token,
             auth_flows: Arc::new(AuthFlows::new()),
+            rooms: Arc::new(RoomHub::default()),
         }
     }
 }

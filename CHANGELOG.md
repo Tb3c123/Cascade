@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.24.0] — 25/12/2026
+- **Cascade Teams Room (Federated Room — GĐ2 & GĐ3):**
+  - **Backend Room Engine & WebSocket (`db/schema/rooms.rs`, `db/rooms/*`, `rooms/hub.rs`, `api/rooms/*`):** mỗi Cascade vừa có thể làm **Host Room** (tạo phòng cho Project, sinh mã mời `TEAM-XXXX-XXXX` có hạn, xoay mã mời, quản lý kênh/tin nhắn/bảng việc) vừa có thể làm **Member** kết nối tới Host khác bằng `Room URL + Invite Code` (cấp `peer_token` lưu SHA-256, bật CORS cho peer endpoints, chống brute-force mã mời 5 lần/15 phút, chặn `javascript:` trên `report_url`, ẩn `invite_code` với Member). WebSocket `/ws/rooms/:id` đồng bộ realtime presence (hỗ trợ nhiều tab), kênh mới, tin nhắn và bảng việc chung; bổ sung integration test `backend/tests/rooms_flow.rs` (195/195 Rust tests đạt).
+  - **Giao diện Teams Room tách biệt (`frontend/src/teams/*`, `api/rooms.ts`, `AppRail.tsx`):** thêm mục **Teams** trên thanh điều hướng chính tách biệt rõ với chat cá nhân — cột trái quản lý danh sách Room (Host & Đã tham gia), nút **+ Tạo Room** / **Tham gia Room**, danh sách kênh `#` và thành viên online/offline kèm nhãn máy & CLI; khung giữa chat realtime có thẻ nhánh Git, link báo cáo HTML và nút **Mời (Chép URL & Mã mời)**; khung phải là **Bảng việc chung** đồng bộ live. Bổ sung unit test `frontend/tests/rooms.test.mjs` (42/42 Frontend tests đạt).
+
 ## [0.23.0] — 25/12/2026
 - **Đăng nhập Passkey làm gốc, Khôi phục không cần Terminal & Quản trị Bảo mật:**
   - **Màn hình Đăng nhập (`AuthGate.tsx`, `PasskeyLogin.tsx`, `RecoveryPanel.tsx`, `OAuthLogin.tsx`):** thêm nút **Đăng nhập bằng Passkey** (WebAuthn ES256) trên cùng khi đã đăng ký; nút đăng nhập/khôi phục tùy chọn qua **GitHub (Device Flow)** / **Google (OAuth 2.0)**; đặt nút **"Quên mật khẩu / Khôi phục truy cập?"** dễ thấy ngay trên màn Login (và cả bước TOTP) mở hướng dẫn trực quan 2 cách không cần SSH: kéo-thả/nhập tệp `Cascade-Recovery-Key.txt` (8 mã 1 lần) hoặc tạo tệp rỗng `RESET_AUTH` trong *CasaOS → Files → `/DATA/AppData/cascade/`* (giữ nguyên 100% dự án & dữ liệu).

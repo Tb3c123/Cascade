@@ -1,0 +1,87 @@
+//! Kho dữ liệu Teams Room: phòng và kênh; các phần khác ở module con.
+pub mod joined;
+pub mod members;
+pub mod messages;
+mod models;
+pub mod tasks;
+
+pub use models::{Channel, JoinedRoom, Member, Message, Room, Task};
+
+use crate::error::AppError;
+use rusqlite::{params, Connection, OptionalExtension, Row};
+
+pub(crate) fn err(e: rusqlite::Error) -> AppError {
+    AppError::Internal(format!("kho phòng nhóm: {e}"))
+}
+
+pub(crate) fn list<T>(
+    conn: &Connection,
+    sql: &str,
+    args: impl rusqlite::Params,
+    map: fn(&Row<'_>) -> rusqlite::Result<T>,
+) -> Result<Vec<T>, AppError> {
+    let mut stmt = conn.prepare(sql).map_err(err)?;
+    let rows = stmt.query_map(args, map).map_err(err)?;
+    rows.collect::<rusqlite::Result<Vec<T>>>().map_err(err)
+}
+
+const ROOM_COLS: &str = "id, name, workspace_id, host_name, invite_code, invite_expires_at, created_at";
+
+fn room_row(r: &Row<'_>) -> rusqlite::Result<Room> {
+    Ok(Room {
+        id: r.get(0)?, name: r.get(1)?, workspace_id: r.get(2)?, host_name: r.get(3)?,
+        invite_code: r.get(4)?, invite_expires_at: r.get(5)?, created_at: r.get(6)?,
+    })
+}
+
+pub fn insert_room(conn: &Connection, room: &Room) -> Result<(), AppError> {
+    conn.execute(
+        &format!("INSERT INTO team_rooms ({ROOM_COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7)"),
+        params![room.id, room.name, room.workspace_id, room.host_name, room.invite_code,
+            room.invite_expires_at, room.created_at],
+    )
+    .map_err(err)?;
+    Ok(())
+}
+
+pub fn get_room(conn: &Connection, id: &str) -> Result<Room, AppError> {
+    conn.query_row(&format!("SELECT {ROOM_COLS} FROM team_rooms WHERE id = ?1"), [id], room_row)
+        .optional()
+        .map_err(err)?
+        .ok_or_else(|| AppError::NotFound("Không tìm thấy phòng.".into()))
+}
+
+pub fn list_rooms(conn: &Connection) -> Result<Vec<Room>, AppError> {
+    let sql = format!("SELECT {ROOM_COLS} FROM team_rooms ORDER BY created_at DESC");
+    list(conn, &sql, [], room_row)
+}
+
+pub fn delete_room(conn: &Connection, id: &str) -> Result<bool, AppError> {
+    Ok(conn.execute("DELETE FROM team_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
+}
+
+pub fn set_invite(conn: &Connection, id: &str, code: &str, expires_at: i64) -> Result<bool, AppError> {
+    let n = conn
+        .execute(
+            "UPDATE team_rooms SET invite_code = ?2, invite_expires_at = ?3 WHERE id = ?1",
+            params![id, code, expires_at],
+        )
+        .map_err(err)?;
+    Ok(n > 0)
+}
+
+pub fn insert_channel(conn: &Connection, c: &Channel) -> Result<(), AppError> {
+    conn.execute(
+        "INSERT INTO team_channels (id, room_id, name, created_at) VALUES (?1,?2,?3,?4)",
+        params![c.id, c.room_id, c.name, c.created_at],
+    )
+    .map_err(err)?;
+    Ok(())
+}
+
+pub fn list_channels(conn: &Connection, room_id: &str) -> Result<Vec<Channel>, AppError> {
+    let sql = "SELECT id, room_id, name, created_at FROM team_channels WHERE room_id = ?1 ORDER BY created_at, rowid";
+    list(conn, sql, [room_id], |r| {
+        Ok(Channel { id: r.get(0)?, room_id: r.get(1)?, name: r.get(2)?, created_at: r.get(3)? })
+    })
+}

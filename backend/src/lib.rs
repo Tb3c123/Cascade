@@ -10,6 +10,7 @@ pub mod kit;
 pub mod mcp;
 pub mod orchestrator;
 pub mod quota;
+pub mod rooms;
 pub mod runner;
 pub mod scheduler;
 pub mod session;

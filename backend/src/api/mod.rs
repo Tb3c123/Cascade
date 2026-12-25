@@ -7,6 +7,7 @@ pub mod auth_routes;
 pub mod chat_routes;
 pub mod integrations;
 pub mod quota_routes;
+pub mod rooms;
 pub mod settings_routes;
 pub mod static_files;
 pub mod thread_actions;
@@ -25,6 +26,7 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .merge(auth_extra::routes())
+        .merge(rooms::routes())
         .route("/api/auth/setup", post(auth_routes::setup))
         .route("/api/auth/login", post(auth_routes::login))
         .route("/api/auth/verify-totp", post(auth_routes::verify_totp))
@@ -49,10 +51,7 @@ pub fn build_router(state: AppState) -> Router {
             "/api/settings/orchestrator",
             get(settings_routes::get_orchestrator).put(settings_routes::put_orchestrator),
         )
-        .route(
-            "/api/threads",
-            get(thread_routes::list_threads).post(thread_routes::create_thread),
-        )
+        .route("/api/threads", get(thread_routes::list_threads).post(thread_routes::create_thread))
         .route(
             "/api/threads/:id",
             get(thread_routes::get_thread)

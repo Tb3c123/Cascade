@@ -1,0 +1,78 @@
+//! Kiểu dữ liệu trả về cho API Teams Room.
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Room {
+    pub id: String,
+    pub name: String,
+    pub workspace_id: Option<String>,
+    pub host_name: String,
+    /// Bị ẩn (None) khi người gọi không phải Host.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub invite_code: Option<String>,
+    pub invite_expires_at: i64,
+    pub created_at: i64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Channel {
+    pub id: String,
+    pub room_id: String,
+    pub name: String,
+    pub created_at: i64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Member {
+    pub id: String,
+    pub room_id: String,
+    pub display_name: String,
+    pub device_label: String,
+    pub role: String,
+    pub joined_at: i64,
+    pub last_seen_at: i64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Message {
+    pub id: String,
+    pub room_id: String,
+    pub channel_id: String,
+    pub member_id: String,
+    pub sender_name: String,
+    pub device_label: String,
+    pub body: String,
+    pub report_url: String,
+    pub branch: String,
+    pub created_at: i64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Task {
+    pub id: String,
+    pub room_id: String,
+    pub title: String,
+    pub assignee: String,
+    pub status: String,
+    pub branch: String,
+    pub report_url: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct JoinedRoom {
+    #[serde(default)]
+    pub id: String,
+    pub host_url: String,
+    pub room_id: String,
+    pub room_name: String,
+    pub member_id: String,
+    pub peer_token: String,
+    pub display_name: String,
+    pub device_label: String,
+    #[serde(default)]
+    pub local_workspace_id: Option<String>,
+    #[serde(default)]
+    pub joined_at: i64,
+}

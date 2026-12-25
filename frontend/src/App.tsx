@@ -8,6 +8,7 @@ import { KanboardView } from "./kanboard/KanboardView";
 import { useAutoOpenArtifact } from "./overview/useAutoOpenArtifact";
 const OverviewHost = lazy(() => import("./overview").then((m) => ({ default: m.OverviewHost })));
 const AdminView = lazy(() => import("./admin/AdminView").then((m) => ({ default: m.AdminView })));
+const TeamsView = lazy(() => import("./teams/TeamsView").then((m) => ({ default: m.TeamsView })));
 import { getStored } from "./shared/hooks/alertStorage";
 import { BwrapBanner, ErrorToast } from "./shared/AppNotices";
 import { useIdeShortcuts } from "./shared/hooks/useIdeShortcuts";
@@ -93,7 +94,7 @@ export function App() {
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
     {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}${runner.view !== "chat" ? ` view-${runner.view}` : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
-      <AppRail view={runner.view} overviewOpen={overviewOpen} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onToggleOverview={toggleOverview} onSettings={openAdmin} />
+      <AppRail view={runner.view} overviewOpen={overviewOpen} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={() => { setMenuOpen(false); runner.setView("teams"); }} onToggleOverview={toggleOverview} onSettings={openAdmin} />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
@@ -137,6 +138,7 @@ export function App() {
       </main>
       {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
         onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={openAdmin} />}
+      <Suspense fallback={null}>{runner.view === "teams" && <TeamsView workspaces={data.workspaces} onClose={() => runner.setView("chat")} />}</Suspense>
       <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} crewKey={crewKey} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => { setCrewKey(0); setOverviewOpen(false); }} onInsertPrompt={inject} />}</Suspense>
       <Suspense fallback={null}>{runner.view === "admin" && <AdminView settings={data.settings} models={data.models} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} onOpenThread={selectThread} onClose={() => runner.setView("chat")} />}</Suspense>
       <ErrorToast message={actionError || controller.error || data.error || chat.streamError} onRetry={data.error ? data.refresh : undefined}

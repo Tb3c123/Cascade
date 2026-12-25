@@ -8,11 +8,11 @@
 .rail-label { display: none; }
 .rail-end { margin-top: auto; }
 /* Chat chỉ bị che (không gỡ khỏi DOM) để giữ stream, bản nháp và vị trí cuộn. */
-.app:is(.view-kanboard, .view-admin) > :is(.sidebar, .main, .right-pane) { visibility: hidden; }
+.app:is(.view-kanboard, .view-teams, .view-admin) > :is(.sidebar, .main, .right-pane) { visibility: hidden; }
 
 @media (max-width: 768px) {
   .app-rail { flex-direction: row; justify-content: space-around; padding: 0 6px; border-right: 0; border-bottom: 1px solid var(--border); }
-  .rail-btn { width: auto; height: 40px; padding: 0 8px; }
-  .rail-label { display: inline; font-size: var(--fs-xs); white-space: nowrap; }
+  .rail-btn { width: auto; height: 42px; flex-direction: column; gap: 0; padding: 0 6px; }
+  .rail-label { display: inline; font-size: 11px; line-height: 1.4; white-space: nowrap; }
   .rail-end { margin-top: 0; }
 }

@@ -1,0 +1,50 @@
+/* Cascade — Teams Room: phủ sidebar + chat như Bảng việc, chừa App Rail. */
+.tmv { position: absolute; inset: 0 0 0 var(--rail-w); z-index: 30; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.tm-head { display: flex; align-items: center; gap: 10px; min-height: var(--topbar-h); padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.tm-head h1 { margin: 0; font-size: var(--fs-md); white-space: nowrap; }
+.tm-end { margin-left: auto; flex: none; }
+.tm-body { display: grid; grid-template-columns: 240px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.tm-side, .tm-tasks { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 12px 10px; overflow-y: auto; background: var(--surface); }
+.tm-side { border-right: 1px solid var(--border); }
+.tm-tasks { border-left: 1px solid var(--border); }
+.tm-side > *, .tm-tasks > * { flex: none; }
+.tm-rooms, .tm-list { display: flex; flex-direction: column; gap: 2px; }
+.tm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-actions .btn { flex: 1 1 auto; }
+.btn.tm-outline { border: 1px solid var(--border-strong); }
+.tm-grp { margin: 6px 0 2px; font: 500 var(--fs-xs)/1.5 var(--font-mono); color: var(--text-2); }
+.tm-item { padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; text-align: left; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.tm-item:hover { background: var(--hover); }
+.tm-item[aria-current] { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+.tm-members, .tm-cards, .tm-msgs { margin: 0; padding: 0; list-style: none; }
+.tm-members li { display: flex; align-items: baseline; gap: 8px; padding: 3px 4px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.tm-members small { display: block; color: var(--text-3); font: 500 11px/1.4 var(--font-mono); }
+.tm-dot { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--text-3); }
+.tm-dot.on { background: var(--ok); }
+.tm-leave { color: var(--danger); margin-top: auto; }
+.tm-muted { margin: 0; color: var(--text-2); font-size: var(--fs-xs); }
+.tm-error { margin: 0; padding: 4px 8px; color: var(--danger); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.tm-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px; text-align: center; overflow-y: auto; }
+.tm-empty .tm-rooms { width: min(320px, 100%); }
+.tmv input, .tmv select, .tmv textarea { min-width: 0; max-width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); font-size: var(--fs-sm); }
+.tm-row { display: flex; align-items: flex-end; gap: 6px; }
+.tm-row > :is(input, select, textarea) { flex: 1; }
+.tm-row > .btn { flex: none; }
+.modal:has(.tm-modal) { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.tm-modal .field select { height: 38px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); }
+.tm-tabs { display: none; }
+
+@media (max-width: 1024px) and (min-width: 769px) {
+  .tm-body { grid-template-columns: 200px minmax(0, 1fr) 240px; }
+}
+@media (max-width: 768px) {
+  .tmv { inset: var(--rail-w) 0 0 0; }
+  .tm-head .tm-muted { display: none; }
+  .tm-tabs { display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .tm-tabs button { flex: 1; height: 36px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); font-size: var(--fs-sm); }
+  .tm-tabs button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+  .tm-body { grid-template-columns: minmax(0, 1fr); }
+  .tm-body[data-tab="side"] > :not(.tm-side), .tm-body[data-tab="chat"] > :not(.tm-main), .tm-body[data-tab="tasks"] > :not(.tm-tasks) { display: none; }
+  .tm-side, .tm-tasks { border: 0; }
+  .tmv input, .tmv select, .tmv textarea { font-size: var(--fs-md); }
+}

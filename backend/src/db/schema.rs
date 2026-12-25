@@ -4,6 +4,7 @@ use rusqlite::Connection;
 mod auth_extra;
 mod columns;
 mod crew;
+mod rooms;
 mod schedules;
 mod shares;
 use columns::ensure_column;
@@ -140,6 +141,7 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     auth_extra::init(conn)?;
     crew::init(conn)?;
     shares::init(conn)?;
+    rooms::init(conn)?;
     schedules::init(conn)?;
     crate::db::ledger_repo::init(conn)
 }

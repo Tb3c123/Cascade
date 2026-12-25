@@ -5,7 +5,7 @@ import type { CliName, CliPref, ExecutionMode, KanboardTask, SendMessageReq, Thr
 import { kb } from "./kanboard/text";
 import type { useThreadController } from "./useThreadController";
 
-export type AppView = "chat" | "kanboard" | "admin";
+export type AppView = "chat" | "kanboard" | "teams" | "admin";
 export interface RunTaskInput { task: KanboardTask; projectId: number; workspaceId: string; cli: CliPref; mode: ExecutionMode; crew?: boolean }
 
 interface Deps {
