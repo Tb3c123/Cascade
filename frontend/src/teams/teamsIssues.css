@@ -1,0 +1,40 @@
+/* Cascade — Teams Issue Workspace: Board, danh sách, chi tiết Issue, Inbox, Agents. */
+.tm-wrap { flex-wrap: wrap; justify-content: flex-start; }
+.tm-grow { flex: 1; min-width: 0; }
+.tm-pad { padding: 16px; }
+.tm-scroll { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+.tm-scroll > * { flex: none; }
+.tm-seg { display: flex; margin: 0; padding: 2px; gap: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.tm-seg button { padding: 3px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); font-size: var(--fs-xs); }
+.tm-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+.tm-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 10px; flex: 1; min-height: 0; overflow: auto; padding: 12px; scroll-snap-type: x proximity; }
+.tm-col, .tm-list-view { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tm-col { scroll-snap-align: start; }
+.tm-board .tm-col { padding: 8px; border-radius: var(--r-md); background: var(--surface); overflow-y: auto; }
+.tm-board .tm-col > * { flex: none; }
+.tm-list-view { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; }
+.tm-list-view > * { flex: none; }
+.tm-issue { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); text-align: left; }
+.tm-issue:hover { border-color: var(--primary); }
+.tm-issue-title { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.tm-code-id { color: var(--primary); font: 600 11px/1.4 var(--font-mono); }
+.tm-pri-urgent { color: var(--danger); border-color: var(--danger); }
+.tm-pri-high { color: var(--warn); border-color: var(--warn); }
+.tm-running { color: var(--ok); }
+.tm-badge { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--primary-fg); font: 600 11px/1.6 var(--font-mono); }
+.tm-title { margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.tm-desc, .tm-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-sm); color: var(--text-2); }
+.tm-props { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.tm-props label { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: var(--fs-xs); color: var(--text-2); }
+.tm-block { display: flex; flex-direction: column; gap: 8px; }
+.tm-block .tm-msgs { flex: none; max-height: 360px; padding: 4px 0; }
+.run-running { border-color: var(--primary); }
+.run-failed, .tm-card.run_failed { border-color: var(--danger); }
+.tm-check { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
+.tm-skills { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.tm-skills > * { flex: none; }
+.tm-artifact { width: 100%; height: 65dvh; border: 1px solid var(--border); border-radius: var(--r-sm); background: #fff; }
+
+@media (max-width: 768px) {
+  .tm-board { grid-auto-columns: 78%; }
+}

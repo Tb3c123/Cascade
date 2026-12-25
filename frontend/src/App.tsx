@@ -140,7 +140,7 @@ export function App() {
       </main>
       {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
         onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={openAdmin} />}
-      <Suspense fallback={null}>{runner.view === "teams" && <TeamsView workspaces={data.workspaces} request={roomReq} onClose={() => runner.setView("chat")} />}</Suspense>
+      <Suspense fallback={null}>{runner.view === "teams" && <TeamsView workspaces={data.workspaces} request={roomReq} onClose={() => runner.setView("chat")} onOpenThread={selectThread} />}</Suspense>
       <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} crewKey={crewKey} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => { setCrewKey(0); setOverviewOpen(false); }} onInsertPrompt={inject} />}</Suspense>
       <Suspense fallback={null}>{runner.view === "admin" && <AdminView settings={data.settings} models={data.models} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} onOpenThread={selectThread} onClose={() => runner.setView("chat")} />}</Suspense>
       <ErrorToast message={actionError || controller.error || data.error || chat.streamError} onRetry={data.error ? data.refresh : undefined}

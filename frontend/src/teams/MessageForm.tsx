@@ -1,9 +1,14 @@
 import { type FormEvent, type KeyboardEvent, useState } from "react";
-import { type RoomWsEvent, errorText, sendMessage } from "../api/rooms";
+import { errorText } from "../api/rooms";
 import { ProjectReportPicker } from "./ProjectReportPicker";
-import type { RoomEntry } from "./TeamsView";
 
-export function MessageForm({ room, channelId, workspaceId, apply }: { room: RoomEntry; channelId: string; workspaceId?: string | null; apply: (ev: RoomWsEvent) => void }) {
+interface Props {
+  workspaceId?: string | null;
+  placeholder: string;
+  onSend: (req: { body: string; branch?: string; report_url?: string }) => Promise<void>;
+}
+
+export function MessageForm({ workspaceId, placeholder, onSend }: Props) {
   const [body, setBody] = useState("");
   const [branch, setBranch] = useState("");
   const [report, setReport] = useState("");
@@ -17,8 +22,7 @@ export function MessageForm({ room, channelId, workspaceId, apply }: { room: Roo
     if (!body.trim() || busy || sharing) return;
     setBusy(true);
     try {
-      const message = await sendMessage(room, { channel_id: channelId, body: body.trim(), branch: branch.trim() || undefined, report_url: report.trim() || undefined });
-      apply({ type: "message_created", message });
+      await onSend({ body: body.trim(), branch: branch.trim() || undefined, report_url: report.trim() || undefined });
       setBody("");
       setBranch("");
       setReport("");
@@ -49,7 +53,7 @@ export function MessageForm({ room, channelId, workspaceId, apply }: { room: Roo
       )}
       <div className="tm-row">
         <button type="button" className="btn tm-outline" aria-pressed={extra} title="Gắn nhánh hoặc link báo cáo" aria-label="Gắn nhánh hoặc link báo cáo" onClick={() => setExtra(!extra)}>⎇</button>
-        <textarea aria-label="Tin nhắn" placeholder="Nhắn cả phòng…" rows={2} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={onKey} />
+        <textarea aria-label="Tin nhắn" placeholder={placeholder} rows={2} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={onKey} />
         <button type="submit" className="btn primary" disabled={busy || sharing || !body.trim()}>Gửi</button>
       </div>
     </form>

@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.25.0] — 25/12/2026
+- **Cascade Teams Pha 1 — Issue Workspace theo chuẩn Multica 1:1 (chạy thật trên Host):**
+  - **Backend Schema v2, Quyền & Run Engine (`db/schema/rooms_v2.rs`, `db/rooms/work/*`, `api/rooms/work/*`, `api/rooms/members.rs`):** tạo 6 bảng mới (`team_issues`, `team_agents`, `team_local_agents`, `team_issue_runs`, `team_local_runs`, `team_artifacts`) kèm di trú 1 lần từ `team_tasks` (giữ tương thích ngược `0.24.x`); bổ sung thu hồi từng Member (`revoked_at`, `DELETE /api/rooms/:id/members/:mid`); hỗ trợ đầy đủ Issues 5 cột (`backlog`, `todo`, `in_progress`, `in_review`, `done`, mã `PREFIX-N`), Comments theo Issue, Agents cục bộ (CLI/Tier/Skills), Artifact HTML lưu bền có CSP sandbox, và khởi chạy Run thật trên Host (`POST /issues/:iid/runs` → worktree + `start_turn` → tiến độ gộp 2s/lần → dừng bằng Cascade Stop → tự chuyển `in_review`, chỉ con người mới chuyển `done`); bổ sung integration tests `rooms_issues.rs` và `rooms_runs.rs`.
+  - **Frontend Multica 4 phân khu (`frontend/src/teams/*`, `api/roomIssues.ts`):** tái thiết kế `TeamsView` theo 4 mục **Inbox** · **Issues** (Kanban 5 cột + List + lọc + kéo từ Kanboard) · **Agents & Máy chạy** (gắn `/api/skills`, quản lý & thu hồi Member) · **Chung**; thêm trang **Chi tiết Issue** với nút *Giao Agent chạy* / *Dừng* / *Mở phiên chạy* (nhảy thẳng Thread cục bộ) / *Duyệt → Done*, xem Artifact bền (hỗ trợ cả sandbox cho Peer) và Comments riêng; bổ sung `tests/roomIssues.test.mjs` (55/55 Frontend tests đạt).
+
 ## [0.24.3] — 25/12/2026
 - **Tự dọn & thu gọn phiên Bàn tròn cũ/đã xong:**
   - **Backend (`db/crew_repo/read.rs`, `api/integrations/crew_bridge.rs`, `orchestrator/failover.rs`):** tự động hủy đề xuất `proposed` quá 2 giờ không kích hoạt; tự động chốt phiên `active` sang `done` khi lượt chính hoàn tất (`complete`) và không còn ghế nào đang chạy (`working`); bổ sung test `backend/tests/crew_cleanup.rs` (58/58 bộ test Rust đạt).

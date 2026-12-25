@@ -25,7 +25,7 @@ pub async fn pack_from_disk(st: &AppState, source_path: &str, workspace_id: Opti
         .map_err(|e| AppError::Internal(format!("pack share join: {e}")))?
 }
 
-fn pack(config: &AppConfig, linked: &[LinkedWorkspace], source: &str, ws: Option<&str>) -> Result<String, AppError> {
+pub(crate) fn pack(config: &AppConfig, linked: &[LinkedWorkspace], source: &str, ws: Option<&str>) -> Result<String, AppError> {
     let preview = file_reader::read_file_preview_with_linked(config, linked, source, ws)?;
     if preview.kind != "html" {
         return Err(AppError::BadRequest("Chỉ chia sẻ được báo cáo HTML.".into()));

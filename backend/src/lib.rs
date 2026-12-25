@@ -39,6 +39,9 @@ pub async fn serve(
         Ok(n) => tracing::warn!("Đánh dấu {n} lượt chat bị ngắt do khởi động lại"),
         Err(e) => tracing::error!("Không dọn được lượt chat dở: {e}"),
     }
+    if let Err(e) = db.run(db::rooms::work::runs::fail_interrupted).await {
+        tracing::error!("Không dọn được lượt Agent dở: {e}");
+    }
     if let Some(intro) = std::env::var("CASCADE_WELCOME_FILE").ok().and_then(|p| std::fs::read_to_string(p).ok()) {
         let root = cfg.workspace_root.clone();
         if let Err(e) = db.run(move |conn| welcome::seed(conn, &root, &intro)).await {

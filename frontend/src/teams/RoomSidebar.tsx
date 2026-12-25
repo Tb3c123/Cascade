@@ -1,68 +1,33 @@
-import { type FormEvent, type ReactNode, useState } from "react";
-import { type RoomSnapshot, type RoomWsEvent, createChannel, errorText } from "../api/rooms";
+import { type ReactNode, useState } from "react";
 import type { RoomEntry } from "./TeamsView";
 
+export const SECTIONS = [["inbox", "Inbox"], ["issues", "Issues"], ["agents", "Agents & Máy chạy"], ["general", "Chung"]] as const;
+export type Section = (typeof SECTIONS)[number][0];
+
 interface Props {
-  room: RoomEntry;
-  picker: ReactNode;
-  snap: RoomSnapshot | null;
-  live: boolean;
-  channelId?: string;
-  onChannel: (id: string) => void;
-  onRemove: () => void;
-  apply: (ev: RoomWsEvent) => void;
+  room: RoomEntry; picker: ReactNode; status: string; section: Section; inbox: number;
+  onSection: (s: Section) => void; onRemove: () => void;
 }
 
-export function RoomSidebar({ room, picker, snap, live, channelId, onChannel, onRemove, apply }: Props) {
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || busy) return;
-    setBusy(true);
-    try {
-      const channel = await createChannel(room, name.trim());
-      apply({ type: "channel_created", channel });
-      onChannel(channel.id);
-      setName("");
-      setError("");
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const online = new Set(snap?.online_member_ids);
+/** Chọn phòng và 4 phân khu; trên điện thoại danh sách phòng thu gọn sau nút "Phòng". */
+export function RoomSidebar({ room, picker, status, section, inbox, onSection, onRemove }: Props) {
+  const [open, setOpen] = useState(false);
   return (
-    <aside className="tm-side">
-      {picker}
-      <p className="tm-muted">ID: <code>{room.roomId}</code> · {live ? `${online.size} máy đang nối` : "đang nối lại…"}</p>
-      <h2 className="tm-grp">Kênh hội thoại</h2>
-      <div className="tm-list">
-        {snap?.channels.map((c) => (
-          <button type="button" key={c.id} className="tm-item" aria-current={c.id === channelId || undefined} onClick={() => onChannel(c.id)}>
-            {c.name.startsWith("#") ? c.name : `# ${c.name}`}
+    <aside className="tm-side" data-open={open || undefined}>
+      <button type="button" className="btn tm-outline tm-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>Phòng: {room.name}</button>
+      <div className="tm-side-rooms">
+        {picker}
+        <p className="tm-muted">ID: <code>{room.roomId}</code> · {status}</p>
+        <button type="button" className="btn ghost tm-danger" onClick={onRemove}>{room.joinedId ? "Rời phòng" : "Xóa phòng"}</button>
+      </div>
+      <nav className="tm-nav" aria-label="Khu vực trong phòng">
+        {SECTIONS.map(([id, label]) => (
+          <button type="button" key={id} className="tm-item" aria-current={section === id || undefined} onClick={() => { setOpen(false); onSection(id); }}>
+            {label}
+            {id === "inbox" && inbox > 0 && <span className="tm-badge">{inbox}</span>}
           </button>
         ))}
-      </div>
-      {snap && (
-        <form className="tm-row" onSubmit={add}>
-          <input aria-label="Tên kênh mới" placeholder="Kênh mới…" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="submit" className="btn tm-outline" aria-label="Thêm kênh" disabled={busy}>+</button>
-        </form>
-      )}
-      {error && <p role="alert" className="tm-error">{error}</p>}
-      <h2 className="tm-grp">Máy thành viên</h2>
-      <ul className="tm-members">
-        {snap?.members.map((m) => (
-          <li key={m.id}>
-            <span className={`tm-dot${online.has(m.id) ? " on" : ""}`} role="img" aria-label={online.has(m.id) ? "Trực tuyến" : "Ngoại tuyến"} />
-            <span>{m.display_name}{m.role === "host" && " (Host)"}<small>{m.device_label}</small></span>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="btn ghost tm-leave" onClick={onRemove}>{room.joinedId ? "Rời phòng" : "Xóa phòng"}</button>
+      </nav>
     </aside>
   );
 }

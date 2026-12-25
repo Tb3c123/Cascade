@@ -8,6 +8,7 @@ import { RoomPanel } from "./RoomPanel";
 import { roomForWorkspace } from "./roomTools";
 import "./teams.css";
 import "./teamsChat.css";
+import "./teamsIssues.css";
 
 export interface RoomEntry extends RoomTarget { key: string; name: string; joinedId?: string; localWorkspaceId?: string | null }
 
@@ -17,7 +18,9 @@ export interface RoomRequest { workspaceId: string; nonce: number }
 const hosted = (r: TeamRoom): RoomEntry => ({ key: `h:${r.id}`, name: r.name, roomId: r.id, hostUrl: "", token: "", localWorkspaceId: r.workspace_id });
 const joined = (j: JoinedRoom): RoomEntry => ({ key: `j:${j.id}`, name: j.room_name, roomId: j.room_id, hostUrl: j.host_url, token: j.peer_token, joinedId: j.id, localWorkspaceId: j.local_workspace_id });
 
-export function TeamsView({ workspaces, request, onClose }: { workspaces: WorkspaceInfo[]; request?: RoomRequest | null; onClose: () => void }) {
+interface Props { workspaces: WorkspaceInfo[]; request?: RoomRequest | null; onClose: () => void; onOpenThread: (id: string) => void }
+
+export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props) {
   const [rooms, setRooms] = useState<RoomEntry[] | null>(null);
   const [selected, setSelected] = useState("");
   const [modal, setModal] = useState<"create" | "join" | null>(null);
@@ -48,7 +51,7 @@ export function TeamsView({ workspaces, request, onClose }: { workspaces: Worksp
 
   const current = rooms?.find((r) => r.key === selected) ?? rooms?.[0];
   const remove = async (room: RoomEntry) => {
-    const ask = room.joinedId ? `Rời phòng “${room.name}” trên máy này?` : `Xóa phòng “${room.name}”? Tin nhắn và việc chung sẽ mất, mọi máy bị ngắt.`;
+    const ask = room.joinedId ? `Rời phòng “${room.name}” trên máy này?` : `Xóa phòng “${room.name}”? Tin nhắn và Issue sẽ mất, mọi máy bị ngắt.`;
     if (!window.confirm(ask)) return;
     try {
       await (room.joinedId ? deleteJoined(room.joinedId) : deleteRoom(room.roomId));
@@ -87,7 +90,7 @@ export function TeamsView({ workspaces, request, onClose }: { workspaces: Worksp
         <button type="button" className="btn icon ghost tm-end" aria-label="Đóng Teams Room" onClick={onClose}><IconX /></button>
       </header>
       {error && <p role="alert" className="tm-error">{error}</p>}
-      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} picker={picker} onRemove={() => void remove(current)} /> : (
+      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} picker={picker} onRemove={() => void remove(current)} onOpenThread={onOpenThread} /> : (
         <div className="tm-empty">
           {rooms ? <p role="status">Chưa có phòng nào. Tạo phòng để làm Host, hoặc tham gia bằng địa chỉ và mã mời.</p> : !error && <p role="status">Đang tải danh sách phòng…</p>}
           {picker}

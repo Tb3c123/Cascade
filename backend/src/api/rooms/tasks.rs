@@ -1,6 +1,7 @@
 //! Tạo và cập nhật việc chung của phòng.
 use super::input::{link, new_id, optional, required, Input};
 use super::peer::Peer;
+use super::work::publish_issue;
 use crate::auth::unix_now;
 use crate::db::rooms::{tasks, Task};
 use crate::error::AppError;
@@ -9,7 +10,6 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
 use serde::Deserialize;
-use serde_json::json;
 
 #[derive(Deserialize)]
 pub struct TaskReq {
@@ -43,10 +43,6 @@ fn apply(task: &mut Task, req: TaskReq) -> Result<(), AppError> {
     Ok(())
 }
 
-fn publish(st: &AppState, task: &Task) {
-    st.rooms.publish(&task.room_id, json!({ "type": "task_upserted", "task": task }));
-}
-
 pub async fn create(
     State(st): State<AppState>,
     Peer(me): Peer,
@@ -62,8 +58,8 @@ pub async fn create(
     };
     apply(&mut task, req)?;
     let row = task.clone();
-    st.db.run(move |c| tasks::upsert(c, &row)).await?;
-    publish(&st, &task);
+    let issue = st.db.run(move |c| tasks::upsert(c, &row)).await?;
+    publish_issue(&st, &issue);
     Ok((StatusCode::CREATED, Json(task)))
 }
 
@@ -73,16 +69,16 @@ pub async fn update(
     Path((_, task_id)): Path<(String, String)>,
     Input(req): Input<TaskReq>,
 ) -> Result<Json<Task>, AppError> {
-    let task = st
+    let (task, issue) = st
         .db
         .run(move |c| {
             let mut task = tasks::get(c, &me.room_id, &task_id)?;
             apply(&mut task, req)?;
             task.updated_at = unix_now();
-            tasks::upsert(c, &task)?;
-            Ok(task)
+            let issue = tasks::upsert(c, &task)?;
+            Ok((task, issue))
         })
         .await?;
-    publish(&st, &task);
+    publish_issue(&st, &issue);
     Ok(Json(task))
 }

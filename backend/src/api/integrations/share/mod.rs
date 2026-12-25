@@ -3,6 +3,8 @@ mod guard;
 mod pack;
 mod repo;
 mod seal;
+pub(crate) use pack::pack;
+pub(crate) use repo::sanitize_html;
 
 use crate::auth::middleware::AuthSession;
 use crate::auth::unix_now;

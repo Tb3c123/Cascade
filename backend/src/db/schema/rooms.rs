@@ -69,5 +69,6 @@ CREATE INDEX IF NOT EXISTS team_tasks_room ON team_tasks(room_id, created_at);
 ";
 
 pub fn init(conn: &Connection) -> Result<(), AppError> {
-    conn.execute_batch(DDL).map_err(|e| AppError::Internal(format!("init team rooms: {e}")))
+    conn.execute_batch(DDL).map_err(|e| AppError::Internal(format!("init team rooms: {e}")))?;
+    super::rooms_v2::init(conn)
 }

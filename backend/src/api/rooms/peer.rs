@@ -1,49 +1,20 @@
-//! Tham gia bằng mã mời, xác thực Peer và ảnh chụp trạng thái phòng.
+//! Tham gia bằng mã mời và xác thực Peer.
 use super::input::{new_id, required, Input};
+use super::snapshot::load_snapshot;
 use crate::auth::middleware::AuthSession;
 use crate::auth::session::{check_attempt_lock, record_failed_attempt};
 use crate::auth::{random_hex, sha256_hex, unix_now};
-use crate::db::rooms::{self, members, messages, tasks, Channel, Member, Message, Room, Task};
+use crate::db::rooms::{self, members, Member};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::async_trait;
 use axum::extract::{FromRequestParts, Path, State};
 use axum::http::{header, request::Parts, HeaderMap};
 use axum::Json;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use subtle::ConstantTimeEq;
-
-#[derive(Serialize)]
-pub struct Snapshot {
-    room: Room,
-    channels: Vec<Channel>,
-    members: Vec<Member>,
-    online_member_ids: Vec<String>,
-    messages: Vec<Message>,
-    tasks: Vec<Task>,
-}
-
-pub async fn load_snapshot(st: &AppState, room_id: String, is_host: bool) -> Result<Snapshot, AppError> {
-    let online = st.rooms.online(&room_id);
-    st.db
-        .run(move |c| {
-            let mut room = rooms::get_room(c, &room_id)?;
-            if !is_host {
-                room.invite_code = None;
-            }
-            Ok(Snapshot {
-                room,
-                channels: rooms::list_channels(c, &room_id)?,
-                members: members::list_for(c, &room_id)?,
-                online_member_ids: online,
-                messages: messages::recent(c, &room_id)?,
-                tasks: tasks::list_for(c, &room_id)?,
-            })
-        })
-        .await
-}
 
 pub async fn by_token(st: &AppState, room_id: &str, token: &str) -> Result<Member, AppError> {
     let (room_id, hash) = (room_id.to_string(), sha256_hex(token));
@@ -66,6 +37,15 @@ pub async fn host_member(st: &AppState, room_id: &str) -> Result<Member, AppErro
 
 /// Người gọi route Peer: Bearer của Member, nếu không có thì cookie của Host.
 pub struct Peer(pub Member);
+
+impl Member {
+    pub(super) fn host_only(&self) -> Result<(), AppError> {
+        if self.role == "host" {
+            return Ok(());
+        }
+        Err(AppError::Forbidden("Chỉ Host mới làm được việc này.".into()))
+    }
+}
 
 #[async_trait]
 impl FromRequestParts<AppState> for Peer {
@@ -128,12 +108,4 @@ pub async fn join(
         .await?;
     let snapshot = load_snapshot(&st, room_id, false).await?;
     Ok(Json(json!({ "member_id": member.id, "peer_token": token, "snapshot": snapshot })))
-}
-
-pub async fn snapshot(
-    State(st): State<AppState>,
-    Peer(me): Peer,
-) -> Result<Json<Snapshot>, AppError> {
-    let is_host = me.role == "host";
-    Ok(Json(load_snapshot(&st, me.room_id, is_host).await?))
 }

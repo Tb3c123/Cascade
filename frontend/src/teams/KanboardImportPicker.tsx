@@ -6,12 +6,12 @@ import { hasKanbanTask } from "./roomTools";
 
 interface Props {
   projectId: number;
-  tasks: { title: string }[];
+  tasks: { title: string; external_ref?: string }[];
   busy: boolean;
   onPick: (task: KanboardTask) => void;
 }
 
-/** Danh sách thẻ Kanboard của Project để đưa sang Bảng việc chung. */
+/** Danh sách thẻ Kanboard của Project để tạo Issue. */
 export function KanboardImportPicker({ projectId, tasks, busy, onPick }: Props) {
   const [board, setBoard] = useState<KanboardBoardResp | null>(null);
   const [open, setOpen] = useState(false);
@@ -45,7 +45,7 @@ export function KanboardImportPicker({ projectId, tasks, busy, onPick }: Props) 
             return (
               <button type="button" key={t.id} className="tm-item" disabled={busy || added} onClick={() => onPick(t)}>
                 #{t.id} {t.title}
-                <small>{added ? "Đã có trong phòng" : column}</small>
+                <small>{added ? "Đã có Issue" : column}</small>
               </button>
             );
           })}

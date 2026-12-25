@@ -1,48 +1,32 @@
-import { useEffect, useRef } from "react";
-import type { RoomChannelItem, RoomSnapshot, RoomWsEvent } from "../api/rooms";
+import { useState } from "react";
+import { type RoomSnapshot, type RoomWsEvent, sendMessage } from "../api/rooms";
 import { InviteBar } from "./InviteBar";
 import { MessageForm } from "./MessageForm";
-import { initial, safeLink, vnClock } from "./roomEvents";
+import { MessageList } from "./MessageList";
 import type { RoomEntry } from "./TeamsView";
 
-interface Props { room: RoomEntry; snap: RoomSnapshot; channel: RoomChannelItem; workspaceId?: string | null; apply: (ev: RoomWsEvent) => void }
+interface Props { room: RoomEntry; snap: RoomSnapshot; workspaceId?: string | null; apply: (ev: RoomWsEvent) => void }
 
-export function RoomChat({ room, snap, channel, workspaceId, apply }: Props) {
-  const end = useRef<HTMLLIElement>(null);
-  const messages = snap.messages.filter((m) => m.channel_id === channel.id);
-  const lastId = messages[messages.length - 1]?.id;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: cuộn khi có tin mới hoặc đổi kênh.
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lastId, channel.id]);
-  const hostRoles = new Set(snap.members.filter((m) => m.role === "host").map((m) => m.id));
+/** Kênh Chung của phòng; phòng cũ có nhiều kênh vẫn chuyển được. */
+export function RoomChat({ room, snap, workspaceId, apply }: Props) {
+  const [channelId, setChannelId] = useState("");
+  const channel = snap.channels.find((c) => c.id === channelId) ?? snap.channels[0];
+  if (!channel) return <p className="tm-muted tm-pad">Phòng chưa có kênh trao đổi.</p>;
+  const messages = snap.messages.filter((m) => m.channel_id === channel.id && !m.issue_id);
   return (
-    <div className="tm-main">
+    <div className="tm-fill">
       <div className="tm-top">
-        <b>{channel.name.startsWith("#") ? channel.name : `# ${channel.name}`}</b>
+        <b># Chung</b>
+        {snap.channels.length > 1 && (
+          <select aria-label="Kênh" value={channel.id} onChange={(e) => setChannelId(e.target.value)}>
+            {snap.channels.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        )}
         {!room.joinedId && <InviteBar room={snap.room} />}
       </div>
-      <ul className="tm-msgs" aria-live="polite">
-        {messages.length === 0 && <li className="tm-muted">Chưa có tin nhắn trong kênh này.</li>}
-        {messages.map((m) => {
-          const report = safeLink(m.report_url, room.hostUrl || location.origin);
-          return (
-            <li key={m.id} className="tm-msg">
-              <span className={`tm-av${hostRoles.has(m.member_id) ? " host" : ""}`} aria-hidden="true">{initial(m.sender_name)}</span>
-              <div>
-                <div className="tm-meta"><b>{m.sender_name}</b><span className="tm-chip">{m.device_label}</span><time>{vnClock(m.created_at)}</time></div>
-                <p>{m.body}</p>
-                {(m.branch || report) && (
-                  <div className="tm-meta">
-                    {m.branch && <code className="tm-chip">⎇ {m.branch}</code>}
-                    {report && <a href={report} target="_blank" rel="noopener noreferrer">Xem báo cáo</a>}
-                  </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
-        <li ref={end} aria-hidden="true" />
-      </ul>
-      <MessageForm key={channel.id} room={room} channelId={channel.id} workspaceId={workspaceId} apply={apply} />
+      <MessageList messages={messages} members={snap.members} base={room.hostUrl || location.origin} empty="Chưa có tin nhắn trong kênh này." />
+      <MessageForm key={channel.id} workspaceId={workspaceId} placeholder="Nhắn cả phòng…"
+        onSend={async (req) => apply({ type: "message_created", message: await sendMessage(room, { ...req, channel_id: channel.id }) })} />
     </div>
   );
 }

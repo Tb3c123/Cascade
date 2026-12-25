@@ -1,6 +1,6 @@
 //! Host: liệt kê, tạo, xóa phòng và đổi mã mời.
 use super::input::{new_id, new_invite, optional, required, Input};
-use super::peer::{load_snapshot, Snapshot};
+use super::snapshot::{load_snapshot, Snapshot};
 use crate::auth::middleware::AuthSession;
 use crate::auth::{random_hex, unix_now};
 use crate::db::rooms::{self, joined, members, Channel, Member, Room};
@@ -85,6 +85,7 @@ pub async fn remove(
     AuthSession(_): AuthSession,
     Path(id): Path<String>,
 ) -> Result<StatusCode, AppError> {
+    super::work::runs::stop_room(&st, &id).await?;
     let room_id = id.clone();
     if !st.db.run(move |c| rooms::delete_room(c, &room_id)).await? {
         return Err(AppError::NotFound("Không tìm thấy phòng.".into()));

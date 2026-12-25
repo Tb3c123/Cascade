@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { roomApi } from "../api/roomIssues";
 import { type RoomSnapshot, type RoomTarget, type RoomWsEvent, errorText, getSnapshot, openRoomSocket } from "../api/rooms";
 import { applyRoomEvent } from "./roomEvents";
 
@@ -20,10 +21,12 @@ export function useRoom(target: RoomTarget) {
     buffers.current.add(missed);
     try {
       const fresh = await getSnapshot({ roomId, hostUrl, token });
+      // Lấy đủ lịch sử lượt chạy; lỗi ở đây thì dùng tạm phần có trong snapshot.
+      if (fresh.issues) fresh.runs = await roomApi.listRuns({ roomId, hostUrl, token }).catch(() => fresh.runs);
       if (!alive.current || seq !== latest.current) return;
       known.current = new Set(fresh.members.map((m) => m.id));
       // Sự kiện đến trong lúc tải được áp lại lên bản mới.
-      setSnap(missed.reduce(applyRoomEvent, fresh));
+      setSnap((old) => missed.reduce(applyRoomEvent, { ...fresh, comments: old?.comments }));
       setError("");
     } catch (e) {
       if (alive.current && seq === latest.current) setError(errorText(e));

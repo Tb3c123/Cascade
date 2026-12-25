@@ -41,7 +41,7 @@ pub async fn upgrade(
     };
     Ok(upgrade.max_message_size(4096).on_upgrade(move |socket| async move {
         let (rx, presence) = st.rooms.join(&me.room_id, &me.id);
-        relay(socket, rx, presence).await;
+        relay(socket, rx, presence, me.id).await;
     }))
 }
 
@@ -49,14 +49,16 @@ async fn push(socket: &mut WebSocket, msg: Message) -> bool {
     matches!(timeout(Duration::from_secs(10), socket.send(msg)).await, Ok(Ok(())))
 }
 
-async fn relay(mut socket: WebSocket, mut rx: Receiver<Value>, _presence: Presence) {
+async fn relay(mut socket: WebSocket, mut rx: Receiver<Value>, _presence: Presence, me: String) {
     let mut ping = interval(PING_EVERY);
     let mut last_seen = Instant::now();
     loop {
         let alive = tokio::select! {
             // Lỗi nhận (phòng bị xóa hoặc tụt quá xa) thì đóng để client nối lại và tải snapshot.
             event = rx.recv() => match event {
-                Ok(v) => push(&mut socket, Message::Text(v.to_string())).await,
+                // Người bị thu hồi nhận đúng sự kiện đó rồi bị ngắt, không nghe tiếp phòng.
+                Ok(v) => push(&mut socket, Message::Text(v.to_string())).await
+                    && !(v["type"] == "member_revoked" && v["member_id"] == me.as_str()),
                 Err(_) => false,
             },
             incoming = socket.recv() => {

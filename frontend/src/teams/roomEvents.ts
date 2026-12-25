@@ -16,6 +16,25 @@ export function applyRoomEvent(snap: RoomSnapshot, ev: RoomWsEvent): RoomSnapsho
       return snap.messages.some((m) => m.id === ev.message.id) ? snap : { ...snap, messages: [...snap.messages, ev.message] };
     case "task_upserted":
       return { ...snap, tasks: upsert(snap.tasks, ev.task) };
+    case "issue_upserted":
+      return { ...snap, issues: upsert(snap.issues ?? [], ev.issue) };
+    case "run_updated":
+      return { ...snap, runs: upsert(snap.runs ?? [], ev.run) };
+    case "agent_upserted": {
+      // Bản phát qua WS không kèm cấu hình cục bộ: giữ lại `local` đang có.
+      const old = snap.agents?.find((a) => a.id === ev.agent.id);
+      return { ...snap, agents: upsert(snap.agents ?? [], { ...old, ...ev.agent }) };
+    }
+    case "agent_removed":
+      return { ...snap, agents: snap.agents?.filter((a) => a.id !== ev.agent_id) };
+    case "comment_created": {
+      const list = snap.comments?.[ev.issue_id] ?? [];
+      if (list.some((c) => c.id === ev.comment.id)) return snap;
+      const next = [...list, ev.comment].sort((a, b) => a.created_at - b.created_at);
+      return { ...snap, comments: { ...snap.comments, [ev.issue_id]: next } };
+    }
+    case "member_revoked":
+      return { ...snap, members: snap.members.filter((m) => m.id !== ev.member_id), online_member_ids: snap.online_member_ids.filter((m) => m !== ev.member_id) };
     default:
       return snap;
   }

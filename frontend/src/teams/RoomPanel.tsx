@@ -1,33 +1,46 @@
 import { type ReactNode, useState } from "react";
 import type { WorkspaceInfo } from "../api/types";
 import { RoomChat } from "./RoomChat";
-import { RoomSidebar } from "./RoomSidebar";
-import { RoomTasksPane } from "./RoomTasksPane";
+import { RoomSidebar, type Section } from "./RoomSidebar";
 import type { RoomEntry } from "./TeamsView";
+import { RoomAgentsPane } from "./agents/RoomAgentsPane";
+import { IssueBoard } from "./issues/IssueBoard";
+import { IssueDetail } from "./issues/IssueDetail";
+import { RoomInbox } from "./issues/RoomInbox";
+import { inboxItems } from "./issues/issueModel";
 import { useRoom } from "./useRoom";
 
-const TABS = [["side", "Phòng"], ["chat", "Trò chuyện"], ["tasks", "Việc chung"]] as const;
+interface Props { room: RoomEntry; workspaces: WorkspaceInfo[]; picker: ReactNode; onRemove: () => void; onOpenThread: (id: string) => void }
 
-/** Ba cột của một phòng; trên điện thoại chuyển bằng tab. */
-export function RoomPanel({ room, workspaces, picker, onRemove }: { room: RoomEntry; workspaces: WorkspaceInfo[]; picker: ReactNode; onRemove: () => void }) {
+/** Một phòng: thanh bên 4 phân khu và nội dung của phân khu đang chọn. */
+export function RoomPanel({ room, workspaces, picker, onRemove, onOpenThread }: Props) {
   const { snap, live, error, apply } = useRoom(room);
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("chat");
-  const [channelId, setChannelId] = useState("");
-  const channel = snap?.channels.find((c) => c.id === channelId) ?? snap?.channels[0];
+  const [section, setSection] = useState<Section>("issues");
+  const [issueId, setIssueId] = useState("");
   const workspaceId = room.joinedId ? room.localWorkspaceId : snap?.room.workspace_id;
   const kanboardProjectId = workspaces.find((w) => w.id === workspaceId)?.kanboard_project_id ?? 0;
+  const items = inboxItems(snap?.issues ?? [], snap?.runs ?? []);
+  const issue = snap?.issues?.find((i) => i.id === issueId);
+  const open = (id: string) => { setIssueId(id); setSection("issues"); };
+  const status = live ? `${snap?.online_member_ids.length ?? 0} máy đang nối` : "đang nối lại…";
+
+  const body = () => {
+    if (!snap) return <p role="status" className="tm-empty">{error ? "Không mở được phòng." : "Đang tải phòng…"}</p>;
+    if (section === "general") return <RoomChat room={room} snap={snap} workspaceId={workspaceId} apply={apply} />;
+    if (section === "agents") return <RoomAgentsPane room={room} snap={snap} workspaces={workspaces} apply={apply} />;
+    if (!snap.issues) return <p role="status" className="tm-empty">Máy Host đang chạy bản cũ, chưa có Issue. Hãy cập nhật Cascade trên máy Host.</p>;
+    if (section === "inbox") return <RoomInbox room={room} items={items} apply={apply} onOpen={open} />;
+    return issue
+      ? <IssueDetail room={room} snap={snap} issue={issue} live={live} workspaceId={workspaceId} apply={apply} onBack={() => setIssueId("")} onOpenThread={onOpenThread} />
+      : <IssueBoard room={room} snap={snap} kanboardProjectId={kanboardProjectId} apply={apply} onOpen={open} />;
+  };
+
   return <>
-    <nav className="tm-tabs" aria-label="Khu vực trong phòng">
-      {TABS.map(([id, label]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
-    </nav>
     {error && <p role="alert" className="tm-error">{error}</p>}
-    <div className="tm-body" data-tab={tab}>
-      <RoomSidebar room={room} picker={picker} snap={snap} live={live} channelId={channel?.id} onRemove={onRemove} apply={apply}
-        onChannel={(id) => { setChannelId(id); setTab("chat"); }} />
-      {snap && channel
-        ? <RoomChat room={room} snap={snap} channel={channel} workspaceId={workspaceId} apply={apply} />
-        : <div className="tm-main"><p role="status" className="tm-empty">{error ? "Không mở được phòng." : "Đang tải phòng…"}</p></div>}
-      {snap && <RoomTasksPane room={room} snap={snap} kanboardProjectId={kanboardProjectId} apply={apply} />}
+    <div className="tm-body">
+      <RoomSidebar room={room} picker={picker} status={status} section={section} inbox={items.length} onRemove={onRemove}
+        onSection={(s) => { setSection(s); setIssueId(""); }} />
+      <div className="tm-main">{body()}</div>
     </div>
   </>;
 }

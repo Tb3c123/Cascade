@@ -57,6 +57,8 @@ pub async fn message(
         report_url: link(req.report_url.as_deref().unwrap_or(""))?,
         branch: optional(req.branch.as_deref().unwrap_or(""), "Tên nhánh", 200)?,
         created_at: unix_now(),
+        issue_id: String::new(),
+        kind: "chat".into(),
     };
     let row = message.clone();
     st.db.run(move |c| messages::insert(c, &row)).await?;

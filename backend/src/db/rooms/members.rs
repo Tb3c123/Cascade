@@ -23,18 +23,25 @@ pub fn insert(conn: &Connection, m: &Member, token_hash: Option<&str>) -> Result
 }
 
 pub fn list_for(conn: &Connection, room_id: &str) -> Result<Vec<Member>, AppError> {
-    let sql = format!("SELECT {COLS} FROM team_members WHERE room_id = ?1 ORDER BY joined_at, rowid");
+    let sql = format!("SELECT {COLS} FROM team_members WHERE room_id = ?1 AND revoked_at IS NULL ORDER BY joined_at, rowid");
     list(conn, &sql, [room_id], row)
 }
 
 pub fn find_by_token(conn: &Connection, room_id: &str, hash: &str) -> Result<Option<Member>, AppError> {
-    let sql = format!("SELECT {COLS} FROM team_members WHERE room_id = ?1 AND token_hash = ?2");
+    let sql = format!("SELECT {COLS} FROM team_members WHERE room_id = ?1 AND token_hash = ?2 AND revoked_at IS NULL");
     conn.query_row(&sql, [room_id, hash], row).optional().map_err(err)
 }
 
 pub fn find_host(conn: &Connection, room_id: &str) -> Result<Option<Member>, AppError> {
     let sql = format!("SELECT {COLS} FROM team_members WHERE room_id = ?1 AND role = 'host'");
     conn.query_row(&sql, [room_id], row).optional().map_err(err)
+}
+
+/// Thu hồi quyền của một Member (không áp dụng cho Host).
+pub fn revoke(conn: &Connection, room_id: &str, id: &str, now: i64) -> Result<bool, AppError> {
+    let sql = "UPDATE team_members SET revoked_at = ?3
+               WHERE room_id = ?1 AND id = ?2 AND role = 'member' AND revoked_at IS NULL";
+    Ok(conn.execute(sql, params![room_id, id, now]).map_err(err)? > 0)
 }
 
 pub fn touch(conn: &Connection, id: &str, now: i64) -> Result<(), AppError> {

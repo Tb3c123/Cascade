@@ -15,8 +15,11 @@ export const reportTitle = (path: string) => path.slice(path.lastIndexOf("/") + 
 /** Link chia sẻ máy chủ trả về dạng `/r/<token>` cần ghép địa chỉ máy này. */
 export const shareLink = (url: string, origin: string) => (url.startsWith("/") ? `${origin}${url}` : url);
 
-/** Thẻ Kanboard đã có trên bảng việc chung (tiêu đề mở đầu bằng `#<id> `). */
-export const hasKanbanTask = (tasks: { title: string }[], id: number) => tasks.some((t) => t.title.startsWith(`#${id} `));
+export const kanbanRef = (id: number) => `kanboard:#${id}`;
+
+/** Thẻ Kanboard đã thành Issue: theo `external_ref`, hoặc tiêu đề `#<id> ` của việc cũ. */
+export const hasKanbanTask = (tasks: { title: string; external_ref?: string }[], id: number) =>
+  tasks.some((t) => t.external_ref === kanbanRef(id) || t.title.startsWith(`#${id} `));
 
 export const kanbanTitle = (task: { id: number; title: string }) => `#${task.id} ${task.title}`.slice(0, 300);
 

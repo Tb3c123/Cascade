@@ -1,9 +1,12 @@
-//! Bảng việc chung của phòng.
+//! Bảng việc kiểu 0.24.x: chỉ là hình chiếu của `team_issues`.
+use super::work::{self, Issue};
 use super::{err, list, Task};
 use crate::error::AppError;
-use rusqlite::{params, Connection, OptionalExtension, Row};
+use rusqlite::{Connection, OptionalExtension, Row};
 
-const COLS: &str = "id, room_id, title, assignee, status, branch, report_url, created_at, updated_at";
+const SELECT: &str = "SELECT id, room_id, title, assignee_label,
+    CASE status WHEN 'done' THEN 'done' WHEN 'in_progress' THEN 'doing' WHEN 'in_review' THEN 'doing' ELSE 'todo' END,
+    branch, report_url, created_at, updated_at FROM team_issues";
 
 fn row(r: &Row<'_>) -> rusqlite::Result<Task> {
     Ok(Task {
@@ -12,22 +15,38 @@ fn row(r: &Row<'_>) -> rusqlite::Result<Task> {
     })
 }
 
-pub fn upsert(conn: &Connection, t: &Task) -> Result<(), AppError> {
-    conn.execute(
-        &format!(
-            "INSERT INTO team_tasks ({COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
-             ON CONFLICT(id) DO UPDATE SET title = ?3, assignee = ?4, status = ?5, branch = ?6,
-             report_url = ?7, updated_at = ?9"
-        ),
-        params![t.id, t.room_id, t.title, t.assignee, t.status, t.branch, t.report_url,
-            t.created_at, t.updated_at],
-    )
-    .map_err(err)?;
-    Ok(())
+pub fn of_issue(i: &Issue) -> Task {
+    let status = match i.status.as_str() {
+        "done" => "done",
+        "in_progress" | "in_review" => "doing",
+        _ => "todo",
+    };
+    Task {
+        id: i.id.clone(), room_id: i.room_id.clone(), title: i.title.clone(),
+        assignee: i.assignee_label.clone(), status: status.into(), branch: i.branch.clone(),
+        report_url: i.report_url.clone(), created_at: i.created_at, updated_at: i.updated_at,
+    }
+}
+
+/// Ghi việc cũ vào Issue; chỉ đổi trạng thái khi hình chiếu khác (giữ `backlog`, `in_review`).
+pub fn upsert(conn: &Connection, t: &Task) -> Result<Issue, AppError> {
+    let old = work::find(conn, &t.room_id, &t.id)?;
+    let exists = old.is_some();
+    let mut issue = old.unwrap_or_else(|| Issue::new(t.id.clone(), t.room_id.clone(), t.created_at));
+    if !exists || of_issue(&issue).status != t.status {
+        issue.status = match t.status.as_str() { "doing" => "in_progress", other => other }.into();
+    }
+    issue.title = t.title.clone();
+    issue.assignee_label = t.assignee.clone();
+    issue.branch = t.branch.clone();
+    issue.report_url = t.report_url.clone();
+    issue.updated_at = t.updated_at;
+    if exists { work::update(conn, &issue)?; } else { work::insert(conn, &mut issue)?; }
+    Ok(issue)
 }
 
 pub fn get(conn: &Connection, room_id: &str, id: &str) -> Result<Task, AppError> {
-    let sql = format!("SELECT {COLS} FROM team_tasks WHERE room_id = ?1 AND id = ?2");
+    let sql = format!("{SELECT} WHERE room_id = ?1 AND id = ?2");
     conn.query_row(&sql, [room_id, id], row)
         .optional()
         .map_err(err)?
@@ -35,6 +54,6 @@ pub fn get(conn: &Connection, room_id: &str, id: &str) -> Result<Task, AppError>
 }
 
 pub fn list_for(conn: &Connection, room_id: &str) -> Result<Vec<Task>, AppError> {
-    let sql = format!("SELECT {COLS} FROM team_tasks WHERE room_id = ?1 ORDER BY created_at, rowid");
+    let sql = format!("{SELECT} WHERE room_id = ?1 ORDER BY created_at, seq_no");
     list(conn, &sql, [room_id], row)
 }

@@ -26,7 +26,7 @@ export function CreateRoomModal({ workspaces, initialWorkspaceId, onClose, onDon
   };
   return (
     <Modal title="Tạo Room làm Host" onClose={onClose}>
-      <p>Thành viên chỉ thấy tin nhắn và việc chung, không truy cập được ổ đĩa máy này.</p>
+      <p>Thành viên chỉ thấy tin nhắn và Issue của phòng, không truy cập được ổ đĩa máy này.</p>
       <form className="tm-modal" onSubmit={submit}>
         <ProjectField label="Project" workspaces={workspaces} value={workspace}
           onChange={(id) => { setWorkspace(id); if (!name) setName(workspaces.find((w) => w.id === id)?.name ?? ""); }} />

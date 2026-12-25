@@ -5,6 +5,7 @@ mod auth_extra;
 mod columns;
 mod crew;
 mod rooms;
+mod rooms_v2;
 mod schedules;
 mod shares;
 use columns::ensure_column;

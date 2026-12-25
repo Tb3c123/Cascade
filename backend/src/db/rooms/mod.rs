@@ -4,6 +4,7 @@ pub mod members;
 pub mod messages;
 mod models;
 pub mod tasks;
+pub mod work;
 
 pub use models::{Channel, JoinedRoom, Member, Message, Room, Task};
 
@@ -34,11 +35,17 @@ fn room_row(r: &Row<'_>) -> rusqlite::Result<Room> {
     })
 }
 
+/// Ba chữ cái đầu của tên phòng, viết hoa; không có chữ nào thì `TSK`.
+fn issue_prefix(name: &str) -> String {
+    let p: String = name.chars().filter(|c| c.is_alphabetic()).take(3).flat_map(char::to_uppercase).take(3).collect();
+    if p.is_empty() { "TSK".into() } else { p }
+}
+
 pub fn insert_room(conn: &Connection, room: &Room) -> Result<(), AppError> {
     conn.execute(
-        &format!("INSERT INTO team_rooms ({ROOM_COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7)"),
+        &format!("INSERT INTO team_rooms ({ROOM_COLS}, issue_prefix) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)"),
         params![room.id, room.name, room.workspace_id, room.host_name, room.invite_code,
-            room.invite_expires_at, room.created_at],
+            room.invite_expires_at, room.created_at, issue_prefix(&room.name)],
     )
     .map_err(err)?;
     Ok(())
@@ -57,6 +64,10 @@ pub fn list_rooms(conn: &Connection) -> Result<Vec<Room>, AppError> {
 }
 
 pub fn delete_room(conn: &Connection, id: &str) -> Result<bool, AppError> {
+    // Hai bảng cấu hình cục bộ không có khóa ngoại nên phải dọn tay.
+    for sql in ["DELETE FROM team_local_agents WHERE room_ref = ?1", "DELETE FROM team_local_runs WHERE room_ref = ?1"] {
+        conn.execute(sql, [id]).map_err(err)?;
+    }
     Ok(conn.execute("DELETE FROM team_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
 }
 

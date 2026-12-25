@@ -1,5 +1,6 @@
 // Teams Room: kiểu dữ liệu, API phía máy này (/api/rooms*) và phía Peer (cùng origin hoặc máy Host).
 import { ApiError, apiFetch, jsonBody } from "./client";
+import type { TeamAgent, TeamIssue, TeamIssueRun } from "./roomIssues";
 
 // biome-ignore format: compact
 export interface TeamRoom { id: string; name: string; workspace_id: string | null; host_name: string; invite_code?: string; invite_expires_at: number; created_at: number }
@@ -9,17 +10,23 @@ export interface RoomChannelItem { id: string; room_id: string; name: string; cr
 // biome-ignore format: compact
 export interface RoomMember { id: string; room_id: string; display_name: string; device_label: string; role: "host" | "member"; joined_at: number; last_seen_at: number }
 // biome-ignore format: compact
-export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number }
+export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string }
 export type TaskStatus = "todo" | "doing" | "done";
 // biome-ignore format: compact
 export interface RoomTask { id: string; room_id: string; title: string; assignee: string; status: TaskStatus; branch: string; report_url: string; created_at: number; updated_at: number }
 // biome-ignore format: compact
-export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; tasks: RoomTask[] }
+export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; tasks: RoomTask[]; protocol_version?: number; issues?: TeamIssue[]; agents?: TeamAgent[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]> }
 export type RoomWsEvent =
   | { type: "presence"; online_member_ids: string[] }
   | { type: "channel_created"; channel: RoomChannelItem }
   | { type: "message_created"; message: RoomMessage }
-  | { type: "task_upserted"; task: RoomTask };
+  | { type: "task_upserted"; task: RoomTask }
+  | { type: "issue_upserted"; issue: TeamIssue }
+  | { type: "comment_created"; issue_id: string; comment: RoomMessage }
+  | { type: "run_updated"; run: TeamIssueRun }
+  | { type: "agent_upserted"; agent: TeamAgent }
+  | { type: "agent_removed"; agent_id: string }
+  | { type: "member_revoked"; member_id: string };
 /** Phòng đang mở. `hostUrl` rỗng = phòng do máy này làm Host. */
 export interface RoomTarget { roomId: string; hostUrl: string; token: string }
 
@@ -37,20 +44,28 @@ export function parseRoomUrl(input: string): { hostUrl: string; roomId: string }
   }
 }
 
-async function peer<T>(t: RoomTarget, path: string, method = "GET", body?: unknown): Promise<T> {
+async function peerFetch(t: RoomTarget, path: string, method: string, body?: unknown): Promise<Response> {
   const url = `/api/rooms/${encodeURIComponent(t.roomId)}${path}`;
-  const init: RequestInit = { method, body: body === undefined ? undefined : jsonBody(body) };
-  if (!t.hostUrl) return apiFetch<T>(url, init);
   const headers = new Headers(body === undefined ? {} : { "Content-Type": "application/json" });
   if (t.token) headers.set("Authorization", `Bearer ${t.token}`);
   // Máy khác: không gửi cookie, và lỗi 401 ở đó không được đăng xuất phiên cục bộ.
-  const res = await fetch(t.hostUrl + url, { ...init, headers, credentials: "omit" }).catch(() => {
+  const init: RequestInit = { method, headers, body: body === undefined ? undefined : jsonBody(body), credentials: t.hostUrl ? "omit" : "same-origin" };
+  const res = await fetch(t.hostUrl + url, init).catch(() => {
     throw new ApiError(0, "network", "network_error");
   });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, `http_${res.status}`, data?.error?.message ?? data?.message ?? "");
-  return data as T;
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(res.status, `http_${res.status}`, data?.error?.message ?? data?.message ?? "");
+  }
+  return res;
 }
+
+export async function peer<T>(t: RoomTarget, path: string, method = "GET", body?: unknown): Promise<T> {
+  // Phòng của máy này dùng client chung để có CSRF và xử lý 401.
+  if (!t.hostUrl) return apiFetch<T>(`/api/rooms/${encodeURIComponent(t.roomId)}${path}`, { method, body: body === undefined ? undefined : jsonBody(body) });
+  return (await (await peerFetch(t, path, method, body)).json().catch(() => null)) as T;
+}
+export const peerText = async (t: RoomTarget, path: string) => (await peerFetch(t, path, "GET")).text();
 
 export function errorText(e: unknown): string {
   if (!(e instanceof ApiError)) return "Có lỗi xảy ra, hãy thử lại.";
@@ -71,13 +86,8 @@ export const deleteJoined = (id: string) => apiFetch<void>(`/api/rooms/joined/${
 export const joinRoom = (t: RoomTarget, req: { invite_code: string; display_name: string; device_label: string }) =>
   peer<{ member_id: string; peer_token: string; snapshot: RoomSnapshot }>(t, "/join", "POST", req);
 export const getSnapshot = (t: RoomTarget) => peer<RoomSnapshot>(t, "/snapshot");
-export const createChannel = (t: RoomTarget, name: string) => peer<RoomChannelItem>(t, "/channels", "POST", { name });
 export const sendMessage = (t: RoomTarget, req: { channel_id: string; body: string; report_url?: string; branch?: string }) =>
   peer<RoomMessage>(t, "/messages", "POST", req);
-export const createTask = (t: RoomTarget, req: { title: string; assignee?: string; branch?: string; report_url?: string }) =>
-  peer<RoomTask>(t, "/tasks", "POST", req);
-export const updateTask = (t: RoomTarget, id: string, req: Partial<Pick<RoomTask, "title" | "assignee" | "status" | "branch" | "report_url">>) =>
-  peer<RoomTask>(t, `/tasks/${encodeURIComponent(id)}`, "PATCH", req);
 
 export function openRoomSocket(t: RoomTarget, onEvent: (event: RoomWsEvent) => void): WebSocket {
   const base = (t.hostUrl || location.origin).replace(/^http/, "ws");

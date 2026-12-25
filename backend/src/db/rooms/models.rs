@@ -45,6 +45,9 @@ pub struct Message {
     pub report_url: String,
     pub branch: String,
     pub created_at: i64,
+    /// Rỗng = tin trong kênh; khác rỗng = bình luận của Issue.
+    pub issue_id: String,
+    pub kind: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
