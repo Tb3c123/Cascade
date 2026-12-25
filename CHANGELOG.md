@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.7] — 25/12/2026
+- **Sửa lỗi mất tin nhắn mới nhất khi hội thoại vượt quá 100 tin:** `settings_repo::list_messages` & `thread_actions::list_messages` khi không truyền `cursor` (mở chat mặc định) nay truy vấn `N` tin **mới nhất** (`ORDER BY seq DESC LIMIT N+1` rồi đảo về `seq ASC`, cắt phần dư cũ nhất ở đầu) thay vì lấy 100 tin cũ nhất (`seq 1..100`) làm ẩn các tin từ `seq 101` trở đi (như thread `[Wedding] Lead` có 108 tin); bổ sung test `message_pagination.rs`.
+
 ## [0.21.6] — 24/12/2026
 - **Tối ưu tốc độ mở báo cáo HTML ở Local:**
   - Frontend ([FilePane.tsx](frontend/src/overview/FilePane.tsx), [htmlBridge.ts](frontend/src/overview/htmlBridge.ts)): thêm cache RAM 24 ảnh trong `htmlBridge.ts`, bỏ qua quét bất đồng bộ khi HTML không có ảnh nội bộ, và chỉ gán `srcDoc` **1 lần duy nhất** sau khi nạp xong ảnh (tránh hủy & dựng lại `<iframe>` 2 lần).

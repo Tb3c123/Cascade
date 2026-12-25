@@ -50,30 +50,33 @@ pub fn list_messages(
     limit: usize,
 ) -> Result<Vec<MessageRow>, AppError> {
     let cap = (limit.clamp(1, 100) + 1) as i64;
-    let cur = cursor_seq.unwrap_or(0);
-    let mut stmt = conn
-        .prepare(
+    let map_row = |r: &rusqlite::Row<'_>| -> rusqlite::Result<MessageRow> {
+        Ok(MessageRow {
+            id: r.get(0)?, thread_id: r.get(1)?, seq: r.get(2)?, run_id: r.get(3)?,
+            role: r.get(4)?, cli: r.get(5)?, content: r.get(6)?, status: r.get(7)?, created_at: r.get(8)?,
+        })
+    };
+    let out = if let Some(cur) = cursor_seq {
+        let mut stmt = conn.prepare(
             "SELECT id, thread_id, seq, run_id, role, cli, content, status, created_at
              FROM messages WHERE thread_id = ?1 AND seq > ?2 ORDER BY seq ASC LIMIT ?3",
-        )
-        .map_err(|e| map_err("prepare list_messages", e))?;
-    let rows = stmt
-        .query_map(params![thread_id, cur, cap], |r| {
-            Ok(MessageRow {
-                id: r.get(0)?,
-                thread_id: r.get(1)?,
-                seq: r.get(2)?,
-                run_id: r.get(3)?,
-                role: r.get(4)?,
-                cli: r.get(5)?,
-                content: r.get(6)?,
-                status: r.get(7)?,
-                created_at: r.get(8)?,
-            })
-        })
-        .map_err(|e| map_err("query list_messages", e))?;
-    rows.collect::<Result<Vec<_>, _>>()
-        .map_err(|e| map_err("collect list_messages", e))
+        ).map_err(|e| map_err("prepare list_messages", e))?;
+        let rows = stmt.query_map(params![thread_id, cur, cap], map_row)
+            .map_err(|e| map_err("query list_messages", e))?
+            .collect::<Result<Vec<_>, _>>().map_err(|e| map_err("collect list_messages", e))?;
+        rows
+    } else {
+        let mut stmt = conn.prepare(
+            "SELECT id, thread_id, seq, run_id, role, cli, content, status, created_at
+             FROM messages WHERE thread_id = ?1 ORDER BY seq DESC LIMIT ?2",
+        ).map_err(|e| map_err("prepare list_messages", e))?;
+        let mut rows = stmt.query_map(params![thread_id, cap], map_row)
+            .map_err(|e| map_err("query list_messages", e))?
+            .collect::<Result<Vec<_>, _>>().map_err(|e| map_err("collect list_messages", e))?;
+        rows.reverse();
+        rows
+    };
+    Ok(out)
 }
 
 pub fn insert_attachment(conn: &Connection, a: &AttachmentRow) -> Result<(), AppError> {

@@ -121,11 +121,8 @@ pub async fn list_messages(
         Ok((settings_repo::list_messages(conn, &id, q.cursor, limit)?, super::attachment_routes::by_message(conn, &id)?))
     }).await?;
     let next_cursor = if items.len() > limit {
-        items.truncate(limit);
-        items.last().map(|m| m.seq)
-    } else {
-        None
-    };
+        if q.cursor.is_none() { items.remove(0); None } else { items.truncate(limit); items.last().map(|m| m.seq) }
+    } else { None };
     items.iter_mut().filter(|m| m.role == "assistant").for_each(|m| m.content = crate::runner::question::normalize_content(&m.content));
     Ok(Json(json!({ "items": items, "next_cursor": next_cursor, "attachments": attachments })))
 }
