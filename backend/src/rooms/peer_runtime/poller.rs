@@ -54,6 +54,9 @@ async fn poll_room(st: &AppState, room: JoinedRoom) -> Result<(), AppError> {
 pub async fn poll_once(st: &AppState) -> Result<(), AppError> {
     for room in st.db.run(joined::list_all).await? {
         let name = room.room_name.clone();
+        if let Err(e) = super::chat_poll::pull(st, &room).await {
+            tracing::debug!("Chat phòng {name}: {e}");
+        }
         if let Err(e) = poll_room(st, room).await {
             tracing::debug!("Phòng {name}: {e}");
         }

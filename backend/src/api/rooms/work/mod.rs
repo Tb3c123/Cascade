@@ -9,6 +9,7 @@ mod mention;
 mod peer_queue;
 pub(crate) mod report;
 pub(super) mod runs;
+mod self_claim;
 pub(crate) mod settle;
 mod views;
 pub(crate) mod watch;
@@ -36,6 +37,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/rooms/:id/issues", shared(get(issues::list).post(issues::create)))
         .route("/api/rooms/:id/issues/:iid", shared(patch(issues::update)))
         .route("/api/rooms/:id/issues/:iid/comments", shared(get(comments::list).post(comments::create)))
+        .route("/api/rooms/:id/issues/:iid/self-claim", shared(post(self_claim::create)))
         .route("/api/rooms/:id/issues/:iid/runs", shared(post(runs::start)))
         .route("/api/rooms/:id/runs/queued", shared(get(peer_queue::queued)))
         .route("/api/rooms/:id/runs/:rid/claim", shared(post(peer_queue::claim)))

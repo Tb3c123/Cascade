@@ -1,15 +1,13 @@
 import type { IssueInput, IssuePriority, IssueStatus, TeamIssue } from "../../api/roomIssues";
 import type { RoomSnapshot } from "../../api/rooms";
-import { PRIORITIES, STATUSES, assigneeKey } from "./issueModel";
+import { memberLabel } from "../pingModel";
+import { PRIORITIES, STATUSES } from "./issueModel";
 
-/** Thanh thuộc tính của Issue: trạng thái, ưu tiên, người phụ trách, nhánh Git. */
+/** Thanh thuộc tính của Issue: trạng thái, ưu tiên, máy phụ trách, nhánh Git. */
 export function IssueProps({ issue, snap, busy, save }: { issue: TeamIssue; snap: RoomSnapshot; busy: boolean; save: (req: IssueInput) => void }) {
-  const agents = snap.agents ?? [];
-  const assign = (value: string) => {
-    const [kind, ref] = [value.slice(0, 1), value.slice(2)];
-    const agent = kind === "a" ? agents.find((a) => a.id === ref) : undefined;
-    const member = kind === "m" ? snap.members.find((m) => m.id === ref) : undefined;
-    save({ assignee_agent_id: agent?.id ?? "", assignee_member_id: member?.id ?? "", assignee_label: agent?.name ?? member?.display_name ?? "" });
+  const assign = (id: string) => {
+    const member = snap.members.find((m) => m.id === id);
+    save({ assignee_agent_id: "", assignee_member_id: member?.id ?? "", assignee_label: member?.display_name ?? "" });
   };
   return (
     <div className="tm-props">
@@ -23,11 +21,10 @@ export function IssueProps({ issue, snap, busy, save }: { issue: TeamIssue; snap
           {PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </label>
-      <label>Phụ trách
-        <select value={assigneeKey(issue)} disabled={busy} onChange={(e) => assign(e.target.value)}>
-          <option value="">{(!assigneeKey(issue) && issue.assignee_label) || "Chưa giao"}</option>
-          {agents.map((a) => <option key={a.id} value={`a:${a.id}`}>{a.name} (Agent)</option>)}
-          {snap.members.map((m) => <option key={m.id} value={`m:${m.id}`}>{m.display_name}</option>)}
+      <label>Máy phụ trách
+        <select value={issue.assignee_member_id} disabled={busy} onChange={(e) => assign(e.target.value)}>
+          <option value="">{(!issue.assignee_member_id && issue.assignee_label) || "Chưa giao"}</option>
+          {snap.members.map((m) => <option key={m.id} value={m.id}>{memberLabel(m)}</option>)}
         </select>
       </label>
       <label>Nhánh Git

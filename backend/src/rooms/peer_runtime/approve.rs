@@ -1,6 +1,7 @@
 //! Duyệt tay theo content hash: nhận việc trên Host rồi mở chat cục bộ bị hạn chế.
 use super::poller::url;
 use super::store::{self, PeerInboxItem};
+use super::job::Started;
 use super::{http, watch};
 use crate::api::rooms::input::Input;
 use crate::api::rooms::work::launch::is_repo;
@@ -12,6 +13,7 @@ use crate::db::rooms::{err, joined, JoinedRoom};
 use crate::db::thread_repo::ThreadRow;
 use crate::error::AppError;
 use crate::orchestrator::turn_start::{start_turn, TurnReq};
+use crate::rooms::git_target::head;
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -72,7 +74,7 @@ fn prompt(item: &PeerInboxItem) -> String {
     )
 }
 
-async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: ApproveReq) -> Result<(ThreadRow, String), AppError> {
+async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: ApproveReq) -> Result<(ThreadRow, String, String), AppError> {
     let hash = req.content_hash.clone();
     let thread = open_thread(st, item, room, req).await?;
     let (rid, room_id, tid, agent) = (item.run_id.clone(), item.room_id.clone(), thread.id.clone(), item.agent_id.clone());
@@ -81,8 +83,9 @@ async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: App
         c.execute(sql, params![rid, room_id, tid, hash, unix_now(), agent]).map_err(err)?;
         store::set_status(c, &rid, "approved")
     }).await?;
+    let (_, start_head) = head(thread.workspace_path.as_deref().unwrap_or("")).await;
     let turn = start_turn(st.clone(), thread.id.clone(), TurnReq { content: prompt(item), ..TurnReq::default() }).await?;
-    Ok((thread, turn.run_id))
+    Ok((thread, turn.run_id, start_head))
 }
 
 pub async fn approve(
@@ -117,10 +120,11 @@ pub(super) async fn approve_peer_run(st: &AppState, run_id: String, req: Approve
         return Err(changed());
     }
     match launch(st, &item, &room, req).await {
-        Ok((thread, local_run)) => {
+        Ok((thread, local_run, start_head)) => {
             let out = json!({ "thread_id": thread.id, "run_id": local_run, "branch": thread.worktree_branch });
             let branch = thread.worktree_branch.unwrap_or_default();
-            tokio::spawn(watch::drive(st.clone(), watch::Link { base, token: room.peer_token, thread_id: thread.id, run_id: local_run, branch }));
+            let run = Started { thread_id: thread.id, run_id: local_run, branch, start_head };
+            tokio::spawn(watch::drive(st.clone(), watch::Link { base, token: room.peer_token, run }));
             Ok(out)
         }
         Err(e) => {

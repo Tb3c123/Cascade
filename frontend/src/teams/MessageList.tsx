@@ -1,35 +1,27 @@
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { RoomMember, RoomMessage } from "../api/rooms";
-import { initial, safeLink, vnClock } from "./roomEvents";
+import { MessageItem } from "./MessageItem";
+
+interface Props {
+  messages: RoomMessage[]; members: RoomMember[]; base: string; empty: string;
+  /** Có truyền thì mỗi tin có nút Trả lời. */
+  onReply?: (m: RoomMessage) => void;
+  actions?: (m: RoomMessage) => ReactNode;
+}
 
 /** Danh sách tin nhắn, dùng cho kênh Chung và bình luận Issue. */
-export function MessageList({ messages, members, base, empty }: { messages: RoomMessage[]; members: RoomMember[]; base: string; empty: string }) {
+export function MessageList({ messages, members, base, empty, onReply, actions }: Props) {
   const end = useRef<HTMLLIElement>(null);
   const lastId = messages[messages.length - 1]?.id;
   // biome-ignore lint/correctness/useExhaustiveDependencies: cuộn khi có tin mới.
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lastId]);
-  const hosts = new Set(members.filter((m) => m.role === "host").map((m) => m.id));
+  const byId = new Map(messages.map((m) => [m.id, m]));
   return (
     <ul className="tm-msgs" aria-live="polite">
       {messages.length === 0 && <li className="tm-muted">{empty}</li>}
-      {messages.map((m) => {
-        const report = safeLink(m.report_url, base);
-        return (
-          <li key={m.id} className="tm-msg">
-            <span className={`tm-av${hosts.has(m.member_id) ? " host" : ""}`} aria-hidden="true">{initial(m.sender_name)}</span>
-            <div>
-              <div className="tm-meta"><b>{m.sender_name}</b><span className="tm-chip">{m.device_label}</span><time>{vnClock(m.created_at)}</time></div>
-              <p>{m.body}</p>
-              {(m.branch || report) && (
-                <div className="tm-meta">
-                  {m.branch && <code className="tm-chip">⎇ {m.branch}</code>}
-                  {report && <a href={report} target="_blank" rel="noopener noreferrer">Xem báo cáo</a>}
-                </div>
-              )}
-            </div>
-          </li>
-        );
-      })}
+      {messages.map((m) => (
+        <MessageItem key={m.id} message={m} original={byId.get(m.reply_to_id ?? "")} members={members} base={base} onReply={onReply} actions={actions?.(m)} />
+      ))}
       <li ref={end} aria-hidden="true" />
     </ul>
   );

@@ -34,6 +34,16 @@ pub fn list_all(conn: &Connection) -> Result<Vec<JoinedRoom>, AppError> {
     })
 }
 
+/// Mốc tin chat cuối đã kéo về của phòng này.
+pub fn last_seen_seq(conn: &Connection, id: &str) -> Result<i64, AppError> {
+    conn.query_row("SELECT last_seen_seq FROM team_joined_rooms WHERE id = ?1", [id], |r| r.get(0)).map_err(err)
+}
+
+pub fn set_last_seen_seq(conn: &Connection, id: &str, seq: i64) -> Result<(), AppError> {
+    conn.execute("UPDATE team_joined_rooms SET last_seen_seq = ?2 WHERE id = ?1", params![id, seq]).map_err(err)?;
+    Ok(())
+}
+
 pub fn delete(conn: &Connection, id: &str) -> Result<bool, AppError> {
     Ok(conn.execute("DELETE FROM team_joined_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
 }

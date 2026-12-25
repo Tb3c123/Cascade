@@ -16,7 +16,7 @@ if p["body"] is not None:
     data = json.dumps(p["body"]).encode()
     h["Content-Type"] = "application/json"
 try:
-    req = urllib.request.Request(p["url"], data=data, headers=h)
+    req = urllib.request.Request(p["url"], data=data, headers=h, method=p["method"])
     try:
         r = urllib.request.build_opener(NoRedirect).open(req, timeout=15)
     except urllib.error.HTTPError as e:
@@ -43,6 +43,14 @@ pub fn check_url(url: &str) -> Result<(), AppError> {
 
 /// Trả `(mã HTTP, thân JSON)`; `body = None` là GET.
 pub async fn call(url: &str, bearer: &str, body: Option<Value>) -> Result<(u64, Value), AppError> {
+    send(None, url, bearer, body).await
+}
+
+pub async fn patch(url: &str, bearer: &str, body: Value) -> Result<(u64, Value), AppError> {
+    send(Some("PATCH"), url, bearer, Some(body)).await
+}
+
+async fn send(method: Option<&str>, url: &str, bearer: &str, body: Option<Value>) -> Result<(u64, Value), AppError> {
     check_url(url)?;
     let fail = |why: String| AppError::Internal(format!("Không gọi được Host: {why}"));
     let py = std::env::var("CASCADE_PYTHON").unwrap_or_else(|_| "python3".into());
@@ -50,7 +58,7 @@ pub async fn call(url: &str, bearer: &str, body: Option<Value>) -> Result<(u64, 
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .kill_on_drop(true).spawn().map_err(|e| fail(e.to_string()))?;
     if let Some(mut stdin) = child.stdin.take() {
-        let input = json!({ "url": url, "bearer": bearer, "body": body }).to_string();
+        let input = json!({ "method": method, "url": url, "bearer": bearer, "body": body }).to_string();
         stdin.write_all(input.as_bytes()).await.map_err(|e| fail(e.to_string()))?;
     }
     let out = tokio::time::timeout(Duration::from_secs(20), child.wait_with_output()).await

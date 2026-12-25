@@ -1,26 +1,33 @@
 import { type FormEvent, useState } from "react";
 import { type IssuePriority, roomApi } from "../../api/roomIssues";
-import type { RoomTarget, RoomWsEvent } from "../../api/rooms";
+import type { RoomMember, RoomTarget, RoomWsEvent } from "../../api/rooms";
 import { Modal } from "../../shared/Modal";
 import { TextField } from "../RoomFields";
+import { memberLabel } from "../pingModel";
 import { useAction } from "../useAction";
 import { PRIORITIES } from "./issueModel";
 
-export function CreateIssueModal({ room, apply, onClose }: { room: RoomTarget; apply: (ev: RoomWsEvent) => void; onClose: () => void }) {
+interface Props { room: RoomTarget; members: RoomMember[]; apply: (ev: RoomWsEvent) => void; onClose: () => void }
+
+export function CreateIssueModal({ room, members, apply, onClose }: Props) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<IssuePriority>("medium");
+  const [assignee, setAssignee] = useState("");
   const { busy, error, run } = useAction();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const ok = await run(async () => {
-      const issue = await roomApi.createIssue(room, { title: title.trim(), description: description.trim(), priority, status: "todo" });
+      const issue = await roomApi.createIssue(room, {
+        title: title.trim(), description: description.trim(), priority, status: "todo",
+        assignee_member_id: assignee || undefined, assignee_label: members.find((m) => m.id === assignee)?.display_name,
+      });
       apply({ type: "issue_upserted", issue });
     });
     if (ok) onClose();
   };
   return (
-    <Modal title="Tạo Issue" onClose={onClose}>
+    <Modal title="Tạo việc" onClose={onClose}>
       <form className="tm-modal" onSubmit={submit}>
         <TextField label="Tiêu đề" value={title} onChange={setTitle} max={300} />
         <label className="field">Mô tả
@@ -31,8 +38,14 @@ export function CreateIssueModal({ room, apply, onClose }: { room: RoomTarget; a
             {PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </label>
+        <label className="field">Gợi ý máy phụ trách (tùy chọn)
+          <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+            <option value="">Máy nào rảnh tự nhận</option>
+            {members.map((m) => <option key={m.id} value={m.id}>{memberLabel(m)}</option>)}
+          </select>
+        </label>
         {error && <p role="alert" className="tm-error">{error}</p>}
-        <button type="submit" className="btn primary" disabled={busy || !title.trim()}>{busy ? "Đang tạo…" : "Tạo Issue"}</button>
+        <button type="submit" className="btn primary" disabled={busy || !title.trim()}>{busy ? "Đang tạo…" : "Tạo việc"}</button>
       </form>
     </Modal>
   );

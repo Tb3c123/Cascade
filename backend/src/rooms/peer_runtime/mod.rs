@@ -1,15 +1,22 @@
 //! Máy Member: kéo hàng đợi của Host về, duyệt tay rồi chạy tại chỗ. Kèm việc nền dọn lease của Host.
 mod approve;
 mod auto;
+mod chat_poll;
 mod config;
 pub mod http;
+pub(crate) mod job;
+pub(crate) mod ping_store;
+mod pings;
 pub mod poller;
+mod self_claim;
 pub mod store;
-mod watch;
+pub(crate) mod watch;
 
 use crate::api::rooms::work::{publish_issue, publish_run};
 use crate::auth::unix_now;
 use crate::db::rooms::work::peer::expire_stale_leases;
+use crate::db::rooms::{joined, JoinedRoom};
+use crate::error::AppError;
 use crate::state::AppState;
 use axum::routing::{get, post};
 use axum::Router;
@@ -18,6 +25,12 @@ use std::time::Duration;
 const POLL_EVERY: Duration = Duration::from_secs(12);
 const SWEEP_EVERY: Duration = Duration::from_secs(30);
 
+async fn room_of(st: &AppState, joined_id: &str) -> Result<JoinedRoom, AppError> {
+    let id = joined_id.to_string();
+    st.db.run(joined::list_all).await?.into_iter().find(|r| r.id == id)
+        .ok_or_else(|| AppError::NotFound("Máy này không còn ở trong phòng đó.".into()))
+}
+
 /// API cục bộ: chỉ phiên đăng nhập của máy này, không mở CORS.
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -25,9 +38,18 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/peer/inbox/:run_id/approve", post(approve::approve))
         .route("/api/rooms/peer/inbox/:run_id/dismiss", post(approve::dismiss))
         .route("/api/rooms/peer/agents/:joined_id/:agent_id", get(config::get).put(config::put))
+        .route("/api/rooms/peer/pings", get(pings::list))
+        .route("/api/rooms/peer/pings/:msg_id/run", post(pings::run))
+        .route("/api/rooms/peer/self-claim", post(self_claim::create))
 }
 
 pub fn spawn(st: AppState) {
+    let boot = st.clone();
+    tokio::spawn(async move {
+        if let Err(e) = boot.db.run(ping_store::reset_working).await {
+            tracing::warn!("Không mở lại được ping dang dở: {e}");
+        }
+    });
     let poll = st.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(POLL_EVERY);

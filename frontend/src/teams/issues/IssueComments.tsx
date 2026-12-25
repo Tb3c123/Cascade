@@ -1,17 +1,16 @@
 import { useEffect, useState } from "react";
-import { type TeamAgent, roomApi } from "../../api/roomIssues";
-import { type RoomMember, type RoomMessage, type RoomWsEvent, errorText } from "../../api/rooms";
+import { roomApi } from "../../api/roomIssues";
+import { type RoomMessage, type RoomSnapshot, type RoomWsEvent, errorText, sendMessage } from "../../api/rooms";
 import { MessageForm } from "../MessageForm";
 import { MessageList } from "../MessageList";
 import type { RoomEntry } from "../TeamsView";
 
-interface Props { room: RoomEntry; issueId: string; comments: RoomMessage[]; members: RoomMember[]; agents: TeamAgent[]; live: boolean; workspaceId?: string | null; apply: (ev: RoomWsEvent) => void }
+interface Props {
+  room: RoomEntry; issueId: string; code: string; comments: RoomMessage[]; snap: RoomSnapshot; selfId: string;
+  live: boolean; workspaceId?: string | null; apply: (ev: RoomWsEvent) => void;
+}
 
-const wakeNote = (n: number) => n > 0
-  ? `Đã đánh thức ${n} Agent chạy theo bình luận.`
-  : "Đã gửi bình luận nhưng không đánh thức được Agent nào (Agent đang bận, đang tắt hoặc không thuộc máy bạn).";
-
-export function IssueComments({ room, issueId, comments, members, agents, live, workspaceId, apply }: Props) {
+export function IssueComments({ room, issueId, code, comments, snap, selfId, live, workspaceId, apply }: Props) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const add = (comment: RoomMessage) => apply({ type: "comment_created", issue_id: issueId, comment });
@@ -28,15 +27,22 @@ export function IssueComments({ room, issueId, comments, members, agents, live, 
     <section className="tm-block" aria-label="Bình luận">
       <h3 className="tm-grp">Bình luận ({comments.length})</h3>
       {error && <p role="alert" className="tm-error">{error}</p>}
-      <MessageList messages={comments} members={members} base={room.hostUrl || location.origin} empty="Chưa có bình luận." />
+      <MessageList messages={comments} members={snap.members} base={room.hostUrl || location.origin} empty="Chưa có bình luận." />
       {note && <p role="status" className="tm-note">{note}</p>}
-      <MessageForm workspaceId={workspaceId} placeholder="Viết bình luận… (gõ @ để gọi Agent)" agents={agents} onSend={async (req) => {
-        setNote("");
-        const { comment, triggered } = await roomApi.addComment(room, issueId, req);
-        add(comment);
-        // Host bản cũ không trả `triggered_run_ids` thì không báo gì.
-        if (req.mention_agent_ids && triggered) setNote(wakeNote(triggered.length));
-      }} />
+      <MessageForm workspaceId={workspaceId} placeholder="Viết bình luận… (gõ @ để ping một máy)"
+        members={snap.members} online={snap.online_member_ids} selfId={selfId} onSend={async ({ target_member_id, reply_to_id: _, ...req }) => {
+          setNote("");
+          add(await roomApi.addComment(room, issueId, req));
+          if (!target_member_id) return;
+          // Bình luận không mang được ping: gửi thêm tin ping vào Chat chung. Lỗi ở đây không gửi lại bình luận.
+          try {
+            const message = await sendMessage(room, { channel_id: snap.channels[0]?.id ?? "", body: `[${code}] ${req.body}`.slice(0, 20000), target_member_id });
+            apply({ type: "message_created", message });
+            setNote("Đã gửi bình luận và ping máy trong Chat chung.");
+          } catch (e) {
+            setNote(`Đã gửi bình luận nhưng chưa ping được: ${errorText(e)}`);
+          }
+        }} />
     </section>
   );
 }

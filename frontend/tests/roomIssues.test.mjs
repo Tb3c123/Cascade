@@ -15,11 +15,11 @@ const run = (id, issue_id, status, created_at, extra = {}) => ({ id, issue_id, s
 const empty = { room: {}, channels: [], members: [], online_member_ids: [], messages: [], tasks: [] };
 
 test("groupByStatus đủ 5 cột đúng thứ tự, filterIssues theo ưu tiên và phụ trách", () => {
-  const issues = [issue("a", "done"), issue("b", "todo", { priority: "high", assignee_agent_id: "ag" }), issue("c", "todo")];
+  const issues = [issue("a", "done"), issue("b", "todo", { priority: "high", assignee_member_id: "mb" }), issue("c", "todo")];
   const cols = model.groupByStatus(issues);
   assert.deepEqual(cols.map((c) => c.status), ["backlog", "todo", "in_progress", "in_review", "done"]);
   assert.deepEqual(cols.map((c) => c.items.length), [0, 2, 0, 0, 1]);
-  assert.deepEqual(model.filterIssues(issues, "high", "a:ag").map((i) => i.id), ["b"]);
+  assert.deepEqual(model.filterIssues(issues, "high", "mb").map((i) => i.id), ["b"]);
   assert.equal(model.filterIssues(issues, "", "").length, 3);
 });
 
@@ -46,13 +46,10 @@ test("WS issue_upserted và run_updated thêm rồi thay theo ID, snapshot cũ k
   assert.deepEqual(ran.runs.map((r) => r.status), ["completed"]);
 });
 
-test("WS member_revoked, agent_upserted giữ local, comment_created chống trùng", () => {
-  const snap = { ...empty, members: [{ id: "m1" }, { id: "m2" }], online_member_ids: ["m1", "m2"], agents: [{ id: "g", name: "A", local: { cli: "claude" } }] };
+test("WS member_revoked và comment_created chống trùng", () => {
+  const snap = { ...empty, members: [{ id: "m1" }, { id: "m2" }], online_member_ids: ["m1", "m2"] };
   const gone = applyRoomEvent(snap, { type: "member_revoked", member_id: "m2" });
   assert.deepEqual([gone.members.map((m) => m.id), gone.online_member_ids], [["m1"], ["m1"]]);
-  const renamed = applyRoomEvent(gone, { type: "agent_upserted", agent: { id: "g", name: "B" } });
-  assert.deepEqual(renamed.agents[0], { id: "g", name: "B", local: { cli: "claude" } });
-  assert.equal(applyRoomEvent(renamed, { type: "agent_removed", agent_id: "g" }).agents.length, 0);
   const ev = { type: "comment_created", issue_id: "a", comment: { id: "c1", created_at: 1 } };
-  assert.equal(applyRoomEvent(applyRoomEvent(renamed, ev), ev).comments.a.length, 1);
+  assert.equal(applyRoomEvent(applyRoomEvent(gone, ev), ev).comments.a.length, 1);
 });

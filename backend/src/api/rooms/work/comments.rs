@@ -68,6 +68,7 @@ pub async fn create(
         created_at: unix_now(),
         issue_id,
         kind: "comment".into(),
+        ..Message::default()
     };
     let comment = st
         .db
@@ -78,7 +79,7 @@ pub async fn create(
                 .next()
                 .ok_or_else(|| AppError::NotFound("Phòng chưa có kênh nào.".into()))?
                 .id;
-            messages::insert(c, &comment)?;
+            messages::insert(c, &mut comment)?;
             Ok(comment)
         })
         .await?;

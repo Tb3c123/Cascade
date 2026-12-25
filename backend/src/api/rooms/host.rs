@@ -1,4 +1,5 @@
 //! Host: liệt kê, tạo, xóa phòng và đổi mã mời.
+use super::git;
 use super::input::{new_id, new_invite, optional, required, Input};
 use super::snapshot::{load_snapshot, Snapshot};
 use crate::auth::middleware::AuthSession;
@@ -46,6 +47,7 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<Snapshot>), AppError> {
     let now = unix_now();
     let (code, expires) = new_invite(req.invite_ttl_hours)?;
+    let git_repo_url = git::detect_origin(&st, req.workspace_id.as_deref()).await;
     let room = Room {
         id: format!("rm_{}", random_hex::<3>()?),
         name: required(&req.name, "Tên phòng", 80)?,
@@ -54,6 +56,9 @@ pub async fn create(
         invite_code: Some(code),
         invite_expires_at: expires,
         created_at: now,
+        git_repo_url,
+        git_base_branch: "main".into(),
+        git_push_mode: "branch".into(),
     };
     let channel = Channel {
         id: new_id("ch")?, room_id: room.id.clone(), name: "# Chung · Phân việc".into(), created_at: now,

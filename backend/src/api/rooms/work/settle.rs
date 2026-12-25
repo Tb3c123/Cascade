@@ -5,6 +5,7 @@ use crate::auth::unix_now;
 use crate::db::rooms::err;
 use crate::db::rooms::work::{self, runs, runs::Run};
 use crate::error::AppError;
+use crate::rooms::git_target::head;
 use crate::state::AppState;
 
 const MAX_SUMMARY: usize = 2000;
@@ -30,6 +31,11 @@ pub async fn finish(st: &AppState, mut run: Run, failure: String) -> Result<(), 
     run.status = match status.as_str() { "complete" => "completed", "cancelled" => "cancelled", _ => "failed" }.into();
     if run.status == "failed" {
         run.error = sanitize_html(if failure.is_empty() { "Lượt chạy không hoàn tất." } else { &failure });
+    }
+    // Lượt tự nhận: Agent cục bộ có thể đã chuyển sang nhánh `teams/<mã>`.
+    if run.agent_id.is_empty() {
+        let (branch, _) = head(&cwd).await;
+        if !branch.is_empty() { run.branch = branch; }
     }
     let visible = content.split("[CASCADE_").next().unwrap_or("").trim();
     run.summary = sanitize_html(visible).chars().take(MAX_SUMMARY).collect();

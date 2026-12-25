@@ -5,6 +5,7 @@ mod auth_extra;
 mod columns;
 mod crew;
 mod rooms;
+mod rooms_chat;
 mod rooms_v2;
 mod schedules;
 mod shares;

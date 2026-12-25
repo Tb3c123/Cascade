@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { type TeamIssue, roomApi } from "../../api/roomIssues";
 import type { RoomSnapshot, RoomWsEvent } from "../../api/rooms";
 import { vnClock } from "../roomEvents";
@@ -9,30 +8,16 @@ import { RUN_LABEL, latestProgress, runsOf } from "./issueModel";
 interface Props { room: RoomEntry; snap: RoomSnapshot; issue: TeamIssue; apply: (ev: RoomWsEvent) => void; onOpenThread: (id: string) => void }
 
 export function IssueRuns({ room, snap, issue, apply, onOpenThread }: Props) {
-  const agents = (snap.agents ?? []).filter((a) => a.enabled);
-  const [picked, setPicked] = useState("");
-  const agentId = [picked, issue.assignee_agent_id].find((id) => agents.some((a) => a.id === id)) ?? agents[0]?.id;
   const runs = runsOf(snap.runs ?? [], issue.id);
-  const active = runs.some((r) => r.status === "queued" || r.status === "running");
   const { busy, error, run } = useAction();
-  // Chạy và dừng lượt chỉ dành cho Host: CLI và quota là của máy đó.
+  // Dừng lượt và mở Thread chỉ dành cho Host: phiên đó nằm trên máy Host.
   const host = !room.joinedId;
-  const hostMemberId = snap.members.find((m) => m.role === "host")?.id;
+  // `requested_by` là mã thành viên, hoặc sẵn là tên máy khi Self-claim.
+  const machine = (by: string) => snap.members.find((m) => m.id === by)?.display_name ?? (by || "Máy Cascade");
 
   return (
-    <section className="tm-block" aria-label="Phiên chạy Agent">
-      <h3 className="tm-grp">Phiên chạy Agent (Runs)</h3>
-      {!host && <p className="tm-muted">Chỉ Host giao hoặc dừng được lượt chạy.</p>}
-      {host && (
-        <div className="tm-row">
-          <select aria-label="Chọn Agent" value={agentId ?? ""} onChange={(e) => setPicked(e.target.value)}>
-            {agents.length === 0 && <option value="">Chưa có Agent nào</option>}
-            {agents.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.cli_label} {a.owner_member_id === hostMemberId ? "(Máy này)" : "(Máy Peer)"}</option>)}
-          </select>
-          <button type="button" className="btn primary" disabled={busy || active || !agentId}
-            onClick={() => void run(async () => apply({ type: "run_updated", run: await roomApi.startRun(room, issue.id, agentId) }))}>Giao Agent chạy</button>
-        </div>
-      )}
+    <section className="tm-block" aria-label="Phiên chạy">
+      <h3 className="tm-grp">Phiên chạy (Runs)</h3>
       {error && <p role="alert" className="tm-error">{error}</p>}
       {runs.length === 0 && <p className="tm-muted">Chưa có lượt chạy nào.</p>}
       <ul className="tm-cards">
@@ -41,7 +26,7 @@ export function IssueRuns({ room, snap, issue, apply, onOpenThread }: Props) {
           return (
             <li key={r.id} className={`tm-card run-${r.status}`}>
               <div className="tm-meta">
-                <b>{snap.agents?.find((a) => a.id === r.agent_id)?.name ?? "Agent đã xóa"}</b>
+                <b>{machine(r.requested_by)}</b>
                 <span className="tm-chip">{RUN_LABEL[r.status]}</span>
                 <time>{vnClock(r.created_at)}</time>
                 {r.branch && <code className="tm-chip">⎇ {r.branch}</code>}

@@ -1,0 +1,113 @@
+//! Tự nhận Issue không cần Agent; người gọi là Host thì chạy luôn Thread tại chỗ.
+use super::super::input::{new_id, Input};
+use super::super::peer::Peer;
+use super::super::posts::{self, MessageReq};
+use super::{publish_issue, publish_run, watch};
+use crate::auth::unix_now;
+use crate::db::rooms::work::{claim, peer::LEASE_SECS, runs, runs::Run, Issue};
+use crate::db::rooms::{self, Member, Message, Room};
+use crate::error::AppError;
+use crate::rooms::git_target::{directive, head, local_origin, GitTarget};
+use crate::rooms::peer_runtime::job::{self, RunOpts, Task};
+use crate::rooms::peer_runtime::watch::{headline, Done};
+use crate::state::AppState;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::Json;
+use serde_json::{json, Value};
+
+const PROMPT_COMMENTS: usize = 20;
+
+fn target(room: &Room) -> GitTarget {
+    GitTarget {
+        git_repo_url: room.git_repo_url.clone(), git_base_branch: room.git_base_branch.clone(),
+        git_push_mode: room.git_push_mode.clone(),
+    }
+}
+
+fn prompt(issue: &Issue, comments: &[Message], git: &str) -> String {
+    let mut out = format!("[Issue {}] {}\n\n## Mô tả\n{}\n", issue.code, issue.title, issue.description);
+    for c in &comments[comments.len().saturating_sub(PROMPT_COMMENTS)..] {
+        out.push_str(&format!("- {}: {}\n", c.sender_name, c.body));
+    }
+    out.push_str(git);
+    out.push_str(&format!("\n\nLàm xong thì tóm tắt ngắn. Nếu có báo cáo, lưu tại .ai/REPORT-{}.html và nhắc đường dẫn đó.", issue.code));
+    out
+}
+
+/// Chạy xong: `drive` chốt Run/Issue, sau đó báo một dòng vào kênh chung.
+async fn follow(st: AppState, me: Member, run: Run, prompt: String, code: String, cwd: String) {
+    let (_, start) = head(&cwd).await;
+    watch::drive(st.clone(), run.clone(), prompt).await;
+    let (room, id) = (run.room_id.clone(), run.id.clone());
+    let Ok(run) = st.db.run(move |c| runs::get(c, &room, &id)).await else { return };
+    let (_, now) = head(&cwd).await;
+    let done = Done {
+        completed: run.status == "completed",
+        summary: if run.error.is_empty() { run.summary } else { run.error },
+        branch: run.branch,
+        commit_sha: if now == start { String::new() } else { now },
+    };
+    let req = MessageReq {
+        body: headline(&code, &done), branch: Some(done.branch), commit_sha: Some(done.commit_sha), ..MessageReq::default()
+    };
+    if let Err(e) = posts::post(&st, me, req).await {
+        tracing::warn!("Không báo được kết quả vào kênh chung: {e}");
+    }
+}
+
+/// Mở Thread trên Host và trả mã Thread.
+async fn launch(st: &AppState, me: Member, run: &mut Run, issue: &Issue, room: &Room, opts: RunOpts) -> Result<String, AppError> {
+    let (cli, mode) = opts.check(st, "auto").await?;
+    let (rid, iid) = (run.room_id.clone(), run.issue_id.clone());
+    let comments = st.db.run(move |c| rooms::messages::comments(c, &rid, &iid)).await?;
+    let git = directive(&target(room), &issue.code, &local_origin(st, opts.workspace_id.as_deref()).await);
+    let text = prompt(issue, &comments, &git);
+    let title = format!("[{}] {}", issue.code, issue.title);
+    let thread = job::open(st, Task { title, workspace_id: opts.workspace_id, cli, mode, remote: false }).await?;
+    run.thread_id = thread.id.clone();
+    run.branch = thread.worktree_branch.clone().unwrap_or_default();
+    let row = run.clone();
+    st.db.run(move |c| runs::save(c, &row)).await?;
+    let cwd = thread.workspace_path.unwrap_or_default();
+    tokio::spawn(follow(st.clone(), me, run.clone(), text, issue.code.clone(), cwd));
+    Ok(thread.id)
+}
+
+pub async fn create(
+    State(st): State<AppState>,
+    Peer(me): Peer,
+    Path((room_id, issue_id)): Path<(String, String)>,
+    Input(mut opts): Input<RunOpts>,
+) -> Result<(StatusCode, Json<Value>), AppError> {
+    let host = me.role == "host";
+    let rid = room_id.clone();
+    let room = st.db.run(move |c| rooms::get_room(c, &rid)).await?;
+    if host {
+        opts.workspace_id = opts.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.workspace_id.clone());
+        opts.check(&st, "auto").await?;
+    }
+    let now = unix_now();
+    let mut run = Run {
+        id: new_id("tr")?, issue_id, room_id, requested_by: me.display_name.clone(), status: "running".into(),
+        progress_json: "[]".into(), created_at: now, started_at: Some(now), lease_until: (!host).then_some(now + LEASE_SECS),
+        ..Run::default()
+    };
+    let (who, row) = (me.clone(), run.clone());
+    let issue = st.db.run(move |c| claim::self_claim(c, &who, &row)).await?;
+    let mut thread_id = String::new();
+    if host {
+        match launch(&st, me, &mut run, &issue, &room, opts).await {
+            Ok(id) => thread_id = id,
+            Err(e) => {
+                let row = run.clone();
+                let issue = st.db.run(move |c| claim::release(c, &row)).await?;
+                publish_issue(&st, &issue);
+                return Err(e);
+            }
+        }
+    }
+    publish_issue(&st, &issue);
+    publish_run(&st, &run);
+    Ok((StatusCode::CREATED, Json(json!({ "issue": issue, "run": run, "thread_id": thread_id, "git": target(&room) }))))
+}

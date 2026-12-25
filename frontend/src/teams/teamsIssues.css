@@ -1,4 +1,4 @@
-/* Cascade — Teams Issue Workspace: Board, danh sách, chi tiết Issue, Inbox, Agents. */
+/* Cascade — Teams Issue Workspace: Board, danh sách, chi tiết Issue và gợi ý ping. */
 .tm-wrap { flex-wrap: wrap; justify-content: flex-start; }
 .tm-grow { flex: 1; min-width: 0; }
 .tm-pad { padding: 16px; }
@@ -29,13 +29,10 @@
 .tm-block { display: flex; flex-direction: column; gap: 8px; }
 .tm-block .tm-msgs { flex: none; max-height: 360px; padding: 4px 0; }
 .run-running { border-color: var(--primary); }
-.run-failed, .tm-card.run_failed { border-color: var(--danger); }
+.run-failed { border-color: var(--danger); }
 .tm-card.peer { border-color: var(--primary); }
 .tm-peer-desc { max-height: 240px; overflow-y: auto; }
 .tm-warn { margin: 0; color: var(--warn); font-size: var(--fs-xs); }
-.tm-check { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
-.tm-skills { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
-.tm-skills > * { flex: none; }
 .tm-artifact { width: 100%; height: 65dvh; border: 1px solid var(--border); border-radius: var(--r-sm); background: #fff; }
 .tm-auto { border-color: var(--primary); color: var(--primary); }
 .tm-x { margin-left: 4px; padding: 0 2px; border: 0; background: none; color: inherit; cursor: pointer; }

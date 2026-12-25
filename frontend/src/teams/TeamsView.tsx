@@ -9,14 +9,15 @@ import { roomForWorkspace } from "./roomTools";
 import "./teams.css";
 import "./teamsChat.css";
 import "./teamsIssues.css";
+import "./teamsPing.css";
 
-export interface RoomEntry extends RoomTarget { key: string; name: string; joinedId?: string; localWorkspaceId?: string | null }
+export interface RoomEntry extends RoomTarget { key: string; name: string; joinedId?: string; memberId?: string; localWorkspaceId?: string | null }
 
 /** Yêu cầu mở phòng của một Project; `nonce` để bấm lại vẫn kích hoạt. */
 export interface RoomRequest { workspaceId: string; nonce: number }
 
 const hosted = (r: TeamRoom): RoomEntry => ({ key: `h:${r.id}`, name: r.name, roomId: r.id, hostUrl: "", token: "", localWorkspaceId: r.workspace_id });
-const joined = (j: JoinedRoom): RoomEntry => ({ key: `j:${j.id}`, name: j.room_name, roomId: j.room_id, hostUrl: j.host_url, token: j.peer_token, joinedId: j.id, localWorkspaceId: j.local_workspace_id });
+const joined = (j: JoinedRoom): RoomEntry => ({ key: `j:${j.id}`, name: j.room_name, roomId: j.room_id, hostUrl: j.host_url, token: j.peer_token, joinedId: j.id, memberId: j.member_id, localWorkspaceId: j.local_workspace_id });
 
 interface Props { workspaces: WorkspaceInfo[]; request?: RoomRequest | null; onClose: () => void; onOpenThread: (id: string) => void }
 

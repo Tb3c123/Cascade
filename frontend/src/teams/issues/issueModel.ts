@@ -1,26 +1,20 @@
 // Hàm thuần cho Issue Workspace: nhóm cột, lọc, hộp việc, tiến độ lượt chạy.
-import type { InboxItem, IssuePriority, IssueStatus, TeamAgent, TeamIssue, TeamIssueRun } from "../../api/roomIssues";
+import type { InboxItem, IssuePriority, IssueStatus, TeamIssue, TeamIssueRun } from "../../api/roomIssues";
 import type { RoomMember } from "../../api/rooms";
 
 export const STATUSES: [IssueStatus, string][] = [["backlog", "Backlog"], ["todo", "Todo"], ["in_progress", "In Progress"], ["in_review", "In Review"], ["done", "Done"]];
 export const PRIORITIES: [IssuePriority, string][] = [["urgent", "Khẩn"], ["high", "Cao"], ["medium", "Vừa"], ["low", "Thấp"]];
-export const RUN_LABEL: Record<TeamIssueRun["status"], string> = { queued: "Đang chờ máy sở hữu duyệt nhận", running: "Đang chạy", completed: "Hoàn tất", failed: "Lỗi", cancelled: "Đã dừng" };
+export const RUN_LABEL: Record<TeamIssueRun["status"], string> = { queued: "Đang chờ máy nhận", running: "Đang chạy", completed: "Hoàn tất", failed: "Lỗi", cancelled: "Đã dừng" };
 export const priorityLabel = (p: IssuePriority) => PRIORITIES.find(([k]) => k === p)?.[1] ?? p;
 
 export const groupByStatus = (issues: TeamIssue[]) =>
   STATUSES.map(([status, label]) => ({ status, label, items: issues.filter((i) => i.status === status) }));
 
-/** Giá trị người phụ trách dùng cho `<select>`: `a:<agent>`, `m:<member>` hoặc rỗng. */
-export const assigneeKey = (i: TeamIssue) => (i.assignee_agent_id ? `a:${i.assignee_agent_id}` : i.assignee_member_id ? `m:${i.assignee_member_id}` : "");
+export const assigneeName = (i: TeamIssue, members: RoomMember[]): string =>
+  members.find((m) => m.id === i.assignee_member_id)?.display_name ?? i.assignee_label;
 
-export function assigneeName(i: TeamIssue, agents: TeamAgent[], members: RoomMember[]): string {
-  const agent = agents.find((a) => a.id === i.assignee_agent_id);
-  const member = members.find((m) => m.id === i.assignee_member_id);
-  return agent?.name ?? member?.display_name ?? i.assignee_label;
-}
-
-export const filterIssues = (issues: TeamIssue[], priority: string, assignee: string) =>
-  issues.filter((i) => (!priority || i.priority === priority) && (!assignee || assigneeKey(i) === assignee));
+export const filterIssues = (issues: TeamIssue[], priority: string, memberId: string) =>
+  issues.filter((i) => (!priority || i.priority === priority) && (!memberId || i.assignee_member_id === memberId));
 
 /** Lượt của một Issue, mới nhất trước. */
 export const runsOf = (runs: TeamIssueRun[], issueId: string) =>

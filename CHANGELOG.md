@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.28.0] — 25/12/2026
+- **Tinh gọn Project Teams (Teams v2 — Multi-Cascade Chat, Git Target Push & Tự chủ CLI):**
+  - **Cấu hình Git Target trên Room (`api/rooms/git.rs`, `rooms/git_target.rs`, `GitTargetForm.tsx`):** thêm `git_repo_url`, `git_base_branch` (mặc định `main`) và `git_push_mode` (`branch` = tự push nhánh `teams/<code>`, `pr` = push & tạo PR, `local` = chỉ commit cục bộ); tự dò `git remote get-url origin` khi Host tạo Room từ Project có sẵn; tự chèn chỉ dẫn push vào prompt khi máy nhận việc chạy.
+  - **Kênh Chat chung đa máy `@ping`/rep & đồng bộ `after_seq` (`api/rooms/chat.rs`, `ping_run.rs`, `peer_runtime/chat_poll.rs`, `pings.rs`, `RoomChat.tsx`, `MessageItem.tsx`):** thêm `seq`, `target_member_id`, `reply_to_id`, `ping_status` (`sent → acked → working → replied`), `commit_sha` trên `team_messages`; Peer Poller kéo bù qua `GET /messages?after_seq=last_seen_seq` kể cả khi đóng tab, tự gửi ACK và cho phép bấm *Trả lời (Rep)* hoặc *Để máy này tự làm* ngay trên tin bị ping.
+  - **Bỏ UI tạo Agent thừa & Self-claim tự chủ CLI `auto` (`api/rooms/work/self_claim.rs`, `peer_runtime/self_claim.rs`, `SelfClaim.tsx`, `RoomNodesPane.tsx`):** rút gọn Teams còn 3 mục sạch (**Chat chung** · **Bảng việc** · **Máy & Git**); bất kỳ máy Cascade nào đều có thể bấm *Máy này nhận làm* trên Issue mở với CLI mặc định `auto` (Orchestrator cục bộ tự chọn CLI theo quota, hoặc chủ máy chủ động đổi CLI); bổ sung `rooms_v2_chat_git.rs`, `rooms_v2_peer.rs` và `frontend/tests/roomsV2.test.mjs` (66/66 Frontend tests đạt).
+
 ## [0.27.0] — 25/12/2026
 - **Cascade Teams Pha 3 — Tự động hóa có kiểm soát (Hoàn tất trọn 3 Pha Multica 1:1):**
   - **Auto-claim an toàn có trần 24h (`rooms/peer_runtime/auto.rs`, `config.rs`, `AgentFields.tsx`, `agentRules.ts`):** bật Auto-claim bắt buộc khóa chế độ ở `plan` hoặc `edit` (backend từ chối `400` nếu chọn `auto`/`turbo`), giới hạn trần lượt chạy trong 24h (`daily_limit`, mặc định 20), tự giữ nguyên ở Inbox khi chạm trần; bổ sung endpoint cục bộ `GET/PUT /api/rooms/peer/agents/:joined_id/:agent_id` gắn theo đúng phòng đã tham gia.

@@ -5,7 +5,7 @@ use super::{publish_issue, publish_run};
 use crate::api::integrations::share::sanitize_html;
 use crate::auth::unix_now;
 use crate::db::rooms::work::artifacts::{self, NewArtifact};
-use crate::db::rooms::work::{self, agents, peer, runs, runs::Run};
+use crate::db::rooms::work::{self, agents, claim, peer, runs, runs::Run};
 use crate::db::rooms::Member;
 use crate::error::AppError;
 use crate::state::AppState;
@@ -20,8 +20,13 @@ const MAX_HTML: usize = 4 * 1024 * 1024;
 /// Lượt trong phòng của người gọi, và Agent của lượt phải thuộc chính họ.
 fn owned(c: &Connection, me: &Member, id: &str) -> Result<Run, AppError> {
     let run = runs::get(c, &me.room_id, id)?;
-    if agents::get(c, &me.room_id, &run.agent_id)?.owner_member_id != me.id {
-        return Err(AppError::Forbidden("Chỉ chủ Agent mới nhận được lượt này.".into()));
+    let mine = if run.agent_id.is_empty() {
+        claim::claimed_by(c, id)? == me.id
+    } else {
+        agents::get(c, &me.room_id, &run.agent_id)?.owner_member_id == me.id
+    };
+    if !mine {
+        return Err(AppError::Forbidden("Chỉ máy đã nhận hoặc chủ Agent mới làm được lượt này.".into()));
     }
     Ok(run)
 }

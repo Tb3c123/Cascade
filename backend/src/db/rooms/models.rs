@@ -12,6 +12,11 @@ pub struct Room {
     pub invite_code: Option<String>,
     pub invite_expires_at: i64,
     pub created_at: i64,
+    /// Git Target: nơi các máy đẩy mã sau khi làm xong.
+    pub git_repo_url: String,
+    pub git_base_branch: String,
+    /// `branch` | `pr` | `local`.
+    pub git_push_mode: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -33,7 +38,7 @@ pub struct Member {
     pub last_seen_at: i64,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Message {
     pub id: String,
     pub room_id: String,
@@ -48,6 +53,14 @@ pub struct Message {
     /// Rỗng = tin trong kênh; khác rỗng = bình luận của Issue.
     pub issue_id: String,
     pub kind: String,
+    /// Số thứ tự tăng dần trong phòng, do kho cấp khi ghi.
+    pub seq: i64,
+    /// Khác rỗng = `@ping` đích danh một máy.
+    pub target_member_id: String,
+    pub reply_to_id: String,
+    /// Rỗng, hoặc `sent` | `acked` | `working` | `replied`.
+    pub ping_status: String,
+    pub commit_sha: String,
 }
 
 #[derive(Clone, Debug, Serialize)]

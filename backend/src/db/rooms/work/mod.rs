@@ -1,6 +1,7 @@
 //! Kho Issue của phòng; Agent, Run, Artifact và Inbox ở module con.
 pub mod agents;
 pub mod artifacts;
+pub mod claim;
 pub mod inbox;
 pub mod peer;
 pub mod runs;

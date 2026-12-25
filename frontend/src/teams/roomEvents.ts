@@ -20,13 +20,15 @@ export function applyRoomEvent(snap: RoomSnapshot, ev: RoomWsEvent): RoomSnapsho
       return { ...snap, issues: upsert(snap.issues ?? [], ev.issue) };
     case "run_updated":
       return { ...snap, runs: upsert(snap.runs ?? [], ev.run) };
-    case "agent_upserted": {
-      // Bản phát qua WS không kèm cấu hình cục bộ: giữ lại `local` đang có.
-      const old = snap.agents?.find((a) => a.id === ev.agent.id);
-      return { ...snap, agents: upsert(snap.agents ?? [], { ...old, ...ev.agent }) };
+    case "room_updated":
+      // Bản phát qua WS không kèm mã mời: giữ lại trường đang có.
+      return { ...snap, room: { ...snap.room, ...ev.room } };
+    case "message_updated": {
+      const { issue_id } = ev.message;
+      if (!issue_id) return { ...snap, messages: upsert(snap.messages, ev.message) };
+      const list = snap.comments?.[issue_id];
+      return list ? { ...snap, comments: { ...snap.comments, [issue_id]: upsert(list, ev.message) } } : snap;
     }
-    case "agent_removed":
-      return { ...snap, agents: snap.agents?.filter((a) => a.id !== ev.agent_id) };
     case "comment_created": {
       const list = snap.comments?.[ev.issue_id] ?? [];
       if (list.some((c) => c.id === ev.comment.id)) return snap;

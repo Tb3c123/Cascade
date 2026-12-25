@@ -1,16 +1,16 @@
 import { type ReactNode, useState } from "react";
 import type { RoomEntry } from "./TeamsView";
 
-export const SECTIONS = [["inbox", "Inbox"], ["issues", "Issues"], ["agents", "Agents & Máy chạy"], ["general", "Chung"]] as const;
+export const SECTIONS = [["general", "Chat chung"], ["issues", "Bảng việc"], ["nodes", "Máy & Git"]] as const;
 export type Section = (typeof SECTIONS)[number][0];
 
 interface Props {
-  room: RoomEntry; picker: ReactNode; status: string; section: Section; inbox: number;
+  room: RoomEntry; picker: ReactNode; status: string; section: Section; badges: Partial<Record<Section, number>>;
   onSection: (s: Section) => void; onRemove: () => void;
 }
 
-/** Chọn phòng và 4 phân khu; trên điện thoại danh sách phòng thu gọn sau nút "Phòng". */
-export function RoomSidebar({ room, picker, status, section, inbox, onSection, onRemove }: Props) {
+/** Chọn phòng và 3 mục; trên điện thoại danh sách phòng thu gọn sau nút "Phòng". */
+export function RoomSidebar({ room, picker, status, section, badges, onSection, onRemove }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <aside className="tm-side" data-open={open || undefined}>
@@ -24,7 +24,7 @@ export function RoomSidebar({ room, picker, status, section, inbox, onSection, o
         {SECTIONS.map(([id, label]) => (
           <button type="button" key={id} className="tm-item" aria-current={section === id || undefined} onClick={() => { setOpen(false); onSection(id); }}>
             {label}
-            {id === "inbox" && inbox > 0 && <span className="tm-badge">{inbox}</span>}
+            {!!badges[id] && <span className="tm-badge">{badges[id]}</span>}
           </button>
         ))}
       </nav>
