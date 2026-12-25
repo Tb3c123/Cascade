@@ -21,12 +21,22 @@ pub fn cancel_running(workers: &mut [Value]) -> usize {
     n
 }
 
+/// Khối `[CASCADE_WORKERS]` để ghi vào tin nhắn. Thẻ mở/đóng nằm trong chuỗi JSON được viết bằng
+/// escape tương đương (`\/`, `\u005d`): giải mã ra nguyên văn nhưng không bị nhận nhầm là thẻ của khối.
+pub fn format_workers_block(workers: &[Value]) -> String {
+    let json = Value::from(workers.to_vec()).to_string()
+        .replace(OPEN, r"[CASCADE_WORKERS\u005d")
+        .replace(CLOSE, r"[\/CASCADE_WORKERS]");
+    format!("{OPEN}{json}{CLOSE}")
+}
+
 /// Sửa khối worker cuối cùng (khối do Cascade gắn); `None` nếu không có gì để đổi hoặc không đọc được.
 fn close_block(content: &str) -> Option<String> {
-    let start = content.rfind(OPEN)? + OPEN.len();
+    let block = content.rfind(OPEN)?;
+    let start = block + OPEN.len();
     let end = start + content[start..].find(CLOSE)?;
     let mut list: Vec<Value> = serde_json::from_str(&content[start..end]).ok()?;
-    (cancel_running(&mut list) > 0).then(|| format!("{}{}{}", &content[..start], json!(list), &content[end..]))
+    (cancel_running(&mut list) > 0).then(|| format!("{}{}{}", &content[..block], format_workers_block(&list), &content[end + CLOSE.len()..]))
 }
 
 /// Gọi lúc khởi động. Trả về số tin nhắn đã sửa; tin đang chạy được giữ nguyên.

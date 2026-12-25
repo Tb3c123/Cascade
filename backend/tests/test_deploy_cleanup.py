@@ -34,6 +34,14 @@ class DeployCleanupTest(unittest.TestCase):
         self.assertNotIn(["docker", "rmi", "cascade-app:rollback-0.3.7"], calls)
         self.assertNotIn(["docker", "rmi", "cascade-app:latest"], calls)
 
+    def test_workers_running_counts_pgrep_matches(self):
+        for code, out, want in ((0, "12\n34\n", 2), (1, "", 0), (127, "lỗi", 0)):
+            done = mock.Mock(returncode=code, stdout=out, stderr="")
+            with mock.patch.object(deploy.subprocess, "run", return_value=done):
+                self.assertEqual(deploy.workers_running(), want)
+        with mock.patch.object(deploy.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertEqual(deploy.workers_running(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

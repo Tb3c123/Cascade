@@ -2,6 +2,14 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.28.2] — 25/12/2026
+- **Gia cố hệ thống sau audit thực tế của Claude (`dev-qa`):**
+  - **Hủy worker con ở nhánh lỗi (`orchestrator/failover.rs`):** 3 nhánh thoát lỗi (`rate_limited`, `fatal`, `Err`) gọi `ch.cancel()` và giữ thẻ worker (ghi `cancelled`) trước khi lưu, chặn tuyệt đối worker chạy ngầm khi lượt chính lỗi.
+  - **Escape thẻ `[CASCADE_WORKERS]` lồng nhau (`db/worker_cleanup.rs`, `worker_repo.rs`, `turn_end.rs`):** tạo `format_workers_block` escape cả thẻ mở và đóng bằng `\/` (chuẩn JSON RFC 8259), chống vỡ hiển thị khi nội dung worker nhắc chính tên thẻ; bổ sung test trong `backend/tests/worker_cleanup.rs`.
+  - **Thu dọn tiến trình `agy` & cache lỗi quota ngắn (`quota/agy_usage.rs`, `collector.rs`):** chạy probe `agy` qua `reap::capture` (`setsid` + kill group + `wait()`); khi cả 3 CLI không trả live probe thì chỉ cache 30s thay vì 5 phút.
+  - **Chống restart cắt ngang worker (`scripts/deploy_when_idle.py`):** `busy()` kiểm tra thêm tiến trình `claude -p`, `agy -p`, `codex exec` trong container `cascade` (bổ sung `test_deploy_cleanup.py` — 46/46 Python tests đạt).
+  - **Hoàn thiện UX cuộn chat & quota (`MessageList.tsx`, `useAppData.ts`):** nhận biết cử chỉ cuộn/vuốt lên lập tức (kể cả dưới 80px), phân biệt tin `user` tạm (`pending`) tránh kéo xuống khi nạp lại sau 2,5s; quay lại tab sau 5 phút tự làm mới quota ngay (68/68 Frontend tests đạt).
+
 ## [0.28.1] — 25/12/2026
 - **Tối ưu CPU & Dứt điểm Zombie `[codex] <defunct>` (`quota/collector.rs`, `cli_probes.rs`, `reap.rs`, `useAppData.ts`, `casaos-compose.yml`, `install/compose.yml`):** tăng cache TTL & nhịp poll quota từ 60s lên **300s (5 phút)** và ngừng poll khi ẩn tab; chạy tiến trình dò quota trong process group riêng (`setsid`), dừng cả nhóm và `wait()` thu dọn trong 2s; bật `init: true` cho Docker container để PID 1 tự reap mọi tiến trình zombie.
 - **Sửa thẻ Điều phối đôi bị kẹt "Đang chạy" (`orchestrator/turn_end.rs`, `db/worker_cleanup.rs`, `lib.rs`, `workerRuns.ts`, `AiBody.tsx`):** khi lượt chính kết thúc mà vẫn còn worker `running`, tự chốt worker sang `cancelled` và gọi `ch.cancel()` diệt tiến trình mồ côi; tự dọn các `[CASCADE_WORKERS]` kẹt `running` lúc khởi động server; UI chuẩn hóa hiển thị *Đã dừng* cho worker của tin nhắn đã kết thúc (bổ sung `backend/tests/worker_cleanup.rs` — 213/213 Rust tests đạt).

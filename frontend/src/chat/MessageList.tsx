@@ -35,22 +35,37 @@ export function MessageList(props: MessageListProps) {
   /** Vị trí vừa tự cuộn tới; `onScroll` bỏ qua sự kiện do chính lệnh cuộn đó sinh ra. */
   const programmatic = useRef<number | null>(null);
   const stick = useRef(true);
+  const lastTop = useRef(0);
+  const touchY = useRef(0);
   const lastSentId = useRef("");
   const threadRef = useRef<string | undefined>(undefined);
   const [away, setAway] = useState(false);
   const onScroll = () => {
     const el = box.current;
     if (!el) return;
+    const movedUp = el.scrollTop < lastTop.current;
+    lastTop.current = el.scrollTop;
     // Người dùng kéo lên (thấp hơn vị trí tự cuộn) thì vẫn được ghi nhận, kể cả khi đang stream.
     if (programmatic.current !== null && el.scrollTop >= programmatic.current - 1) return;
-    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    if (stick.current) setAway(false);
+    // Gần đáy mà đang đi lên thì không bám lại, nếu không cú nhích nhẹ < 80px bị kéo ngược xuống.
+    if (el.scrollHeight - el.scrollTop - el.clientHeight >= 80) stick.current = false;
+    else if (!movedUp) {
+      stick.current = true;
+      setAway(false);
+    }
+  };
+  /** Chủ đích cuộn lên (lăn chuột, vuốt): ngừng bám đáy ngay, trước cả sự kiện `scroll`. */
+  const release = () => {
+    if (!box.current || box.current.scrollTop <= 0) return;
+    stick.current = false;
+    setAway(true);
   };
   const pin = useCallback(() => {
     const el = box.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
     programmatic.current = el.scrollTop;
+    lastTop.current = el.scrollTop;
     requestAnimationFrame(() => { programmatic.current = null; });
   }, []);
   const toBottom = () => {
@@ -80,7 +95,8 @@ export function MessageList(props: MessageListProps) {
     const sent = [...props.messages].reverse().find((m) => m.role === "user");
     const isNew = sent !== undefined && sent.id !== lastSentId.current;
     if (isNew) lastSentId.current = sent.id;
-    if (switched || isNew) {
+    // Chỉ tin tạm ("pending") là vừa gửi; nạp lại từ máy chủ đổi id nhưng không được kéo xuống đáy.
+    if (switched || (isNew && sent.status === "pending")) {
       stick.current = true;
       setAway(false);
     }
@@ -92,7 +108,10 @@ export function MessageList(props: MessageListProps) {
   const lastUser = props.messages.map((m) => m.role).lastIndexOf("user");
   const openIds = new Set(props.messages.slice(lastUser + 1).filter((m) => m.role === "assistant").map((m) => m.id));
   const handoff = props.activeThread?.checkpoint_summary;
-  return <div className="chat-wrap"><div className="chat" ref={box} onScroll={onScroll}><div className="chat-col" ref={col}>
+  return <div className="chat-wrap"><div className="chat" ref={box} onScroll={onScroll}
+    onWheel={(e) => { if (e.deltaY < 0) release(); }}
+    onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
+    onTouchMove={(e) => { if (e.touches[0].clientY > touchY.current + 4) release(); }}><div className="chat-col" ref={col}>
     {handoff && <details className="handoff-card"><summary>{vi.handoffFrom}</summary><p>{handoff}</p></details>}
     {groupMessages(props.messages, props.questionsByMsg).map((group) => {
       const msg = group[0];

@@ -32,6 +32,7 @@ export function useAppData(authenticated: boolean, runHint = false) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const quotaAt = useRef(Date.now());
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey explicitly requests a new bootstrap.
   useEffect(() => {
     if (!authenticated) return;
@@ -39,6 +40,7 @@ export function useAppData(authenticated: boolean, runHint = false) {
     setLoading(true);
     setError("");
     const accept = <T,>(setter: (value: T) => void) => (value: T) => { if (alive) setter(value); };
+    quotaAt.current = Date.now();
     void Promise.allSettled([
       listWorkspaces().then(accept(setWorkspaces)), listThreads().then((page) => { if (alive) setThreads(page.items); }),
       getModels().then(accept(setModels)), getQuota().then(accept(setQuotas)),
@@ -49,11 +51,21 @@ export function useAppData(authenticated: boolean, runHint = false) {
       if (results.some((r) => r.status === "rejected")) setError(vi.errors.network);
     });
     // Mỗi lần dò quota máy chủ phải chạy cả ba CLI: hỏi thưa và không hỏi khi tab đang ẩn.
-    const timer = setInterval(() => {
+    const poll = () => {
       if (document.visibilityState !== "visible") return;
+      quotaAt.current = Date.now();
       void getQuota().then(accept(setQuotas)).catch(() => { if (alive) setError(vi.errors.network); });
-    }, 300_000);
-    return () => { alive = false; clearInterval(timer); };
+    };
+    let timer = setInterval(poll, 300_000);
+    // Quay lại tab mà số liệu đã cũ thì hỏi ngay, rồi đếm lại chu kỳ để không hỏi trùng.
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - quotaAt.current < 300_000) return;
+      clearInterval(timer);
+      timer = setInterval(poll, 300_000);
+      poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [authenticated, refreshKey]);
   // Danh mục model: tải lại khi mở ô chọn hoặc quay lại tab, nếu bản đang có cũ hơn 2 phút.
   const modelsAt = useRef(Date.now());
@@ -83,7 +95,7 @@ export function useAppData(authenticated: boolean, runHint = false) {
     return () => { alive = false; clearTimeout(timer); };
   }, [authenticated, anyRunning]);
   const refreshQuotas = useCallback(async () => {
-    try { setQuotas(await refreshQuota()); }
+    try { setQuotas(await refreshQuota()); quotaAt.current = Date.now(); }
     catch { setError(vi.errors.network); }
   }, []);
   const upsertThread = useCallback((thread: ThreadRow) => {

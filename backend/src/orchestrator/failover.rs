@@ -75,12 +75,12 @@ async fn run_turn_loop(
                         ch.emit("failover", json!({ "from_cli": cand.cli, "from_model": cand.model, "reason": reason, "cooldown_until": cd_until }), &run_id);
                         continue;
                     }
-                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &out.full_text, "failed", asst_seq, out.session_id.as_deref(), out.usage, out.context_tokens, &guard_cfg).await;
+                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &halted(&ch, out.full_text.clone()), "failed", asst_seq, out.session_id.as_deref(), out.usage, out.context_tokens, &guard_cfg).await;
                     ch.emit("error", json!({ "message_id": msg_id, "code": "rate_limited", "message": reason, "retryable": true }), &run_id);
                     return ch.mark_finished();
                 }
                 if let Some(err_msg) = out.fatal {
-                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &out.full_text, "failed", asst_seq, out.session_id.as_deref(), out.usage, out.context_tokens, &guard_cfg).await;
+                    persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &halted(&ch, out.full_text.clone()), "failed", asst_seq, out.session_id.as_deref(), out.usage, out.context_tokens, &guard_cfg).await;
                     ch.emit("error", json!({ "message_id": msg_id, "code": "cli_error", "message": err_msg, "retryable": false }), &run_id);
                     return ch.mark_finished();
                 }
@@ -105,13 +105,19 @@ async fn run_turn_loop(
                     ch.emit("failover", json!({ "from_cli": cand.cli, "from_model": cand.model, "reason": err.to_string(), "cooldown_until": serde_json::Value::Null }), &run_id);
                     continue;
                 }
-                persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, "", "failed", asst_seq, None, None, None, &guard_cfg).await;
+                persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &halted(&ch, String::new()), "failed", asst_seq, None, None, None, &guard_cfg).await;
                 ch.emit("error", json!({ "message_id": msg_id, "code": err.code(), "message": err.to_string(), "retryable": false }), &run_id);
                 return ch.mark_finished();
             }
         }
     }
     ch.mark_finished();
+}
+/// Thoát vì lỗi: dừng worker con để không chạy ngầm, giữ thẻ worker (ghi là đã dừng) trong tin trả lời.
+fn halted(ch: &RunChannel, mut text: String) -> String {
+    ch.cancel();
+    turn_end::append_stopped_workers(ch, &mut text);
+    text
 }
 #[allow(clippy::too_many_arguments)]
 async fn persist_finish(

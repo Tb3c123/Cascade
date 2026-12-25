@@ -1,5 +1,6 @@
 //! Persist or patch `[CASCADE_WORKERS]` metadata on an existing assistant message.
 
+use crate::db::worker_cleanup::format_workers_block;
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
@@ -19,7 +20,7 @@ pub fn upsert_message_worker(conn: &Connection, msg_id: &str, worker: &Value) ->
     } else {
         list.push(worker.clone());
     }
-    let updated = format!("{base}\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", serde_json::json!(list));
+    let updated = format!("{base}\n{}", format_workers_block(&list));
     conn.execute("UPDATE messages SET content = ?2 WHERE id = ?1", params![msg_id, updated])
         .map_err(|e| AppError::Internal(format!("update msg worker: {e}")))?;
     Ok(())

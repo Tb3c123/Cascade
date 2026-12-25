@@ -3,7 +3,7 @@
 //! `[CASCADE_NO_REPORT]` vào tin trả lời; giao diện hiện thẻ "Chưa có báo cáo" kèm nút Viết báo cáo.
 //! Áp dụng như nhau cho cả 3 CLI vì Cascade chỉ nhìn git và thư mục `.ai/`.
 
-use crate::db::{thread_repo::ThreadRow, worker_cleanup::cancel_running};
+use crate::db::{thread_repo::ThreadRow, worker_cleanup::{cancel_running, format_workers_block}};
 use crate::runner::stream::RunChannel;
 use crate::error::AppError;
 use crate::state::AppState;
@@ -121,7 +121,7 @@ pub async fn tag_if_solo(cwd: &Path, snap: &Snapshot, text: &mut String) {
 pub fn append_stopped_workers(ch: &RunChannel, text: &mut String) {
     let mut workers = ch.snapshot_workers();
     for w in workers.iter_mut().filter(|w| w["status"] == "running") { w["status"] = json!("cancelled"); }
-    if !workers.is_empty() { text.push_str(&format!("\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", json!(workers))); }
+    if !workers.is_empty() { text.push_str(&format!("\n{}", format_workers_block(&workers))); }
 }
 
 /// Nội dung cuối cùng của tin trả lời khi lượt chạy xong bình thường.
@@ -138,7 +138,7 @@ pub async fn complete_text(
     let mut workers = ch.snapshot_workers();
     // Lượt chính đã xong mà worker còn chạy: đóng thẻ và hủy tiến trình mồ côi.
     if cancel_running(&mut workers) > 0 { ch.cancel(); }
-    if !workers.is_empty() { text.push_str(&format!("\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", json!(workers))); }
+    if !workers.is_empty() { text.push_str(&format!("\n{}", format_workers_block(&workers))); }
     // Trả lời của Run từ máy khác không được ghi vào ngữ cảnh mà các chat tin cậy sẽ đọc.
     if !thread.is_remote_run { crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), cli, &text); }
     if let Some(s) = snap {

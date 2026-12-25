@@ -1,18 +1,21 @@
 //! Probe `agy usage --json` to extract Gemini and 3P (Claude/GPT) 5h & Weekly quotas.
 
 use crate::auth::unix_now;
-use crate::quota::CliQuotaView;
+use crate::quota::{reap, CliQuotaView};
 use serde_json::Value;
+use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::Command;
 
 pub async fn probe_agy_quota(agy_bin: &str) -> Option<CliQuotaView> {
-    let fut = Command::new(agy_bin).args(["usage", "--json"]).output();
-    let out = tokio::time::timeout(Duration::from_secs(8), fut).await.ok()?.ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
+    let mut cmd = Command::new(agy_bin);
+    cmd.args(["usage", "--json"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
+    let raw = reap::capture(cmd, Duration::from_secs(8)).await?;
+    let text = String::from_utf8_lossy(&raw);
     parse_agy_usage_json(&text, unix_now())
 }
 

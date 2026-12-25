@@ -9,6 +9,8 @@ use std::collections::HashMap;
 use tokio::sync::{Mutex, RwLock};
 
 const QUOTA_TTL_SECS: i64 = 300;
+/// Không CLI nào trả số liệu trực tiếp thì thử lại sau chừng này giây, không giữ cache đủ TTL.
+const QUOTA_RETRY_SECS: i64 = 30;
 
 #[derive(Default)]
 struct CachedQuotas {
@@ -66,6 +68,7 @@ impl QuotaCollector {
             cli_probes::probe_claude_quota(&config.claude_bin, now),
             cli_probes::probe_codex_quota(&config.codex_bin, now),
         );
+        let any_live = [&agy, &claude_live, &codex_live].iter().any(|v| v.as_ref().is_some_and(|v| !v.stale));
         let claude = merge_local(claude_live, local_logs::read_claude_usage(&config.claude_home, now));
         let codex = merge_local(codex_live, local_logs::read_codex_quota(&config.codex_home, now));
 
@@ -93,7 +96,7 @@ impl QuotaCollector {
         }
         let result = ordered_views(&merged, now);
         let mut guard = self.cache.write().await;
-        guard.fetched_at = now;
+        guard.fetched_at = if any_live { now } else { now - (QUOTA_TTL_SECS - QUOTA_RETRY_SECS) };
         guard.items = merged;
         Ok(result)
     }

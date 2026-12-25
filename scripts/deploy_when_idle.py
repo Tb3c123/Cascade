@@ -30,6 +30,8 @@ LOG = ROOT / ".ai/deploy.log"
 IDLE_WAIT_SECS, HEALTH_WAIT_SECS = 1800, 150
 KEEP_BUILD_CACHE, KEEP_ROLLBACKS = "20GB", 2
 VN = timezone(timedelta(hours=7))
+# Chỉ khớp lệnh chạy việc (claude/agy -p, codex exec), không khớp MCP server hay tiến trình nền khác.
+WORKER_PATTERN = r"(claude(\.exe)?|agy) (.* )?-p( |$)|codex(\.js)? (.* )?exec( |$)"
 
 def log(msg):
     line = f"{datetime.now(VN):%F %T} +07 {msg}"
@@ -37,12 +39,21 @@ def log(msg):
     LOG.parent.mkdir(exist_ok=True)
     with LOG.open("a", encoding="utf-8") as f: f.write(line + "\n")
 
+def workers_running():
+    """Số tiến trình CLI làm việc còn sống trong container (worker có thể chạy tiếp sau khi tin nhắn đã chốt)."""
+    try:
+        out = subprocess.run(["docker", "exec", "cascade", "pgrep", "-f", WORKER_PATTERN], capture_output=True, text=True, check=False, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return 0
+    return len(out.stdout.split()) if out.returncode == 0 else 0
+
 def busy():
     db = sqlite3.connect(f"file:{DATA}/cascade.db?mode=ro", uri=True)
     try:
-        return db.execute("SELECT COUNT(*) FROM messages WHERE role='assistant' AND status IN ('pending','streaming')").fetchone()[0]
+        turns = db.execute("SELECT COUNT(*) FROM messages WHERE role='assistant' AND status IN ('pending','streaming')").fetchone()[0]
     finally:
         db.close()
+    return turns + workers_running()
 
 def wanted():
     return re.search(r'^version = "([^"]+)"', (ROOT / "backend/Cargo.toml").read_text(), re.MULTILINE).group(1)
@@ -66,10 +77,8 @@ def cleanup_docker():
     for cmd in (["docker", "image", "prune", "-f", "--filter", "until=48h"],
                 ["docker", "builder", "prune", "-f", "--keep-storage", KEEP_BUILD_CACHE, "--filter", "until=48h"]):
         subprocess.run(cmd, capture_output=True, text=True, check=False)
-    listed = subprocess.run(
-        ["docker", "images", "cascade-app", "--format", "{{.CreatedAt}}\t{{.Tag}}"],
-        capture_output=True, text=True, check=False,
-    )
+    listed = subprocess.run(["docker", "images", "cascade-app", "--format", "{{.CreatedAt}}\t{{.Tag}}"],
+                            capture_output=True, text=True, check=False)
     if listed.returncode == 0:
         tags = sorted((line.split("\t", 1) for line in listed.stdout.splitlines() if "\trollback" in line), reverse=True)
         for _, tag in tags[KEEP_ROLLBACKS:]:
@@ -100,11 +109,10 @@ def worker():
     deadline, quiet = time.time() + IDLE_WAIT_SECS, 0
     while quiet < 3:
         if time.time() > deadline:
-            return log("BỎ DEPLOY: sau 30 phút vẫn còn lượt chat đang chạy")
+            return log("BỎ DEPLOY: sau 30 phút vẫn còn lượt chat hoặc worker đang chạy")
         time.sleep(5)
         quiet = quiet + 1 if busy() == 0 else 0
-    out = subprocess.run([sys.executable, APPLY, "--app", "cascade", "--file", str(ROOT / "casaos-compose.yml"),
-                          "--wait", "30"], capture_output=True, text=True, check=False)
+    out = subprocess.run([sys.executable, APPLY, "--app", "cascade", "--file", str(ROOT / "casaos-compose.yml"), "--wait", "30"], capture_output=True, text=True, check=False)
     log(f"apply: {(out.stdout or out.stderr).strip()[-300:]}")
     if out.returncode != 0:
         return log(f"LỖI: apply thoát mã {out.returncode}")
