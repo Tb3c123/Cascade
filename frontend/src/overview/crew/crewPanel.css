@@ -27,6 +27,15 @@
 .cw-plan h3 { margin: 0; font-size: var(--fs-base); line-height: 1.35; }
 .cw-plan p { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
 .cw-tag { font: 600 11px var(--font-mono); color: var(--cw-blue); overflow-wrap: anywhere; }
+.cw-planhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cw-planhead .cw-tag { min-width: 0; }
+.cw-dismiss { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--text-2); font-size: 18px; line-height: 1; cursor: pointer; }
+.cw-dismiss:hover:not(:disabled) { border-color: var(--border-strong); background: var(--hover); color: var(--text); }
+.cw-dismiss:disabled { opacity: 0.5; cursor: default; }
+.cw-history { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); font-size: var(--fs-sm); }
+.cw-history > summary { padding: 7px 10px; border-radius: var(--r-sm); color: var(--text-2); cursor: pointer; overflow-wrap: anywhere; }
+.cw-history > summary:hover { background: var(--hover); color: var(--text); }
+.cw-historybody { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-top: 1px solid var(--border); }
 .cw-tablewrap { overflow-x: auto; }
 .cw-plan table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .cw-plan th, .cw-plan td { padding: 4px 5px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }

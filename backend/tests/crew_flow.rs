@@ -74,7 +74,7 @@ fn propose_pair(c: &rusqlite::Connection) -> Result<String, AppError> {
     c.execute("INSERT INTO threads (id, title, created_at, updated_at) VALUES ('t', 'x', 1, 1)", []).unwrap();
     let plan: PlanInput = serde_json::from_value(json!({ "title": "API", "members": [
         { "role": "backend", "cli": "claude" }, { "role": "dev-qa", "cli": "codex" }] })).unwrap();
-    crew_repo::propose(c, "t", plan, 1)?;
+    crew_repo::propose(c, "t", plan, cascade_server::auth::unix_now())?;
     Ok(crew_repo::get_latest(c, "t")?.unwrap().session.id)
 }
 

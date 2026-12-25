@@ -20,7 +20,7 @@ async fn propose(db: &Db, thread: &'static str) {
         c.execute("INSERT INTO threads (id, title, created_at, updated_at) VALUES (?1, 'L', 1, 1)", [thread]).unwrap();
         let plan: PlanInput = serde_json::from_value(json!({ "title": "API",
             "members": [{ "name": "Marcus", "role": "dev-backend", "cli": "claude" }] })).unwrap();
-        crew_repo::propose(c, thread, plan, 1)
+        crew_repo::propose(c, thread, plan, cascade_server::auth::unix_now())
     }).await.unwrap();
 }
 

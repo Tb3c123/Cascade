@@ -7,11 +7,18 @@ import { useCrew } from "./useCrew";
 import "./crew.css";
 import "./crewPanel.css";
 
-const ENDED = { done: "Phiên đã hoàn tất", cancelled: "Đã hạ về Orchestrator" };
-
 export function CrewPane({ threadId, running }: { threadId?: string | null; running: boolean }) {
   const { crew, error, busy, act, reload } = useCrew(threadId, running);
   const status = crew?.session.status;
+  const ended = status === "done" || status === "cancelled";
+  const details = crew && (
+    <>
+      {threadId && <CrewMerge key={`m-${crew.session.id}`} threadId={threadId} crew={crew} running={running} />}
+      <CrewUsageBar crew={crew} />
+      <CrewCircleSvg crew={crew} />
+      <CrewLogBox key={crew.session.id} crew={crew} />
+    </>
+  );
 
   return (
     <div className="rp-scroll cw-pane">
@@ -29,14 +36,22 @@ export function CrewPane({ threadId, running }: { threadId?: string | null; runn
           <p>Khi gặp việc lớn, Lead sẽ lập kế hoạch Bàn tròn để anh duyệt trước khi chạy.</p>
         </div>
       )}
-      {crew && (
+      {crew && ended && (
         <>
-          {(status === "done" || status === "cancelled") && <span className="cw-tag">{ENDED[status]} · {crew.session.title}</span>}
+          <div className="cw-empty">
+            <b>Chưa có phiên Bàn tròn đang chạy</b>
+            <p>Khi có việc lớn nhiều mảng, Lead sẽ đề xuất Bàn tròn tại đây.</p>
+          </div>
+          <details key={crew.session.id} className="cw-history">
+            <summary>{status === "done" ? "Phiên gần nhất đã xong" : "Đề xuất gần nhất đã đóng"} · {crew.session.title} (bấm xem lại)</summary>
+            <div className="cw-historybody">{details}</div>
+          </details>
+        </>
+      )}
+      {crew && !ended && (
+        <>
           <CrewPlanCard crew={crew} busy={busy} onAction={(a) => void act(a)} />
-          {threadId && <CrewMerge key={`m-${crew.session.id}`} threadId={threadId} crew={crew} running={running} />}
-          <CrewUsageBar crew={crew} />
-          <CrewCircleSvg crew={crew} />
-          <CrewLogBox key={crew.session.id} crew={crew} />
+          {details}
         </>
       )}
     </div>

@@ -36,7 +36,10 @@ export function CrewPlanCard({ crew, busy, onAction }: Props) {
   const hasWarn = quotas.some((q) => q.over_threshold || q.cooldown_until !== null);
   return (
     <section className="cw-plan" aria-label="Kế hoạch phân bổ">
-      <span className="cw-tag">Đề xuất phân bổ · chờ duyệt qua chat</span>
+      <div className="cw-planhead">
+        <span className="cw-tag">Đề xuất phân bổ · chờ duyệt qua chat</span>
+        <button type="button" className="cw-dismiss" aria-label="Đóng đề xuất này" title="Đóng đề xuất này" disabled={busy} onClick={() => onAction("cancel")}>×</button>
+      </div>
       <h3>{session.title}</h3>
       {session.reason && <p>{session.reason}</p>}
       <div className="cw-quotalist">

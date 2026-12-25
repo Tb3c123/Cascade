@@ -29,7 +29,7 @@ async fn worker_usage_is_counted_in_the_calling_crew_thread() {
               VALUES ('m1', 'goc', 1, 'r', 'assistant', '', 'complete', 1);").unwrap();
         let plan: PlanInput = serde_json::from_value(json!({ "title": "API",
             "members": [{ "role": "backend", "cli": "claude" }] })).unwrap();
-        crew_repo::propose(c, "goc", plan, 1)
+        crew_repo::propose(c, "goc", plan, cascade_server::auth::unix_now())
     }).await.unwrap();
     let st = AppState::new(cfg, app.db.clone());
     let (token, router) = (st.internal_token.clone(), build_router(st));

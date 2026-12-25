@@ -4,6 +4,9 @@ use crate::auth::unix_now;
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
+/// Đề xuất không được duyệt quá 2 giờ thì coi như bỏ.
+const PROPOSED_TTL_SECS: i64 = 2 * 3600;
+
 fn session(r: &Row) -> rusqlite::Result<CrewSession> {
     Ok(CrewSession {
         id: r.get(0)?, thread_id: r.get(1)?, title: r.get(2)?, mode: r.get(3)?, status: r.get(4)?,
@@ -53,11 +56,18 @@ pub fn get_latest(conn: &Connection, thread_id: &str) -> Result<Option<CrewSnaps
          FROM crew_sessions WHERE thread_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
         params![thread_id], session,
     ).optional().map_err(db_err)?;
-    let Some(session) = found else { return Ok(None) };
+    let Some(mut session) = found else { return Ok(None) };
+    let now = unix_now();
+    if session.status == "proposed" && now - session.updated_at > PROPOSED_TTL_SECS {
+        conn.execute("UPDATE crew_sessions SET status = 'cancelled', updated_at = ?2 WHERE id = ?1 AND status = 'proposed'",
+            params![session.id, now]).map_err(db_err)?;
+        session.status = "cancelled".into();
+        session.updated_at = now;
+    }
     let messages = list(conn, "SELECT id, session_id, seq, from_name, to_name, kind, round_no, content, created_at
          FROM crew_messages WHERE session_id = ?1 ORDER BY seq", &session.id, message)?;
     let members = members(conn, &session.id)?;
     let usage = super::usage::for_session(conn, &session.thread_id, session.created_at)?;
-    let cli_quotas = super::quota::for_members(conn, &members, unix_now())?;
+    let cli_quotas = super::quota::for_members(conn, &members, now)?;
     Ok(Some(CrewSnapshot { session, members, messages, usage, cli_quotas }))
 }

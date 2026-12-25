@@ -95,6 +95,7 @@ async fn run_turn_loop(
                     let (tid, cli) = (thread.id.clone(), cand.cli.clone());
                     let _ = st.db.run(move |conn| store::mark_context(conn, &tid, &cli, &hash)).await;
                 }
+                if status == "complete" { crate::api::integrations::crew_bridge::auto_finish_if_idle(&st, &thread.id).await; }
                 ch.emit("done", json!({ "message_id": msg_id, "cli": cand.cli, "model": cand.model, "status": status, "context_guard": guard, "turn_count": turns, "rollover_turns": roll_t }), &run_id);
                 return ch.mark_finished();
             }

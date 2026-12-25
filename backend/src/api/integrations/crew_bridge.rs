@@ -98,6 +98,26 @@ pub async fn on_delegate_finish(st: &AppState, session_id: &str, member_name: &s
     }
 }
 
+/// Hết lượt chính mà phiên đã chạy và không còn ghế nào làm việc thì tự đóng.
+pub async fn auto_finish_if_idle(st: &AppState, thread_id: &str) {
+    if thread_id.is_empty() {
+        return;
+    }
+    let tid = thread_id.to_string();
+    let closed = st.db.run(move |conn| {
+        let Some(snap) = crew_repo::get_latest(conn, &tid)? else { return Ok(()) };
+        let busy = snap.members.iter().any(|m| m.state == "working");
+        let used = snap.members.iter().any(|m| m.state != "standby") || !snap.messages.is_empty();
+        if snap.session.status == "active" && !busy && used {
+            crew_repo::set_status(conn, &tid, &snap.session.id, "done", unix_now())?;
+        }
+        Ok(())
+    }).await;
+    if let Err(e) = closed {
+        tracing::warn!("Không tự đóng được phiên Bàn tròn: {e}");
+    }
+}
+
 /// Ghế đang theo dõi trong lúc worker chạy, giới hạn nhịp ghi DB.
 pub(super) struct LiveSeat {
     st: AppState,

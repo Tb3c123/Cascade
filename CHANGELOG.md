@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.24.3] — 25/12/2026
+- **Tự dọn & thu gọn phiên Bàn tròn cũ/đã xong:**
+  - **Backend (`db/crew_repo/read.rs`, `api/integrations/crew_bridge.rs`, `orchestrator/failover.rs`):** tự động hủy đề xuất `proposed` quá 2 giờ không kích hoạt; tự động chốt phiên `active` sang `done` khi lượt chính hoàn tất (`complete`) và không còn ghế nào đang chạy (`working`); bổ sung test `backend/tests/crew_cleanup.rs` (58/58 bộ test Rust đạt).
+  - **Frontend (`CrewPane.tsx`, `CrewPlanCard.tsx`, `crewPanel.css`):** phiên `done`/`cancelled` không còn bung đầy bảng & vòng tròn SVG cũ mà hiện trạng thái sạch sẽ kèm mục lịch sử thu gọn `<details>` để xem lại khi cần; thêm nút `×` nhỏ trên góc thẻ đề xuất `proposed` để ẩn nhanh bằng tay.
+
 ## [0.24.2] — 25/12/2026
 - **Nâng cấp Bàn tròn (Crew): Duyệt qua Chat, Tự đồng bộ Live & Nhật ký làm việc rõ ràng:**
   - **Backend Crew Live Bridge (`api/integrations/crew_bridge.rs`, `db/crew_repo/post.rs`, `delegate.rs`, `target_dispatch.rs`):** khi PO duyệt qua chat và Lead bắt đầu giao việc (`delegate_to_cli`) hoặc gửi `crew_send` (`assign`/`handoff`/`thinking`), phiên Bàn tròn tự chuyển từ `proposed` sang `active`; ghế tương ứng tự sáng `working`, cập nhật `thinking_summary` live theo nhịp 1.5s (hiển thị tool/suy nghĩ hiện tại), tự lọc `[CASCADE_THINKING]` và tự ghi nhật ký `Giao việc` (`assign`) / `Bàn giao` (`handoff`) vào `crew_messages` khi bắt đầu & kết thúc; bổ sung 3 integration tests (`backend/tests/crew_bridge.rs`).
