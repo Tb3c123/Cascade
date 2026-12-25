@@ -5,7 +5,7 @@ import { vi } from "../../shared/vi";
 import { CodeBlock } from "../CodeBlock";
 import { ToolLog } from "../tools/ToolLog";
 import { extractNoReport, extractSolo, QuestionCard, ReportCard, SoloCard, SubAgentCard, ThinkingBox } from "../widgets";
-import { extractWorkers } from "../workerRuns";
+import { extractWorkers, normalizeSettledWorkers } from "../workerRuns";
 
 const T_TAG = /\[CASCADE_THINKING\]([\s\S]*?)\[\/CASCADE_THINKING\]/g;
 const Q_TAG = /\[CASCADE_QUESTION\]([\s\S]*?)\[\/CASCADE_QUESTION\]/;
@@ -43,7 +43,7 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
   const { clean: noSolo, soloFiles } = extractSolo(msg.content);
   const { clean: noTag, commits } = extractNoReport(noSolo);
   const { clean: content, workers: savedWorkers } = extractWorkers(noTag);
-  const workers = liveWorkers?.length ? liveWorkers : savedWorkers;
+  const workers = normalizeSettledWorkers(liveWorkers?.length ? liveWorkers : savedWorkers, msg.status, streaming);
   const { clean, extracted } = extractThinking(content);
   const { text, embedded } = extractQuestion(clean);
   const thinkingText = thinking || extracted;

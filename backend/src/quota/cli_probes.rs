@@ -1,6 +1,6 @@
 //! Live non-LLM quota probes for `claude /usage` and `codex app-server`.
 
-use crate::quota::CliQuotaView;
+use crate::quota::{reap, CliQuotaView};
 use serde_json::Value;
 use std::process::Stdio;
 use std::time::Duration;
@@ -14,11 +14,8 @@ pub async fn probe_claude_quota(claude_bin: &str, now: i64) -> Option<CliQuotaVi
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true);
-    let out = tokio::time::timeout(Duration::from_secs(10), cmd.output()).await.ok()?.ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    parse_claude_usage_text(&String::from_utf8_lossy(&out.stdout), now)
+    let raw = reap::capture(cmd, Duration::from_secs(10)).await?;
+    parse_claude_usage_text(&String::from_utf8_lossy(&raw), now)
 }
 
 pub fn parse_claude_usage_text(raw: &str, now: i64) -> Option<CliQuotaView> {
@@ -49,14 +46,14 @@ pub fn parse_claude_usage_text(raw: &str, now: i64) -> Option<CliQuotaView> {
 }
 
 pub async fn probe_codex_quota(codex_bin: &str, now: i64) -> Option<CliQuotaView> {
-    let mut child = Command::new(codex_bin)
-        .arg("app-server")
+    let mut cmd = Command::new(codex_bin);
+    cmd.arg("app-server")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .ok()?;
+        .kill_on_drop(true);
+    reap::own_group(&mut cmd);
+    let mut child = cmd.spawn().ok()?;
     let mut stdin = child.stdin.take()?;
     let stdout = child.stdout.take()?;
     let rpc = concat!(
@@ -65,7 +62,7 @@ pub async fn probe_codex_quota(codex_bin: &str, now: i64) -> Option<CliQuotaView
         "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
     );
     if stdin.write_all(rpc.as_bytes()).await.is_err() || stdin.flush().await.is_err() {
-        let _ = child.kill().await;
+        reap::kill_and_reap(&mut child).await;
         return None;
     }
     let mut lines = BufReader::new(stdout).lines();
@@ -80,8 +77,9 @@ pub async fn probe_codex_quota(codex_bin: &str, now: i64) -> Option<CliQuotaView
     .await
     .ok()
     .flatten();
+    // Giữ stdin mở tới khi dừng xong, để trưởng nhóm chưa tự thoát trước lệnh dừng cả nhóm.
+    reap::kill_and_reap(&mut child).await;
     drop(stdin);
-    let _ = child.kill().await;
     res
 }
 

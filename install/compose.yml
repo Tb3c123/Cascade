@@ -6,6 +6,7 @@ services:
     image: ghcr.io/tb3c123/cascade:${CASCADE_TAG:-latest}
     build: ..
     restart: unless-stopped
+    init: true
     entrypoint: ["sh", "/app/scripts/portable-start.sh"]
     working_dir: /workspace
     ports:

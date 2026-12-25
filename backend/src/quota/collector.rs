@@ -1,4 +1,4 @@
-//! Quota collector with 30s cache TTL, refresh coalescing, DB persistence & cooldowns.
+//! Quota collector with 5-minute cache TTL, refresh coalescing, DB persistence & cooldowns.
 
 use crate::auth::unix_now;
 use crate::config::AppConfig;
@@ -8,7 +8,7 @@ use crate::quota::{agy_usage, cli_probes, local_logs, CliQuotaView};
 use std::collections::HashMap;
 use tokio::sync::{Mutex, RwLock};
 
-const QUOTA_TTL_SECS: i64 = 30;
+const QUOTA_TTL_SECS: i64 = 300;
 
 #[derive(Default)]
 struct CachedQuotas {

@@ -34,6 +34,23 @@ test("bấm Dừng chỉ đổi worker đang chạy của đúng tin nhắn", ()
   assert.equal(w.cancelWorkers(map, "khác"), map);
 });
 
+test("tin cha đã kết thúc: worker running hiện thành cancelled", () => {
+  const workers = [{ status: "running" }, { status: "done" }, { status: "error" }];
+  for (const status of ["complete", "cancelled", "failed", "error"]) {
+    const next = w.normalizeSettledWorkers(workers, status);
+    assert.deepEqual(next.map((x) => x.status), ["cancelled", "done", "error"], status);
+  }
+  assert.equal(workers[0].status, "running");
+});
+
+test("tin cha còn chạy: giữ nguyên worker running", () => {
+  const workers = [{ status: "running" }];
+  for (const status of ["pending", "streaming", "running"]) {
+    assert.equal(w.normalizeSettledWorkers(workers, status), workers, status);
+  }
+  assert.equal(w.normalizeSettledWorkers(workers, "complete", true), workers);
+});
+
 test("đọc mã từ tệp khôi phục đã tạo", () => {
   const codes = ["ABCD-EFGH-JKLM", "NPQR-STUV-2345"];
   const text = r.recoveryFileText(codes);

@@ -55,3 +55,11 @@ export function cancelWorkers(byMessage: Record<string, WorkerRunEntry[]>, messa
   if (!workers) return byMessage;
   return { ...byMessage, [messageId]: workers.map((w) => (w.status === "running" ? { ...w, status: "cancelled" as const } : w)) };
 }
+
+const LIVE_STATUS = new Set(["pending", "streaming", "running"]);
+
+/** Tin cha đã kết thúc thì không còn worker nào chạy: hiện `running` thành `cancelled`. */
+export function normalizeSettledWorkers(workers: WorkerRunEntry[], status: string, streaming = false) {
+  if (streaming || LIVE_STATUS.has(status)) return workers;
+  return workers.map((w) => (w.status === "running" ? { ...w, status: "cancelled" as const } : w));
+}

@@ -11,6 +11,7 @@ pub mod schema;
 pub mod settings_repo;
 pub mod thread_repo;
 pub mod usage_repo;
+pub mod worker_cleanup;
 pub mod worker_repo;
 
 use crate::error::AppError;

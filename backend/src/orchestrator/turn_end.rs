@@ -3,7 +3,7 @@
 //! `[CASCADE_NO_REPORT]` vào tin trả lời; giao diện hiện thẻ "Chưa có báo cáo" kèm nút Viết báo cáo.
 //! Áp dụng như nhau cho cả 3 CLI vì Cascade chỉ nhìn git và thư mục `.ai/`.
 
-use crate::db::thread_repo::ThreadRow;
+use crate::db::{thread_repo::ThreadRow, worker_cleanup::cancel_running};
 use crate::runner::stream::RunChannel;
 use crate::error::AppError;
 use crate::state::AppState;
@@ -135,7 +135,9 @@ pub async fn complete_text(
     if let Some((_, q)) = crate::runner::question::find_in_text(&text) {
         ch.emit("question", json!({ "message_id": msg_id, "cli": cli, "question": q }), run_id);
     }
-    let workers = ch.snapshot_workers();
+    let mut workers = ch.snapshot_workers();
+    // Lượt chính đã xong mà worker còn chạy: đóng thẻ và hủy tiến trình mồ côi.
+    if cancel_running(&mut workers) > 0 { ch.cancel(); }
     if !workers.is_empty() { text.push_str(&format!("\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", json!(workers))); }
     // Trả lời của Run từ máy khác không được ghi vào ngữ cảnh mà các chat tin cậy sẽ đọc.
     if !thread.is_remote_run { crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), cli, &text); }

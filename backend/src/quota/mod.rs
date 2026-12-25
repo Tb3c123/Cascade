@@ -4,6 +4,7 @@ pub mod agy_usage;
 pub mod cli_probes;
 pub mod collector;
 pub mod local_logs;
+mod reap;
 
 use serde::{Deserialize, Serialize};
 

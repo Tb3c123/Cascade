@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.28.1] — 25/12/2026
+- **Tối ưu CPU & Dứt điểm Zombie `[codex] <defunct>` (`quota/collector.rs`, `cli_probes.rs`, `reap.rs`, `useAppData.ts`, `casaos-compose.yml`, `install/compose.yml`):** tăng cache TTL & nhịp poll quota từ 60s lên **300s (5 phút)** và ngừng poll khi ẩn tab; chạy tiến trình dò quota trong process group riêng (`setsid`), dừng cả nhóm và `wait()` thu dọn trong 2s; bật `init: true` cho Docker container để PID 1 tự reap mọi tiến trình zombie.
+- **Sửa thẻ Điều phối đôi bị kẹt "Đang chạy" (`orchestrator/turn_end.rs`, `db/worker_cleanup.rs`, `lib.rs`, `workerRuns.ts`, `AiBody.tsx`):** khi lượt chính kết thúc mà vẫn còn worker `running`, tự chốt worker sang `cancelled` và gọi `ch.cancel()` diệt tiến trình mồ côi; tự dọn các `[CASCADE_WORKERS]` kẹt `running` lúc khởi động server; UI chuẩn hóa hiển thị *Đã dừng* cho worker của tin nhắn đã kết thúc (bổ sung `backend/tests/worker_cleanup.rs` — 213/213 Rust tests đạt).
+- **Sửa thanh chat không focus xuống tin mới nhất (`frontend/src/chat/MessageList.tsx`):** theo dõi ID của tin `user` cuối cùng (khắc phục lỗi `sendTurn` chèn `[user, assistant]` cùng lúc), gắn `ResizeObserver` trên cả `.chat` và `.chat-col`, dùng cờ chống `onScroll` ghi đè khi cuộn tự động, và thêm `activeThread?.id` + `requestAnimationFrame` khi đổi thread (68/68 Frontend tests đạt).
+
 ## [0.28.0] — 25/12/2026
 - **Tinh gọn Project Teams (Teams v2 — Multi-Cascade Chat, Git Target Push & Tự chủ CLI):**
   - **Cấu hình Git Target trên Room (`api/rooms/git.rs`, `rooms/git_target.rs`, `GitTargetForm.tsx`):** thêm `git_repo_url`, `git_base_branch` (mặc định `main`) và `git_push_mode` (`branch` = tự push nhánh `teams/<code>`, `pr` = push & tạo PR, `local` = chỉ commit cục bộ); tự dò `git remote get-url origin` khi Host tạo Room từ Project có sẵn; tự chèn chỉ dẫn push vào prompt khi máy nhận việc chạy.

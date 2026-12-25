@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 // biome-ignore format: Keep the type imports within the file line cap.
 import type { CliName, CliSessionRow, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
@@ -31,6 +31,9 @@ export interface MessageListProps {
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function MessageList(props: MessageListProps) {
   const box = useRef<HTMLDivElement>(null);
+  const col = useRef<HTMLDivElement>(null);
+  /** Vị trí vừa tự cuộn tới; `onScroll` bỏ qua sự kiện do chính lệnh cuộn đó sinh ra. */
+  const programmatic = useRef<number | null>(null);
   const stick = useRef(true);
   const lastSentId = useRef("");
   const threadRef = useRef<string | undefined>(undefined);
@@ -38,14 +41,31 @@ export function MessageList(props: MessageListProps) {
   const onScroll = () => {
     const el = box.current;
     if (!el) return;
+    // Người dùng kéo lên (thấp hơn vị trí tự cuộn) thì vẫn được ghi nhận, kể cả khi đang stream.
+    if (programmatic.current !== null && el.scrollTop >= programmatic.current - 1) return;
     stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (stick.current) setAway(false);
   };
+  const pin = useCallback(() => {
+    const el = box.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    programmatic.current = el.scrollTop;
+    requestAnimationFrame(() => { programmatic.current = null; });
+  }, []);
   const toBottom = () => {
     stick.current = true;
     setAway(false);
-    box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" });
+    pin();
   };
+  // Chiều cao đổi sau khi render (ảnh tải xong, mở thẻ worker, đổi bề rộng khung) vẫn bám đáy.
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => { if (stick.current) pin(); });
+    if (col.current) observer.observe(col.current);
+    if (box.current) observer.observe(box.current);
+    return () => observer.disconnect();
+  }, [pin]);
   const positions = useRef(new Map<SwitchBannerInfo, string>());
   if (props.banners.length === 0) positions.current.clear();
   const latest = props.messages.filter((msg) => msg.role === "assistant").slice(-1)[0]?.id;
@@ -54,24 +74,25 @@ export function MessageList(props: MessageListProps) {
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll after content or banner changes.
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    if (threadRef.current !== props.activeThread?.id) {
-      threadRef.current = props.activeThread?.id;
+    const switched = threadRef.current !== props.activeThread?.id;
+    if (switched) threadRef.current = props.activeThread?.id;
+    // Gửi tin chèn cùng lúc [user, assistant] nên phải tìm tin người dùng cuối, không xét phần tử cuối.
+    const sent = [...props.messages].reverse().find((m) => m.role === "user");
+    const isNew = sent !== undefined && sent.id !== lastSentId.current;
+    if (isNew) lastSentId.current = sent.id;
+    if (switched || isNew) {
       stick.current = true;
       setAway(false);
     }
-    const last = props.messages[props.messages.length - 1];
-    // Tin nhắn mới của người dùng luôn kéo xuống đáy; còn lại chỉ cuộn khi đang ở gần đáy.
-    if (last?.role === "user" && last.id !== lastSentId.current) stick.current = true;
-    lastSentId.current = last?.role === "user" ? last.id : lastSentId.current;
-    if (stick.current) el.scrollTop = el.scrollHeight;
+    if (stick.current) pin();
     else setAway(true);
-  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners]);
+    // Thêm một lượt sau lần dựng khung đầu tiên của chat vừa mở.
+    if (switched) requestAnimationFrame(() => { if (stick.current) pin(); });
+  }, [props.messages, props.toolsByMsg, props.thinkingByMsg, props.workersByMsg, props.banners, props.activeThread?.id]);
   const lastUser = props.messages.map((m) => m.role).lastIndexOf("user");
   const openIds = new Set(props.messages.slice(lastUser + 1).filter((m) => m.role === "assistant").map((m) => m.id));
   const handoff = props.activeThread?.checkpoint_summary;
-  return <div className="chat-wrap"><div className="chat" ref={box} onScroll={onScroll}><div className="chat-col">
+  return <div className="chat-wrap"><div className="chat" ref={box} onScroll={onScroll}><div className="chat-col" ref={col}>
     {handoff && <details className="handoff-card"><summary>{vi.handoffFrom}</summary><p>{handoff}</p></details>}
     {groupMessages(props.messages, props.questionsByMsg).map((group) => {
       const msg = group[0];

@@ -48,9 +48,11 @@ export function useAppData(authenticated: boolean, runHint = false) {
       setLoading(false);
       if (results.some((r) => r.status === "rejected")) setError(vi.errors.network);
     });
+    // Mỗi lần dò quota máy chủ phải chạy cả ba CLI: hỏi thưa và không hỏi khi tab đang ẩn.
     const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       void getQuota().then(accept(setQuotas)).catch(() => { if (alive) setError(vi.errors.network); });
-    }, 60_000);
+    }, 300_000);
     return () => { alive = false; clearInterval(timer); };
   }, [authenticated, refreshKey]);
   // Danh mục model: tải lại khi mở ô chọn hoặc quay lại tab, nếu bản đang có cũ hơn 2 phút.

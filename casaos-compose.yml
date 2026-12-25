@@ -5,6 +5,7 @@ services:
     image: cascade-app:latest
     container_name: cascade
     restart: unless-stopped
+    init: true
     privileged: true
     working_dir: /mnt/disk1/Workspace
     ports:

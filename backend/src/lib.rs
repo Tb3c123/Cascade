@@ -39,6 +39,11 @@ pub async fn serve(
         Ok(n) => tracing::warn!("Đánh dấu {n} lượt chat bị ngắt do khởi động lại"),
         Err(e) => tracing::error!("Không dọn được lượt chat dở: {e}"),
     }
+    match db.run(db::worker_cleanup::cleanup_stuck_workers).await {
+        Ok(0) => {}
+        Ok(n) => tracing::warn!("Đóng thẻ worker bị kẹt trong {n} tin nhắn"),
+        Err(e) => tracing::error!("Không dọn được thẻ worker bị kẹt: {e}"),
+    }
     if let Err(e) = db.run(db::rooms::work::runs::fail_interrupted).await {
         tracing::error!("Không dọn được lượt Agent dở: {e}");
     }
