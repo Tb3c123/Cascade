@@ -4,7 +4,7 @@ import type { RoomMember } from "../../api/rooms";
 
 export const STATUSES: [IssueStatus, string][] = [["backlog", "Backlog"], ["todo", "Todo"], ["in_progress", "In Progress"], ["in_review", "In Review"], ["done", "Done"]];
 export const PRIORITIES: [IssuePriority, string][] = [["urgent", "Khẩn"], ["high", "Cao"], ["medium", "Vừa"], ["low", "Thấp"]];
-export const RUN_LABEL: Record<TeamIssueRun["status"], string> = { queued: "Đang chờ", running: "Đang chạy", completed: "Hoàn tất", failed: "Lỗi", cancelled: "Đã dừng" };
+export const RUN_LABEL: Record<TeamIssueRun["status"], string> = { queued: "Đang chờ máy sở hữu duyệt nhận", running: "Đang chạy", completed: "Hoàn tất", failed: "Lỗi", cancelled: "Đã dừng" };
 export const priorityLabel = (p: IssuePriority) => PRIORITIES.find(([k]) => k === p)?.[1] ?? p;
 
 export const groupByStatus = (issues: TeamIssue[]) =>

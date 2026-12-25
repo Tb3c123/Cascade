@@ -67,7 +67,7 @@ async fn issue_workspace_flow() {
     let (_, moved) = call(r, "PATCH", &format!("{issues}/{iid}"), &member, json!({ "status": "in_review" })).await;
     assert_eq!(moved["status"], "in_review");
     let items = call(r, "GET", &inbox, &host, json!({})).await.1;
-    assert_eq!((items["items"][0]["kind"].as_str(), items["items"][0]["code"].as_str()), (Some("review"), Some("WED-1")));
+    assert_eq!((items["items"][0]["kind"].as_str(), items["items"][0]["issue_code"].as_str()), (Some("in_review"), Some("WED-1")));
 
     let rid = room.clone();
     app.db.run(move |c| artifacts::insert(c, &NewArtifact {

@@ -41,17 +41,23 @@ fn build(config: &AppConfig, mut linked: Vec<LinkedWorkspace>, cwd: PathBuf, fil
     Ok(html)
 }
 
-/// Trả mã artifact, hoặc chuỗi rỗng khi câu trả lời không có báo cáo nào đọc được.
-pub async fn capture(st: &AppState, run: &Run, cwd: &str, content: &str) -> Result<String, AppError> {
-    if cwd.is_empty() { return Ok(String::new()); }
+/// `(tên tệp, HTML đã làm sạch)` của báo cáo được nhắc trong câu trả lời, nếu đọc được.
+pub(crate) async fn read(st: &AppState, cwd: &str, content: &str) -> Result<Option<(String, String)>, AppError> {
+    if cwd.is_empty() { return Ok(None); }
     let cwd = PathBuf::from(cwd);
-    let Some(file) = mentioned(content).and_then(|raw| resolve(&cwd, raw)) else { return Ok(String::new()) };
+    let Some(file) = mentioned(content).and_then(|raw| resolve(&cwd, raw)) else { return Ok(None) };
     let title = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let linked = st.db.run(crate::storage::linked_ws::list).await?;
     let config = st.config.clone();
     let html = tokio::task::spawn_blocking(move || build(&config, linked, cwd, &file))
         .await
         .map_err(|e| AppError::Internal(format!("đóng gói báo cáo: {e}")))??;
+    Ok(Some((title, html)))
+}
+
+/// Trả mã artifact, hoặc chuỗi rỗng khi câu trả lời không có báo cáo nào đọc được.
+pub async fn capture(st: &AppState, run: &Run, cwd: &str, content: &str) -> Result<String, AppError> {
+    let Some((title, html)) = read(st, cwd, content).await? else { return Ok(String::new()) };
     let (id, run) = (new_id("art")?, run.clone());
     let saved = id.clone();
     st.db

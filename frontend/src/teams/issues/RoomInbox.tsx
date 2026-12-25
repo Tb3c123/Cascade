@@ -1,18 +1,28 @@
 import { type InboxItem, roomApi } from "../../api/roomIssues";
-import type { RoomTarget, RoomWsEvent } from "../../api/rooms";
+import type { RoomWsEvent } from "../../api/rooms";
+import type { WorkspaceInfo } from "../../api/types";
 import { vnClock } from "../roomEvents";
+import type { RoomEntry } from "../TeamsView";
 import { useAction } from "../useAction";
+import { PeerApprovalList } from "./PeerApprovalList";
+import type { PeerInbox } from "./peer/usePeerInbox";
 
 const KIND: Record<InboxItem["kind"], string> = { in_review: "Chờ duyệt", run_queued: "Lượt đang chờ", run_failed: "Lượt chạy lỗi" };
 
-export function RoomInbox({ room, items, apply, onOpen }: { room: RoomTarget; items: InboxItem[]; apply: (ev: RoomWsEvent) => void; onOpen: (id: string) => void }) {
+interface Props {
+  room: RoomEntry; items: InboxItem[]; count: number; peer: PeerInbox; workspaces: WorkspaceInfo[];
+  apply: (ev: RoomWsEvent) => void; onOpen: (id: string) => void; onOpenThread: (id: string) => void;
+}
+
+export function RoomInbox({ room, items, count, peer, workspaces, apply, onOpen, onOpenThread }: Props) {
   const { busy, error, run } = useAction();
   return (
     <div className="tm-fill">
-      <div className="tm-top"><b>Inbox · Cần xử lý ({items.length})</b></div>
+      <div className="tm-top"><b>Inbox · Cần xử lý ({count})</b></div>
       {error && <p role="alert" className="tm-error">{error}</p>}
       <div className="tm-scroll">
-        {items.length === 0 && <p className="tm-muted">Không có việc nào cần xử lý.</p>}
+        <PeerApprovalList room={room} workspaces={workspaces} peer={peer} onOpenThread={onOpenThread} />
+        {count === 0 && peer.approved.length === 0 && <p className="tm-muted">Không có việc nào cần xử lý.</p>}
         <ul className="tm-cards">
           {items.map((i) => (
             <li key={`${i.kind}:${i.issue_id}:${i.run_id ?? ""}`} className={`tm-card ${i.kind}`}>

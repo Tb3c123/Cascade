@@ -68,7 +68,7 @@ async fn run(st: AppState, id: String, cli: String) -> Result<Value, AppError> {
 async fn spawn(st: &AppState, t: &ThreadRow, cli: &str, native_id: &str, cfg: &OrchestratorSettings) -> Result<String, AppError> {
     let tier = cfg.tier_map.get(&t.preferred_tier).and_then(|m| m.get(cli)).map(|x| x.model.clone());
     let own = Some(t.preferred_model.clone()).filter(|m| t.preferred_cli == cli && !m.trim().is_empty());
-    let spec = RunSpec {
+    let mut spec = RunSpec {
         thread_id: t.id.clone(), workspace_id: t.workspace_id.clone(), cli: cli.into(),
         model: own.or(tier).unwrap_or_default(), effort: t.preferred_effort.clone(),
         execution_mode: t.execution_mode.clone(), cwd: PathBuf::from(t.workspace_path.as_deref().unwrap_or("/tmp")),
@@ -77,6 +77,7 @@ async fn spawn(st: &AppState, t: &ThreadRow, cli: &str, native_id: &str, cfg: &O
         ephemeral: false, bwrap_ready: st.bwrap_ready, dispatch_depth: 0, internal_token: st.internal_token.clone(),
         run_id: format!("compact_{}", t.id), message_id: String::new(),
     };
+    spec.restrict(t.is_remote_run);
     let (bin, mut args) = build_command(&st.config, &spec)?;
     let mut cmd = Command::new(&bin);
     let _mcp = context_bridge::prepare_mcp_and_env(&st.config, &spec, &mut cmd, &mut args);

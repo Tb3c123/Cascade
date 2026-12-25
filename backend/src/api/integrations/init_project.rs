@@ -72,6 +72,6 @@ pub fn new_thread(ws: String, dir: &Path, title: String, agent_role: String) -> 
         worktree_branch: None,
         created_at: now,
         updated_at: now,
-        kanboard_task_id: None, kanboard_project_id: None,
+        kanboard_task_id: None, kanboard_project_id: None, is_remote_run: false,
     })
 }

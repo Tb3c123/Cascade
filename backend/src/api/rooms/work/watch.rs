@@ -1,9 +1,6 @@
-//! Chạy lượt chat ở nền, gộp tiến độ mỗi 2 giây rồi chốt kết quả vào Run và Issue.
-use super::{publish_issue, publish_run, report};
-use crate::api::integrations::share::sanitize_html;
-use crate::auth::unix_now;
-use crate::db::rooms::err;
-use crate::db::rooms::work::{self, runs, runs::Run};
+//! Chạy lượt chat ở nền, gộp tiến độ mỗi 2 giây (phần chốt kết quả ở `settle`).
+use super::{publish_run, settle::finish};
+use crate::db::rooms::work::{runs, runs::Run};
 use crate::error::AppError;
 use crate::orchestrator::turn_start::{start_turn, TurnReq};
 use crate::runner::stream::SseEnvelope;
@@ -14,10 +11,9 @@ use tokio::sync::broadcast::error::RecvError;
 
 const FLUSH_EVERY: Duration = Duration::from_secs(2);
 const MAX_STEPS: usize = 50;
-const MAX_SUMMARY: usize = 2000;
 
 #[derive(Default)]
-struct Progress {
+pub(crate) struct Progress {
     steps: Vec<Value>,
     error: String,
     dirty: bool,
@@ -25,7 +21,7 @@ struct Progress {
 
 impl Progress {
     /// Chỉ giữ tên công cụ và pha, không giữ output. Trả `true` khi lượt chạy đã kết thúc.
-    fn take(&mut self, e: &SseEnvelope) -> bool {
+    pub(crate) fn take(&mut self, e: &SseEnvelope) -> bool {
         if e.event == "tool" {
             let step = json!({ "tool_id": e.data["tool_id"], "name": e.data["name"], "phase": e.data["phase"] });
             match self.steps.iter_mut().find(|s| !step["tool_id"].is_null() && s["tool_id"] == step["tool_id"]) {
@@ -39,6 +35,15 @@ impl Progress {
             self.error = e.data["message"].as_str().unwrap_or("Lượt chạy lỗi.").to_string();
         }
         e.event == "done" || e.event == "error"
+    }
+
+    /// Tên công cụ theo thứ tự, để máy Member gửi về Host.
+    pub(crate) fn names(&self) -> Vec<String> {
+        self.steps.iter().filter_map(|s| s["name"].as_str().map(str::to_string)).collect()
+    }
+
+    pub(crate) fn error(&self) -> &str {
+        &self.error
     }
 }
 
@@ -90,57 +95,6 @@ async fn launch(st: &AppState, run: &mut Run, prompt: String, p: &mut Progress) 
     if cancel { st.runs.stop(&run.thread_id, &run.run_id); }
     publish_run(st, run);
     follow(st, run, p).await
-}
-
-async fn finish(st: &AppState, mut run: Run, failure: String) -> Result<(), AppError> {
-    let (thread_id, run_id) = (run.thread_id.clone(), run.run_id.clone());
-    let (content, status, cwd) = st
-        .db
-        .run(move |c| {
-            let sql = "SELECT m.content, m.status, COALESCE(t.workspace_path, '') FROM messages m
-                JOIN threads t ON t.id = m.thread_id WHERE m.thread_id = ?1 AND m.run_id = ?2 AND m.role = 'assistant'";
-            let found = c.query_row(sql, [&thread_id, &run_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)));
-            match found {
-                Err(rusqlite::Error::QueryReturnedNoRows) => Ok(Default::default()),
-                other => other.map_err(err),
-            }
-        })
-        .await?;
-    run.status = match status.as_str() { "complete" => "completed", "cancelled" => "cancelled", _ => "failed" }.into();
-    if run.status == "failed" {
-        run.error = sanitize_html(if failure.is_empty() { "Lượt chạy không hoàn tất." } else { &failure });
-    }
-    let visible = content.split("[CASCADE_").next().unwrap_or("").trim();
-    run.summary = sanitize_html(visible).chars().take(MAX_SUMMARY).collect();
-    run.artifact_id = report::capture(st, &run, &cwd, &content).await.unwrap_or_else(|e| {
-        tracing::warn!("Không lưu được báo cáo của lượt {}: {e}", run.id);
-        String::new()
-    });
-    run.finished_at = Some(unix_now());
-    let row = run.clone();
-    let issue = st
-        .db
-        .run(move |c| {
-            runs::save(c, &row)?;
-            let mut issue = work::get(c, &row.room_id, &row.issue_id)?;
-            // Agent không tự chốt `done`; người đã chốt thì giữ nguyên.
-            if row.status == "completed" && issue.status != "done" {
-                issue.status = "in_review".into();
-                if !row.branch.is_empty() { issue.branch = row.branch.clone(); }
-            } else if issue.status == "in_progress" {
-                issue.status = "todo".into();
-            }
-            if !row.artifact_id.is_empty() {
-                issue.report_url = format!("/api/rooms/{}/artifacts/{}", row.room_id, row.artifact_id);
-            }
-            issue.updated_at = unix_now();
-            work::update(c, &issue)?;
-            Ok(issue)
-        })
-        .await?;
-    publish_run(st, &run);
-    publish_issue(st, &issue);
-    Ok(())
 }
 
 pub async fn drive(st: AppState, mut run: Run, prompt: String) {

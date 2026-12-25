@@ -61,7 +61,7 @@ pub async fn run_in_target_thread(
     store::drop_lost(&st.db, &st.config, &eff_cli, &mut sessions).await;
     let (prompt, _) = handshake::build_turn_prompt(&target, &st.config, &eff_cli, &sessions, &recent, &user_text);
     let ctx = gate::sent_hash(&prompt);
-    let spec = RunSpec {
+    let mut spec = RunSpec {
         thread_id: target.id.clone(), workspace_id: target.workspace_id.clone(),
         cli: eff_cli.clone(), model: model.clone(), effort, execution_mode: target.execution_mode.clone(),
         cwd: PathBuf::from(target.workspace_path.as_deref().unwrap_or("/tmp")),
@@ -70,6 +70,7 @@ pub async fn run_in_target_thread(
         thread_title: target.title.clone(), prompt, ephemeral: false, bwrap_ready: st.bwrap_ready,
         dispatch_depth: 1, internal_token: st.internal_token.clone(), run_id: target_run_id.clone(), message_id: asst_id.clone(),
     };
+    spec.restrict(target.is_remote_run);
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
     let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1 });
     let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id, crew_bridge::LiveSeat::new(st, seat.clone()));

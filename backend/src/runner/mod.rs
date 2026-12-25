@@ -35,6 +35,22 @@ pub struct RunSpec {
     pub message_id: String,
 }
 
+impl RunSpec {
+    /// Run từ máy khác (Zero-RCE): bỏ `shared`, bỏ token nội bộ và chặn giao việc lồng nhau.
+    pub fn restrict(&mut self, remote: bool) {
+        if remote {
+            self.attach_shared_dir = false;
+            self.internal_token = String::new();
+            self.dispatch_depth = 1;
+        }
+    }
+
+    /// Phiên lưu được nhưng không có token: chỉ có thể là Run từ máy khác.
+    pub fn is_restricted(&self) -> bool {
+        !self.ephemeral && self.dispatch_depth >= 1 && self.internal_token.is_empty() && !self.attach_shared_dir
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum CliEvent {
     SessionId(String),

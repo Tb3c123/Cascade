@@ -10,7 +10,7 @@ fn thread(id: &str) -> ThreadRow {
         execution_mode: "auto".into(), agent_role: "dev".into(), skills: vec![], preferred_cli: "agy".into(),
         preferred_tier: "balanced".into(), created_at: 0, updated_at: 0, parent_thread_id: None,
         checkpoint_summary: None, preferred_model: String::new(), preferred_effort: String::new(),
-        worktree_branch: None, kanboard_task_id: None, kanboard_project_id: None,
+        worktree_branch: None, kanboard_task_id: None, kanboard_project_id: None, is_remote_run: false,
     }
 }
 

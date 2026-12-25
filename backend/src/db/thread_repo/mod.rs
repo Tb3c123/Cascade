@@ -28,6 +28,8 @@ pub struct ThreadRow {
     pub updated_at: i64,
     pub kanboard_task_id: Option<i64>,
     pub kanboard_project_id: Option<i64>,
+    /// Run từ máy khác: không cấp token nội bộ, không gắn `shared`.
+    pub is_remote_run: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -45,7 +47,7 @@ pub struct MessageRow {
 
 const SELECT_THREAD: &str = "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
     skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort,
-    (SELECT branch FROM thread_worktrees w WHERE w.thread_id = threads.id), kanboard_task_id, kanboard_project_id
+    (SELECT branch FROM thread_worktrees w WHERE w.thread_id = threads.id), kanboard_task_id, kanboard_project_id, is_remote_run
     FROM threads";
 
 fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
@@ -74,6 +76,7 @@ fn row_to_thread(r: &rusqlite::Row<'_>) -> rusqlite::Result<ThreadRow> {
         worktree_branch: r.get(15)?,
         kanboard_task_id: r.get(16)?,
         kanboard_project_id: r.get(17)?,
+        is_remote_run: r.get(18)?,
     })
 }
 
@@ -82,12 +85,12 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
     conn.execute(
         "INSERT INTO threads
          (id, title, workspace_id, workspace_path, execution_mode, agent_role,
-          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort, kanboard_task_id, kanboard_project_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort, kanboard_task_id, kanboard_project_id, is_remote_run)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
         params![
             t.id, t.title, t.workspace_id, t.workspace_path, t.execution_mode,
             t.agent_role, skills_json, t.preferred_cli, t.preferred_tier, t.created_at, t.updated_at, t.parent_thread_id, t.checkpoint_summary,
-            t.preferred_model, t.preferred_effort, t.kanboard_task_id, t.kanboard_project_id
+            t.preferred_model, t.preferred_effort, t.kanboard_task_id, t.kanboard_project_id, t.is_remote_run
         ],
     )
     .map_err(|e| map_err("create_thread", e))?;

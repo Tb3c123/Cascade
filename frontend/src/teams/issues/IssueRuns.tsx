@@ -17,6 +17,7 @@ export function IssueRuns({ room, snap, issue, apply, onOpenThread }: Props) {
   const { busy, error, run } = useAction();
   // Chạy và dừng lượt chỉ dành cho Host: CLI và quota là của máy đó.
   const host = !room.joinedId;
+  const hostMemberId = snap.members.find((m) => m.role === "host")?.id;
 
   return (
     <section className="tm-block" aria-label="Phiên chạy Agent">
@@ -26,7 +27,7 @@ export function IssueRuns({ room, snap, issue, apply, onOpenThread }: Props) {
         <div className="tm-row">
           <select aria-label="Chọn Agent" value={agentId ?? ""} onChange={(e) => setPicked(e.target.value)}>
             {agents.length === 0 && <option value="">Chưa có Agent nào</option>}
-            {agents.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.cli_label}</option>)}
+            {agents.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.cli_label} {a.owner_member_id === hostMemberId ? "(Máy này)" : "(Máy Peer)"}</option>)}
           </select>
           <button type="button" className="btn primary" disabled={busy || active || !agentId}
             onClick={() => void run(async () => apply({ type: "run_updated", run: await roomApi.startRun(room, issue.id, agentId) }))}>Giao Agent chạy</button>
@@ -49,7 +50,7 @@ export function IssueRuns({ room, snap, issue, apply, onOpenThread }: Props) {
               <div className="tm-meta">
                 {host && (r.status === "running" || r.status === "queued") && (
                   <button type="button" className="btn tm-outline" disabled={busy}
-                    onClick={() => void run(async () => apply({ type: "run_updated", run: await roomApi.cancelRun(room, r.id) }))}>Dừng</button>
+                    onClick={() => void run(async () => apply({ type: "run_updated", run: await roomApi.cancelRun(room, r.id) }))}>{r.status === "queued" ? "Hủy" : "Dừng"}</button>
                 )}
                 {/* Thread chỉ tồn tại trên máy Host. */}
                 {host && r.thread_id && <button type="button" className="btn tm-outline" onClick={() => onOpenThread(r.thread_id)}>Mở phiên chạy</button>}

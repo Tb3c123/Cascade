@@ -81,6 +81,14 @@ CREATE TABLE IF NOT EXISTS team_artifacts (
   html TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS team_peer_inbox (
+  run_id TEXT PRIMARY KEY, joined_room_id TEXT NOT NULL, room_id TEXT NOT NULL, room_name TEXT NOT NULL,
+  host_url TEXT NOT NULL, issue_id TEXT NOT NULL, issue_code TEXT NOT NULL, title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', requested_by TEXT NOT NULL DEFAULT '',
+  agent_id TEXT NOT NULL, content_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','dismissed')),
+  fetched_at INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS team_issue_runs_room ON team_issue_runs(room_id, created_at);
 CREATE INDEX IF NOT EXISTS team_messages_issue ON team_messages(room_id, issue_id);
 ";
@@ -96,6 +104,7 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "team_messages", "kind", "TEXT NOT NULL DEFAULT 'chat'")?;
     ensure_column(conn, "team_members", "revoked_at", "INTEGER")?;
     conn.execute_batch(DDL).map_err(err)?;
+    ensure_column(conn, "team_issue_runs", "content_hash", "TEXT NOT NULL DEFAULT ''")?;
     migrate_tasks(conn)
 }
 

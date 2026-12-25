@@ -51,7 +51,7 @@ async fn run_turn_loop(
         if let Some(h) = handoff { ch.emit("handoff", json!(h), &run_id); }
         let ctx = gate::sent_hash(&prompt);
         let native_id = sessions.iter().find(|s| s.cli == cand.cli).map(|s| s.native_id.clone());
-        let spec = RunSpec {
+        let mut spec = RunSpec {
             thread_id: thread.id.clone(), workspace_id: thread.workspace_id.clone(),
             cli: cand.cli.clone(), model: cand.model.clone(), effort: cand.effort.clone(),
             execution_mode: thread.execution_mode.clone(), cwd: cwd.clone(),
@@ -59,6 +59,7 @@ async fn run_turn_loop(
             thread_title: thread.title.clone(), prompt, ephemeral: false, bwrap_ready: st.bwrap_ready, dispatch_depth: 0,
             internal_token: st.internal_token.clone(), run_id: run_id.clone(), message_id: msg_id.clone(),
         };
+        spec.restrict(thread.is_remote_run);
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
         let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1 };
         let fwd = forward::spawn(sig_rx, Arc::clone(&ch), st.db.clone(), turn, run_id.clone(), msg_id.clone());
@@ -88,7 +89,7 @@ async fn run_turn_loop(
                 if lost { full_text.insert_str(0, store::LOST_NOTE); }
                 if out.cancelled { turn_end::append_stopped_workers(&ch, &mut full_text); }
                 if status == "complete" {
-                    full_text = turn_end::complete_text(&st, &ch, thread.workspace_id.as_deref(), &cand.cli, &msg_id, &run_id, full_text, snap.as_ref(), &cwd).await;
+                    full_text = turn_end::complete_text(&st, &ch, &thread, &cand.cli, &msg_id, &run_id, full_text, snap.as_ref(), &cwd).await;
                 }
                 let (guard, turns, roll_t) = persist_finish(&st, &thread.id, &msg_id, &cand.cli, &cand.model, &full_text, status, asst_seq, out.session_id.as_deref(), out.usage, out.context_tokens, &guard_cfg).await;
                 if let (Some(hash), true) = (ctx, out.session_id.is_some()) {

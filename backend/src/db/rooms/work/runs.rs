@@ -82,8 +82,12 @@ pub fn recent(conn: &Connection, room_id: &str, limit: i64) -> Result<Vec<Run>, 
 }
 
 pub fn request_cancel(conn: &Connection, id: &str) -> Result<(), AppError> {
-    conn.execute("UPDATE team_issue_runs SET cancel_requested = 1 WHERE id = ?1 AND status IN ('queued','running')", [id])
-        .map_err(err)?;
+    // Lượt còn ở hàng đợi thì hủy hẳn, không để máy khác nhận sau đó.
+    let sql = "UPDATE team_issue_runs SET cancel_requested = 1,
+        status = CASE status WHEN 'queued' THEN 'cancelled' ELSE status END,
+        finished_at = CASE status WHEN 'queued' THEN CAST(strftime('%s','now') AS INTEGER) ELSE finished_at END
+        WHERE id = ?1 AND status IN ('queued','running')";
+    conn.execute(sql, [id]).map_err(err)?;
     Ok(())
 }
 
@@ -92,13 +96,13 @@ pub fn delete(conn: &Connection, id: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Khởi động lại máy chủ: lượt dở dang coi như lỗi, Issue đang làm trở về `todo`.
+/// Khởi động lại Host: lượt chạy tại chỗ (không lease) coi như lỗi. Lượt của máy khác giữ nguyên, lease tự xử.
 pub fn fail_interrupted(conn: &Connection) -> Result<(), AppError> {
     conn.execute_batch(
         "UPDATE team_issues SET status = 'todo' WHERE status = 'in_progress' AND id IN
-           (SELECT issue_id FROM team_issue_runs WHERE status IN ('queued','running'));
+           (SELECT issue_id FROM team_issue_runs WHERE status = 'running' AND lease_until IS NULL);
          UPDATE team_issue_runs SET status = 'failed', error = 'Bị ngắt do máy chủ khởi động lại.',
-           finished_at = CAST(strftime('%s','now') AS INTEGER) WHERE status IN ('queued','running');",
+           finished_at = CAST(strftime('%s','now') AS INTEGER) WHERE status = 'running' AND lease_until IS NULL;",
     )
     .map_err(err)
 }

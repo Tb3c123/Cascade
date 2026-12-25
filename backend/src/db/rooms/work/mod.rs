@@ -2,6 +2,7 @@
 pub mod agents;
 pub mod artifacts;
 pub mod inbox;
+pub mod peer;
 pub mod runs;
 
 use super::{err, list};
@@ -95,4 +96,21 @@ pub fn update(conn: &Connection, i: &Issue) -> Result<(), AppError> {
     )
     .map_err(err)?;
     Ok(())
+}
+
+/// Đưa Issue theo kết quả lượt: Agent không tự chốt `done`; người đã chốt thì giữ nguyên.
+pub fn settle(conn: &Connection, run: &runs::Run) -> Result<Issue, AppError> {
+    let mut issue = get(conn, &run.room_id, &run.issue_id)?;
+    if run.status == "completed" && issue.status != "done" {
+        issue.status = "in_review".into();
+        if !run.branch.is_empty() { issue.branch = run.branch.clone(); }
+    } else if issue.status == "in_progress" {
+        issue.status = "todo".into();
+    }
+    if !run.artifact_id.is_empty() {
+        issue.report_url = format!("/api/rooms/{}/artifacts/{}", run.room_id, run.artifact_id);
+    }
+    issue.updated_at = crate::auth::unix_now();
+    update(conn, &issue)?;
+    Ok(issue)
 }

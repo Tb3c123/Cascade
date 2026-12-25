@@ -39,7 +39,7 @@ pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
     );
     let has_agents = thread.workspace_path.as_deref().is_some_and(|p| Path::new(p).join("AGENTS.md").is_file());
     let rules = config.shared_dir.join("templates/DEV_TEAM_RULES.md");
-    if !has_agents && thread.workspace_id.is_some() && rules.is_file() {
+    if !has_agents && !thread.is_remote_run && thread.workspace_id.is_some() && rules.is_file() {
         out.push_str(&format!("\nWorkspace này chưa có AGENTS.md; quy tắc chung: {}", rules.display()));
     }
     let dir = config.data_dir.join("workspaces").join(ws);

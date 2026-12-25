@@ -43,7 +43,7 @@ pub async fn run_cli_process(
     // Container tạo lại là mất ~/.gitconfig; dùng cấu hình chung để cả ba CLI có cùng tên và đăng nhập Git.
     let git_cfg = config.shared_dir.join("git/gitconfig");
     let own = std::env::var("HOME").is_ok_and(|h| std::path::Path::new(&h).join(".gitconfig").exists());
-    if !own && std::env::var_os("GIT_CONFIG_GLOBAL").is_none() && git_cfg.is_file() { cmd.env("GIT_CONFIG_GLOBAL", git_cfg); }
+    if !own && !spec.is_restricted() && std::env::var_os("GIT_CONFIG_GLOBAL").is_none() && git_cfg.is_file() { cmd.env("GIT_CONFIG_GLOBAL", git_cfg); }
     crate::cli_auth::api_key::apply_env(config, &spec.cli, &mut cmd);
     if spec.cli == "claude" && spec.execution_mode == "turbo" { cmd.env("IS_SANDBOX", "1"); } // claude từ chối bỏ hỏi duyệt khi chạy root, trừ khi biết mình nằm trong container.
     #[cfg(unix)]

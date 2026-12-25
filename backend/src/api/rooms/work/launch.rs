@@ -40,7 +40,7 @@ fn prompt(job: &Job, local: &Local) -> String {
 }
 
 /// Dự án là kho git thì cho Agent làm trên worktree riêng.
-async fn is_repo(st: &AppState, workspace_id: Option<&str>) -> Result<bool, AppError> {
+pub(crate) async fn is_repo(st: &AppState, workspace_id: Option<&str>) -> Result<bool, AppError> {
     let Some(ws) = workspace_id.filter(|w| !w.is_empty() && *w != "sandbox" && *w != "__root__") else {
         return Ok(false);
     };

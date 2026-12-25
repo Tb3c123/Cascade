@@ -30,6 +30,9 @@
 .tm-block .tm-msgs { flex: none; max-height: 360px; padding: 4px 0; }
 .run-running { border-color: var(--primary); }
 .run-failed, .tm-card.run_failed { border-color: var(--danger); }
+.tm-card.peer { border-color: var(--primary); }
+.tm-peer-desc { max-height: 240px; overflow-y: auto; }
+.tm-warn { margin: 0; color: var(--warn); font-size: var(--fs-xs); }
 .tm-check { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
 .tm-skills { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .tm-skills > * { flex: none; }

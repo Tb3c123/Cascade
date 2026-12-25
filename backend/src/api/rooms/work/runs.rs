@@ -3,7 +3,7 @@ use super::super::input::{new_id, Input};
 use super::super::peer::Peer;
 use super::{launch, publish_issue, publish_run, watch};
 use crate::auth::{sha256_hex, unix_now};
-use crate::db::rooms::work::{self, agents, runs, runs::Run};
+use crate::db::rooms::work::{self, agents, peer, runs, runs::Run};
 use crate::db::rooms::{self, err};
 use crate::error::AppError;
 use crate::state::AppState;
@@ -44,14 +44,23 @@ pub async fn start(
         })
         .await?;
     let now = unix_now();
+    // Agent của máy khác không bao giờ chạy trên Host: chỉ xếp hàng chờ chủ Agent duyệt.
+    let remote = job.agent.owner_member_id != me.id;
     let mut run = Run {
         id: new_id("tr")?, issue_id, room_id, agent_id: job.agent.id.clone(), requested_by: me.id,
-        status: "running".into(), progress_json: "[]".into(), created_at: now, started_at: Some(now),
+        status: if remote { "queued" } else { "running" }.into(), progress_json: "[]".into(), created_at: now,
+        started_at: (!remote).then_some(now),
         ..Run::default()
     };
     // Giữ chỗ trước khi tạo thread để hai lần bấm không sinh hai phiên.
     let claim = run.clone();
     st.db.run(move |c| runs::insert_exclusive(c, &claim)).await?;
+    if remote {
+        let (id, hash) = (run.id.clone(), peer::issue_content_hash(&job.issue.title, &job.issue.description, &job.issue.branch));
+        st.db.run(move |c| peer::set_hash(c, &id, &hash)).await?;
+        publish_run(&st, &run);
+        return Ok((StatusCode::CREATED, Json(run)));
+    }
     let (thread, prompt) = match launch::prepare(&st, &job).await {
         Ok(v) => v,
         Err(e) => {

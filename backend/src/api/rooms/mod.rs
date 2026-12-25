@@ -1,14 +1,14 @@
 //! Route Teams Room: phía Host (cookie) và phía Peer (cookie Host hoặc Bearer, có CORS).
 mod cors;
 mod host;
-mod input;
+pub(crate) mod input;
 mod joined;
 mod members;
 mod peer;
 mod posts;
 mod snapshot;
 mod tasks;
-mod work;
+pub(crate) mod work;
 mod ws;
 
 use crate::state::AppState;
@@ -32,4 +32,5 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/:id/members/:mid", shared(delete(members::revoke)))
         .route("/ws/rooms/:id", get(ws::upgrade))
         .merge(work::routes())
+        .merge(crate::rooms::peer_runtime::routes())
 }

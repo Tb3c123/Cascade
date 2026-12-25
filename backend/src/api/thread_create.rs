@@ -19,6 +19,9 @@ pub struct CreateThreadReq {
     pub worktree: Option<bool>,
     pub kanboard_task_id: Option<i64>,
     pub kanboard_project_id: Option<i64>,
+    /// Chỉ mã máy chủ đặt được, không nhận từ REST.
+    #[serde(skip)]
+    pub is_remote_run: bool,
 }
 
 pub fn validate_mode(mode: &str) -> Result<(), AppError> {
@@ -81,6 +84,7 @@ pub async fn create_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow
         updated_at: now,
         kanboard_task_id: req.kanboard_task_id,
         kanboard_project_id: req.kanboard_project_id,
+        is_remote_run: req.is_remote_run,
     };
     crate::worktree::api::create_with(st, row, req.worktree.unwrap_or(false)).await
 }

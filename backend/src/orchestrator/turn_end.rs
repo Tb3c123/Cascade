@@ -3,6 +3,7 @@
 //! `[CASCADE_NO_REPORT]` vào tin trả lời; giao diện hiện thẻ "Chưa có báo cáo" kèm nút Viết báo cáo.
 //! Áp dụng như nhau cho cả 3 CLI vì Cascade chỉ nhìn git và thư mục `.ai/`.
 
+use crate::db::thread_repo::ThreadRow;
 use crate::runner::stream::RunChannel;
 use crate::error::AppError;
 use crate::state::AppState;
@@ -126,7 +127,7 @@ pub fn append_stopped_workers(ch: &RunChannel, text: &mut String) {
 /// Nội dung cuối cùng của tin trả lời khi lượt chạy xong bình thường.
 #[allow(clippy::too_many_arguments)]
 pub async fn complete_text(
-    st: &AppState, ch: &RunChannel, workspace_id: Option<&str>, cli: &str, msg_id: &str, run_id: &str,
+    st: &AppState, ch: &RunChannel, thread: &ThreadRow, cli: &str, msg_id: &str, run_id: &str,
     mut text: String, snap: Option<&Snapshot>, cwd: &Path,
 ) -> String {
     if let Some(q) = ch.take_question() { crate::runner::question::append_tag(&mut text, &q); }
@@ -136,7 +137,8 @@ pub async fn complete_text(
     }
     let workers = ch.snapshot_workers();
     if !workers.is_empty() { text.push_str(&format!("\n[CASCADE_WORKERS]{}[/CASCADE_WORKERS]", json!(workers))); }
-    crate::orchestrator::context_bridge::append_workspace_context(&st.config, workspace_id, cli, &text);
+    // Trả lời của Run từ máy khác không được ghi vào ngữ cảnh mà các chat tin cậy sẽ đọc.
+    if !thread.is_remote_run { crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), cli, &text); }
     if let Some(s) = snap {
         tag_if_missing(cwd, s, &mut text).await;
         if workers.is_empty() { tag_if_solo(cwd, s, &mut text).await; }
