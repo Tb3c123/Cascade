@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type CrewAction, type CrewSnapshot, approveCrew, getCrew } from "./crewApi";
 
-const POLL_MS = 3000;
+const POLL_MS = 1500;
 
 /** `crew`: undefined là đang tải, null là Thread chưa có phiên Bàn tròn. */
 export function useCrew(threadId: string | null | undefined, running: boolean) {

@@ -2,6 +2,11 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.24.2] — 25/12/2026
+- **Nâng cấp Bàn tròn (Crew): Duyệt qua Chat, Tự đồng bộ Live & Nhật ký làm việc rõ ràng:**
+  - **Backend Crew Live Bridge (`api/integrations/crew_bridge.rs`, `db/crew_repo/post.rs`, `delegate.rs`, `target_dispatch.rs`):** khi PO duyệt qua chat và Lead bắt đầu giao việc (`delegate_to_cli`) hoặc gửi `crew_send` (`assign`/`handoff`/`thinking`), phiên Bàn tròn tự chuyển từ `proposed` sang `active`; ghế tương ứng tự sáng `working`, cập nhật `thinking_summary` live theo nhịp 1.5s (hiển thị tool/suy nghĩ hiện tại), tự lọc `[CASCADE_THINKING]` và tự ghi nhật ký `Giao việc` (`assign`) / `Bàn giao` (`handoff`) vào `crew_messages` khi bắt đầu & kết thúc; bổ sung 3 integration tests (`backend/tests/crew_bridge.rs`).
+  - **Frontend Bàn tròn (`CrewPlanCard.tsx`, `CrewLogBox.tsx`, `crewLog.ts`, `useCrew.ts`):** bỏ 2 nút thừa *Duyệt & Chạy* và *Hạ về Orchestrator* (thẻ `proposed` chỉ hiện bảng đề xuất kèm gợi ý duyệt qua chat); tách riêng khối **Trạng thái ghế** và **Nhật ký làm việc** có mốc giờ VN (`HH:MM:SS`), badge phân loại (*Giao việc / Bàn giao / Sửa lỗi / Leo thang / Hoàn tất*) và bấm mở rộng xem trọn nội dung; rút ngắn nhịp poll xuống `1.5s`; bổ sung 4 unit tests (`frontend/tests/crewLog.test.mjs`, tổng 50/50 Frontend tests đạt).
+
 ## [0.24.1] — 25/12/2026
 - **Gắn sâu Project đã có vào Cascade Teams Room (`frontend/src/teams/*`, `sidebar/*`):**
   - **Mở / Tạo nhanh Teams Room từ Sidebar Project (`ProjectMenu.tsx`, `TeamsView.tsx`, `CreateRoomModal.tsx`):** thêm mục **Teams Room** trong menu `⋮` của từng Project — mở thẳng Room của Project nếu đã có, hoặc mở ngay hộp thoại Tạo Room đã điền sẵn Project và tên phòng.

@@ -1,5 +1,5 @@
 //! Internal sub-agent delegation endpoint with live SSE worker streaming.
-use super::{delegate_forward, delegate_route, delegate_usage, target_dispatch};
+use super::{crew_bridge, delegate_forward, delegate_route, delegate_usage, target_dispatch};
 use crate::db::worker_repo::find_thread_by_workspace_role;
 use crate::error::AppError;
 use crate::runner::process::{run_cli_process, StreamSignal};
@@ -76,6 +76,7 @@ async fn run_delegate(st: AppState, mut req: DelegateReq) -> Result<Json<Value>,
         c.upsert_worker(json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "status": "running", "thinking": "", "text": ""}));
     }
     emit_worker(&ch, &req, &worker_id, "started", Some(&req.prompt));
+    let seat = crew_bridge::on_delegate_start(&st, &req.thread_id, &req.role, &req.cli, &req.prompt).await;
 
     let cwd = req.cwd.as_deref().filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let spec = RunSpec {
@@ -102,7 +103,7 @@ async fn run_delegate(st: AppState, mut req: DelegateReq) -> Result<Json<Value>,
         None => { let (tx, rx) = watch::channel(false); (Some(tx), rx) }
     };
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-    let fwd = delegate_forward::spawn(sig_rx, ch.clone(), &req, &worker_id);
+    let fwd = delegate_forward::spawn(sig_rx, ch.clone(), &req, &worker_id, crew_bridge::LiveSeat::new(&st, seat.clone()));
 
     let res = run_cli_process(&st.config, &spec, cancel_rx, sig_tx).await;
     let usage = res.as_ref().ok().and_then(|out| out.usage);
@@ -115,6 +116,7 @@ async fn run_delegate(st: AppState, mut req: DelegateReq) -> Result<Json<Value>,
         Err(e) => (false, e.to_string()),
     };
     let status = if cancelled { "cancelled" } else if ok { "done" } else { "error" };
+    if let Some((sid, name)) = &seat { crew_bridge::on_delegate_finish(&st, sid, name, status, &final_text).await; }
     let worker_val = json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "status": status, "thinking": think_acc, "text": final_text});
     emit_worker(&ch, &req, &worker_id, status, (status == "error").then_some(final_text.as_str()));
     if let Some(c) = &ch {

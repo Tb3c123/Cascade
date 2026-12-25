@@ -1,4 +1,5 @@
 import type { CrewAction, CrewCliQuota, CrewSnapshot } from "./crewApi";
+import { isRunning } from "./crewLog";
 import { shortRole } from "./crewModel";
 
 interface Props {
@@ -21,10 +22,12 @@ function quotaText(q: CrewCliQuota): string {
 export function CrewPlanCard({ crew, busy, onAction }: Props) {
   const { session, members } = crew;
   if (session.status === "active") {
+    const running = members.filter((m) => isRunning(m, true)).length;
     return (
       <div className="cw-bar">
         <span title={session.title}>{session.title}</span>
-        <button type="button" className="btn sm cw-outline" disabled={busy} onClick={() => onAction("done")}>Hoàn tất phiên</button>
+        {running > 0 && <em className="cw-running">● {running} ghế đang chạy</em>}
+        <button type="button" className="btn sm cw-outline" disabled={busy} onClick={() => onAction("done")}>Đóng phiên</button>
       </div>
     );
   }
@@ -33,7 +36,7 @@ export function CrewPlanCard({ crew, busy, onAction }: Props) {
   const hasWarn = quotas.some((q) => q.over_threshold || q.cooldown_until !== null);
   return (
     <section className="cw-plan" aria-label="Kế hoạch phân bổ">
-      <span className="cw-tag">Kế hoạch phân bổ · chờ duyệt</span>
+      <span className="cw-tag">Đề xuất phân bổ · chờ duyệt qua chat</span>
       <h3>{session.title}</h3>
       {session.reason && <p>{session.reason}</p>}
       <div className="cw-quotalist">
@@ -44,7 +47,7 @@ export function CrewPlanCard({ crew, busy, onAction }: Props) {
           </span>
         ))}
       </div>
-      {hasWarn && <p className="cw-quotanote">CLI sắp chạm ngưỡng xoay hoặc đang cooldown: cân nhắc đổi CLI hoặc hạ về Orchestrator.</p>}
+      {hasWarn && <p className="cw-quotanote">CLI sắp chạm ngưỡng xoay hoặc đang cooldown: cân nhắc nhắn trong chat để đổi CLI hoặc làm theo cách khác.</p>}
       <div className="cw-tablewrap">
         <table>
           <thead>
@@ -62,10 +65,7 @@ export function CrewPlanCard({ crew, busy, onAction }: Props) {
           </tbody>
         </table>
       </div>
-      <div className="cw-actions">
-        <button type="button" className="btn sm primary" disabled={busy} onClick={() => onAction("approve")}>Duyệt &amp; Chạy</button>
-        <button type="button" className="btn sm cw-outline" disabled={busy} onClick={() => onAction("cancel")}>Hạ về Orchestrator</button>
-      </div>
+      <p className="cw-hint">Trả lời trong khung chat để duyệt (vd: “duyệt”), điều chỉnh ghế hoặc yêu cầu làm cách khác.</p>
     </section>
   );
 }
