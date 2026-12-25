@@ -16,7 +16,9 @@ from datetime import datetime, timedelta, timezone
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend/scripts"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cli_gate
+import fast_build
 import release_notes
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -75,11 +77,18 @@ def cleanup_docker():
     log(f"dọn Docker xong (giữ cache {KEEP_BUILD_CACHE}, {KEEP_ROLLBACKS} tag rollback)")
 
 def build():
-    """Build image từ mã hiện tại trước khi chờ rảnh (docker CLI tĩnh chưa có buildx)."""
+    """Ưu tiên build incremental (fast_build), tự lùi về full docker build khi cần."""
+    ok, detail = fast_build.try_fast_build(ROOT)
+    if ok:
+        log(f"fast build image cascade-app:latest xong ({detail})")
+        cleanup_docker()
+        return True
+    log(f"chuyển sang full docker build ({detail})")
     out = subprocess.run(["docker", "build", "-t", "cascade-app:latest", str(ROOT)], capture_output=True, text=True, check=False)
     if out.returncode != 0:
         log(f"LỖI build image (mã {out.returncode}): {(out.stdout + out.stderr).strip()[-300:]}")
         return False
+    fast_build.save_dockerfile_hash(ROOT)
     log("build image cascade-app:latest xong")
     cleanup_docker()
     return True

@@ -1,4 +1,6 @@
 .git
+.ai
+.cache
 .state
 frontend/node_modules
 frontend/dist

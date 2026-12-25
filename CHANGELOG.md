@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.21.8] — 25/12/2026
+- **Tối ưu thời gian build & deploy Cascade:**
+  - `.dockerignore`: bổ sung `.cache` và `.ai` để không đẩy hàng trăm MB tệp tạm vào Docker build context.
+  - `backend/Cargo.toml` & `Dockerfile`: chuyển `lto = "thin"`, `codegen-units = 4` (tận dụng 4 nhân N200) và tách bước cache dependency Rust trong `backend-builder`.
+  - `scripts/fast_build.py` & `scripts/deploy_when_idle.py`: thêm luồng build incremental trên NAS (cache `.cache/release-target` + `.cache/cargo-registry` với `cascade-rust-dev:git`, build frontend ra `.cache/deploy-stage/static`, đóng gói layer mỏng lên `cascade-app:latest`), tự lùi về full `docker build` khi `Dockerfile` thay đổi.
+
 ## [0.21.7] — 25/12/2026
 - **Sửa lỗi mất tin nhắn mới nhất khi hội thoại vượt quá 100 tin:** `settings_repo::list_messages` & `thread_actions::list_messages` khi không truyền `cursor` (mở chat mặc định) nay truy vấn `N` tin **mới nhất** (`ORDER BY seq DESC LIMIT N+1` rồi đảo về `seq ASC`, cắt phần dư cũ nhất ở đầu) thay vì lấy 100 tin cũ nhất (`seq 1..100`) làm ẩn các tin từ `seq 101` trở đi (như thread `[Wedding] Lead` có 108 tin); bổ sung test `message_pagination.rs`.
 

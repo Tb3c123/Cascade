@@ -8,8 +8,11 @@ RUN CASCADE_DIST_DIR=/app/static npm run build
 FROM rust:1.85-slim-bookworm AS backend-builder
 WORKDIR /src/backend
 COPY backend/Cargo.toml ./
+RUN mkdir -p src && printf 'fn main() {}\n' > src/main.rs && printf '' > src/lib.rs && \
+    CARGO_TARGET_DIR=/tmp/cargo-target cargo build --release --bin cascade-server && \
+    rm -rf src
 COPY backend/src ./src
-RUN mkdir -p /app && \
+RUN mkdir -p /app && touch src/main.rs src/lib.rs && \
     CARGO_TARGET_DIR=/tmp/cargo-target cargo build --release --bin cascade-server && \
     cp /tmp/cargo-target/release/cascade-server /app/cascade-server
 
