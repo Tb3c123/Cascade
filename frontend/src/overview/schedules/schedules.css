@@ -1,0 +1,24 @@
+/* Cascade — Tab Quản trị "Lịch chạy" (Unified Scheduler). */
+.sch-page { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; width: 100%; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.sch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sch-bar .spacer { flex: 1; }
+.sch-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sch-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.sch-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.sch-info { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.sch-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 6px; vertical-align: middle; }
+.sch-badge { display: inline-block; padding: 1px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-2); font-size: var(--fs-xs); white-space: nowrap; }
+.sch-badge.ok { border-color: color-mix(in srgb, var(--ok) 50%, transparent); color: var(--ok); }
+.sch-badge.pri { border-color: color-mix(in srgb, var(--accent, #2B7DE9) 50%, transparent); color: var(--accent, #2B7DE9); }
+.sch-badge.err { border-color: color-mix(in srgb, var(--danger) 50%, transparent); color: var(--danger); }
+.sch-meta { margin-top: 4px; color: var(--text-3); font-size: var(--fs-xs); }
+.sch-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sch-actions .btn.pri { border-color: var(--accent, #2B7DE9); color: var(--accent, #2B7DE9); }
+.sch-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.sch-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); }
+.sch-field.full { grid-column: 1 / -1; }
+.sch-field input, .sch-field select, .sch-field textarea { width: 100%; padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font-size: var(--fs-sm); font-family: inherit; }
+.sch-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sch-preset { padding: 2px 8px; border: 1px solid var(--border); border-radius: 99px; background: var(--hover); color: var(--text-2); font-size: var(--fs-xs); cursor: pointer; }
+.sch-runs { border-top: 1px solid var(--border); padding-top: 8px; display: grid; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); }
+.sch-run { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }

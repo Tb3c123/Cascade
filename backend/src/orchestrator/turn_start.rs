@@ -1,0 +1,96 @@
+//! Mở một lượt chạy trên thread: chọn CLI, lưu tin nhắn, chạy nền. Dùng chung cho khung chat và lịch chạy.
+use crate::auth::{random_hex, unix_now};
+use crate::db::{run_repo, settings_repo, thread_repo};
+use crate::error::AppError;
+use crate::orchestrator::failover::{spawn_turn, TurnJob};
+use crate::orchestrator::router::{plan_route, RouteRequest};
+use crate::orchestrator::settings::load_settings;
+use crate::runner::stream::RunChannel;
+use crate::state::AppState;
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+#[derive(Default, Deserialize)]
+pub struct TurnReq {
+    pub content: String,
+    pub cli: Option<String>,
+    pub model: Option<String>,
+    pub effort: Option<String>,
+    pub tier: Option<String>,
+    pub auto_failover: Option<bool>,
+    pub attachment_ids: Option<Vec<String>>,
+    /// Chỉ lịch chạy đặt: ép chế độ của lịch và chọn model theo tier thay vì model ghim ở thread.
+    #[serde(skip)]
+    pub scheduled_mode: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct StartedTurn {
+    pub run_id: String,
+    pub message_id: String,
+    pub cli: String,
+    pub model: String,
+    pub effort: String,
+    #[serde(skip)]
+    pub ch: Arc<RunChannel>,
+}
+
+fn filled(s: &str) -> Option<&str> {
+    (!s.trim().is_empty()).then_some(s)
+}
+
+pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<StartedTurn, AppError> {
+    let content = req.content.trim().to_string();
+    if content.is_empty() {
+        return Err(AppError::BadRequest("Nội dung tin nhắn không được trống.".into()));
+    }
+    let tid = id.clone();
+    let (mut thread, settings) = st.db.run(move |conn| {
+        let t = thread_repo::get_thread(conn, &tid)?
+            .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
+        let s = load_settings(conn)?;
+        Ok((t, s))
+    }).await?;
+    let pinned = req.scheduled_mode.is_none();
+    if let Some(mode) = req.scheduled_mode { thread.execution_mode = mode; }
+    if thread.execution_mode == "request" {
+        return Err(AppError::NotImplemented("Chế độ request 2 chiều chưa mở ở MVP.".into()));
+    }
+    let quotas = st.quota.get_all(&st.db, &st.config, false).await.unwrap_or_default();
+    let req_cli = req.cli.as_deref().unwrap_or(&thread.preferred_cli);
+    let req_tier = req.tier.as_deref().unwrap_or(&thread.preferred_tier);
+    if !matches!(req_cli, "auto" | "agy" | "claude" | "codex") {
+        return Err(AppError::BadRequest(format!("CLI không hợp lệ: {req_cli}")));
+    }
+    let req_model = req.model.as_deref().and_then(filled).or(filled(&thread.preferred_model).filter(|_| pinned));
+    let req_effort = req.effort.as_deref().and_then(filled).or(filled(&thread.preferred_effort).filter(|_| pinned));
+    let candidates = crate::cli_auth::keep_logged_in(&st.config, req_cli, plan_route(&settings, &quotas, &RouteRequest {
+        cli: req_cli, model: req_model, effort: req_effort,
+        tier: req_tier, agent_role: &thread.agent_role,
+        auto_failover: req.auto_failover.unwrap_or(true), now: unix_now(), task_group: None,
+    })).await?;
+    let first = candidates.first().cloned().ok_or_else(|| AppError::TooManyRequests {
+        retry_after: 60, message: "Tất cả CLI đều đang trong thời gian chờ cooldown.".into(),
+    })?;
+    let run_id = format!("run_{}", random_hex::<8>()?);
+    let (tid, rid, c_save, cli_first) = (id.clone(), run_id.clone(), content.clone(), first.cli.clone());
+    let att_ids = req.attachment_ids.unwrap_or_default();
+    let _ticket = st.rollovers.acquire(&id)?; // không gửi chen vào lúc đang nén hoặc tạo chat mới
+    let (msg_id, asst_seq, atts) = st.db.run(move |conn| {
+        let (user_seq, msg_id, asst_seq) = run_repo::begin_turn(conn, &tid, &rid, &c_save, &cli_first, unix_now())?;
+        let atts = if att_ids.is_empty() { Vec::new() } else {
+            settings_repo::link_attachments(conn, &tid, user_seq, &att_ids)?
+        };
+        Ok((msg_id, asst_seq, atts))
+    }).await?;
+    let user_prompt = content + &settings_repo::format_attachment_prompt(&st.config.attachments_dir(), &atts);
+    let ch = st.runs.create(&run_id, &id);
+    let started = StartedTurn {
+        run_id: run_id.clone(), message_id: msg_id.clone(),
+        cli: first.cli, model: first.model, effort: first.effort, ch: Arc::clone(&ch),
+    };
+    spawn_turn(st, TurnJob {
+        thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg: settings.context_guard, ch,
+    });
+    Ok(started)
+}

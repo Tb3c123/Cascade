@@ -35,7 +35,7 @@ pub struct StatusReq {
     thread_id: String,
 }
 
-fn check(st: &AppState, headers: &HeaderMap) -> Result<(), AppError> {
+pub(super) fn check(st: &AppState, headers: &HeaderMap) -> Result<(), AppError> {
     let tok = headers.get("x-internal-token").and_then(|v| v.to_str().ok()).unwrap_or("");
     if tok != st.internal_token {
         return Err(AppError::Unauthorized("Invalid internal token".into()));

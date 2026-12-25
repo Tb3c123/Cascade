@@ -47,6 +47,7 @@ class ContextMcpTest(unittest.TestCase):
         names = [t["name"] for t in r[1]["result"]["tools"]]
         self.assertEqual(names, ["get_workspace_context", "get_thread_handoff", "save_handoff_note",
                                  "save_workspace_context", "get_cli_budget", "delegate_to_cli", "wait_delegate", "cascade_ask_question",
+                                 "schedule_create", "schedule_list", "schedule_manage",
                                  "crew_propose", "crew_send", "crew_status"])
 
     def test_delegate_schema_supports_target_dispatch(self):

@@ -5,6 +5,7 @@ use crate::db::Db;
 use crate::orchestrator::rollover_guard::RolloverLocks;
 use crate::quota::collector::QuotaCollector;
 use crate::runner::stream::RunHub;
+use crate::scheduler::RunningSchedules;
 use crate::workspace::models::ModelCache;
 use std::process::Command;
 use std::sync::Arc;
@@ -19,6 +20,7 @@ pub struct AppState {
     pub quota: Arc<QuotaCollector>,
     pub bwrap_ready: bool,
     pub rollovers: RolloverLocks,
+    pub schedules: RunningSchedules,
     pub internal_token: String,
 }
 
@@ -36,6 +38,7 @@ impl AppState {
             quota: Arc::new(QuotaCollector::new()),
             bwrap_ready,
             rollovers: RolloverLocks::default(),
+            schedules: RunningSchedules::default(),
             internal_token,
         }
     }

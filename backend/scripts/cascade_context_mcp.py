@@ -7,6 +7,7 @@ import sys
 
 from cascade_crew_mcp import CREW_CALLS, CREW_TOOLS
 from cascade_delegate_mcp import post_internal, start_delegate, wait_delegate
+from cascade_schedule_mcp import SCHEDULE_CALLS, SCHEDULE_TOOLS
 
 E = lambda k, d=None: os.environ.get(k) or d
 CAP, WS_MAX_BYTES, NOTE_MAX_BYTES = 4000, 8192, 4096
@@ -31,7 +32,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]}},
     {"name": "cascade_ask_question", "description": "Hiển thị QuestionCard trắc nghiệm trên UI Cascade cho cả agy/claude/codex rồi kết thúc lượt chờ người dùng chọn.",
      "inputSchema": {"type": "object", "required": ["questions"], "properties": {"questions": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["question", "options"], "properties": {"question": {"type": "string"}, "header": {"type": "string"}, "multiSelect": {"type": "boolean"},
-             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *CREW_TOOLS]
+             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *SCHEDULE_TOOLS, *CREW_TOOLS]
 
 def read_file(path, limit=CAP, tail=False):
     try:
@@ -118,7 +119,7 @@ def call(name, args):
     fn = {"get_workspace_context": lambda _: workspace_context(), "get_thread_handoff": lambda _: thread_handoff(),
           "save_handoff_note": save_note, "save_workspace_context": save_ws_ctx,
           "get_cli_budget": cli_budget_tool, "delegate_to_cli": delegate_cli, "wait_delegate": lambda a: wait_delegate(a.get("job_id", "")),
-          "cascade_ask_question": ask_question_tool, **CREW_CALLS}.get(name)
+          "cascade_ask_question": ask_question_tool, **CREW_CALLS, **SCHEDULE_CALLS}.get(name)
     if not fn: raise KeyError(name)
     return fn(args)
 def handle(req):
@@ -144,7 +145,6 @@ def main():
             continue
         res = handle(req)
         msg = {"jsonrpc": "2.0", "id": req["id"], **({"result": res} if res is not None else {"error": {"code": -32601, "message": "Method not found"}})}
-        sys.stdout.write(json.dumps(msg, ensure_ascii=False) + "\n")
-        sys.stdout.flush()
+        print(json.dumps(msg, ensure_ascii=False), flush=True)
 if __name__ == "__main__":
     main()

@@ -9,6 +9,7 @@ pub mod quota_routes;
 pub mod settings_routes;
 pub mod static_files;
 pub mod thread_actions;
+pub mod thread_create;
 pub mod thread_routes;
 pub mod update_routes;
 
@@ -67,6 +68,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/threads/:id/merge", post(crate::worktree::api::merge_thread))
         .merge(integrations::crew_routes::routes())
         .merge(integrations::share::routes())
+        .merge(integrations::schedules::routes())
         .route("/api/quota", get(quota_routes::get_quota))
         .route("/api/quota/refresh", post(quota_routes::refresh_quota))
         .route("/api/quota/usage", get(quota_routes::get_usage))

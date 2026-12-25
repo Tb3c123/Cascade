@@ -1,8 +1,11 @@
 //! Idempotent SQLite DDL for auth, threads, native sessions, usage, and orchestrator.
 use crate::error::AppError;
 use rusqlite::Connection;
+mod columns;
 mod crew;
+mod schedules;
 mod shares;
+use columns::ensure_column;
 const CORE_DDL: &str = "
 CREATE TABLE IF NOT EXISTS auth_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -135,17 +138,6 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     crate::storage::linked_ws::init(conn)?;
     crew::init(conn)?;
     shares::init(conn)?;
+    schedules::init(conn)?;
     crate::db::ledger_repo::init(conn)
-}
-
-fn ensure_column(conn: &Connection, table: &str, column: &str, ty: &str) -> Result<(), AppError> {
-    let migrate = || -> rusqlite::Result<()> {
-        let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
-        let columns = stmt.query_map([], |r| r.get::<_, String>(1))?;
-        for name in columns {
-            if name? == column { return Ok(()); }
-        }
-        conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {ty}"))
-    };
-    migrate().map_err(|e| AppError::Internal(format!("migrate {table}.{column}: {e}")))
 }

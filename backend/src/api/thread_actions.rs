@@ -1,6 +1,6 @@
 //! Thread updates, safe deletion, message pagination, and native session attach.
 
-use crate::api::thread_routes::{validate_cli_pref, validate_mode};
+use crate::api::thread_create::{validate_cli_pref, validate_mode};
 use crate::auth::middleware::AuthSession;
 use crate::auth::unix_now;
 use crate::db::{cli_session_repo, settings_repo, thread_repo::{self, ThreadRow}};

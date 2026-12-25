@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.22.0] — 25/12/2026
+- **Cascade Unified Scheduler cho cả 3 CLI (`agy`, `claude`, `codex`):**
+  - **Backend Engine & API:** thêm bảng `schedules` và `schedule_runs` (`db/schema/schedules.rs`), parser cron 5 trường theo giờ VN UTC+7 (`scheduler/cron.rs`), vòng lặp nền 30 giây (`scheduler/worker.rs`) chống chạy chồng (`skip_if_running`), tự tạm dừng sau 3 lỗi liên tiếp, hỗ trợ chế độ tạo Thread mới (`new`) hoặc nối tiếp Thread cố định (`reuse`) và xoay vòng quota `auto`/failover 429; bổ sung REST API `/api/schedules*` và internal routes `/internal/schedules/*` (`api/integrations/schedules.rs`).
+  - **MCP Tools cho 3 CLI:** thêm `cascade_schedule_mcp.py` (3 tool `schedule_create`, `schedule_list`, `schedule_manage` gắn vào `cascade_context_mcp.py`) kèm ràng buộc không vượt quyền `execution_mode` của chat gọi và hướng dẫn trong `session/header.rs`.
+  - **UI Quản trị Lịch chạy:** thêm tab thứ 5 **Lịch chạy** trong `AdminView` (`SchedulesPage.tsx`, `ScheduleForm.tsx`, `schedules.css`) với preset cron nhanh, Bật/Tắt, Chạy ngay, Sửa/Xóa và lịch sử chạy kèm nút mở thẳng Thread kết quả.
+
 ## [0.21.8] — 25/12/2026
 - **Tối ưu thời gian build & deploy Cascade:**
   - `.dockerignore`: bổ sung `.cache` và `.ai` để không đẩy hàng trăm MB tệp tạm vào Docker build context.

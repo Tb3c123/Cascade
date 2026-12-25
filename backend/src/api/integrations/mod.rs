@@ -14,6 +14,7 @@ pub mod kit_routes;
 pub mod overview;
 pub mod question_api;
 pub mod revert;
+pub mod schedules;
 pub mod share;
 pub mod stitch;
 pub mod target_dispatch;
