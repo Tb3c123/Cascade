@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.35.0] — 28/12/2026
+- **Chọn đúng Người vs AI (`@<máy>` vs `@<máy> (AI)`), nhãn 3 mức & Nút Chuông thông báo gom chung:**
+  - **Backend (`db/schema/rooms_notifications.rs`, `db/rooms/notifications*.rs`, `api/rooms/notifications.rs`, `chat_poll.rs`, `posts.rs`, `failover.rs`, `peer_queue.rs`):** bảng `notifications` (giữ 500 mục, `dedupe_key`, `read_at`, dọn khi xóa thread/rời phòng); API `GET /api/notifications` (trả `unread` chính xác) & `POST /api/notifications/read` (`ids` | `up_to_id` | `thread_id` | `host_url+room_id+channel_id`, chỉ đánh dấu `issue_id = ''` khi mở kênh); thêm `target_kind` (`"human" | "ai"`), `kind: "ai"` trên tin AI, `reply_to_member_id` (máy chủ tự suy chống giả mạo), `notify_from_seq` (chống bão tin cũ khi vào/vào lại phòng); ghi `run_done`/`run_failed` trực tiếp ở `failover.rs` (bỏ qua `cancelled`).
+  - **Frontend (`NotificationBell.tsx`, `useNotifications.ts`, `useRoomNav.ts`, `lazyViews.ts`, `pingModel.ts`, `usePing.ts`, `PingBar.tsx`, `MessageItem.tsx`):** popup `@` tách rõ **`@<máy>` · Nhắn người** (Enter mặc định) và **`@<máy> (AI)` · Giao AI làm**; nhãn 3 mức chính xác phân biệt người rep (*Đã trả lời*) vs AI rep (*AI của \<máy\> đã trả lời*); nút chuông gắn ở **cả Topbar lẫn header TeamsView** (+ chấm số trên `AppRail`), gộp tin thường theo kênh, *"Đọc hết"* dùng `up_to_id`, Browser Notification trên desktop HTTPS khi ẩn tab; bấm mục nhảy thẳng đúng thread / phòng / kênh.
+  - **Kiểm thử:** `cargo test` toàn bộ backend (0 cảnh báo) + **31/31** `rooms_*` tests chạy thật với `python3`; Frontend **81/81** (`typecheck`, `knip`, `build`), Chromium Desktop & Mobile và `ui_gate.py` đều đạt.
+
 ## [0.34.0] — 28/12/2026
 - **Nhiều kênh chat chuyên biệt trong 1 Room (`team_channels`):**
   - **Backend (`db/rooms/channels.rs`, `api/rooms/channels.rs`, `rooms_chat.rs`, `posts.rs`, `snapshot.rs`, `messages.rs`):** tận dụng `team_channels` sẵn có (chỉ thêm `description`, `archived_at`, và `team_issues.channel_id` — không đổi `content_hash_v2`, không có `DELETE` kênh); `POST /channels` & `PATCH /channels/:cid` chỉ Host (lưu trữ kênh mặc định trả `409`); gỡ gộp kênh ở `messages.rs`, `posts.rs`, `snapshot.rs` (lấy `500` tin phòng + `100` tin/kênh tránh kênh ồn che kênh vắng); hàm chung `channels::resolve` rơi mềm về kênh mặc định; `features: ["attachments", "channels"]`; `@ping` và `self_claim` báo kết quả về đúng kênh gốc.

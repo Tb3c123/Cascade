@@ -19,6 +19,10 @@ const COLUMNS: &[(&str, &str, &str)] = &[
     ("team_channels", "description", "TEXT NOT NULL DEFAULT ''"),
     ("team_channels", "archived_at", "INTEGER"),
     ("team_issues", "channel_id", "TEXT NOT NULL DEFAULT ''"),
+    // Người hay AI: đích của `@ping` (`""` | `human` | `ai`). Cột `kind` đã có từ v2 (`chat` | `comment` | `ai`).
+    ("team_messages", "target_kind", "TEXT NOT NULL DEFAULT ''"),
+    // Chỉ báo chuông cho tin sau mốc này; NULL tới lần kéo đầu nên tin cũ lúc vào phòng không báo.
+    ("team_joined_rooms", "notify_from_seq", "INTEGER"),
 ];
 
 const DDL: &str = "

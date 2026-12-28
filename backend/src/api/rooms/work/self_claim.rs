@@ -52,7 +52,7 @@ async fn follow(st: AppState, me: Member, run: Run, prompt: String, issue: Issue
     };
     let req = MessageReq {
         body: headline(&issue.code, &done), branch: Some(done.branch), commit_sha: Some(done.commit_sha),
-        channel_id: Some(issue.channel_id), ..MessageReq::default()
+        channel_id: Some(issue.channel_id), kind: Some("ai".into()), ..MessageReq::default()
     };
     if let Err(e) = posts::post(&st, me, req).await {
         tracing::warn!("Không báo được kết quả vào kênh: {e}");

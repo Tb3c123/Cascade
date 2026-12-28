@@ -1,6 +1,7 @@
 /* Cascade — Teams v2: trích dẫn, trạng thái ping, tự làm và banner. */
 .tm-quote { display: flex; align-items: center; gap: 6px; margin: 2px 0; padding: 4px 8px; border-left: 3px solid var(--primary); border-radius: var(--r-sm); background: var(--hover); color: var(--text-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
-.tm-ping.working { border-color: var(--warn); color: var(--warn); }
+.tm-ping.wait { border-color: var(--warn); color: var(--warn); }
+.tm-ping.working, .tm-ai { border-color: var(--primary); color: var(--primary); }
 .tm-ping.replied { border-color: var(--ok); color: var(--ok); }
 .tm-msg-actions { margin-top: 2px; }
 .tm-msg-actions .btn { font-size: var(--fs-xs); }
@@ -11,3 +12,5 @@
 .tm-alerts > * { flex: none; }
 .tm-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .tm-alert.run_failed { border-color: var(--danger); }
+.tm-suggest.tm-targets { max-height: 224px; }
+.tm-suggest.tm-targets li { flex: none; }

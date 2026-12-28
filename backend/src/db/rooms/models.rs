@@ -55,12 +55,17 @@ pub struct Message {
     pub created_at: i64,
     /// Rỗng = tin trong kênh; khác rỗng = bình luận của Issue.
     pub issue_id: String,
+    /// `chat` = người gửi, `ai` = AI gửi, `comment` = bình luận Issue. Chỉ để hiển thị.
     pub kind: String,
     /// Số thứ tự tăng dần trong phòng, do kho cấp khi ghi.
     pub seq: i64,
     /// Khác rỗng = `@ping` đích danh một máy.
     pub target_member_id: String,
     pub reply_to_id: String,
+    /// Đích của `@ping`: rỗng, `human` (nhắn người) hoặc `ai` (giao AI làm).
+    pub target_kind: String,
+    /// Người gửi tin gốc, kho tự suy từ `reply_to_id`. Chỉ để hiển thị, không cấp quyền.
+    pub reply_to_member_id: String,
     /// Rỗng, hoặc `sent` | `acked` | `working` | `replied`.
     pub ping_status: String,
     pub commit_sha: String,

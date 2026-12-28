@@ -7,6 +7,7 @@ import type { LocalProject, RoomGroup, RoomProject } from "./roomProjects";
 // biome-ignore format: compact
 export interface TeamRoom { id: string; name: string; workspace_id: string | null; host_name: string; invite_code?: string; invite_expires_at: number; created_at: number; git_repo_url?: string; git_base_branch?: string; git_push_mode?: PushMode }
 export type PushMode = "branch" | "pr" | "local";
+export type TargetKind = "human" | "ai";
 export type PingStatus = "" | "sent" | "acked" | "working" | "replied";
 // biome-ignore format: compact
 export interface JoinedRoom { id: string; host_url: string; room_id: string; room_name: string; member_id: string; peer_token: string; display_name: string; device_label: string; local_workspace_id?: string | null; joined_at?: number }
@@ -14,7 +15,7 @@ export interface RoomChannelItem { id: string; room_id: string; name: string; cr
 // biome-ignore format: compact
 export interface RoomMember { id: string; room_id: string; display_name: string; device_label: string; role: "host" | "member"; joined_at: number; last_seen_at: number }
 // biome-ignore format: compact
-export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string; attachments?: AttachmentMeta[] }
+export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string; attachments?: AttachmentMeta[]; target_kind?: "" | TargetKind; kind?: "" | "chat" | "ai" | "comment"; reply_to_member_id?: string }
 // biome-ignore format: compact
 export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]>; projects?: RoomProject[]; features?: string[] }
 export type RoomWsEvent =
@@ -91,7 +92,7 @@ export const deleteJoined = (id: string) => apiFetch<void>(`/api/rooms/joined/${
 export const joinRoom = (t: RoomTarget, req: { invite_code: string; display_name: string; device_label: string }) =>
   peer<{ member_id: string; peer_token: string; snapshot: RoomSnapshot }>(t, "/join", "POST", req);
 export const getSnapshot = (t: RoomTarget) => peer<RoomSnapshot>(t, "/snapshot");
-export const sendMessage = (t: RoomTarget, req: { channel_id: string; body: string; report_url?: string; branch?: string; target_member_id?: string; reply_to_id?: string; attachment_ids?: string[] }) =>
+export const sendMessage = (t: RoomTarget, req: { channel_id: string; body: string; report_url?: string; branch?: string; target_member_id?: string; reply_to_id?: string; attachment_ids?: string[]; target_kind?: TargetKind }) =>
   peer<RoomMessage>(t, "/messages", "POST", req);
 
 export const createChannel = (t: RoomTarget, req: { name: string; description?: string }) => peer<RoomChannelItem>(t, "/channels", "POST", req);

@@ -9,6 +9,7 @@ pub(crate) mod input;
 mod joined;
 mod local;
 mod members;
+mod notifications;
 mod peer;
 mod ping_run;
 mod posts;
@@ -48,6 +49,8 @@ pub fn routes() -> Router<AppState> {
         // Chỉ phiên đăng nhập của máy này, không mở CORS.
         .route("/api/rooms/local/projects", put(local::put_project))
         .route("/api/rooms/local/group", put(local::put_group))
+        .route("/api/notifications", get(notifications::list))
+        .route("/api/notifications/read", post(notifications::read))
         .route("/api/rooms/:id/members/:mid", shared(delete(members::revoke)))
         .route("/ws/rooms/:id", get(ws::upgrade))
         .merge(work::routes())

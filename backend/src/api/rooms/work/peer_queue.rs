@@ -6,7 +6,7 @@ use crate::api::integrations::share::sanitize_html;
 use crate::auth::unix_now;
 use crate::db::rooms::work::artifacts::{self, NewArtifact};
 use crate::db::rooms::work::{self, agents, claim, peer, runs, runs::Run};
-use crate::db::rooms::Member;
+use crate::db::rooms::{notifications, Member};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::{Path, State};
@@ -135,6 +135,8 @@ pub async fn finish(
             run.finished_at = Some(unix_now());
             runs::save(c, &run)?;
             let issue = work::settle(c, &run)?;
+            // Lượt tự nhận (không Agent) đã báo qua tin trong kênh.
+            if !run.agent_id.is_empty() { let _ = notifications::agent_run(c, &run, &issue, &me.display_name); }
             Ok((run, issue))
         })
         .await?;

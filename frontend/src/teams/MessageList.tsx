@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import type { RoomMember, RoomMessage, RoomTarget } from "../api/rooms";
 import { MessageItem } from "./MessageItem";
+import { aiRepliedIds } from "./pingModel";
 
 interface Props {
   /** false khi danh sách đang bị ẩn (tab khác); hiện lại thì cuộn xuống cuối. */
@@ -21,11 +22,12 @@ export function MessageList({ active = true, messages, members, base, empty, onR
   // biome-ignore lint/correctness/useExhaustiveDependencies: cuộn khi có tin mới hoặc hiện lại.
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lastId, active]);
   const byId = new Map(lookup.map((m) => [m.id, m]));
+  const byAi = aiRepliedIds(lookup);
   return (
     <ul className="tm-msgs" aria-live="polite">
       {messages.length === 0 && <li className="tm-muted">{empty}</li>}
       {messages.map((m) => (
-        <MessageItem key={m.id} message={m} original={byId.get(m.reply_to_id ?? "")} members={members} base={base} onReply={onReply} actions={actions?.(m)} room={room} />
+        <MessageItem key={m.id} message={m} original={byId.get(m.reply_to_id ?? "")} members={members} base={base} onReply={onReply} actions={actions?.(m)} room={room} aiReplied={byAi.has(m.id)} />
       ))}
       <li ref={end} aria-hidden="true" />
     </ul>

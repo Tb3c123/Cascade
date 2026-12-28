@@ -1,9 +1,21 @@
 // Hàm thuần cho `@ping` đa máy, trích dẫn và lựa chọn chạy mặc định.
 import type { RunChoice } from "../api/roomV2";
-import type { PingStatus, RoomMember, RoomMessage } from "../api/rooms";
+import type { RoomMember, RoomMessage, TargetKind } from "../api/rooms";
 
-export const PING_LABEL: Record<Exclude<PingStatus, "">, string> = { sent: "Đã gửi", acked: "Đã nhận", working: "Đang làm", replied: "Đã trả lời" };
-export const pingLabel = (status?: PingStatus) => (status ? PING_LABEL[status] : "");
+export interface PingState { text: string; tone: "" | "wait" | "working" | "replied"; tip?: string }
+
+/** Nhãn 3 mức của tin có đích: nhắn người, chờ bấm chạy, AI làm / đã trả lời. `aiReplied`: có tin rep `kind = "ai"`. */
+export function pingState(m: RoomMessage, aiReplied: boolean, machine: string): PingState | null {
+  if (m.ping_status === "working") return { text: `AI của ${machine} đang làm`, tone: "working" };
+  if (m.ping_status === "replied") return { text: aiReplied ? `AI của ${machine} đã trả lời` : "Đã trả lời", tone: "replied" };
+  if (m.target_kind === "human") return { text: "Nhắn người", tone: "" };
+  if (!m.ping_status) return null;
+  return { text: "Chờ máy kia bấm chạy", tone: "wait", tip: m.ping_status === "sent" ? "Đã gửi" : "Máy đã nhận" };
+}
+
+/** ID các tin đã được AI trả lời. */
+export const aiRepliedIds = (messages: RoomMessage[]) =>
+  new Set(messages.filter((m) => m.kind === "ai" && m.reply_to_id).map((m) => m.reply_to_id));
 
 export const memberLabel = (m: RoomMember) => `${m.display_name} · ${m.device_label}`;
 
@@ -29,6 +41,13 @@ export function suggestMachines(members: RoomMember[], online: string[], selfId:
   return members.filter((m) => m.id !== selfId && memberLabel(m).toLowerCase().includes(needle))
     .sort((a, b) => Number(on.has(b.id)) - Number(on.has(a.id)));
 }
+
+export interface MentionOption { member: RoomMember; kind: TargetKind }
+/** Tên hiện sau `@`: giao AI làm thì thêm `(AI)`. */
+export const mentionName = (name: string, kind: TargetKind) => (kind === "ai" ? `${name} (AI)` : name);
+/** Mỗi máy hai lựa chọn; "Nhắn người" đứng trước để Enter không vô tình giao AI. */
+export const mentionOptions = (machines: RoomMember[]): MentionOption[] =>
+  machines.flatMap((member) => [{ member, kind: "human" as const }, { member, kind: "ai" as const }]);
 
 /** Tin ping máy này mà chưa được trả lời. */
 export const pendingPings = (messages: RoomMessage[], selfId: string) =>

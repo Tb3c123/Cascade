@@ -11,6 +11,8 @@ export function useThreadAlerts(
   activeThreadId: string | null,
   activeRunThreadId: string | null,
   threads: { id: string; title: string; updated_at: number; has_active_run?: boolean }[],
+  /** Đọc chat thì đọc luôn thông báo của chat đó (chuông). */
+  onRead?: (id: string) => void,
 ) {
   const [pinned, setPinned] = useState<Set<string>>(() => loadSet(PIN_KEY));
   const [unreadIds, setUnreadIds] = useState<Set<string>>(() => loadSet(UNREAD_KEY));
@@ -36,6 +38,7 @@ export function useThreadAlerts(
   }, []);
 
   const markRead = useCallback((id: string) => {
+    onRead?.(id);
     const cur = threadsRef.current.find((t) => t.id === id);
     readAtRef.current[id] = cur?.updated_at ?? Date.now();
     saveJson(READ_KEY, readAtRef.current);
@@ -46,7 +49,7 @@ export function useThreadAlerts(
       saveJson(UNREAD_KEY, [...next]);
       return next;
     });
-  }, []);
+  }, [onRead]);
 
   useEffect(() => {
     let mapChanged = false;
@@ -67,20 +70,13 @@ export function useThreadAlerts(
     if (mapChanged) saveJson(READ_KEY, readAtRef.current);
   }, [threads, markUnread]);
 
-  // Unread + desktop notification when a run finishes; deduped across SSE and polling sources.
+  // Unread khi lượt chạy xong; khử trùng giữa nguồn SSE và polling. Thông báo trình duyệt do chuông lo.
   const notifyDone = useCallback(
     (id: string) => {
       if (id === activeRef.current && !document.hidden) return;
       if (Date.now() - (doneAtRef.current[id] ?? 0) < 15_000) return;
       doneAtRef.current[id] = Date.now();
       markUnread(id);
-      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      const title = threadsRef.current.find((t) => t.id === id)?.title ?? "Cascade";
-      try {
-        new Notification("Cascade", { body: `${title} đã trả lời xong`, tag: `cascade-${id}` });
-      } catch {
-        /* ignore */
-      }
     },
     [markUnread],
   );

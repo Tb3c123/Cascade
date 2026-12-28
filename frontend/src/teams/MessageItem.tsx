@@ -1,30 +1,34 @@
 import type { ReactNode } from "react";
 import type { RoomMember, RoomMessage, RoomTarget } from "../api/rooms";
 import { RoomImage } from "./RoomImage";
-import { memberLabel, pingLabel, quoteText, shortSha } from "./pingModel";
+import { memberLabel, pingState, quoteText, shortSha } from "./pingModel";
 import { initial, safeLink, vnClock } from "./roomEvents";
 
 export interface MessageItemProps {
   message: RoomMessage; original?: RoomMessage; members: RoomMember[]; base: string;
   onReply?: (m: RoomMessage) => void; actions?: ReactNode;
+  /** Tin này đã có rep do AI viết. */
+  aiReplied?: boolean;
   /** Cần để tải ảnh đính kèm. */
   room?: RoomTarget;
 }
 
 /** Một tin: trích dẫn tin gốc, máy được ping, trạng thái, ảnh, nhánh, commit và nút thao tác. */
-export function MessageItem({ message: m, original, members, base, onReply, actions, room }: MessageItemProps) {
+export function MessageItem({ message: m, original, members, base, onReply, actions, room, aiReplied = false }: MessageItemProps) {
   const report = safeLink(m.report_url, base);
   const host = members.some((x) => x.id === m.member_id && x.role === "host");
   const target = members.find((x) => x.id === m.target_member_id);
+  const state = m.target_member_id ? pingState(m, aiReplied, target?.display_name ?? "máy kia") : null;
   return (
     <li className="tm-msg">
       <span className={`tm-av${host ? " host" : ""}`} aria-hidden="true">{initial(m.sender_name)}</span>
       <div>
         <div className="tm-meta">
           <b>{m.sender_name}</b><span className="tm-chip">{m.device_label}</span>
+          {m.kind === "ai" && <span className="tm-chip tm-ai">AI</span>}
           {m.target_member_id && <>
-            <span className="tm-chip tm-auto">→ @{target ? memberLabel(target) : "máy đã rời"}</span>
-            {m.ping_status && <span className={`tm-chip tm-ping ${m.ping_status}`}>{pingLabel(m.ping_status)}</span>}
+            <span className="tm-chip tm-auto">→ @{target ? memberLabel(target) : "máy đã rời"}{m.target_kind === "ai" && " (AI)"}</span>
+            {state && <span className={`tm-chip tm-ping ${state.tone}`} title={state.tip}>{state.text}</span>}
           </>}
           <time>{vnClock(m.created_at)}</time>
         </div>

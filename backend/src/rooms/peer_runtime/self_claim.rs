@@ -51,7 +51,7 @@ async fn settle(st: AppState, room: JoinedRoom, base: String, issue: Value, run:
     let field = |k: &str| issue[k].as_str().unwrap_or("");
     let body = json!({
         "channel_id": field("channel_id"), "body": watch::headline(field("code"), &done),
-        "branch": done.branch, "commit_sha": done.commit_sha,
+        "branch": done.branch, "commit_sha": done.commit_sha, "kind": "ai",
     });
     if let Ok(target) = url(&room, "messages") {
         watch::deliver(&target, &room.peer_token, body).await;

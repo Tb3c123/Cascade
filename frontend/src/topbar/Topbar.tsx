@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import type { CliName, CliPref, CliQuotaView, ExecutionMode } from "../api";
 import { IconAlert, IconBolt, IconEdit, IconLock, IconMenu, IconMoon, IconSun } from "../shared/icons";
 import { formatModeTooltip, getMode } from "../shared/modeFlags";
@@ -32,6 +32,7 @@ export interface TopbarProps {
   onOpenCrew: () => void;
   onToggleTheme: () => void;
   onRefreshQuota: () => Promise<void>;
+  bell: ReactNode;
 }
 
 const MODE_ICONS = { lock: IconLock, edit: IconEdit, bolt: IconBolt, alert: IconAlert } as const;
@@ -98,6 +99,7 @@ export function Topbar(p: TopbarProps) {
         ))}
         {openCli && <CliBox focus={openCli} quotas={p.quotas} auth={auth} updates={updates} onRefreshQuota={p.onRefreshQuota} onClose={close} />}
       </div>
+      {p.bell}
       <button
         type="button"
         id="overview-toggle"

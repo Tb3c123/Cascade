@@ -1,7 +1,7 @@
 //! Kéo bù tin theo `after_seq` và cập nhật trạng thái `@ping`.
 use super::input::Input;
 use super::peer::Peer;
-use crate::db::rooms::{self, messages, Message};
+use crate::db::rooms::{self, channels, messages, Message};
 use crate::error::AppError;
 use crate::rooms::git_target::GitTarget;
 use crate::state::AppState;
@@ -32,6 +32,8 @@ pub async fn list(State(st): State<AppState>, Peer(me): Peer, Query(q): Query<Li
                 "messages": messages::after(c, &me.room_id, after, limit)?,
                 "latest_seq": messages::latest_seq(c, &me.room_id)?,
                 "git": git,
+                // Máy Member cần tên kênh để đặt tiêu đề chuông.
+                "channels": channels::list_for(c, &me.room_id)?,
             }))
         })
         .await?;

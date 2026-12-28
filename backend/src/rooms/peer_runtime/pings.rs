@@ -101,6 +101,7 @@ async fn settle(st: AppState, room: JoinedRoom, msg_id: String, channel: String,
     let done = watch::drive(st.clone(), Link { base: String::new(), token: String::new(), run }).await;
     let mut body = json!({
         "channel_id": channel, "body": watch::headline("Ping", &done), "branch": done.branch, "commit_sha": done.commit_sha,
+        "kind": "ai",
     });
     if done.completed {
         body["reply_to_id"] = json!(msg_id);

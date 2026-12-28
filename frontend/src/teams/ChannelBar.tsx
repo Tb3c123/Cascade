@@ -29,7 +29,7 @@ export function ChannelBar({ room, channels, visible, currentId, badges, host, o
         <div ref={list} className="tm-chanlist" role="group" aria-label="Kênh chat">
           {visible.map((c) => (
             <button type="button" key={c.id} className={`tm-chan${c.archived_at ? " off" : ""}`} aria-pressed={c.id === currentId}
-              title={c.archived_at ? "Đã lưu trữ, còn @ping chờ trả lời" : c.description || undefined} onClick={() => onPick(c.id)}>
+              title={c.archived_at ? "Đã lưu trữ" : c.description || undefined} onClick={() => onPick(c.id)}>
               <span className="tm-channame">{channelLabel(c.name)}</span>
               {!!badges[c.id] && <span className="tm-badge" title="@ping đang chờ">{badges[c.id]}</span>}
             </button>

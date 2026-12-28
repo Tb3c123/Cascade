@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { type LocalProject, type RoomGroup, groupLabelOf } from "../api/roomProjects";
 import { type JoinedRoom, type RoomTarget, type TeamRoom, deleteJoined, deleteRoom, errorText, listRooms } from "../api/rooms";
 import type { WorkspaceInfo } from "../api/types";
+import type { Viewing } from "../notifications/notificationModel";
 import { IconX } from "../shared/icons";
+import type { RoomRequest } from "../useRoomNav";
 import { CreateRoomModal } from "./CreateRoomModal";
 import { JoinRoomModal } from "./JoinRoomModal";
 import { RoomPanel } from "./RoomPanel";
-import { roomForWorkspace } from "./roomTools";
+import { useRoomRequest } from "./useRoomRequest";
 import "./teams.css";
 import "./teamsChannels.css";
 import "./teamsChat.css";
@@ -18,22 +20,22 @@ import "./teamsTabs.css";
 
 export interface RoomEntry extends RoomTarget { key: string; name: string; joinedId?: string; memberId?: string; localWorkspaceId?: string | null }
 
-/** Yêu cầu mở phòng của một Project; `nonce` để bấm lại vẫn kích hoạt. */
-export interface RoomRequest { workspaceId: string; nonce: number }
-
 const hosted = (r: TeamRoom): RoomEntry => ({ key: `h:${r.id}`, name: r.name, roomId: r.id, hostUrl: "", token: "", localWorkspaceId: r.workspace_id });
 const joined = (j: JoinedRoom): RoomEntry => ({ key: `j:${j.id}`, name: j.room_name, roomId: j.room_id, hostUrl: j.host_url, token: j.peer_token, joinedId: j.id, memberId: j.member_id, localWorkspaceId: j.local_workspace_id });
 
-interface Props { workspaces: WorkspaceInfo[]; request?: RoomRequest | null; onClose: () => void; onOpenThread: (id: string) => void }
+interface Props {
+  workspaces: WorkspaceInfo[]; request?: RoomRequest | null; onClose: () => void; onOpenThread: (id: string) => void;
+  /** Chuông thông báo (Topbar bị che khi mở Teams) và nơi báo kênh đang xem. */
+  bell: ReactNode; onView: (room: Viewing["room"]) => void;
+}
 
-export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props) {
+export function TeamsView({ workspaces, request, onClose, onOpenThread, bell, onView }: Props) {
   const [rooms, setRooms] = useState<RoomEntry[] | null>(null);
   const [groups, setGroups] = useState<RoomGroup[]>([]);
   const [localProjects, setLocalProjects] = useState<LocalProject[]>([]);
   const [selected, setSelected] = useState("");
   const [modal, setModal] = useState<"create" | "join" | null>(null);
-  const [preset, setPreset] = useState<RoomRequest | null>(null);
-  const handled = useRef(0);
+  const [preset, setPreset] = useState<{ workspaceId: string; nonce: number } | null>(null);
   const [error, setError] = useState("");
   const [sideOpen, setSideOpen] = useState(false);
   const closeModal = useCallback(() => setModal(null), []);
@@ -51,15 +53,11 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
     }
   }, []);
   useEffect(() => { void reload(); }, [reload]);
-  useEffect(() => {
-    if (!rooms || !request || handled.current === request.nonce) return;
-    handled.current = request.nonce;
-    const match = roomForWorkspace(rooms, request.workspaceId);
-    if (match) setSelected(match.key);
-    setSideOpen(false);
-    setPreset(match ? null : request);
-    setModal(match ? null : "create");
-  }, [rooms, request]);
+  const { focus, clear } = useRoomRequest(rooms, request, {
+    select: (key) => { setSelected(key); setSideOpen(false); },
+    create: (next) => { setSideOpen(false); setPreset(next); setModal(next ? "create" : null); },
+    missing: () => setError("Phòng trong thông báo không còn trên máy này."),
+  });
 
   const current = rooms?.find((r) => r.key === selected) ?? rooms?.[0];
   const remove = async (room: RoomEntry) => {
@@ -94,7 +92,7 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
         <div key={label} className="tm-list">
           <h2 className="tm-grp">{label}</h2>
           {items.map((r) => (
-            <button type="button" key={r.key} className="tm-item" aria-current={r.key === current?.key || undefined} onClick={() => { setSelected(r.key); setSideOpen(false); }}>
+            <button type="button" key={r.key} className="tm-item" aria-current={r.key === current?.key || undefined} onClick={() => { clear(); setSelected(r.key); setSideOpen(false); }}>
               {r.name}
             </button>
           ))}
@@ -113,10 +111,11 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
             <span>{current.name}</span><span aria-hidden="true">▾</span>
           </button>
         )}
+        {bell}
         <button type="button" className="btn icon ghost tm-end" aria-label="Đóng Teams Room" onClick={onClose}><IconX /></button>
       </header>
       {error && <p role="alert" className="tm-error">{error}</p>}
-      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} localProjects={localProjects} groupLabel={groupLabelOf(groups, current.hostUrl, current.roomId)} onLocalChange={() => void reload()} picker={picker} sideOpen={sideOpen} onRemove={() => void remove(current)} onOpenThread={onOpenThread} /> : (
+      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} localProjects={localProjects} groupLabel={groupLabelOf(groups, current.hostUrl, current.roomId)} onLocalChange={() => void reload()} picker={picker} sideOpen={sideOpen} onRemove={() => void remove(current)} onOpenThread={onOpenThread} focus={focus?.key === current.key ? focus : null} onView={onView} /> : (
         <div className="tm-empty">
           {rooms ? <p role="status">Chưa có phòng nào. Tạo phòng để làm Host, hoặc tham gia bằng địa chỉ và mã mời.</p> : !error && <p role="status">Đang tải danh sách phòng…</p>}
           {picker}

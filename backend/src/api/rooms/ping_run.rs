@@ -41,6 +41,7 @@ async fn settle(st: AppState, me: Member, ping: Message, run: Started) {
     let req = MessageReq {
         body: watch::headline("Ping", &done), branch: Some(done.branch.clone()), commit_sha: Some(done.commit_sha.clone()),
         channel_id: Some(ping.channel_id.clone()), reply_to_id: done.completed.then(|| ping.id.clone()),
+        kind: Some("ai".into()),
         ..MessageReq::default()
     };
     let posted = posts::post(&st, me, req).await;

@@ -44,12 +44,19 @@ pub fn set_last_seen_seq(conn: &Connection, id: &str, seq: i64) -> Result<(), Ap
     Ok(())
 }
 
+/// Mốc bắt đầu báo chuông; chưa có thì lấy `latest` là tin mới nhất Host đang giữ.
+pub fn notify_from(conn: &Connection, id: &str, latest: i64) -> Result<i64, AppError> {
+    let sql = "UPDATE team_joined_rooms SET notify_from_seq = COALESCE(notify_from_seq, ?2) WHERE id = ?1 RETURNING notify_from_seq";
+    conn.query_row(sql, params![id, latest], |r| r.get(0)).map_err(err)
+}
+
 /// Rời phòng: dọn luôn map dự án và nhãn nhóm. Tham gia lại (`save`) thì vẫn giữ.
 pub fn delete(conn: &Connection, id: &str) -> Result<bool, AppError> {
     let sql = "SELECT host_url, room_id FROM team_joined_rooms WHERE id = ?1";
     let found = conn.query_row(sql, [id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).optional().map_err(err)?;
     if let Some((host_url, room_id)) = found {
         super::local::forget_room(conn, &host_url, &room_id)?;
+        super::notifications::delete_for_room(conn, &host_url, &room_id)?;
     }
     Ok(conn.execute("DELETE FROM team_joined_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
 }

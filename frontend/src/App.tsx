@@ -1,14 +1,13 @@
-import { type CSSProperties, Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { type CSSProperties, Suspense, useCallback, useEffect, useState } from "react";
 import { attachSession, createWorkspace, updateWorkspaceFolder } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
 import { composerProps } from "./composer/composerProps";
 import { useChatStream } from "./chat/useChatStream";
 import { KanboardView } from "./kanboard/KanboardView";
+import { AdminView, OverviewHost, TeamsView } from "./lazyViews";
+import { NotificationBell, useNotifications } from "./notifications";
 import { useAutoOpenArtifact } from "./overview/useAutoOpenArtifact";
-const OverviewHost = lazy(() => import("./overview").then((m) => ({ default: m.OverviewHost })));
-const AdminView = lazy(() => import("./admin/AdminView").then((m) => ({ default: m.AdminView })));
-const TeamsView = lazy(() => import("./teams/TeamsView").then((m) => ({ default: m.TeamsView })));
 import { getStored } from "./shared/hooks/alertStorage";
 import { BwrapBanner, ErrorToast } from "./shared/AppNotices";
 import { useIdeShortcuts } from "./shared/hooks/useIdeShortcuts";
@@ -21,6 +20,7 @@ import { Topbar } from "./topbar/Topbar";
 import { useAppData } from "./useAppData";
 import { useKanboardRunner } from "./useKanboardRunner";
 import { useRevert } from "./useRevert";
+import { useRoomNav } from "./useRoomNav";
 import { useThreadController } from "./useThreadController";
 import { useWrapUp } from "./useWrapUp";
 
@@ -34,7 +34,6 @@ export function App() {
   const [draftInject, setDraftInject] = useState<{ key: number; text: string } | null>(null);
   const [actionError, setActionError] = useState("");
   const [crewKey, setCrewKey] = useState(0);
-  const [roomReq, setRoomReq] = useState<{ workspaceId: string; nonce: number } | null>(null);
   const openCrew = () => { setCrewKey(Date.now()); setOverviewOpen(true); };
   const onAuthenticated = useCallback(() => setAuthenticated(true), []);
   const { workersByMsg, ...chat } = useChatStream();
@@ -47,7 +46,6 @@ export function App() {
   const cli = rawCli === "auto" ? (lastCli ?? data.settings?.rotation_order[0] ?? "agy") : rawCli;
   const tier = thread?.preferred_tier ?? controller.draftTier;
   const activeId = controller.activeThreadId;
-  const alerts = useThreadAlerts(activeId, chat.activeRunThreadId, data.threads);
   const resumeId = controller.activeDetail?.active_run_id;
   const activeWsId = thread ? thread.workspace_id : controller.draftWorkspaceId;
   const activeWs = data.workspaces.find((w) => w.id === activeWsId);
@@ -61,6 +59,9 @@ export function App() {
   const inject = (text: string) => setDraftInject({ key: Date.now(), text });
   // Phải đứng sau effect loadMessages ở trên: lượt đầu của "Chạy thẻ này" gửi sau khi thread đã nạp.
   const runner = useKanboardRunner({ controller, ready, workspaces: data.workspaces, activeWsId, sendTurn: chat.sendTurn, upsert: data.upsertThread, inject, openCrew, onError: setActionError });
+  const notes = useNotifications(authenticated, runner.view === "chat" ? activeId : null);
+  const alerts = useThreadAlerts(activeId, chat.activeRunThreadId, data.threads, notes.readThread);
+  const nav = useRoomNav(runner.setView, () => setMenuOpen(false));
   const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up === true,
     upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
     inject, onError: setActionError, refreshSessions: controller.refreshSessions });
@@ -90,11 +91,11 @@ export function App() {
     runner.setView("chat");
     void controller.selectThread(null);
   };
-  const needsBwrap = !!data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit");
+  const bell = <NotificationBell notes={notes} onOpen={(n) => nav.openNotification(n, selectThread)} />;
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
     {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}${runner.view !== "chat" ? ` view-${runner.view}` : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
-      <AppRail view={runner.view} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={() => { setMenuOpen(false); setRoomReq(null); runner.setView("teams"); }} onSettings={openAdmin} />
+      <AppRail view={runner.view} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={nav.openTeams} onSettings={openAdmin} unread={notes.unread} />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
@@ -106,11 +107,11 @@ export function App() {
         onCreateProject={async (input) => { const ws = await createWorkspace(input); data.refresh(); controller.startDraft(ws.id); }}
         onUpdateProjectFolder={async (id, path, name) => { await updateWorkspaceFolder(id, { path, name }); data.refresh(); }}
         onDeleteProject={async (id, deleteFiles) => { await controller.removeProject(id, deleteFiles, activeWsId === id); data.refresh(); }}
-        onOpenProjectRoom={(workspaceId) => { setRoomReq({ workspaceId, nonce: Date.now() }); runner.setView("teams"); }}
+        onOpenProjectRoom={nav.openProject}
         onLoggedOut={loggedOut} />
       <main className="main">
-        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} threadId={activeId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={toggleOverview} onOpenCrew={openCrew} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
-        <BwrapBanner needed={needsBwrap} />
+        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} threadId={activeId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={toggleOverview} onOpenCrew={openCrew} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} bell={bell} />
+        <BwrapBanner needed={!!data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit")} />
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
             selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
@@ -139,7 +140,7 @@ export function App() {
       </main>
       {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
         onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={openAdmin} />}
-      <Suspense fallback={null}>{runner.view === "teams" && <TeamsView workspaces={data.workspaces} request={roomReq} onClose={() => runner.setView("chat")} onOpenThread={selectThread} />}</Suspense>
+      <Suspense fallback={null}>{runner.view === "teams" && <TeamsView bell={bell} onView={notes.view} workspaces={data.workspaces} request={nav.request} onClose={() => runner.setView("chat")} onOpenThread={selectThread} />}</Suspense>
       <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} crewKey={crewKey} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => { setCrewKey(0); setOverviewOpen(false); }} onInsertPrompt={inject} />}</Suspense>
       <Suspense fallback={null}>{runner.view === "admin" && <AdminView settings={data.settings} models={data.models} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} onOpenThread={selectThread} onClose={() => runner.setView("chat")} />}</Suspense>
       <ErrorToast message={actionError || controller.error || data.error || chat.streamError} onRetry={data.error ? data.refresh : undefined}

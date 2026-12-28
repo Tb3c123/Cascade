@@ -1,5 +1,5 @@
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { type RoomMember, type RoomMessage, type RoomTarget, errorText } from "../api/rooms";
+import { type RoomMember, type RoomMessage, type RoomTarget, type TargetKind, errorText } from "../api/rooms";
 import { CommandMenu, useCommandMenu } from "./CommandMenu";
 import { ComposerChips } from "./ComposerChips";
 import { ComposerMenu, type PickedReport } from "./ComposerMenu";
@@ -9,7 +9,7 @@ import { quoteText } from "./pingModel";
 import { composing, usePing } from "./usePing";
 import { useRoomImages } from "./useRoomImages";
 
-export interface Extras { branch?: string; report_url?: string; target_member_id?: string; reply_to_id?: string; attachment_ids?: string[] }
+export interface Extras { branch?: string; report_url?: string; target_member_id?: string; reply_to_id?: string; attachment_ids?: string[]; target_kind?: TargetKind }
 
 interface Props {
   workspaceId?: string | null;
@@ -62,7 +62,7 @@ export function MessageForm({ workspaceId, placeholder, members, online, selfId,
     setError("");
     try {
       const sent = room && images.items.length > 0 ? await images.upload(room) : undefined;
-      const extras: Extras = { branch: report?.branch || undefined, report_url: report?.url, target_member_id: ping.target?.id, reply_to_id: replyTo?.id, attachment_ids: sent?.ids };
+      const extras: Extras = { branch: report?.branch || undefined, report_url: report?.url, target_member_id: ping.target?.id, target_kind: ping.target ? ping.targetKind : undefined, reply_to_id: replyTo?.id, attachment_ids: sent?.ids };
       if (command && onCreateIssue) await onCreateIssue(command.args, extras);
       else await onSend({ body: body.trim(), ...extras });
       if (sent) images.remove(sent.keys);

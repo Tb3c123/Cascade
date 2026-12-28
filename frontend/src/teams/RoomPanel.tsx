@@ -1,6 +1,7 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { LocalProject } from "../api/roomProjects";
 import type { WorkspaceInfo } from "../api/types";
+import type { Viewing } from "../notifications/notificationModel";
 import { RoomChat } from "./RoomChat";
 import { RoomNodesPane } from "./RoomNodesPane";
 import { RoomSidebar } from "./RoomSidebar";
@@ -15,17 +16,33 @@ import { usePeerInbox } from "./issues/peer/usePeerInbox";
 import { pendingPings, selfMemberId } from "./pingModel";
 import { usePingAck } from "./usePingAck";
 import { useRoom } from "./useRoom";
+import type { RoomFocus } from "./useRoomRequest";
 
 interface Props {
   room: RoomEntry; workspaces: WorkspaceInfo[]; localProjects: LocalProject[]; groupLabel: string;
   onLocalChange: () => void; picker: ReactNode; sideOpen: boolean; onRemove: () => void; onOpenThread: (id: string) => void;
+  focus: RoomFocus | null; onView: (room: Viewing["room"]) => void;
 }
 
 /** Một phòng: sidebar chọn phòng, thanh 3 tab và nội dung của tab đang chọn. */
-export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocalChange, picker, sideOpen, onRemove, onOpenThread }: Props) {
+export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocalChange, picker, sideOpen, onRemove, onOpenThread, focus, onView }: Props) {
   const { snap, live, error, apply } = useRoom(room);
   const [section, setSection] = useState<Section>("general");
   const [issueId, setIssueId] = useState("");
+  const [channelId, setChannelId] = useState("");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ chạy khi có yêu cầu mở mới.
+  useEffect(() => {
+    if (!focus) return;
+    setSection(focus.issueId ? "issues" : "general");
+    setIssueId(focus.issueId ?? "");
+  }, [focus?.nonce]);
+  // Báo cho chuông biết đang đứng ở kênh hay Issue nào.
+  useEffect(() => {
+    const at = { hostUrl: room.hostUrl, roomId: room.roomId };
+    if (section === "general" && channelId) onView({ ...at, channelId });
+    else onView(section === "issues" && issueId ? { ...at, issueId } : null);
+    return () => onView(null);
+  }, [room.hostUrl, room.roomId, section, channelId, issueId, onView]);
   const workspaceId = room.joinedId ? room.localWorkspaceId : snap?.room.workspace_id;
   const kanboardProjectId = workspaces.find((w) => w.id === workspaceId)?.kanboard_project_id ?? 0;
   const items = inboxItems(snap?.issues ?? [], snap?.runs ?? []);
@@ -62,7 +79,7 @@ export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocal
         {/* Chat luôn gắn sẵn, chỉ ẩn đi, để đổi tab không mất tin đang soạn. */}
         {snap && (
           <div id="tm-panel-general" role="tabpanel" aria-labelledby="tm-tab-general" className="tm-fill" hidden={section !== "general"}>
-            <RoomChat room={room} snap={snap} active={section === "general"} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onOpenThread={onOpenThread} />
+            <RoomChat room={room} snap={snap} active={section === "general"} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onOpenThread={onOpenThread} focus={focus} onChannel={setChannelId} />
           </div>
         )}
         {(!snap || section !== "general") && (

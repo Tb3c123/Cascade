@@ -6,6 +6,8 @@ use rusqlite::Connection;
 mod projects;
 #[path = "rooms_attachments.rs"]
 mod attachments;
+#[path = "rooms_notifications.rs"]
+mod notifications;
 
 const DDL: &str = "
 CREATE TABLE IF NOT EXISTS team_rooms (
@@ -78,5 +80,6 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     super::rooms_v2::init(conn)?;
     super::rooms_chat::init(conn)?;
     projects::init(conn)?;
-    attachments::init(conn)
+    attachments::init(conn)?;
+    notifications::init(conn)
 }

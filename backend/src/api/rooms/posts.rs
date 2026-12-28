@@ -2,7 +2,7 @@
 use super::input::{link, new_id, optional, required, Input};
 use super::peer::Peer;
 use crate::auth::unix_now;
-use crate::db::rooms::{attachments, channels, members, messages, Member, Message};
+use crate::db::rooms::{attachments, channels, members, messages, notifications, Member, Message};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::State;
@@ -21,14 +21,45 @@ pub struct MessageReq {
     pub branch: Option<String>,
     pub target_member_id: Option<String>,
     pub reply_to_id: Option<String>,
+    /// Đích của `@ping`: `human` (nhắn người) hoặc `ai` (giao AI làm).
+    pub target_kind: Option<String>,
+    /// `ai` = tin do AI gửi; chỉ để hiển thị, không cấp quyền.
+    pub kind: Option<String>,
     pub commit_sha: Option<String>,
     /// Ảnh đã tải lên qua `POST .../attachments`, tối đa 4.
     pub attachment_ids: Option<Vec<String>>,
 }
 
+fn kinds(req: &MessageReq) -> Result<(String, String), AppError> {
+    let kind = match req.kind.as_deref().unwrap_or("") {
+        "" | "chat" => "chat",
+        "ai" => "ai",
+        _ => return Err(AppError::BadRequest("Loại tin chỉ nhận rỗng hoặc ai.".into())),
+    };
+    let target = req.target_kind.as_deref().unwrap_or("");
+    if !["", "human", "ai"].contains(&target) {
+        return Err(AppError::BadRequest("Đích ping chỉ nhận human hoặc ai.".into()));
+    }
+    Ok((kind.into(), target.into()))
+}
+
+/// Máy Host báo chuông tin của máy khác.
+fn notify_host(c: &rusqlite::Connection, m: &Message) -> Result<(), AppError> {
+    let Some(host) = members::find_host(c, &m.room_id)? else { return Ok(()) };
+    let channel = channels::list_for(c, &m.room_id)?.into_iter().find(|x| x.id == m.channel_id);
+    notifications::chat(c, notifications::Chat {
+        channel_name: channel.map(|x| x.name).unwrap_or_default(),
+        host_url: String::new(), room_id: m.room_id.clone(), channel_id: m.channel_id.clone(),
+        message_id: m.id.clone(), sender_name: m.sender_name.clone(), body: m.body.clone(), from_ai: m.kind == "ai",
+        pings_me: m.target_member_id == host.id, replies_me: m.reply_to_member_id == host.id,
+    })
+}
+
 /// Ghi một tin chat chung; dùng cho cả REST và tin báo kết quả do Host tự gửi.
 pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<Message, AppError> {
     let target = optional(req.target_member_id.as_deref().unwrap_or(""), "Máy được ping", 64)?;
+    let (kind, target_kind) = kinds(&req)?;
+    let from_peer = me.role != "host";
     let images = req.attachment_ids.unwrap_or_default();
     if images.len() > 4 {
         return Err(AppError::BadRequest("Mỗi tin tối đa 4 ảnh.".into()));
@@ -46,7 +77,8 @@ pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<M
         report_url: link(req.report_url.as_deref().unwrap_or(""))?,
         branch: optional(req.branch.as_deref().unwrap_or(""), "Tên nhánh", 200)?,
         created_at: unix_now(),
-        kind: "chat".into(),
+        kind,
+        target_kind: if target.is_empty() { String::new() } else { target_kind },
         ping_status: if target.is_empty() { String::new() } else { "sent".into() },
         target_member_id: target,
         reply_to_id: optional(req.reply_to_id.as_deref().unwrap_or(""), "Tin được trả lời", 64)?,
@@ -72,6 +104,12 @@ pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<M
                 && messages::set_ping_status(&tx, &message.room_id, &message.reply_to_id, "replied")?;
             let original = answered.then(|| messages::get(&tx, &message.room_id, &message.reply_to_id)).transpose()?;
             tx.commit().map_err(failed)?;
+            // Chuông hỏng không được làm hỏng việc gửi tin.
+            if from_peer {
+                if let Err(e) = notify_host(c, &message) {
+                    tracing::warn!("Không ghi được thông báo: {e}");
+                }
+            }
             Ok((message, original))
         })
         .await?;

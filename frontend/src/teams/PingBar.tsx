@@ -1,25 +1,27 @@
-import { memberLabel } from "./pingModel";
+import { mentionName } from "./pingModel";
 import type { usePing } from "./usePing";
 
-/** Chip máy đã chọn và danh sách gợi ý; mở bằng nút `@` của ô soạn hoặc gõ `@`. */
+/** Chip đích đã chọn và danh sách gợi ý (mỗi máy: nhắn người hoặc giao AI); mở bằng nút `@` hoặc gõ `@`. */
 export function PingBar({ ping }: { ping: ReturnType<typeof usePing> }) {
-  const { target, open, options, online, pick, clear } = ping;
+  const { target, targetKind, open, options, active, online, pick, clear } = ping;
   if (!target && !open) return null;
   return (
     <div className="tm-mentions">
       {target && (
         <div className="tm-meta">
-          <span className="tm-chip tm-auto">@{target.display_name}
+          <span className="tm-chip tm-auto">@{mentionName(target.display_name, targetKind)}
             <button type="button" className="tm-x" aria-label={`Bỏ ping ${target.display_name}`} onClick={clear}>×</button>
           </span>
+          <span className="tm-muted">{targetKind === "ai" ? "Giao AI làm (máy kia vẫn phải bấm chạy)" : "Nhắn người"}</span>
         </div>
       )}
       {open && (
-        <ul className="tm-suggest" aria-label="Gợi ý máy">
-          {options.map((m) => (
-            <li key={m.id}>
-              <button type="button" onClick={() => pick(m)}>
-                <b>@{memberLabel(m)}</b> <span className="tm-muted">{online.includes(m.id) ? "Trực tuyến" : "Ngoại tuyến"}</span>
+        <ul className="tm-suggest tm-targets" aria-label="Gợi ý máy">
+          {options.map((o, i) => (
+            <li key={`${o.member.id}:${o.kind}`} ref={i === active ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
+              <button type="button" className={i === active ? "tm-active" : undefined} onClick={() => pick(o)}>
+                <b>@{mentionName(o.member.display_name, o.kind)}</b> · {o.kind === "ai" ? "Giao AI làm" : "Nhắn người"}{" "}
+                <span className="tm-muted">{o.member.device_label} · {online.includes(o.member.id) ? "Trực tuyến" : "Ngoại tuyến"}</span>
               </button>
             </li>
           ))}

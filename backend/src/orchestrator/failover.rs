@@ -130,6 +130,7 @@ async fn persist_finish(
     st.db.run(move |conn| {
         let now = unix_now();
         run_repo::finish_assistant_message(conn, &mid_s, &cli_s, &txt_s, &st_s, now)?;
+        let _ = crate::db::rooms::notifications::run_end(conn, &tid_s, &mid_s, &st_s);
         if let Some((in_t, out_t, micro)) = usage {
             usage_repo::record_usage_event(conn, &usage_repo::UsageEventInput {
                 cli: &cli_s, model: &mod_s, source: "stream", source_key: &rid_s, message_id: Some(&mid_s),

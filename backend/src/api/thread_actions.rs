@@ -97,6 +97,7 @@ pub async fn delete_thread(
         }
         let sessions = crate::db::ledger_repo::owned_sessions(conn, &id)?;
         thread_repo::delete_thread(conn, &id)?;
+        crate::db::rooms::notifications::delete_for_thread(conn, &id)?;
         Ok(sessions)
     }).await?;
     let report = if cleanup {

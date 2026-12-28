@@ -118,7 +118,10 @@ pub async fn delete_workspace(
         for tid in &tids {
             all_sess.extend(crate::db::ledger_repo::owned_sessions(conn, tid)?);
         }
-        for tid in &tids { thread_repo::delete_thread(conn, tid)?; }
+        for tid in &tids {
+            thread_repo::delete_thread(conn, tid)?;
+            crate::db::rooms::notifications::delete_for_thread(conn, tid)?;
+        }
         if is_linked { let _ = linked_ws::delete(conn, &pid); }
         Ok((tids.len(), all_sess))
     }).await?;

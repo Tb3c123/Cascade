@@ -6,6 +6,7 @@ pub mod local;
 pub mod members;
 pub mod messages;
 mod models;
+pub mod notifications;
 pub mod projects;
 pub mod work;
 
@@ -75,6 +76,7 @@ pub fn delete_room(conn: &Connection, id: &str) -> Result<bool, AppError> {
         conn.execute(sql, [id]).map_err(err)?;
     }
     local::forget_room(conn, "", id)?;
+    notifications::delete_for_room(conn, "", id)?;
     Ok(conn.execute("DELETE FROM team_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
 }
 
