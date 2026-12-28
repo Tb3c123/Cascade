@@ -10,6 +10,7 @@ import { roomForWorkspace } from "./roomTools";
 import "./teams.css";
 import "./teamsChat.css";
 import "./teamsIssues.css";
+import "./teamsNodes.css";
 import "./teamsPing.css";
 import "./teamsTabs.css";
 

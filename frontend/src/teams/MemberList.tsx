@@ -14,9 +14,9 @@ export function MemberList({ room, snap, apply }: { room: RoomEntry; snap: RoomS
     void run(async () => { await roomApi.revokeMember(room, m.id); apply({ type: "member_revoked", member_id: m.id }); });
   };
   return (
-    <section className="tm-block" aria-label="Máy Cascade đang nối">
+    <section className="tm-panel" aria-label="Máy Cascade đang nối">
       <div className="tm-sechead">
-        <h3 className="tm-grp">Máy Cascade đang nối ({snap.members.length})</h3>
+        <h3>Máy Cascade đang nối ({snap.members.length})</h3>
         {!room.joinedId && <InviteBar room={snap.room} />}
       </div>
       {error && <p role="alert" className="tm-error">{error}</p>}

@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.32.1] — 28/12/2026
+- **Thiết kế lại tab “Máy & Git” — 3 thẻ rõ ràng, 1 bộ nhãn tiếng Việt & 3 checkbox “Sau khi làm xong”:**
+  - **Tách `gitModes.ts`, `GitFields.tsx`, `ProjectForm.tsx`, `teamsNodes.css`:** nguồn duy nhất cho nhãn tiếng Việt (*Chỉ lưu trên máy* / *Lưu + Đẩy nhánh riêng* / *Lưu + Đẩy nhánh + Tạo PR*) và helper `modeFromSteps`/`stepsFromMode`; đầy đủ `<label>`, lưới `2fr 1fr` (mobile 1 cột), chiều cao đồng nhất `32px` (mobile `40px`).
+  - **3 checkbox nối tiếp “Sau khi làm xong”:** *Lưu commit trên máy* (luôn bật) · *Đẩy nhánh riêng (push)* · *Tạo Pull Request (PR)* (tự bật push khi tích); tương thích 100% backend (`local`/`branch`/`pr`).
+  - **3 thẻ `.tm-panel` rõ ràng (`--surface` trên `--bg`, viền `--border`, không cắt popup mời):** **Máy Cascade đang nối** → **Git mặc định của phòng** (luôn rõ, cảnh báo nếu để trống URL) → **Kho Git phụ / Project** (ẩn form thêm, chỉ mở khi bấm **+ Thêm Project**; hỗ trợ luôn nút **Sửa** Project, Project đã lưu trữ xếp cuối & làm mờ; Member xem dạng chữ).
+  - **Kiểm thử & ảnh thật:** giao mảng FE qua `delegate_to_cli(wait=false, scope=["frontend/"])` → `wait_delegate`; bổ sung `gitModes.test.mjs` (**68/68** Frontend tests), `typecheck`, `knip`, `biome lint src/teams`, `build` đạt; kiểm chứng ảnh Chromium Desktop (1280px, cả sáng/tối) & Mobile (390px) qua `ui_gate.py`.
+
 ## [0.32.0] — 28/12/2026
 - **Bố cục Teams Room mới — Sidebar chỉ chọn Room, 3 tab ngang bên phải:**
   - **Tách `RoomTabs.tsx` & `teamsTabs.css`:** đặt tên Room, chấm trạng thái + số máy đang nối và 3 tab ngang (`role="tablist"`, phím mũi tên trái/phải) ngay đầu khung phải; luôn hiển thị cả khi `snap` đang tải. Tránh đụng lớp `.tm-head` của `terminal.css`, vùng chạm mobile `>=40px`.

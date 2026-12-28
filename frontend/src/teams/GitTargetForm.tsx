@@ -1,47 +1,42 @@
 import { type FormEvent, useState } from "react";
-import { updateGit } from "../api/roomV2";
-import type { PushMode, RoomTarget, RoomWsEvent, TeamRoom } from "../api/rooms";
+import { type GitTargetInput, updateGit } from "../api/roomV2";
+import type { RoomTarget, RoomWsEvent, TeamRoom } from "../api/rooms";
+import { GitFields } from "./GitFields";
 import { useAction } from "./useAction";
-
-const PUSH_MODES: [PushMode, string][] = [["branch", "Tự push nhánh teams/<code>"], ["pr", "Push & tạo PR"], ["local", "Chỉ commit cục bộ"]];
 
 interface Props { target: RoomTarget; room: TeamRoom; readOnly: boolean; apply: (ev: RoomWsEvent) => void }
 
-/** Git Target của phòng: nơi các máy đẩy mã. Host sửa, Member chỉ xem. */
+/** Git mặc định của phòng: nơi các máy đẩy mã. Host sửa, Member chỉ xem. */
 export function GitTargetForm({ target, room, readOnly, apply }: Props) {
-  const [url, setUrl] = useState(room.git_repo_url ?? "");
-  const [branch, setBranch] = useState(room.git_base_branch || "main");
-  const [mode, setMode] = useState<PushMode>(room.git_push_mode || "branch");
+  const saved: GitTargetInput = {
+    git_repo_url: room.git_repo_url ?? "",
+    git_base_branch: room.git_base_branch || "main",
+    git_push_mode: room.git_push_mode || "branch",
+  };
+  const [value, setValue] = useState(saved);
   const { busy, error, run } = useAction();
+  const next: GitTargetInput = {
+    git_repo_url: value.git_repo_url.trim(),
+    git_base_branch: value.git_base_branch.trim() || "main",
+    git_push_mode: value.git_push_mode,
+  };
+  const dirty = next.git_repo_url !== saved.git_repo_url || next.git_base_branch !== saved.git_base_branch || next.git_push_mode !== saved.git_push_mode;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void run(async () => {
-      const next = await updateGit(target, { git_repo_url: url.trim(), git_base_branch: branch.trim() || "main", git_push_mode: mode });
-      apply({ type: "room_updated", room: next });
-    });
+    void run(async () => apply({ type: "room_updated", room: await updateGit(target, next) }));
   };
-  const dirty = url.trim() !== (room.git_repo_url ?? "") || branch.trim() !== (room.git_base_branch || "main") || mode !== (room.git_push_mode || "branch");
   return (
-    <form className="tm-block tm-git" onSubmit={submit} aria-label="Git Target">
-      <h3 className="tm-grp">Git Target · nơi các máy push mã sau khi làm xong</h3>
-      <div className="tm-props">
-        <label>Repo URL
-          <input value={url} readOnly={readOnly} maxLength={500} placeholder="https://github.com/to-chuc/du-an.git" onChange={(e) => setUrl(e.target.value)} />
-        </label>
-        <label>Base branch
-          <input value={branch} readOnly={readOnly} maxLength={200} placeholder="main" onChange={(e) => setBranch(e.target.value)} />
-        </label>
-        <label>Chế độ push
-          <select value={mode} disabled={readOnly} onChange={(e) => setMode(e.target.value as PushMode)}>
-            {PUSH_MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-        </label>
+    <form className="tm-panel" onSubmit={submit} aria-label="Git mặc định của phòng">
+      <div className="tm-panelhead">
+        <h3>Git mặc định của phòng</h3>
+        <p className="tm-muted">Dùng cho ping trong Chat và việc không gắn Project</p>
       </div>
+      <GitFields value={value} onChange={setValue} readOnly={readOnly} warnEmptyRepo />
       {error && <p role="alert" className="tm-error">{error}</p>}
       {readOnly ? <p className="tm-muted">Chỉ Host sửa được cấu hình này.</p> : (
-        <div className="tm-meta">
-          <button type="submit" className="btn primary" disabled={busy || !dirty}>{busy ? "Đang lưu…" : "Lưu Git Target"}</button>
-          {!dirty && <span role="status">Đang dùng cấu hình này.</span>}
+        <div className="tm-panelactions">
+          {!dirty && <span role="status" className="tm-muted">Đang dùng cấu hình này.</span>}
+          <button type="submit" className="btn primary" disabled={busy || !dirty}>{busy ? "Đang lưu…" : "Lưu cấu hình"}</button>
         </div>
       )}
     </form>

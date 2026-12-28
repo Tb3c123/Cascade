@@ -1,16 +1,17 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import {
   type LocalProject,
   type RoomProject,
-  createProject,
   deleteProject,
   mappedWorkspace,
   setLocalProject,
   updateProject,
 } from "../api/roomProjects";
-import type { PushMode, RoomWsEvent } from "../api/rooms";
+import type { RoomWsEvent } from "../api/rooms";
 import type { WorkspaceInfo } from "../api/types";
+import { ProjectForm } from "./ProjectForm";
 import type { RoomEntry } from "./TeamsView";
+import { pushModeLabel } from "./gitModes";
 import { useAction } from "./useAction";
 
 interface Props {
@@ -22,29 +23,16 @@ interface Props {
   onLocalChange: () => void;
 }
 
-/** Danh sách Project trong Room (Host quản lý Git Target, mọi máy map thư mục cục bộ). */
+/** Không trùng được với id Project (luôn có tiền tố `pj`). */
+const NEW = "new";
+
+/** Kho Git phụ theo Project (Host thêm/sửa, mọi máy gắn thư mục cục bộ). */
 export function ProjectList({ room, projects, localProjects, workspaces, apply, onLocalChange }: Props) {
-  const [name, setName] = useState("");
-  const [repo, setRepo] = useState("");
-  const [base, setBase] = useState("main");
-  const [mode, setMode] = useState<PushMode>("branch");
+  const [editing, setEditing] = useState("");
   const { busy, error, run } = useAction();
   const isHost = !room.joinedId;
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    void run(async () => {
-      const created = await createProject(room, {
-        name: name.trim(),
-        git_repo_url: repo.trim(),
-        git_base_branch: base.trim() || "main",
-        git_push_mode: mode,
-      });
-      apply({ type: "project_upserted", project: created });
-      setName("");
-      setRepo("");
-    });
-  };
+  const close = () => setEditing("");
+  const sorted = [...projects].sort((a, b) => Number(!!a.archived_at) - Number(!!b.archived_at));
 
   const mapLocal = (projectId: string, workspaceId: string) =>
     void run(async () => {
@@ -73,50 +61,50 @@ export function ProjectList({ room, projects, localProjects, workspaces, apply, 
   };
 
   return (
-    <section className="tm-block" aria-label="Project trong phòng">
-      <h2 className="tm-grp">Project trong phòng ({projects.length})</h2>
-      {projects.length === 0 && <p className="tm-muted">Chưa có Project riêng. Issue không gắn Project sẽ dùng Git Target mặc định của phòng.</p>}
-      <ul className="tm-cards">
-        {projects.map((p) => {
-          const wsId = mappedWorkspace(localProjects, room.hostUrl, room.roomId, p.id);
-          return (
-            <li key={p.id} className="tm-card">
-              <div className="tm-row">
-                <strong>{p.name}</strong>
-                {p.archived_at && <span className="tm-badge">Đã lưu trữ</span>}
-                <span className="tm-muted">{p.git_base_branch} · {p.git_push_mode}</span>
+    <section className="tm-panel" aria-label="Kho Git phụ / Project">
+      <div className="tm-panelrow">
+        <h3>Kho Git phụ / Project ({projects.length})</h3>
+        {isHost && editing !== NEW && <button type="button" className="btn tm-outline" onClick={() => setEditing(NEW)}>+ Thêm Project</button>}
+      </div>
+      {projects.length === 0 && (
+        <p className="tm-muted">
+          Phòng chỉ dùng 1 kho Git thì không cần thêm.{isHost && " Bấm + Thêm Project nếu phòng làm nhiều kho mã khác nhau."}
+        </p>
+      )}
+      {isHost && editing === NEW && <ProjectForm target={room} apply={apply} onClose={close} />}
+      {error && <p role="alert" className="tm-error">{error}</p>}
+      {sorted.length > 0 && (
+        <ul className="tm-cards">
+          {sorted.map((p) => isHost && editing === p.id ? (
+            <li key={p.id} className="tm-card"><ProjectForm target={room} project={p} apply={apply} onClose={close} /></li>
+          ) : (
+            <li key={p.id} className={`tm-card${p.archived_at ? " tm-archived" : ""}`}>
+              <div className="tm-panelrow">
+                <div className="tm-cardname">
+                  <strong>{p.name}</strong>
+                  <span className="tm-chip">{p.git_base_branch} · {pushModeLabel(p.git_push_mode)}</span>
+                  {p.archived_at && <span className="tm-badge">Đã lưu trữ</span>}
+                </div>
+                {isHost && (
+                  <div className="tm-cardacts">
+                    <button type="button" className="btn ghost" disabled={busy} onClick={() => setEditing(p.id)}>Sửa</button>
+                    <button type="button" className="btn ghost" disabled={busy} onClick={() => archive(p)}>{p.archived_at ? "Mở lại" : "Lưu trữ"}</button>
+                    <button type="button" className="btn ghost tm-danger" disabled={busy} onClick={() => remove(p)}>Xóa</button>
+                  </div>
+                )}
               </div>
-              {p.git_repo_url && <p className="tm-muted"><code>{p.git_repo_url}</code></p>}
-              <div className="tm-row">
-                <select aria-label={`Thư mục cục bộ cho ${p.name}`} value={wsId} disabled={busy} onChange={(e) => mapLocal(p.id, e.target.value)}>
+              <p className="tm-muted">{p.git_repo_url ? <code>{p.git_repo_url}</code> : "Chưa có kho Git"}</p>
+              <label className="tm-field">
+                <span>Thư mục trên máy này</span>
+                <select value={mappedWorkspace(localProjects, room.hostUrl, room.roomId, p.id)} disabled={busy} onChange={(e) => mapLocal(p.id, e.target.value)}>
                   <option value="">Chưa gắn thư mục cục bộ</option>
                   {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
-                {isHost && <button type="button" className="btn ghost" disabled={busy} onClick={() => archive(p)}>{p.archived_at ? "Mở lại" : "Lưu trữ"}</button>}
-                {isHost && <button type="button" className="btn ghost tm-danger" disabled={busy} onClick={() => remove(p)}>Xóa</button>}
-              </div>
+              </label>
             </li>
-          );
-        })}
-      </ul>
-      {isHost && (
-        <form className="tm-form" onSubmit={submit}>
-          <div className="tm-row">
-            <input placeholder="Tên Project (vd: backend)" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} required />
-            <input placeholder="Nhánh gốc" value={base} maxLength={100} onChange={(e) => setBase(e.target.value)} />
-            <select aria-label="Chế độ đẩy Git" value={mode} onChange={(e) => setMode(e.target.value as PushMode)}>
-              <option value="branch">Nhánh riêng</option>
-              <option value="pr">Tạo PR</option>
-              <option value="local">Chỉ cục bộ</option>
-            </select>
-          </div>
-          <div className="tm-row">
-            <input placeholder="URL kho Git (bắt buộc trừ chế độ Chỉ cục bộ)" value={repo} maxLength={500} onChange={(e) => setRepo(e.target.value)} />
-            <button type="submit" className="btn primary" disabled={busy || !name.trim()}>+ Thêm Project</button>
-          </div>
-        </form>
+          ))}
+        </ul>
       )}
-      {error && <p role="alert" className="tm-error">{error}</p>}
     </section>
   );
 }

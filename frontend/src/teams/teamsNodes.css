@@ -1,0 +1,36 @@
+/* Cascade — Teams Room: tab "Máy & Git" gồm 3 thẻ (máy nối, Git mặc định, Project). */
+.tm-nodes > * { width: 100%; max-width: 960px; align-self: center; }
+/* Không đặt overflow: hidden, kẻo cắt mất khung mã mời. */
+.tm-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.tm-panel h3 { margin: 0; font-size: var(--fs-sm); font-weight: 600; }
+.tm-panelhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.tm-panelrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.tm-panelactions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.tm-pform { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tm-panel > .tm-pform { padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.tm-gitgrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+.tm-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text-2); font-size: var(--fs-xs); }
+.tm-field :is(input, select) { width: 100%; color: var(--text); }
+.tm-panel :is(input:not([type="checkbox"]), select) { height: 32px; }
+.tm-panel select { padding-block: 0; }
+.tm-steps { display: flex; flex-wrap: wrap; gap: 0 16px; min-width: 0; margin: 0; padding: 0; border: 0; font-size: var(--fs-sm); }
+.tm-steps legend { padding: 0; color: var(--text-2); font-size: var(--fs-xs); }
+.tm-steps label { display: flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.tm-steps label:has(:disabled) { cursor: default; }
+.tm-steps input[type="checkbox"] { width: 16px; height: 16px; margin: 0; padding: 0; flex: none; accent-color: var(--primary); }
+.tm-gitview { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
+.tm-gitview dt { color: var(--text-2); }
+.tm-gitview dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tm-panel .tm-card { padding: 10px 12px; }
+.tm-cardname { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.tm-cardacts { display: flex; flex-wrap: wrap; gap: 4px; }
+.tm-archived { opacity: 0.65; }
+
+@media (max-width: 768px) {
+  .tm-panel { padding: 12px; }
+  .tm-gitgrid { grid-template-columns: minmax(0, 1fr); }
+  .tm-panel :is(input:not([type="checkbox"]), select) { height: 40px; }
+  .tm-panel .btn { height: 40px; }
+  .tm-steps { flex-direction: column; }
+  .tm-steps label { min-height: 40px; }
+}

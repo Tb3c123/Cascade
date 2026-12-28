@@ -11,22 +11,15 @@ interface Props {
   apply: (ev: RoomWsEvent) => void; onLocalChange: () => void;
 }
 
-/** Tab "Máy & Git": máy đang nối kèm mã mời, Project trong phòng, rồi Git Target mặc định. */
+/** Tab "Máy & Git": máy đang nối kèm mã mời, Git mặc định của phòng, rồi các Project. */
 export function RoomNodesPane({ room, snap, localProjects, workspaces, apply, onLocalChange }: Props) {
   const { git_repo_url, git_base_branch, git_push_mode } = snap.room;
-  const projects = snap.projects ?? [];
-  // Đổi cấu hình từ nơi khác thì dựng lại form theo giá trị mới.
-  const git = <GitTargetForm key={`${git_repo_url}|${git_base_branch}|${git_push_mode}`} target={room} room={snap.room} readOnly={!!room.joinedId} apply={apply} />;
   return (
-    <div className="tm-scroll">
+    <div className="tm-scroll tm-nodes">
       <MemberList room={room} snap={snap} apply={apply} />
-      <ProjectList room={room} projects={projects} localProjects={localProjects} workspaces={workspaces} apply={apply} onLocalChange={onLocalChange} />
-      {projects.length === 0 ? git : (
-        <details className="tm-gitfold">
-          <summary><b>Git mặc định</b> · dùng cho ping trong Chat và việc không gắn Project <code>({git_base_branch || "main"} · {git_push_mode || "branch"})</code></summary>
-          {git}
-        </details>
-      )}
+      {/* Đổi cấu hình từ nơi khác thì dựng lại form theo giá trị mới. */}
+      <GitTargetForm key={`${git_repo_url}|${git_base_branch}|${git_push_mode}`} target={room} room={snap.room} readOnly={!!room.joinedId} apply={apply} />
+      <ProjectList room={room} projects={snap.projects ?? []} localProjects={localProjects} workspaces={workspaces} apply={apply} onLocalChange={onLocalChange} />
     </div>
   );
 }
