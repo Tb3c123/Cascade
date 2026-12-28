@@ -1,8 +1,9 @@
-//! Nguồn kiến thức trên repo git thật trong /tmp: remote bare, bản HomeNas và kit là liên kết.
+//! Kit tự cập nhật trên repo git thật trong /tmp: chỉ fast-forward khi an toàn và rảnh.
 
 use cascade_server::config::AppConfig;
-use cascade_server::error::AppError;
-use cascade_server::kit::{self, actions};
+use cascade_server::db::Db;
+use cascade_server::kit::{auto, state};
+use cascade_server::state::AppState;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -18,24 +19,26 @@ fn write(path: &Path, body: &str) {
     fs::write(path, body).unwrap();
 }
 
-fn config(root: &Path, shared: PathBuf) -> AppConfig {
-    AppConfig {
+fn app(root: &Path, shared: PathBuf) -> AppState {
+    let cfg = AppConfig {
         port: 0, db_path: root.join("c.db"), data_dir: root.join("data"), workspace_root: root.join("ws"),
         shared_dir: shared, claude_home: root.join(".claude"), codex_home: root.join(".codex"),
         agy_bin: "none".into(), claude_bin: "none".into(), codex_bin: "none".into(),
         cookie_secure: false, static_dir: None, master_key: [7u8; 32],
-    }
+    };
+    let db = Db::open(&cfg.db_path).unwrap();
+    AppState::new(cfg, db)
 }
 
-fn conflict(r: Result<impl std::fmt::Debug, AppError>, needle: &str) {
-    match r {
-        Err(AppError::Conflict(m)) => assert!(m.contains(needle), "{m}"),
-        other => panic!("cần Conflict chứa '{needle}', nhận {other:?}"),
-    }
+fn publish(seed: &Path, file: &str, body: &str) {
+    write(&seed.join(file), body);
+    git(seed, &["add", "-A"]);
+    git(seed, &["commit", "-qm", "bí mật trong tiêu đề"]);
+    git(seed, &["push", "-q", "origin", "HEAD:main"]);
 }
 
 #[tokio::test]
-async fn kit_follows_homenas_with_fast_forward_only() {
+async fn kit_updates_only_when_safe() {
     for (k, v) in [("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@example.invalid"), ("GIT_COMMITTER_NAME", "t"), ("GIT_COMMITTER_EMAIL", "t@example.invalid")] {
         std::env::set_var(k, v);
     }
@@ -45,70 +48,66 @@ async fn kit_follows_homenas_with_fast_forward_only() {
     fs::create_dir_all(&root).unwrap();
     git(&root, &["init", "-q", "--bare", "-b", "main", remote.to_str().unwrap()]);
     git(&root, &["clone", "-q", remote.to_str().unwrap(), seed.to_str().unwrap()]);
-    write(&seed.join("shared/skills/a.md"), "v1");
-    write(&seed.join("platform/b.txt"), "nas");
-    git(&seed, &["add", "-A"]);
-    git(&seed, &["commit", "-qm", "đầu"]);
-    git(&seed, &["push", "-q", "origin", "HEAD:main"]);
+    publish(&seed, "shared/skills/a.md", "v1");
     git(&root, &["clone", "-q", remote.to_str().unwrap(), home.to_str().unwrap()]);
-    fs::create_dir_all(root.join("ws/cascade")).unwrap();
-    std::os::unix::fs::symlink("../HomeNas/shared", root.join("ws/cascade/kit")).unwrap();
-    let cfg = config(&root, root.join("ws/cascade/kit"));
+    let st = app(&root, home.join("shared"));
+    let read = |p: &str| fs::read_to_string(home.join(p)).unwrap();
 
-    let s = kit::status(&cfg, true).await.unwrap();
-    assert_eq!((s.kit_prefix.as_str(), s.branch.as_str(), s.ahead, s.behind), ("shared", "main", 0, 0));
-    assert!(s.fetch_error.is_none() && s.local_changes.is_empty());
+    let r = auto::check_now(&st).await;
+    assert_eq!((r.status.state.as_str(), r.updated), ("ok", false));
+    assert!(r.status.checked_at.is_some());
 
-    // GitHub có thay đổi mới, trong và ngoài kit.
-    write(&seed.join("shared/skills/a.md"), "v2");
-    write(&seed.join("platform/b.txt"), "nas2");
-    git(&seed, &["commit", "-qam", "mới"]);
-    git(&seed, &["push", "-q", "origin", "HEAD:main"]);
-    let s = kit::status(&cfg, true).await.unwrap();
-    assert_eq!((s.behind, s.incoming_commits.len(), s.incoming_files.len()), (1, 1, 2));
+    // Kit nằm trong repo dùng chung, chưa đánh dấu: chỉ báo có bản mới.
+    publish(&seed, "shared/skills/a.md", "v2");
+    let r = auto::check_now(&st).await;
+    assert!(!r.updated && r.status.message.as_deref().unwrap().contains("Có bản mới"), "{r:?}");
+    assert_eq!(read("shared/skills/a.md"), "v1");
+    write(&home.join("shared/.cascade-kit"), "");
 
-    // Đang sửa đúng tệp sắp đổi: không pull, không mất phần sửa.
+    // Đang có lượt chạy thì chờ.
+    let run = st.runs.create("run_1", "t1");
+    let r = auto::check_now(&st).await;
+    assert_eq!((r.status.state.as_str(), r.updated), ("waiting_idle", false));
+    run.mark_finished();
+
+    // Sửa đúng tệp sắp đổi: giữ nguyên, cảnh báo được lưu lại.
     write(&home.join("shared/skills/a.md"), "sửa tay");
-    conflict(actions::update(&cfg).await, "shared/skills/a.md");
-    assert_eq!(fs::read_to_string(home.join("shared/skills/a.md")).unwrap(), "sửa tay");
+    let r = auto::check_now(&st).await;
+    assert_eq!((r.status.state.as_str(), r.status.conflict_files), ("local_edits", 1));
+    assert_eq!((state::load(&st.config).state.as_str(), read("shared/skills/a.md").as_str()), ("local_edits", "sửa tay"));
     git(&home, &["checkout", "--", "shared/skills/a.md"]);
 
-    let up = actions::update(&cfg).await.unwrap();
-    assert!(up.updated && up.files == 2 && up.from != up.to);
-    assert_eq!(fs::read_to_string(home.join("shared/skills/a.md")).unwrap(), "v2");
-    assert!(!actions::update(&cfg).await.unwrap().updated, "không có gì mới thì không làm gì");
+    // Sửa tệp khác không cản việc kéo.
+    write(&home.join("shared/skills/mine.md"), "của tôi");
+    let r = auto::check_now(&st).await;
+    assert_eq!((r.status.state.as_str(), r.updated, r.files), ("ok", true, 1));
+    assert!(r.status.updated_at.is_some() && r.status.sync_error.is_none() && r.status.conflict_files == 0);
+    assert_eq!((read("shared/skills/a.md").as_str(), read("shared/skills/mine.md").as_str()), ("v2", "của tôi"));
 
-    // Commit chỉ trong kit; tệp riêng tư bị chặn; tệp ngoài kit giữ nguyên.
-    write(&home.join("shared/skills/new.md"), "kỹ năng mới");
-    write(&home.join("platform/outside.txt"), "không thuộc kit");
-    write(&home.join("shared/git/credentials"), "khoá");
-    write(&home.join("shared/memory/HOST.md"), "tên máy, ổ đĩa");
-    let bad = actions::commit(&cfg, "thêm kỹ năng", true).await;
-    assert!(matches!(bad, Err(AppError::BadRequest(ref m)) if m.contains("shared/git/credentials") && m.contains("shared/memory/HOST.md")), "{bad:?}");
-    fs::remove_dir_all(home.join("shared/git")).unwrap();
-    fs::remove_dir_all(home.join("shared/memory")).unwrap();
-    assert!(matches!(actions::commit(&cfg, "  ", true).await, Err(AppError::BadRequest(_))));
-    let done = actions::commit(&cfg, "thêm kỹ năng", true).await.unwrap();
-    assert!(done.pushed && done.files == 1, "{done:?}");
-    git(&seed, &["pull", "-q", "--ff-only"]);
-    assert!(seed.join("shared/skills/new.md").is_file() && !seed.join("platform/outside.txt").exists());
-    assert!(git(&home, &["status", "--porcelain"]).contains("platform/outside.txt"));
+    // API không lộ nhánh, SHA, remote hay tiêu đề commit.
+    let json = serde_json::to_string(&r).unwrap();
+    let head = git(&home, &["rev-parse", "--short", "HEAD"]);
+    for leak in [head.as_str(), "remote.git", "main", "bí mật"] {
+        assert!(!json.contains(leak), "lộ {leak}: {json}");
+    }
 
-    // GitHub đi trước: không commit đè; hai bên rẽ nhánh: không tự gộp.
-    write(&seed.join("shared/skills/c.md"), "từ máy khác");
-    git(&seed, &["add", "-A"]);
-    git(&seed, &["commit", "-qm", "máy khác"]);
-    git(&seed, &["push", "-q", "origin", "HEAD:main"]);
-    write(&home.join("shared/skills/d.md"), "trên NAS");
-    conflict(actions::commit(&cfg, "d", true).await, "Cập nhật trước");
-    git(&home, &["add", "shared/skills/d.md"]);
-    git(&home, &["commit", "-qm", "d"]);
-    conflict(actions::update(&cfg).await, "rẽ nhánh");
+    // Hai bên rẽ nhánh: không tự gộp.
+    publish(&seed, "shared/skills/c.md", "từ máy khác");
+    git(&home, &["add", "shared/skills/mine.md"]);
+    git(&home, &["commit", "-qm", "trên máy"]);
+    let r = auto::check_now(&st).await;
+    assert_eq!(r.status.state, "diverged");
     assert!(!home.join("shared/skills/c.md").exists());
+
+    // Mất nguồn: báo offline, không kèm địa chỉ.
+    fs::rename(&remote, root.join("gone.git")).unwrap();
+    let r = auto::check_now(&st).await;
+    assert_eq!(r.status.state, "offline");
+    assert!(!serde_json::to_string(&r).unwrap().contains("remote.git"));
 
     // Kit không thuộc repo nào.
     fs::create_dir_all(root.join("plain")).unwrap();
-    let none = kit::status(&config(&root, root.join("plain")), false).await;
-    assert!(matches!(none, Err(AppError::NotFound(_))));
+    let r = auto::check_now(&app(&root, root.join("plain"))).await;
+    assert_eq!(r.status.state, "local_only");
     fs::remove_dir_all(&root).unwrap();
 }

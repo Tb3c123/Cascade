@@ -46,6 +46,17 @@
 .kit-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .kit-tile code { font-size: var(--fs-xs); color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .kit-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kit-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kit-update { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); background: var(--card); }
+.kit-update-main, .kit-update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.kit-update-main .ds-pill { min-height: 28px; }
+.kit-update-time { color: var(--text-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.kit-update-actions { justify-content: space-between; }
+.kit-auto { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--text-2); font-size: var(--fs-xs); cursor: pointer; }
+.kit-auto input { width: 18px; height: 18px; accent-color: #2b7de9; }
+.kit-check { min-height: 40px; padding-inline: 14px; background: #2b7de9; color: #fff; }
+.kit-update-warning { margin: 0; padding: 8px 10px; border-left: 3px solid var(--warn); border-radius: var(--r-sm); background: var(--hover); color: var(--text-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.kit-update .ds-dot { flex: none; }
 @media (max-width: 900px) {
   .kit-grid { grid-template-columns: 1fr; }
 }
@@ -53,4 +64,12 @@
   .kit-split { grid-template-columns: minmax(0, 1fr); }
   .kit-split.has-file { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
   .kit-split:not(.has-file) .kit-reader { display: none; }
+}
+@media (max-width: 600px) {
+  .kit-kpis { grid-template-columns: minmax(0, 1fr); }
+  .kit-update-actions { align-items: stretch; flex-direction: column; gap: 6px; }
+  .kit-auto, .kit-check { min-height: 44px; }
+  .kit-check { width: 100%; }
+  .kit-update-main { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .kit-split { min-width: 0; }
 }

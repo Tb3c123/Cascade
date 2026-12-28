@@ -2,9 +2,13 @@
 //! Cascade đã thêm rồi thêm lại các server đang bật cho agy, bằng `agy mcp remove/add` chính chủ.
 
 use super::attach::header;
-use super::{active, load, save, Active};
+use super::{active, load_strict, modify, Active};
 use crate::config::AppConfig;
 use std::process::Command;
+use std::sync::Mutex;
+
+/// Hai lượt đồng bộ không được xen nhau. Khóa này khác khóa `mcp.json` để lúc chạy agy vẫn lưu được.
+static SYNC: Mutex<()> = Mutex::new(());
 
 fn add_args(a: &Active) -> Vec<String> {
     let mut args = vec!["mcp".to_string(), "add".to_string()];
@@ -26,9 +30,14 @@ fn add_args(a: &Active) -> Vec<String> {
 
 /// Trả về danh sách lỗi (rỗng là xong). Không bao giờ đưa khóa vào thông báo lỗi.
 pub fn sync(cfg: &AppConfig) -> Vec<String> {
-    let mut stored = load(cfg);
+    let _one = SYNC.lock().unwrap_or_else(|e| e.into_inner());
+    // Tệp hỏng thì không gỡ hay thêm gì trong agy.
+    let before = match load_strict(cfg) {
+        Ok(s) => s.agy_synced,
+        Err(e) => return vec![e.to_string()],
+    };
     let mut errors = Vec::new();
-    for name in &stored.agy_synced {
+    for name in &before {
         let _ = Command::new(&cfg.agy_bin).args(["mcp", "remove", name]).output();
     }
     let mut added = Vec::new();
@@ -39,8 +48,8 @@ pub fn sync(cfg: &AppConfig) -> Vec<String> {
             Err(e) => errors.push(format!("Không chạy được agy: {e}")),
         }
     }
-    stored.agy_synced = added;
-    if let Err(e) = save(cfg, &stored) {
+    // Đọc lại bản mới nhất, chỉ thay `agy_synced`.
+    if let Err(e) = modify(cfg, |s| { s.agy_synced = added; Ok(()) }) {
         errors.push(e.to_string());
     }
     errors

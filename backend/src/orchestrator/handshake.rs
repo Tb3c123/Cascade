@@ -87,8 +87,8 @@ pub fn build_turn_prompt(
             });
         }
     }
-    let slash_items = slash::discover_slash_items(config, thread.workspace_id.as_deref(), Some(target_cli));
-    if let Some(hint) = slash::extract_slash_skill_hints(user_prompt, &slash_items) {
+    let slash_items = || slash::discover_slash_items(config, thread.workspace_id.as_deref(), Some(target_cli));
+    if let Some(hint) = local_skill_hints(thread.is_remote_run, user_prompt, slash_items) {
         blocks.push(hint);
     }
     // Tin bắt đầu bằng "/" bị CLI coi là lệnh của nó, nên vẫn bọc dù không kèm ngữ cảnh.
@@ -101,6 +101,12 @@ pub fn build_turn_prompt(
     }
     blocks.push(format!("[Yêu cầu hiện tại]\n{user_prompt}"));
     (blocks.join("\n\n"), handoff)
+}
+
+/// Lượt từ máy khác không được kích hoạt skill trên máy này bằng `/slug`.
+pub fn local_skill_hints(remote: bool, prompt: &str, items: impl FnOnce() -> Vec<slash::SlashItem>) -> Option<String> {
+    if remote { return None; }
+    slash::extract_slash_skill_hints(prompt, &items())
 }
 
 fn format_msg(m: &MessageRow, max_chars: usize) -> String {

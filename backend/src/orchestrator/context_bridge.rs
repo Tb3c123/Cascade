@@ -28,7 +28,6 @@ fn write_private(path: &std::path::Path, body: &str) -> std::io::Result<()> {
     o.mode(0o600);
     o.open(path)?.write_all(body.as_bytes())
 }
-
 fn find_script() -> Option<PathBuf> {
     let env = std::env::var("CASCADE_MCP_SCRIPT").ok();
     let n = "cascade_context_mcp.py";
@@ -64,6 +63,7 @@ pub fn prepare_mcp_and_env(
 ) -> McpTempGuard {
     // Không MCP (MCP mở được DB và thư mục dữ liệu), không thừa hưởng token hay Git chung từ tiến trình máy chủ.
     if spec.is_restricted() {
+        crate::mcp::warn_remote_agy(&spec.cli);
         for key in ["CASCADE_INTERNAL_TOKEN", "CASCADE_INTERNAL_URL", "CASCADE_SHARED_DIR", "GIT_CONFIG_GLOBAL"] { cmd.env_remove(key); }
         return McpTempGuard(None);
     }

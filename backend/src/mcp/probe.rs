@@ -4,6 +4,7 @@ use super::attach::{header, secret_env};
 use super::{entry_of, load, presets, resolve, Active};
 use crate::config::AppConfig;
 use crate::error::AppError;
+use crate::quota::reap;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::process::Stdio;
@@ -14,6 +15,21 @@ use tokio::process::Command;
 /// npx có thể phải tải gói ở lần đầu.
 const TIMEOUT: Duration = Duration::from_secs(90);
 const HTTP_PY: &str = include_str!("probe_http.py");
+/// Biến của máy chủ mà server stdio được thừa hưởng; còn lại (token, khóa...) không lọt sang.
+const ENV_KEEP: &[&str] = &["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "NODE_ENV", "npm_config_cache",
+    #[cfg(windows)] "SystemRoot", #[cfg(windows)] "PATHEXT", #[cfg(windows)] "USERPROFILE", #[cfg(windows)] "TEMP",
+    #[cfg(windows)] "APPDATA", #[cfg(windows)] "LOCALAPPDATA"];
+
+/// Lượt kiểm tra bị hủy giữa chừng vẫn dừng cả nhóm tiến trình (npx đẻ tiến trình cháu).
+struct Group(Option<u32>);
+
+impl Drop for Group {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        // SAFETY: chỉ còn pid khi tiến trình con chưa được reap, nên pgid chưa bị dùng lại.
+        if let Some(pid) = self.0 { unsafe { libc::kill(-(pid as libc::pid_t), libc::SIGKILL) }; }
+    }
+}
 
 #[derive(Serialize)]
 pub struct ProbeResult {
@@ -30,9 +46,12 @@ fn tools_of(v: &Value) -> Vec<String> {
 
 async fn stdio(a: &Active) -> Result<Vec<String>, String> {
     let mut cmd = Command::new(&a.command);
-    cmd.args(&a.args).envs(a.env.iter().cloned()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
+    let kept = ENV_KEEP.iter().filter_map(|k| Some((*k, std::env::var_os(k)?)));
+    cmd.args(&a.args).env_clear().envs(kept).envs(a.env.iter().cloned()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     if let (Some(name), Some(key)) = (secret_env(a), a.secret.as_ref()) { cmd.env(name, key); }
+    reap::own_group(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("Không chạy được {}: {e}", a.command))?;
+    let mut group = Group(child.id());
     let mut stdin = child.stdin.take().ok_or("không mở được stdin")?;
     let mut lines = BufReader::new(child.stdout.take().ok_or("không mở được stdout")?).lines();
     let mut stderr = child.stderr.take();
@@ -53,7 +72,8 @@ async fn stdio(a: &Active) -> Result<Vec<String>, String> {
         Err("server thoát trước khi trả danh sách tool".to_string())
     };
     let res = tokio::time::timeout(TIMEOUT, talk).await.unwrap_or_else(|_| Err("quá 90 giây không trả lời".into()));
-    let _ = child.start_kill();
+    reap::kill_and_reap(&mut child).await;
+    group.0 = None;
     if res.is_err() {
         let mut buf = String::new();
         if let Some(e) = stderr.as_mut() {
@@ -96,11 +116,16 @@ pub async fn test(cfg: &AppConfig, id: &str) -> Result<ProbeResult, AppError> {
             a
         }
     };
-    let res = if a.is_http() { http(&a).await } else { stdio(&a).await };
+    Ok(match run(&a).await {
+        Ok(tools) => ProbeResult { ok: true, tools, error: None },
+        Err(e) => fail(e),
+    })
+}
+
+/// Gọi thử một server đã sẵn sàng; trả tên các tool hoặc lỗi đã che khóa.
+pub async fn run(a: &Active) -> Result<Vec<String>, String> {
+    let res = if a.is_http() { http(a).await } else { stdio(a).await };
     // Không để khóa hay giá trị env (có thể là token) lọt vào thông báo lỗi.
     let masks: Vec<&String> = a.secret.iter().chain(a.env.iter().map(|(_, v)| v)).filter(|v| v.len() >= 6).collect();
-    Ok(match res {
-        Ok(tools) => ProbeResult { ok: true, tools, error: None },
-        Err(e) => fail(masks.iter().fold(e, |e, m| e.replace(m.as_str(), "***"))),
-    })
+    res.map_err(|e| masks.iter().fold(e, |e, m| e.replace(m.as_str(), "***")))
 }

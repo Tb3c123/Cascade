@@ -1,7 +1,7 @@
 //! MCP tùy chỉnh (http hoặc stdio) người dùng tự thêm, lưu trong `mcp.json` mục `custom`; khóa mã hóa như preset.
 //! `apply` dùng chung cho preset lẫn MCP tùy chỉnh (bật/tắt, CLI, khóa).
 
-use super::{entry_of, fill, load, presets, save, secret_of, Active, Entry, Key, CLIS};
+use super::{entry_of, fill, modify, presets, secret_of, Active, Entry, Key, CLIS};
 use crate::auth::totp::encrypt_secret;
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -97,27 +97,29 @@ pub fn upsert(cfg: &AppConfig, inp: CustomIn) -> Result<(), AppError> {
     let CustomIn { mut def, create, update } = inp;
     def.id = def.id.trim().to_string();
     check(&mut def)?;
-    let mut s = load(cfg);
-    let old = s.custom.iter().position(|x| x.id() == def.id);
-    if create && old.is_some() { return Err(bad("Mã này đã có.")); }
-    let prev = old.map(|i| s.custom.remove(i));
-    for (k, v) in def.env.iter_mut().filter(|(_, v)| v.as_str() == KEEP) {
-        *v = prev.as_ref().and_then(|p| p.def.env.get(k).cloned()).unwrap_or_default();
-    }
-    let entry = prev.map_or_else(|| entry_of(&s, &def.id), |p| p.entry);
-    let mut c = Custom { def, entry };
-    let takes = c.key().is_some();
-    apply(cfg, &mut c.entry, update, takes)?;
-    if let Some(i) = old { s.custom.insert(i, c) } else { s.custom.push(c) }
-    save(cfg, &s)
+    modify(cfg, |s| {
+        let old = s.custom.iter().position(|x| x.id() == def.id);
+        if create && old.is_some() { return Err(bad("Mã này đã có.")); }
+        let prev = old.map(|i| s.custom.remove(i));
+        for (k, v) in def.env.iter_mut().filter(|(_, v)| v.as_str() == KEEP) {
+            *v = prev.as_ref().and_then(|p| p.def.env.get(k).cloned()).unwrap_or_default();
+        }
+        let entry = prev.map_or_else(|| entry_of(s, &def.id), |p| p.entry);
+        let mut c = Custom { def, entry };
+        let takes = c.key().is_some();
+        apply(cfg, &mut c.entry, update, takes)?;
+        if let Some(i) = old { s.custom.insert(i, c) } else { s.custom.push(c) }
+        Ok(())
+    })
 }
 
 pub fn delete(cfg: &AppConfig, id: &str) -> Result<(), AppError> {
-    let mut s = load(cfg);
-    let n = s.custom.len();
-    s.custom.retain(|c| c.id() != id);
-    if s.custom.len() == n { return Err(AppError::NotFound(format!("Không có MCP {id}."))); }
-    save(cfg, &s)
+    modify(cfg, |s| {
+        let n = s.custom.len();
+        s.custom.retain(|c| c.id() != id);
+        if s.custom.len() == n { return Err(AppError::NotFound(format!("Không có MCP {id}."))); }
+        Ok(())
+    })
 }
 
 #[derive(Deserialize, Default)]

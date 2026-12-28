@@ -62,6 +62,7 @@ async fn respond(cfg: &AppConfig, sync: bool) -> Json<Value> {
         let c = cfg.clone();
         warnings = tokio::task::spawn_blocking(move || super::agy_sync::sync(&c)).await.unwrap_or_default();
     }
+    warnings.extend(super::attach::codex_usable(cfg).1);
     let mut out = view(cfg);
     out["warnings"] = json!(warnings);
     Json(out)
@@ -70,6 +71,9 @@ async fn respond(cfg: &AppConfig, sync: bool) -> Json<Value> {
 pub async fn get_mcp(State(st): State<AppState>, AuthSession(_): AuthSession) -> Json<Value> {
     let mut out = view(&st.config);
     out["external"] = json!(super::external::scan(&st.config).await);
+    let mut warnings = super::attach::codex_usable(&st.config).1;
+    warnings.extend(super::load_strict(&st.config).err().map(|e| e.to_string()));
+    out["warnings"] = json!(warnings);
     Json(out)
 }
 

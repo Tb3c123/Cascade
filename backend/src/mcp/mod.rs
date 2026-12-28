@@ -9,15 +9,17 @@ pub mod presets;
 pub mod probe;
 pub mod routes;
 pub mod stitch_key;
+pub mod store;
 
 use crate::auth::totp::decrypt_secret;
 use crate::config::AppConfig;
 use crate::error::AppError;
 pub use custom::{apply, Update};
+pub use store::{load, load_strict, modify};
 use presets::{Preset, PRESETS};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub const CLIS: [&str; 3] = ["agy", "claude", "codex"];
 
@@ -38,24 +40,6 @@ pub struct Stored {
     pub agy_synced: Vec<String>,
     /// MCP người dùng tự thêm (xem `custom`).
     pub custom: Vec<custom::Custom>,
-}
-
-fn path(cfg: &AppConfig) -> PathBuf { cfg.data_dir.join("mcp.json") }
-
-pub fn load(cfg: &AppConfig) -> Stored {
-    std::fs::read_to_string(path(cfg)).ok().and_then(|r| serde_json::from_str(&r).ok()).unwrap_or_default()
-}
-
-pub fn save(cfg: &AppConfig, s: &Stored) -> Result<(), AppError> {
-    let raw = serde_json::to_string_pretty(s).map_err(|e| AppError::Internal(e.to_string()))?;
-    let p = path(cfg);
-    std::fs::write(&p, raw).map_err(|e| AppError::Internal(format!("mcp.json: {e}")))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600));
-    }
-    Ok(())
 }
 
 pub fn fill(cfg: &AppConfig, s: &str) -> String {
@@ -125,21 +109,28 @@ pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> {
 
 /// Bật/tắt, đổi CLI, đổi khóa cho preset hoặc MCP tùy chỉnh.
 pub fn update(cfg: &AppConfig, id: &str, u: Update) -> Result<(), AppError> {
-    let mut s = load(cfg);
-    if let Some(c) = s.custom.iter_mut().find(|c| c.id() == id) {
-        let takes = c.key().is_some();
-        apply(cfg, &mut c.entry, u, takes)?;
-        return save(cfg, &s);
+    modify(cfg, |s| {
+        if let Some(c) = s.custom.iter_mut().find(|c| c.id() == id) {
+            let takes = c.key().is_some();
+            return apply(cfg, &mut c.entry, u, takes);
+        }
+        let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
+        let mut e = entry_of(s, id);
+        apply(cfg, &mut e, u, p.secret.is_some())?;
+        if e.enabled && p.secret_required && e.secret.is_none() {
+            return Err(AppError::BadRequest(format!("{} cần khóa trước khi bật.", p.name)));
+        }
+        if e.enabled && !available(cfg, p) {
+            return Err(AppError::BadRequest(format!("{} chưa dùng được: {}.", p.name, p.needs)));
+        }
+        s.servers.insert(id.to_string(), e);
+        Ok(())
+    })
+}
+
+/// Lượt từ máy khác không được gắn MCP, nhưng agy chỉ có cấu hình MCP toàn cục và không có cờ tắt theo lượt.
+pub fn warn_remote_agy(cli: &str) {
+    if cli == "agy" {
+        tracing::warn!("Lượt remote chạy agy: MCP trong cấu hình toàn cục của agy vẫn có thể được nạp.");
     }
-    let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
-    let mut e = entry_of(&s, id);
-    apply(cfg, &mut e, u, p.secret.is_some())?;
-    if e.enabled && p.secret_required && e.secret.is_none() {
-        return Err(AppError::BadRequest(format!("{} cần khóa trước khi bật.", p.name)));
-    }
-    if e.enabled && !available(cfg, p) {
-        return Err(AppError::BadRequest(format!("{} chưa dùng được: {}.", p.name, p.needs)));
-    }
-    s.servers.insert(id.to_string(), e);
-    save(cfg, &s)
 }

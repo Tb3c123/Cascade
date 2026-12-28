@@ -22,7 +22,7 @@ pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1
 
 pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
     let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
-    let skills = if thread.skills.is_empty() {
+    let skills = if thread.skills.is_empty() || thread.is_remote_run {
         "none".to_string()
     } else {
         thread.skills.iter().map(|s| format!("dev_skills/{s}/SKILL.md")).collect::<Vec<_>>().join(", ")
@@ -46,7 +46,7 @@ pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
     let dir = config.data_dir.join("workspaces").join(ws);
     for name in ["context.md", "checkpoint.md"] {
         let path = dir.join(name);
-        if path.is_file() { out.push_str(&format!("\nWorkspace context: {}", path.display())); }
+        if path.is_file() && !thread.is_remote_run { out.push_str(&format!("\nWorkspace context: {}", path.display())); }
     }
     format!("{out}\n{END}")
 }

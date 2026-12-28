@@ -2,6 +2,21 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.36.1] — 28/12/2026
+- **Vá 6 lỗi nền MCP & cách ly lượt remote (`mcp/store.rs`, `agy_sync.rs`, `probe.rs`, `probe_http.py`, `attach.rs`, `context_bridge.rs`, `handshake.rs`):**
+  - **Kho `mcp.json` nguyên tử & mutex chung (`mcp/store.rs`, `mcp/agy_sync.rs`):** dùng khóa chung cho mọi thao tác đọc-sửa-ghi `mcp.json`; khi JSON hỏng thì báo lỗi và giữ nguyên tệp (không coi là rỗng rồi ghi đè); ghi tệp tạm quyền `0600` + `sync_all()` + `rename`; `agy_sync::sync` đọc lại tệp sau khi gọi `agy` và chỉ cập nhật `agy_synced`.
+  - **Siết `probe` (`mcp/probe.rs`, `mcp/probe_http.py`):** tắt HTTP redirect để không rò header/khóa sang host khác; `stdio` dùng `env_clear()` + whitelist env tối thiểu và chạy trong process group riêng (kill cả nhóm khi hết giờ); tách `probe::run(&Active)` dùng lại cho 0.38/0.39.
+  - **Chặn trùng `secret_env` trên Codex (`mcp/attach.rs`, `mcp/routes.rs`):** bỏ qua/cảnh báo khi 2 MCP stdio trùng biến env khóa thay vì ghi đè nhau trên `codex`.
+  - **Cách ly lượt `is_remote_run` (`context_bridge.rs`, `handshake.rs`, `session/header.rs`):** chặn slash skill gợi ý cục bộ, tên skill thread và đường dẫn `context.md`/`checkpoint.md` cho lượt remote; cảnh báo log khi `agy` có thể thấy MCP toàn cục.
+  - **Kiểm thử:** bổ sung `mcp_store.rs`, `mcp_probe.rs`, `mcp_remote.rs`, `test_mcp_probe_http.py` — **245/245** Rust tests (`./scripts/cargo_check.sh`) và **51/51** Python tests đạt.
+
+## [0.36.0] — 28/12/2026
+- **Nguồn kiến thức tự động cập nhật ngầm 6 giờ & ẩn toàn bộ UI Git:**
+  - **Backend (`kit/state.rs`, `kit/auto.rs`, `kit/actions.rs`, `api/integrations/kit_routes.rs`):** lưu trạng thái nguyên tử tại `CASCADE_DATA_DIR/kit_update.json`; vòng lặp nền kiểm tra sau khởi động 60s + mỗi 6 giờ (`MissedTickBehavior::Skip`), chỉ `merge --ff-only` (`--no-overwrite-ignore`) và đồng bộ dự án khi hệ thống rảnh và gốc repo là kit (hoặc có tệp đánh dấu `.cascade-kit`); xung đột/rẽ nhánh giữ nguyên và lưu cảnh báo bền vững.
+  - **API không lộ Git:** `GET /api/kit/status` chỉ đọc trạng thái đã lưu (không branch/SHA/remote/commit), thêm `POST /api/kit/auto {enabled}`, `POST /api/kit/update` dùng `try_lock`, gỡ route `POST /api/kit/commit`; `POST /api/kit/projects/sync` thành công tự xóa `sync_error`.
+  - **Frontend (`KitUpdateBar.tsx`, `KitPage.tsx`, `KitSync.tsx`, `api.ts`, `text.ts`, `kit.css`):** bỏ toàn bộ UI Git (badge branch/head, remote, commit/push) và xóa `ChangeList.tsx` mồ côi; hiển thị gọn trạng thái cập nhật giờ VN, công tắc **Tự động cập nhật (mỗi 6 giờ)**, nút **Kiểm tra ngay** và `ProjectSync`; vùng chạm mobile ≥40px.
+  - **Kiểm thử:** viết lại `kit_source.rs`, thêm `kit_state.rs` và `frontend/tests/kitStatus.test.mjs` (**83/83** Frontend tests, `typecheck`, `knip`, `build` đạt).
+
 ## [0.35.0] — 28/12/2026
 - **Chọn đúng Người vs AI (`@<máy>` vs `@<máy> (AI)`), nhãn 3 mức & Nút Chuông thông báo gom chung:**
   - **Backend (`db/schema/rooms_notifications.rs`, `db/rooms/notifications*.rs`, `api/rooms/notifications.rs`, `chat_poll.rs`, `posts.rs`, `failover.rs`, `peer_queue.rs`):** bảng `notifications` (giữ 500 mục, `dedupe_key`, `read_at`, dọn khi xóa thread/rời phòng); API `GET /api/notifications` (trả `unread` chính xác) & `POST /api/notifications/read` (`ids` | `up_to_id` | `thread_id` | `host_url+room_id+channel_id`, chỉ đánh dấu `issue_id = ''` khi mở kênh); thêm `target_kind` (`"human" | "ai"`), `kind: "ai"` trên tin AI, `reply_to_member_id` (máy chủ tự suy chống giả mạo), `notify_from_seq` (chống bão tin cũ khi vào/vào lại phòng); ghi `run_done`/`run_failed` trực tiếp ở `failover.rs` (bỏ qua `cancelled`).

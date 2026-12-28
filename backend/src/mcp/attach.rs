@@ -4,6 +4,7 @@
 use super::{active, Active, Key};
 use crate::config::AppConfig;
 use serde_json::{json, Map, Value};
+use std::collections::HashSet;
 use tokio::process::Command;
 
 /// Tên biến môi trường mang khóa: biến của server stdio, hoặc `CASCADE_MCP_<ID>` cho header.
@@ -41,9 +42,27 @@ pub fn claude_servers(cfg: &AppConfig) -> Map<String, Value> {
 
 fn toml_str(s: &str) -> String { json!(s).to_string() }
 
+/// codex nhận khóa qua biến môi trường của cả tiến trình: hai server cùng tên biến sẽ đè khóa của nhau,
+/// nên server sau bị bỏ. Trả `(server dùng được, cảnh báo)`.
+pub fn codex_usable(cfg: &AppConfig) -> (Vec<Active>, Vec<String>) {
+    let mut taken = HashSet::new();
+    let (mut usable, mut warnings) = (Vec::new(), Vec::new());
+    for a in active(cfg, "codex") {
+        match secret_env(&a).filter(|_| a.secret.is_some()) {
+            Some(name) if !taken.insert(name.clone()) => {
+                warnings.push(format!("codex bỏ qua MCP {}: biến khóa {name} trùng với MCP khác. Đổi tên biến để dùng cả hai.", a.name));
+            }
+            _ => usable.push(a),
+        }
+    }
+    (usable, warnings)
+}
+
 pub fn codex_overrides(cfg: &AppConfig, cmd: &mut Command) -> Vec<String> {
     let mut out = Vec::new();
-    for a in active(cfg, "codex") {
+    let (usable, warnings) = codex_usable(cfg);
+    warnings.iter().for_each(|w| tracing::warn!("{w}"));
+    for a in usable {
         let key = format!("mcp_servers.{}", a.id);
         if a.is_http() {
             out.push(format!("{key}.url={}", toml_str(&a.url)));

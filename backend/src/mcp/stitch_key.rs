@@ -2,7 +2,7 @@
 //! Bản cũ còn khóa trong `stitch_config.json` thì lần đọc đầu tự chuyển sang rồi xóa khóa khỏi tệp cũ.
 //! Biến môi trường `STITCH_API_KEY` vẫn được ưu tiên như trước.
 
-use super::{entry_of, load, save, secret_of, Entry};
+use super::{entry_of, load, modify, secret_of, Entry};
 use crate::auth::totp::encrypt_secret;
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -20,18 +20,15 @@ fn legacy_key(cfg: &AppConfig) -> Option<String> {
 
 pub fn save_key(cfg: &AppConfig, key: &str) -> Result<(), AppError> {
     let k = key.trim();
-    let mut s = load(cfg);
-    let mut e: Entry = entry_of(&s, ID);
-    if k.is_empty() {
-        e.secret = None;
-        e.hint = None;
-    } else {
-        e.secret = Some(hex::encode(encrypt_secret(&cfg.master_key, k.as_bytes())?));
-        e.hint = Some(format!("…{}", k.chars().rev().take(4).collect::<String>().chars().rev().collect::<String>()));
-    }
-    e.enabled = e.secret.is_some();
-    s.servers.insert(ID.to_string(), e);
-    save(cfg, &s)?;
+    let secret = (!k.is_empty()).then(|| encrypt_secret(&cfg.master_key, k.as_bytes())).transpose()?;
+    modify(cfg, |s| {
+        let mut e: Entry = entry_of(s, ID);
+        e.secret = secret.map(hex::encode);
+        e.hint = e.secret.is_some().then(|| format!("…{}", k.chars().rev().take(4).collect::<String>().chars().rev().collect::<String>()));
+        e.enabled = e.secret.is_some();
+        s.servers.insert(ID.to_string(), e);
+        Ok(())
+    })?;
     if legacy_path(cfg).is_file() {
         std::fs::write(legacy_path(cfg), "{}").map_err(|e| AppError::Internal(format!("stitch_config.json: {e}")))?;
     }

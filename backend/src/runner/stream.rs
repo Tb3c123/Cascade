@@ -101,6 +101,11 @@ impl RunHub {
         ch
     }
 
+    /// Còn lượt hoặc worker nào chưa xong.
+    pub fn any_active(&self) -> bool {
+        self.runs.lock().unwrap_or_else(|e| e.into_inner()).values().any(|c| !c.is_finished())
+    }
+
     pub fn get(&self, run_id: &str) -> Option<Arc<RunChannel>> {
         self.runs.lock().unwrap_or_else(|e| e.into_inner()).get(run_id).cloned()
     }

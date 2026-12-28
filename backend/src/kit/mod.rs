@@ -1,9 +1,11 @@
 //! Nguồn kiến thức: repo git chứa kit (luật, skill, mẫu, tool), mặc định là HomeNas.
-//! Chỉ đọc trạng thái ở đây; cập nhật và commit nằm ở `actions`.
+//! Chỉ đọc repo ở đây; kéo bản mới ở `actions`, lịch chạy ngầm ở `auto`, trạng thái lưu ở `state`.
 
-pub mod actions;
+mod actions;
+pub mod auto;
 pub mod library;
 pub mod projects;
+pub mod state;
 
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -73,10 +75,6 @@ pub(crate) fn parse_changes(text: &str, porcelain: bool) -> Vec<Change> {
     }).collect()
 }
 
-pub(crate) fn in_kit(prefix: &str, path: &str) -> bool {
-    prefix.is_empty() || path.strip_prefix(prefix).is_some_and(|r| r.starts_with('/'))
-}
-
 async fn locate(config: &AppConfig) -> Result<(PathBuf, String), AppError> {
     let kit = std::fs::canonicalize(&config.shared_dir)
         .map_err(|_| AppError::NotFound(format!("Không thấy thư mục kit {}.", config.shared_dir.display())))?;
@@ -109,10 +107,10 @@ pub async fn status(config: &AppConfig, fetch: bool) -> Result<KitStatus, AppErr
         (s.ahead, s.behind) = (n.next().unwrap_or(0), n.next().unwrap_or(0));
         let log = run(&["log", "--format=%h %s", "-n", "30", "HEAD..@{u}"], 10).await.unwrap_or_default();
         s.incoming_commits = log.lines().map(str::to_string).collect();
-        let diff = run(&["diff", "--name-status", "HEAD...@{u}"], 20).await.unwrap_or_default();
+        let diff = run(&["diff", "--name-status", "--no-renames", "HEAD...@{u}"], 20).await.unwrap_or_default();
         s.incoming_files = parse_changes(&diff, false);
     }
-    let local = run(&["status", "--porcelain=v1", "--untracked-files=all"], 20).await.unwrap_or_default();
+    let local = run(&["status", "--porcelain=v1", "--no-renames", "--untracked-files=all"], 20).await.unwrap_or_default();
     s.local_changes = parse_changes(&local, true);
     Ok(s)
 }

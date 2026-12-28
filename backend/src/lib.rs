@@ -60,6 +60,7 @@ pub async fn serve(
     let addr = SocketAddr::from((ip, cfg.port));
     let state = AppState::new(cfg, db);
     crate::workspace::models::spawn_refresher(state.models.clone(), state.config.clone());
+    crate::kit::auto::spawn_updater(state.clone());
     crate::storage::maintenance::spawn(state.db.clone(), (*state.config).clone());
     crate::scheduler::worker::spawn_scheduler(state.clone());
     crate::rooms::peer_runtime::spawn(state.clone());
