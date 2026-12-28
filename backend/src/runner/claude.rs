@@ -41,6 +41,8 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     for dir in context_dirs(config, spec).into_iter().chain(skill_dirs(config, spec)) {
         args.extend(["--add-dir".into(), dir]);
     }
+    // Lượt remote: chỉ nạp MCP từ `--mcp-config` (rỗng), bỏ mọi MCP cá nhân.
+    if spec.is_restricted() { args.extend(["--mcp-config", r#"{"mcpServers":{}}"#, "--strict-mcp-config"].map(String::from)); }
     if spec.ephemeral {
         args.push("--no-session-persistence".into());
     } else if let Some(sid) = &spec.native_session_id {

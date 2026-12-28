@@ -128,10 +128,3 @@ pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> {
     out.extend(crate::plugins::mcp::active_for(cfg, cli));
     out
 }
-
-/// Lượt từ máy khác không được gắn MCP, nhưng agy chỉ có cấu hình MCP toàn cục và không có cờ tắt theo lượt.
-pub fn warn_remote_agy(cli: &str) {
-    if cli == "agy" {
-        tracing::warn!("Lượt remote chạy agy: MCP trong cấu hình toàn cục của agy vẫn có thể được nạp.");
-    }
-}

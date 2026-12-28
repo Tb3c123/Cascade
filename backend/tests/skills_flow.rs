@@ -129,13 +129,11 @@ async fn enabled_skill_reaches_each_cli_but_never_remote_runs() {
     for cli in ["agy", "claude", "codex"] {
         let dir = cfg.data_dir.join("active-skills").join(cli);
         let local = prompt(false, cli);
-        let file = dir.join("deploy-it/SKILL.md").display().to_string();
-        assert!(local.contains(&format!("deploy-it -> {file}")), "{local}");
+        let file = dir.join("deploy-it/SKILL.md").display().to_string(); assert!(local.contains(&format!("deploy-it -> {file}")), "{local}");
         assert!(local.contains(&format!("(lazy-load nếu cần): {file}")), "{local}");
         assert_eq!(local.matches("INDEX.md").count(), 1);
         let remote = prompt(true, cli);
         assert!(!remote.contains("active-skills") && !remote.contains("[Slash Skills]"), "{remote}");
-
         let mut s = spec(&api, cli);
         assert_eq!(skill_dirs(&cfg, &s), vec![dir.display().to_string()]);
         assert!(!context_dirs(&cfg, &s).contains(&dir.display().to_string()));
@@ -144,6 +142,9 @@ async fn enabled_skill_reaches_each_cli_but_never_remote_runs() {
         assert_eq!(listed, cli != "codex", "codex không đưa kho skill vào writable_roots");
         s.restrict(true);
         assert!(skill_dirs(&cfg, &s).is_empty());
-        assert!(!build_command(&cfg, &s).unwrap().1.iter().any(|a| a.contains("active-skills")));
+        match build_command(&cfg, &s) {
+            Ok((_, args)) => assert!(cli != "agy" && !args.iter().any(|a| a.contains("active-skills"))),
+            Err(e) => assert_eq!((cli, e.code()), ("agy", "conflict")), // lượt remote không chạy agy
+        }
     }
 }

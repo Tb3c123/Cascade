@@ -3,6 +3,7 @@ use crate::auth::{random_hex, unix_now};
 use crate::db::{run_repo, settings_repo, thread_repo};
 use crate::error::AppError;
 use crate::orchestrator::failover::{spawn_turn, TurnJob};
+use crate::orchestrator::remote_gate;
 use crate::orchestrator::router::{plan_route, RouteRequest};
 use crate::orchestrator::settings::load_settings;
 use crate::runner::stream::RunChannel;
@@ -64,11 +65,13 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
     }
     let req_model = req.model.as_deref().and_then(filled).or(filled(&thread.preferred_model).filter(|_| pinned));
     let req_effort = req.effort.as_deref().and_then(filled).or(filled(&thread.preferred_effort).filter(|_| pinned));
-    let candidates = crate::cli_auth::keep_logged_in(&st.config, req_cli, plan_route(&settings, &quotas, &RouteRequest {
+    let routed = plan_route(&settings, &quotas, &RouteRequest {
         cli: req_cli, model: req_model, effort: req_effort,
         tier: req_tier, agent_role: &thread.agent_role,
         auto_failover: req.auto_failover.unwrap_or(true), now: unix_now(), task_group: None,
-    })).await?;
+    });
+    let routed = remote_gate::drop_agy(thread.is_remote_run, req_cli, routed)?;
+    let candidates = crate::cli_auth::keep_logged_in(&st.config, req_cli, routed).await?;
     let first = candidates.first().cloned().ok_or_else(|| AppError::TooManyRequests {
         retry_after: 60, message: "Tất cả CLI đều đang trong thời gian chờ cooldown.".into(),
     })?;

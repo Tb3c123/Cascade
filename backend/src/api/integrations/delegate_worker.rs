@@ -57,7 +57,7 @@ async fn run(t: Task) -> Result<Value, AppError> {
     // Lượt Lead kết thúc thì worker chạy nền không còn ai nhận kết quả: không spawn nữa.
     let orphaned = |req: &DelegateReq| req.async_mode && parent.as_ref().is_some_and(|p| p.is_finished());
     if let Some(target) = target {
-        let cli = target_dispatch::pick_cli(&req.cli, &target.preferred_cli);
+        let cli = target_dispatch::pick_cli(&req.cli, &target.preferred_cli, target.is_remote_run);
         let mut queued = card(&req, &job.worker_id, "running", "", "");
         queued["cli"] = json!(cli);
         publish(&st, &req, &parent, queued).await;

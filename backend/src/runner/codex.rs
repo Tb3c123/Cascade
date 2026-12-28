@@ -38,6 +38,10 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
         args.push("resume".into());
     }
     args.extend(["--json".into(), "--skip-git-repo-check".into()]);
+    // Lượt remote: `-c mcp_servers={}` chỉ gộp thêm, không xóa; phải bỏ hẳn config.toml, apps và plugin.
+    if spec.is_restricted() {
+        args.extend(["--ignore-user-config", "--disable", "apps", "--disable", "plugins"].map(String::from));
+    }
     if spec.ephemeral {
         args.push("--ephemeral".into());
     }

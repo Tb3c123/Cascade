@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.39.2] — 28/12/2026
+- **Vá nóng bảo mật lượt remote (Teams): chặn cứng `agy`, bật `CASCADE_RESTRICTED=1` & cô lập 100% MCP cá nhân trên `claude`/`codex`:**
+  - **Chặn `agy` lượt remote (`orchestrator/{remote_gate,turn_start}.rs`, `runner/mod.rs`, `api/integrations/{target_dispatch,delegate_worker}.rs`):** loại `agy` khỏi danh sách ứng viên khi `cli=auto` (mặc định giao việc remote sang `claude`), trả `409 Conflict` nếu yêu cầu thẳng `agy`, và chặn lớp cuối tại `build_command`. (Chat cá nhân, dự án cá nhân & Lên kế hoạch nội bộ vẫn dùng `agy` bình thường.)
+  - **Khóa `cascade_context_mcp.py` (`CASCADE_RESTRICTED=1`):** lượt remote gắn biến `CASCADE_RESTRICTED=1`; `cascade_context_mcp.py` trả `tools: []` và từ chối mọi `tools/call`.
+  - **Cô lập MCP cá nhân (`runner/claude.rs`, `runner/codex.rs`):** truyền `--mcp-config '{"mcpServers":{}}' --strict-mcp-config` cho `claude` (đã chạy thử thật: nạp 0 MCP) và `--ignore-user-config --disable apps --disable plugins` cho `codex` (vì `-c mcp_servers={}` không tắt được MCP trong `config.toml`; đăng nhập vẫn giữ nguyên).
+  - **Kiểm thử:** Rust **287/287**, Python **54/54** (`test_remote_restricted_mcp.py`); mọi tệp ≤ 150 dòng.
+
 ## [0.39.1] — 28/12/2026
 - **Trung lập hóa hướng dẫn cứu hộ mật khẩu `RESET_AUTH` & thêm CSP sandbox cho SVG trên `/api/files/raw`:**
   - **Frontend (`frontend/src/auth/text.ts`):** gỡ đường dẫn ghi cứng CasaOS (`/DATA/AppData/cascade/`) khỏi màn hình Khôi phục truy cập; đổi sang hướng dẫn trung lập áp dụng cho mọi môi trường cài đặt (`CASCADE_DATA_DIR`, mặc định `~/.cascade` khi cài trực tiếp hoặc thư mục volume gắn vào `/data` trên Docker/NAS) mà không tiết lộ đường dẫn máy chủ trước khi đăng nhập.

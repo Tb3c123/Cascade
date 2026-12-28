@@ -111,9 +111,12 @@ def handle(req):
     m, p = req.get("method"), req.get("params") or {}
     if m == "initialize":
         return {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "cascade_context", "version": "1.3"}}
+    restricted = os.environ.get("CASCADE_RESTRICTED") == "1"
     if m == "tools/list":
-        return {"tools": TOOLS}
+        return {"tools": [] if restricted else TOOLS}
     if m == "tools/call":
+        if restricted:
+            return {"content": [{"type": "text", "text": "Lỗi: công cụ bị chặn trong chế độ remote bị hạn chế."}], "isError": True}
         try:
             return {"content": [{"type": "text", "text": call(p.get("name"), p.get("arguments") or {})}]}
         except Exception as e:  # noqa: BLE001

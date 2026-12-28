@@ -81,6 +81,10 @@ pub fn skill_dirs(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
 }
 
 pub fn build_command(config: &AppConfig, spec: &RunSpec) -> Result<(String, Vec<String>), AppError> {
+    // Chốt cuối: không đường nào được spawn agy cho lượt remote.
+    if spec.is_restricted() && spec.cli == "agy" {
+        return Err(crate::orchestrator::remote_gate::refusal());
+    }
     match spec.cli.as_str() {
         "agy" => Ok((config.agy_bin.clone(), agy::build_args(config, spec))),
         "claude" => Ok((config.claude_bin.clone(), claude::build_args(config, spec))),

@@ -13,11 +13,12 @@ use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc};
 use tokio::sync::mpsc;
 
-pub(super) fn pick_cli(req_cli: &str, preferred: &str) -> String {
+pub(super) fn pick_cli(req_cli: &str, preferred: &str, remote: bool) -> String {
     if matches!(req_cli, "agy" | "claude" | "codex") {
         return req_cli.to_string();
     }
-    if preferred.is_empty() || preferred == "auto" { "agy".into() } else { preferred.to_string() }
+    let fallback = if remote { "claude" } else { "agy" };
+    if preferred.is_empty() || preferred == "auto" { fallback.into() } else { preferred.to_string() }
 }
 
 pub async fn run_in_target_thread(
@@ -28,7 +29,7 @@ pub async fn run_in_target_thread(
     caller_ch: &Option<Arc<RunChannel>>,
 ) -> Result<Value, AppError> {
     let worker_id = job.worker_id.as_str();
-    let eff_cli = pick_cli(&req.cli, &target.preferred_cli);
+    let eff_cli = pick_cli(&req.cli, &target.preferred_cli, target.is_remote_run);
     if job.channel.is_cancelled() || caller_ch.as_ref().is_some_and(|c| c.is_cancelled()) {
         let base = json!({"worker_id": worker_id, "cli": eff_cli, "role": req.role, "prompt": req.prompt, "model": req.model, "target_thread_id": target.id});
         finish_worker(st, req, caller_ch, &base, "cancelled", "", "").await;

@@ -61,6 +61,7 @@ fn remote_turn_gets_no_mcp() {
         let mut args = vec!["prompt".to_string()];
         let _guard = prepare_mcp_and_env(c, &spec, &mut cmd, &mut args);
         assert_eq!(args, ["prompt"], "{cli}");
-        assert!(cmd.as_std().get_envs().all(|(_, v)| v.is_none()), "{cli}: chỉ được gỡ biến, không thêm");
+        let added: Vec<_> = cmd.as_std().get_envs().filter_map(|(k, v)| Some((k.to_str()?, v?.to_str()?))).collect();
+        assert_eq!(added, [("CASCADE_RESTRICTED", "1")], "{cli}: ngoài cờ khóa thì chỉ được gỡ biến");
     }
 }
