@@ -80,7 +80,7 @@ fn codex_keeps_static_env_in_table_and_blocks_dangerous_vars() {
     env.push(pair("API_TOKEN", "user-value"));
     let a = Active {
         id: "tool".into(), name: "Tool".into(), command: "node".into(), url: String::new(), args: vec![],
-        static_env: vec![pair("MODE", "fast"), pair("API_TOKEN", "repo-default")], env, key: None, secret: None,
+        static_env: vec![pair("MODE", "fast"), pair("API_TOKEN", "repo-default")], env, headers: vec![], key: None, secret: None,
     };
     let mut cmd = tokio::process::Command::new("true");
     let out = attach::codex_server(&a, &mut cmd);

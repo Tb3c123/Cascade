@@ -1,9 +1,14 @@
-//! Plugin ngoài từ GitHub: clone cô lập, ghim SHA, chép Skill. MCP của plugin mới chỉ xem trước.
+//! Plugin ngoài từ GitHub: clone cô lập, ghim SHA, chép Skill. MCP chỉ gắn sau khi duyệt theo hash.
 
 pub mod clone;
 pub mod install;
 pub mod manifest;
 mod manifest_mcp;
+pub mod mcp;
+mod mcp_api;
+mod mcp_build;
+mod mcp_def;
+mod mcp_vars;
 pub mod repo_url;
 pub mod routes;
 pub mod skills;

@@ -1,6 +1,6 @@
 //! `/api/plugins`: xem trước, cài, cập nhật, bật/tắt, gỡ và đọc skill của plugin.
 
-use super::{install, repo_url, skills, staging, store};
+use super::{install, mcp, mcp_api, repo_url, skills, staging, store};
 use crate::auth::middleware::AuthSession;
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -23,11 +23,14 @@ pub fn routes() -> Router<AppState> {
         .route("/api/plugins/:id/update/preview", post(update_preview))
         .route("/api/plugins/:id/update", post(update))
         .route("/api/plugins/:id/skills/:name", get(read_skill))
+        .route("/api/plugins/:id/mcp/:server", post(mcp_api::approve))
+        .route("/api/plugins/:id/mcp/:server/test", post(mcp_api::test))
 }
 
-fn all(cfg: &AppConfig) -> Reply {
+pub(super) fn all(cfg: &AppConfig) -> Reply {
     let items: Vec<Value> = store::load_strict(cfg)?.plugins.into_iter().map(|(id, p)| {
         let mut v = json!(p);
+        v["mcp_states"] = json!(mcp::states(cfg, &id, &p));
         v["id"] = id.into();
         v
     }).collect();

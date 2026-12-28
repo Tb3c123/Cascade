@@ -74,7 +74,9 @@ async fn stdio(a: &Active) -> Result<Vec<String>, String> {
 }
 
 async fn http(a: &Active) -> Result<Vec<String>, String> {
-    let headers: serde_json::Map<String, Value> = header(a).into_iter().map(|(k, v)| (k, v.into())).collect();
+    let headers: serde_json::Map<String, Value> = header(a).into_iter()
+        .chain(a.headers.iter().map(|h| (h.name.clone(), h.value.clone())))
+        .map(|(k, v)| (k, v.into())).collect();
     let input = json!({ "url": a.url, "headers": headers }).to_string();
     let mut child = Command::new("python3").args(["-c", HTTP_PY]).stdin(Stdio::piped()).stdout(Stdio::piped())
         .stderr(Stdio::null()).kill_on_drop(true).spawn().map_err(|e| format!("Không chạy được python3: {e}"))?;
@@ -92,6 +94,7 @@ async fn http(a: &Active) -> Result<Vec<String>, String> {
 pub async fn run(a: &Active) -> Result<Vec<String>, String> {
     let res = if a.is_http() { http(a).await } else { stdio(a).await };
     // Không để khóa hay giá trị env (có thể là token) lọt vào thông báo lỗi.
-    let masks: Vec<&String> = a.secret.iter().chain(a.env.iter().map(|(_, v)| v)).filter(|v| v.len() >= 6).collect();
+    let masks: Vec<&String> = a.secret.iter().chain(a.env.iter().map(|(_, v)| v))
+        .chain(a.headers.iter().filter(|h| h.private).map(|h| &h.value)).filter(|v| v.len() >= 6).collect();
     res.map_err(|e| masks.iter().fold(e, |e, m| e.replace(m.as_str(), "***")))
 }

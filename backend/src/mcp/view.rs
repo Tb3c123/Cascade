@@ -41,6 +41,7 @@ pub fn view(cfg: &AppConfig) -> Value {
     let stitch = !crate::api::integrations::stitch::load_stitch_key(cfg).is_empty();
     json!({
         "items": items,
+        "plugin_mcp": crate::plugins::mcp::rows(cfg),
         "custom": s.custom.iter().map(|c| custom_item(cfg, &s, c)).collect::<Vec<_>>(),
         "builtin": [
             { "id": "cascade_context", "name": "Cascade context", "purpose": "Hỏi người dùng, giao việc cho CLI khác, ngữ cảnh workspace", "enabled": true },

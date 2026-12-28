@@ -4,6 +4,7 @@
 pub mod agy_guard;
 pub mod agy_sync;
 pub mod attach;
+mod attach_headers;
 pub mod compat;
 pub mod custom;
 mod custom_check;
@@ -75,17 +76,22 @@ pub enum Key {
     Header { name: String, prefix: String },
 }
 
-/// Một server đã sẵn sàng gắn vào lượt chạy (preset hoặc tùy chỉnh). `command` trống nghĩa là http.
+/// Header của MCP plugin; `private` = chứa giá trị người dùng nhập.
+#[derive(Default)]
+pub struct Header { pub name: String, pub value: String, pub private: bool }
+
+/// Một server đã sẵn sàng gắn vào lượt chạy (preset, tùy chỉnh hoặc plugin). `command` trống nghĩa là http.
 pub struct Active {
     pub id: String,
     pub name: String,
     pub command: String,
     pub url: String,
     pub args: Vec<String>,
-    /// Env tĩnh từ định nghĩa plugin (Commit 3): codex nhận qua `-c ...env={}`, không đặt lên tiến trình codex.
+    /// Env tĩnh từ định nghĩa plugin: codex nhận qua `-c ...env={}`, không đặt lên tiến trình codex.
     pub static_env: Vec<(String, String)>,
     /// Env người dùng nhập (và env preset).
     pub env: Vec<(String, String)>,
+    pub headers: Vec<Header>,
     pub key: Option<Key>,
     pub secret: Option<String>,
 }
@@ -103,12 +109,13 @@ pub fn resolve(cfg: &AppConfig, p: &Preset, e: &Entry) -> Active {
         id: p.id.into(), name: p.name.into(), command: p.command.into(), url: p.url.into(),
         args: p.args.iter().map(|a| fill(cfg, a)).collect(),
         static_env: vec![],
+        headers: vec![],
         env: p.env.iter().map(|(k, v)| (k.to_string(), fill(cfg, v))).collect(),
         key, secret: secret_of(cfg, e),
     }
 }
 
-/// Các server bật cho `cli`: preset đủ khóa bắt buộc và đủ tệp cần có, cộng MCP tùy chỉnh đang bật.
+/// Các server bật cho `cli`: preset đủ khóa bắt buộc và đủ tệp cần có, cộng MCP tùy chỉnh đang bật và MCP plugin đã duyệt.
 pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> {
     let s = load(cfg);
     let on = |e: &Entry| e.enabled && e.clis.iter().any(|c| c == cli);
@@ -118,6 +125,7 @@ pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> {
         (on(e) && available(cfg, p) && (!p.secret_required || a.secret.is_some())).then_some(a)
     }).collect();
     out.extend(s.custom.iter().filter(|c| on(&c.entry)).filter_map(|c| c.resolve(cfg).map_err(|e| tracing::warn!("{e}")).ok()));
+    out.extend(crate::plugins::mcp::active_for(cfg, cli));
     out
 }
 

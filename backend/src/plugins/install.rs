@@ -50,7 +50,7 @@ pub fn install(cfg: &AppConfig, staging_id: &str, clis: Option<&[String]>, slugs
         }
         place(cfg, &dir, &id, &meta.sha)?;
         st.plugins.insert(id.clone(), store::Plugin {
-            url: meta.url.clone(), sha: meta.sha.clone(), enabled: true, clis, updated_at: unix_now(), manifest: m,
+            url: meta.url.clone(), sha: meta.sha.clone(), enabled: true, clis, updated_at: unix_now(), manifest: m, mcp_states: Default::default(),
         });
         Ok(())
     })?;
@@ -99,6 +99,7 @@ pub fn update(cfg: &AppConfig, id: &str, staging_id: &str) -> Result<(), AppErro
         keep_slugs(cfg, id, &p.manifest, &mut m);
         place(cfg, &dir, id, &meta.sha)?;
         (p.sha, p.manifest, p.updated_at) = (meta.sha.clone(), m, unix_now());
+        super::mcp::revalidate(cfg, id, p);
         Ok(())
     })?;
     let _ = fs::remove_dir_all(dir);

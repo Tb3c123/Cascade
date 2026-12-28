@@ -23,7 +23,7 @@ async fn stdio_probe_is_isolated() {
     let active = Active {
         id: "t".into(), name: "T".into(), command: "sh".into(), url: String::new(),
         args: vec!["-c".into(), SERVER.into()],
-        static_env: vec![],
+        static_env: vec![], headers: vec![],
         env: vec![("OWN".into(), "yes".into()), ("PIDFILE".into(), pidfile.clone())],
         key: Some(Key::Env("MY_KEY".into())), secret: Some("secret-value".into()),
     };

@@ -53,7 +53,7 @@ pub fn sync(cfg: &AppConfig) -> Vec<String> {
     if !stitch_key.is_empty() {
         servers.push(Active {
             id: "mcp-stitch".into(), name: "Stitch".into(), command: String::new(),
-            url: "https://stitch.googleapis.com/mcp".into(), args: vec![], static_env: vec![], env: vec![],
+            url: "https://stitch.googleapis.com/mcp".into(), args: vec![], static_env: vec![], env: vec![], headers: vec![],
             key: Some(super::Key::Header { name: "X-Goog-Api-Key".into(), prefix: String::new() }),
             secret: Some(stitch_key),
         });

@@ -39,7 +39,8 @@ fn config_hash(a: &Active) -> String {
         Key::Env(n) => vec![n.clone()],
         Key::Header { name, prefix } => vec![name.clone(), prefix.clone()],
     });
-    let raw = serde_json::json!([a.command, a.args, a.url, a.static_env, a.env, key, a.secret]).to_string();
+    let raw = serde_json::json!([a.command, a.args, a.url, a.static_env, a.env, key, a.secret,
+        a.headers.iter().map(|h| (&h.name, &h.value)).collect::<Vec<_>>()]).to_string();
     hex::encode(Sha256::digest(raw.as_bytes()))
 }
 

@@ -19,6 +19,8 @@ pub struct Plugin {
     pub enabled: bool,
     pub clis: Vec<String>,
     pub updated_at: i64,
+    #[serde(default)]
+    pub mcp_states: BTreeMap<String, super::mcp::McpState>,
     #[serde(flatten)]
     pub manifest: Manifest,
 }

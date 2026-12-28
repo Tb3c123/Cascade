@@ -1,7 +1,7 @@
 //! Gắn MCP đã bật vào một lượt chạy. claude: thêm vào tệp `--mcp-config` tạm (quyền 600, xóa khi xong);
 //! codex: `-c mcp_servers...`, khóa và env đi qua biến môi trường nên không nằm trong dòng lệnh. agy: xem agy_sync.
 
-use super::{active, Active, Key};
+use super::{active, attach_headers, Active, Key};
 use crate::config::AppConfig;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -33,6 +33,7 @@ fn codex_vars(a: &Active) -> (BTreeMap<String, String>, Vec<String>) {
             _ => { vars.insert(name, secret.clone()); }
         }
     }
+    vars.extend(attach_headers::vars(a));
     (vars, blocked)
 }
 
@@ -58,6 +59,7 @@ pub fn claude_servers(cfg: &AppConfig) -> Map<String, Value> {
         let v = if a.is_http() {
             let mut headers = Map::new();
             if let Some((h, val)) = header(&a) { headers.insert(h, val.into()); }
+            headers.extend(a.headers.iter().map(|h| (h.name.clone(), h.value.clone().into())));
             json!({ "type": "http", "url": a.url, "headers": headers })
         } else {
             let mut env: Map<String, Value> = a.static_env.iter().chain(&a.env).map(|(k, v)| (k.clone(), v.clone().into())).collect();
@@ -105,6 +107,7 @@ pub fn codex_server(a: &Active, cmd: &mut Command) -> Vec<String> {
     let mut out = vec![format!("{key}.startup_timeout_sec={CODEX_TIMEOUT_SEC}")];
     if a.is_http() {
         out.push(format!("{key}.url={}", toml_str(&a.url)));
+        out.extend(attach_headers::overrides(a, &key));
         if let (Some(name), Some(Key::Header { name: h, prefix })) = (secret_env(a).filter(|n| vars.contains_key(n)), a.key.as_ref()) {
             if is_bearer(h, prefix) {
                 out.push(format!("{key}.bearer_token_env_var={}", toml_str(&name)));

@@ -2,7 +2,7 @@
 
 use super::probe_cache::{self, ProbeBadge};
 pub use super::probe_run::run;
-use super::{entry_of, load, presets, resolve};
+use super::{entry_of, load, presets, resolve, Active};
 use crate::config::AppConfig;
 use crate::error::AppError;
 use serde::Serialize;
@@ -19,7 +19,7 @@ pub struct ProbeResult {
     pub slow_codex: bool,
 }
 
-fn fail(msg: impl Into<String>) -> ProbeResult {
+pub(crate) fn fail(msg: impl Into<String>) -> ProbeResult {
     ProbeResult { ok: false, tools: vec![], error: Some(msg.into()), duration_ms: 0, tested_at: 0, slow_codex: false }
 }
 
@@ -42,13 +42,18 @@ pub async fn test(cfg: &AppConfig, id: &str) -> Result<ProbeResult, AppError> {
             a
         }
     };
+    Ok(measure(&a).await)
+}
+
+/// Chạy thử một server đã dựng sẵn và nhớ kết quả.
+pub(crate) async fn measure(a: &Active) -> ProbeResult {
     let started = Instant::now();
-    let (tools, error) = match run(&a).await {
+    let (tools, error) = match run(a).await {
         Ok(tools) => (tools, None),
         Err(e) => (vec![], Some(e)),
     };
     let badge = ProbeBadge::new(error.is_none(), tools, started.elapsed().as_millis() as u64);
-    probe_cache::put(&a, badge.clone());
+    probe_cache::put(a, badge.clone());
     let ProbeBadge { ok, tools, duration_ms, tested_at, slow_codex } = badge;
-    Ok(ProbeResult { ok, tools, error, duration_ms, tested_at, slow_codex })
+    ProbeResult { ok, tools, error, duration_ms, tested_at, slow_codex }
 }

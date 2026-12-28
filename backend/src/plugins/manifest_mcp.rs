@@ -1,4 +1,4 @@
-//! MCP khai trong `.mcp.json`, `mcp.json` hoặc `plugin.json` (dạng bọc `mcpServers` hay phẳng), chỉ để xem trước.
+//! MCP khai trong `.mcp.json`, `mcp.json` hoặc `plugin.json` (dạng bọc `mcpServers` hay phẳng) cho bản xem trước.
 
 use super::manifest::{has, read};
 use super::tree::{safe_path, Tree};
