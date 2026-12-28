@@ -8,6 +8,8 @@ pub struct Lifecycle {
     pub thread_id: Option<String>,
     pub kind: String,
     pub last_used_at: i64,
+    /// `active` | `deleting` | `deleted`.
+    pub state: String,
 }
 
 fn map_err(e: rusqlite::Error) -> AppError {
@@ -49,10 +51,16 @@ pub fn freeze_thread(conn: &Connection, thread_id: &str) -> Result<(), AppError>
 
 pub fn all(conn: &Connection) -> Result<HashMap<(String, String), Lifecycle>, AppError> {
     let mut stmt = conn
-        .prepare("SELECT cli, native_id, thread_id, kind, last_used_at FROM native_session_lifecycle")
+        .prepare("SELECT cli, native_id, thread_id, kind, last_used_at, state FROM native_session_lifecycle")
         .map_err(map_err)?;
     let rows = stmt.query_map([], |r| {
-        Ok(((r.get(0)?, r.get(1)?), Lifecycle { thread_id: r.get(2)?, kind: r.get(3)?, last_used_at: r.get(4)? }))
+        Ok(((r.get(0)?, r.get(1)?), Lifecycle { thread_id: r.get(2)?, kind: r.get(3)?, last_used_at: r.get(4)?, state: r.get(5)? }))
     }).map_err(map_err)?;
     rows.collect::<Result<_, _>>().map_err(map_err)
+}
+
+pub fn set_state(conn: &Connection, cli: &str, native_id: &str, state: &str) -> Result<(), AppError> {
+    conn.execute("UPDATE native_session_lifecycle SET state = ?3 WHERE cli = ?1 AND native_id = ?2", params![cli, native_id, state])
+        .map_err(map_err)?;
+    Ok(())
 }

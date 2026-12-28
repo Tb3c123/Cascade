@@ -68,6 +68,7 @@ pub async fn serve(
     crate::workspace::models::spawn_refresher(state.models.clone(), state.config.clone());
     crate::kit::auto::spawn_updater(state.clone());
     crate::storage::maintenance::spawn(state.db.clone(), (*state.config).clone());
+    crate::storage::lifecycle_worker::spawn(state.clone());
     crate::scheduler::worker::spawn_scheduler(state.clone());
     crate::rooms::peer_runtime::spawn(state.clone());
     let app = build_router(state);

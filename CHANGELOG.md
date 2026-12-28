@@ -2,6 +2,20 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.40.0] — 28/12/2026
+- **Vòng đời phiên ẩn 3 CLI (Mô hình C), đồng bộ Ghim DB, ẩn phiên Teams khỏi Sidebar cá nhân & Guard OracleAgent cứng (4 commit, bám Stitch Project “Cascade UI”):**
+  - **Commit 1 (`c1254b4`) — Guard OracleAgent cứng (`storage/{protect,delete,native_cleanup,inventory,agy,scan,mod}.rs`, `api/thread_actions.rs`, `api/workspace/workspace_crud.rs`, `worktree/{api,ops}.rs`):**
+    - Thêm `cwd` & `uris` vào `Conversation`; tạo `protect.rs` kiểm tra workspace, đường dẫn đã canonicalize (chống symlink), tiêu đề, project và tin người dùng (không quét `AGENTS.local.md`) trên mọi đường xóa (phiên, thread, project, worktree) — trả `409 protected_oracle` **trước giao dịch DB**.
+    - Sửa `native_cleanup.rs` không xóa sổ khi kiểm kê lỗi.
+  - **Commit 2 (`be0c20d`) — DB & API (`db/schema/lifecycle.rs`, `db/lifecycle_repo.rs`, `db/thread_repo/{list,pins,message}.rs`, `api/thread_pins.rs`, `storage/lifecycle.rs`):**
+    - Thêm cột `kind` (`personal | schedule | team_ping | team_issue`), `archived_at`, `pinned_at`, `pin_changed_at` trên `threads` + migration 1 lần; tạo bảng mới `native_session_lifecycle` (không có dòng = đóng băng phiên cũ, tương thích lùi về `0.39`).
+    - API mới: `GET /api/threads?scope=personal|team|all` (mặc định `personal`, luôn trả kèm mọi chat ghim `pinned[]`), `PUT /api/threads/:id/pin` (không đổi `updated_at`), `POST /api/threads/pins/import`, `GET /api/storage/lifecycle`.
+  - **Commit 3 (`c43f374`) — Giao diện (`frontend/src/sidebar/{threadList,useThreadList}.ts`, `frontend/src/storage/{LifecycleSection.tsx,lifecycleModel.ts,lifecycle.css}`, `shared/oracle.ts`):**
+    - Giữ Sidebar tối giản đúng như cũ (ẩn `team_ping`/`team_issue`, đồng bộ Ghim DB + tự import 1 lần từ `localStorage`); gắn mục **Vòng đời phiên ẩn 3 CLI (Dry-run)** vào trang Quản lý dung lượng hiện có (badge Dry-run, 3 ô số, bảng/thẻ Responsive hiển thị 🛡️ Bảo vệ OracleAgent, ❄️ Đóng băng, 🧹 Dự kiến dọn); hiện lỗi tiếng Việt rõ khi dính `protected_oracle`.
+  - **Commit 4 — Worker dọn phiên Dry-run (`storage/{lifecycle_worker,lifecycle_claim}.rs`):**
+    - Chạy nền sau 120s, lặp 30 phút (`MissedTickBehavior::Skip`), tối đa 20 mục/vòng, giữ khóa `rollovers.acquire(thread)`, kiểm lại active/ghim/TTL/guard Oracle; **mặc định chạy ở chế độ `dry_run = true`** (chỉ ghi log, chỉ xóa thật khi đặt `CASCADE_LIFECYCLE_DELETE=1`).
+  - **Kiểm thử:** Rust (`lib` **91/91**, `oracle_guard` **2/2**, `lifecycle_api` **3/3**, `lifecycle_worker` **2/2**), Frontend (**105/105**, `typecheck`, `knip`, `build`), Python (**54/54**); mọi tệp ≤ 150 dòng.
+
 ## [0.39.2] — 28/12/2026
 - **Vá nóng bảo mật lượt remote (Teams): chặn cứng `agy`, bật `CASCADE_RESTRICTED=1` & cô lập 100% MCP cá nhân trên `claude`/`codex`:**
   - **Chặn `agy` lượt remote (`orchestrator/{remote_gate,turn_start}.rs`, `runner/mod.rs`, `api/integrations/{target_dispatch,delegate_worker}.rs`):** loại `agy` khỏi danh sách ứng viên khi `cli=auto` (mặc định giao việc remote sang `claude`), trả `409 Conflict` nếu yêu cầu thẳng `agy`, và chặn lớp cuối tại `build_command`. (Chat cá nhân, dự án cá nhân & Lên kế hoạch nội bộ vẫn dùng `agy` bình thường.)

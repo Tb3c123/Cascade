@@ -3,7 +3,7 @@
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::storage::{delete, inventory, lifecycle, preview};
+use crate::storage::{delete, inventory, lifecycle, lifecycle_worker, preview};
 use axum::extract::{Query, State};
 use axum::Json;
 use serde::Deserialize;
@@ -25,10 +25,10 @@ pub async fn get_inventory(State(st): State<AppState>, AuthSession(_): AuthSessi
     Ok(Json(json!({ "items": inventory::collect(&st.db, &st.config).await? })))
 }
 
-/// Xem trước vòng đời phiên; bản này chưa xóa gì.
+/// Xem trước vòng đời phiên; `dry_run` cho biết worker nền có đang xóa thật hay không.
 pub async fn get_lifecycle(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
     let (summary, items) = lifecycle::report(&st.db, &st.config).await?;
-    Ok(Json(json!({ "dry_run": true, "summary": summary, "items": items })))
+    Ok(Json(json!({ "dry_run": lifecycle_worker::dry_run(), "summary": summary, "items": items })))
 }
 
 pub async fn delete_conversations(

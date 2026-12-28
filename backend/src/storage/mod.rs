@@ -4,6 +4,8 @@ pub mod agy;
 pub mod delete;
 pub mod inventory;
 pub mod lifecycle;
+mod lifecycle_claim;
+pub mod lifecycle_worker;
 pub mod linked_ws;
 pub mod maintenance;
 pub mod native_cleanup;

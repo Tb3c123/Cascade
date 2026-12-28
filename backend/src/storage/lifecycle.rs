@@ -31,7 +31,7 @@ pub struct Summary {
 struct Thread { title: String, workspace_id: Option<String>, kind: String, pinned: bool }
 
 /// `personal` và `schedule` không tự dọn.
-fn ttl(kind: &str) -> Option<i64> {
+pub(super) fn ttl(kind: &str) -> Option<i64> {
     match kind {
         "team_ping" => Some(600),
         "team_issue" => Some(7 * 86_400),
