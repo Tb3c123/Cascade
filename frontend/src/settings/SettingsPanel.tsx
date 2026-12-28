@@ -101,7 +101,7 @@ export function SettingsPanel(p: SettingsPanelProps) {
           {tab === "overview" && <SettingsOverview draft={draft} models={p.models} conn={conn} usage={usage} onJump={setTab} />}
           {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
           {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} onApplySave={applyAndSave} />}
-          {tab === "mcp" && <McpTab />}
+          {tab === "mcp" && <McpTab onJump={setTab} />}
           {tab === "skills" && <SkillsTab />}
           {tab === "connections" && <ConnectionsEditor draft={conn} onChange={(next) => { setConn(next); setStatus("idle"); }} />}
         </div>

@@ -50,7 +50,14 @@ export interface McpCustom extends McpStatus {
 
 export interface McpExternal { name: string; kind: string; clis: McpCli[]; source: string }
 
+/** MCP của plugin: chỉ đọc ở tab MCP, duyệt trong thẻ plugin. */
+export interface McpFromPlugin {
+  id: string; name: string; plugin_id: string; plugin_name: string; kind: string;
+  enabled: boolean; clis: McpCli[]; needs_reapprove: boolean;
+}
+
 export interface McpView {
+  plugin_mcp?: McpFromPlugin[];
   items: McpItem[];
   custom: McpCustom[];
   external?: McpExternal[];

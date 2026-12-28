@@ -2,6 +2,20 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.39.0] — 28/12/2026
+- **Plugin ngoài từ URL GitHub — Ghim SHA, chép Skill an toàn & Duyệt MCP theo Hash (4 commit, bám Stitch Project “Cascade UI”):**
+  - **Commit 1 (`b2cac67`) — Nền móng Skill & MCP (`skills/{effective,mirror,active,store,mod}.rs`, `mcp/{probe,probe_run,agy_guard,agy_sync,attach,custom_check}.rs`):**
+    - Gộp `effective_skills(cfg)` dùng chung cho `sync`, `has_enabled`, `resolve`, `selectable`, `/slug`; nâng cấp chép cả thư mục skill (kèm `references/`, `scripts/`, bỏ mục ẩn, symlink, `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`).
+    - Tách `probe.rs` → `probe_run.rs`; sửa `agy_guard` nhận `enabled`/`clis` hiệu lực; đối chiếu `agy mcp list` sau khi gỡ; tách `static_env` (bảng `-c mcp_servers.<id>.env`) khỏi `cmd.envs` của tiến trình Codex và mở rộng `PROTECTED` (`BASH_ENV`, `NODE_OPTIONS`, `OPENAI_BASE_URL`, `HTTPS_PROXY`, `NO_PROXY`… — lưu ý: Custom MCP trên Codex đặt các biến này sẽ không nhận được nữa và có cảnh báo); cấm tiền tố `plg-` trong `custom_check.rs`.
+  - **Commit 2 (`9c89ba2`) — Clone cô lập, Manifest & Skill Plugin (`backend/src/plugins/{mod,repo_url,clone,tree,manifest,manifest_mcp,staging,store,install,skills,routes}.rs`, `kit/library.rs`):**
+    - Chỉ nhận `https://github.com/<owner>/<repo>`; clone độc lập (`env_clear`, `HOME` tạm rỗng, `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_ALLOW_PROTOCOL=https`, `http.followRedirects=false`, `core.symlinks=false`, `--no-checkout` + `ls-tree` chặn submodule/giới hạn dung lượng/bỏ qua & đếm symlink, xóa `.git`).
+    - Xem trước clone vào `.staging/<nonce>/` (hết hạn 30p) → cài đặt lưu theo `plugins/<id>/<sha>/`, đổi con trỏ nguyên tử `plugins.json` (`0600`); chỉ nhận plugin ở gốc repo; bỏ qua và liệt kê `hooks/`, `rules/`, `commands/`, `agents/`, `bin/`, `.lsp.json` (nhãn *Dùng được một phần*); nối skill plugin vào `effective_skills` & Nguồn kiến thức (`source: "plugin"`).
+  - **Commit 3 (`3972eb5`) — MCP Plugin (`plugins/{mcp,mcp_def,mcp_vars,mcp_build,mcp_api}.rs`, `mcp/attach_headers.rs`, `mcp/view.rs`):**
+    - Duyệt theo `approved_hash` (gắn commit SHA khi dùng `${CLAUDE_PLUGIN_ROOT}` hoặc đường dẫn tương đối), so lại hash mỗi lần dựng `active()` và trước khi chạy thử (`409` nếu lệch/chưa duyệt); tự tắt MCP khi cập nhật đổi hash; chỉ mở cho `claude` và `codex` (chưa mở `agy` ở `0.39.0`); biến `${VAR}` trong env/header thành ô người dùng nhập mã hóa bằng `env_enc`; cách ly 100% lượt remote.
+  - **Commit 4 — Giao diện & Nguồn kiến thức (`frontend/src/plugins/*`, `McpTab.tsx`, `PluginMcpList.tsx`, `SettingsPanel.tsx`, `kit/{KitLibrary,KitReader,KitPage}.tsx`):**
+    - Bám Stitch `screens/4e83e0346820483a9590fd57e1531c4d` (Desktop) & `screens/6ab2e0b84c9e405693157c32eafd7913` (Mobile 390px): khu vực **Plugin ngoài (GitHub)** trong tab **Skills & Plugin**, `PluginCard`, Modal cài 2 bước, Hộp duyệt MCP riêng (không dùng `window.confirm`), Modal cập nhật hiển thị diff, mục chỉ đọc kèm *"Mở plugin"* trên tab MCP, và nguồn thứ ba `"Plugin"` trong Nguồn kiến thức.
+  - **Kiểm thử:** Rust **283/283**, Frontend **98/98** (`typecheck`, `knip`, `build`), Python **53/53**; mọi tệp ≤ 150 dòng.
+
 ## [0.38.0] — 28/12/2026
 - **Nhập nhanh JSON `mcpServers` (2 bước, mặc định tắt), mã hóa `env` trong `mcp.json`, nâng cấp `env_vars` Codex & Huy hiệu tương thích CLI (bám Stitch Project “Cascade UI”):**
   - **Backend — Commit 1 (`api/mod.rs`, `lib.rs`, `mcp/{env_enc,custom,custom_check,toggle,attach,probe,routes,mod}.rs`):**

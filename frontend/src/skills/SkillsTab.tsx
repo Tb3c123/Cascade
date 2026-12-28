@@ -4,6 +4,7 @@ import { getSkill, getSkills, removeSkill, saveSkill, saveSkillSettings, updateS
 import { SkillCard } from "./SkillCard";
 import { SkillEditorModal } from "./SkillEditorModal";
 import { SkillImportModal } from "./SkillImportModal";
+import { PluginSection } from "../plugins/PluginSection";
 import { filterSkills, skillText as t } from "./text";
 import "./skills.css";
 export function SkillsTab() {
@@ -24,7 +25,7 @@ export function SkillsTab() {
     <input className="skill-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search}/>
     {error && <p className="skill-error" role="alert">{error}</p>}
     {visible.length ? <div className="skills-grid">{visible.map((item) => <SkillCard key={item.slug} item={item} busy={busy === item.slug} onPatch={(v) => void patch(item.slug, v)} onEdit={() => void edit(item)} onDelete={() => void del(item)}/>)}</div> : <p className="skills-empty">{items.length ? t.noMatch : t.empty}</p>}
-    <aside className="skill-plugin">{t.plugin}</aside>
+    <PluginSection />
     {editor !== undefined && <SkillEditorModal item={editor} onClose={() => setEditor(undefined)} onSave={(slug, content, clis) => save(slug, content, clis)}/>}
     {importing && <SkillImportModal onClose={() => setImporting(false)} onSave={(slug, content, source, clis) => save(slug, content, clis, source)}/>}
   </section>;

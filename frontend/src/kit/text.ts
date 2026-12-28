@@ -37,5 +37,7 @@ export const kitVi = {
   back: "← Quay lại", agents: "Agent", skills: "Skill", rules: "Luật",
   agentsNote: (n: number) => `${n} vai trò mô tả trong luật nhóm. Bấm để mở tệp đó.`,
   search: "Tìm skill theo tên hoặc nội dung", noMatch: "Không có skill nào khớp.",
+  source: { system: "Hệ thống", custom: "Tùy chỉnh", plugin: "Plugin" },
+  remoteFailed: "Không đọc được nội dung Skill.",
   missing: "CATALOG có tên nhưng kit thiếu SKILL.md", empty: "Kit chưa có mục nào ở đây.",
 };

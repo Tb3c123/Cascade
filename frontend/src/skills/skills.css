@@ -24,7 +24,6 @@
 .skill-cli.agy { color: var(--agy-fg, #9590F7); } .skill-cli.claude { color: var(--claude-fg, #E58E62); } .skill-cli.codex { color: var(--codex-fg, #3FC6A0); }
 .skill-actions .btn { min-height: 38px; } .skill-delete { color: var(--danger); }
 .skill-empty { color: var(--text-3); }
-.skill-plugin { padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-3); font-size: var(--fs-xs); }
 .skill-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 58%); }
 .skill-modal { width: min(640px, 100%); max-height: min(88dvh, 900px); overflow: auto; display: grid; gap: 13px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--elevated); box-shadow: var(--shadow-lg); }
 .skill-modal-head { justify-content: space-between; } .skill-modal-head h2 { margin: 0; font-size: var(--fs-md); }

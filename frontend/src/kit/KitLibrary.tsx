@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
-import { getKitLibrary, type KitLibraryData } from "./api";
+import { getKitLibrary, type KitLibraryData, type KitRemoteSkill, type KitSkill } from "./api";
 import { kitVi as t } from "./text";
 
 type Tab = "agents" | "skills" | "rules";
@@ -8,7 +8,7 @@ const TABS: Tab[] = ["agents", "skills", "rules"];
 
 export function KitLibrary({ selectedPath, onOpen, onStats }: {
   selectedPath?: string;
-  onOpen: (path: string, customSlug?: string) => void;
+  onOpen: (path: string, remote?: KitRemoteSkill) => void;
   onStats?: (s: { agents: number; skills: number; rules: number }) => void;
 }) {
   const [lib, setLib] = useState<KitLibraryData | null>(null);
@@ -34,6 +34,8 @@ export function KitLibrary({ selectedPath, onOpen, onStats }: {
   const full = (rel: string) => `${lib.kit_dir.replace(/\/+$/, "")}/${rel}`;
   const open = (rel: string) => onOpen(full(rel));
   const tile = (on: boolean) => ({ className: on ? "kit-tile is-active" : "kit-tile", "aria-current": on || undefined });
+  const isRemote = (s: KitSkill) => s.source === "custom" || s.source === "plugin";
+  const openSkill = (s: KitSkill) => isRemote(s) ? onOpen(s.path, { slug: s.slug, pluginId: s.plugin_id }) : open(s.path);
   const count: Record<Tab, number> = { agents: lib.agents.length, skills: lib.skills.length, rules: lib.rules.length };
 
   return (
@@ -74,8 +76,8 @@ export function KitLibrary({ selectedPath, onOpen, onStats }: {
       {tab === "skills" && (skills.length === 0 ? <span className="kit-dim">{lib.skills.length ? t.noMatch : t.empty}</span> : (
         <div className="kit-lib-grid">
           {skills.map((s) => (
-            <button key={s.slug} type="button" {...tile(selectedPath === full(s.path))} disabled={!s.exists && s.source !== "custom"} title={s.exists || s.source === "custom" ? s.path : t.missing} onClick={() => s.source === "custom" ? onOpen(s.path, s.slug) : open(s.path)}>
-              <div className="kit-tile-top"><code>{s.slug}</code><span className="ds-pill">{s.source === "custom" ? "Tùy chỉnh" : "Hệ thống"}</span>{!s.exists && s.source !== "custom" && <span className="ds-pill is-warn">Thiếu</span>}</div>
+            <button key={s.slug} type="button" {...tile(selectedPath === (isRemote(s) ? s.path : full(s.path)))} disabled={!s.exists && !isRemote(s)} title={s.exists || isRemote(s) ? s.path : t.missing} onClick={() => openSkill(s)}>
+              <div className="kit-tile-top"><code>{s.slug}</code><span className="ds-pill">{t.source[s.source ?? "system"]}</span>{!s.exists && !isRemote(s) && <span className="ds-pill is-warn">Thiếu</span>}</div>
               <span className="kit-dim kit-clamp">{s.summary}</span>
             </button>
           ))}

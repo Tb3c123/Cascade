@@ -20,7 +20,9 @@ export const syncKitProjects = () => apiFetch<ProjectsReport>("/api/kit/projects
 export const touched = (r: ProjectsReport) => r.projects.filter((p) => p.changed.length > 0).length;
 
 export interface KitDoc { path: string; title: string }
-export interface KitSkill { slug: string; category: string; summary: string; path: string; exists: boolean; source?: "system" | "custom" }
+export interface KitSkill { slug: string; category: string; summary: string; path: string; exists: boolean; source?: "system" | "custom" | "plugin"; plugin_id?: string }
+/** Skill nằm ngoài kit (tùy chỉnh hoặc plugin): đọc nội dung qua API thay vì đọc tệp. */
+export interface KitRemoteSkill { slug: string; pluginId?: string }
 export interface KitAgent { id: string; name: string; group: string; duty: string }
 export interface KitLibraryData {
   kit_dir: string; agents: KitAgent[]; agents_doc: string | null; skills: KitSkill[]; rules: KitDoc[];
