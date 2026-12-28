@@ -1,19 +1,19 @@
 import { memberLabel } from "./pingModel";
 import type { usePing } from "./usePing";
 
-/** Nút ping, chip máy đã chọn và danh sách gợi ý máy trong phòng. */
+/** Chip máy đã chọn và danh sách gợi ý; mở bằng nút `@` của ô soạn hoặc gõ `@`. */
 export function PingBar({ ping }: { ping: ReturnType<typeof usePing> }) {
-  const { target, open, options, online, pick, toggle, clear } = ping;
+  const { target, open, options, online, pick, clear } = ping;
+  if (!target && !open) return null;
   return (
     <div className="tm-mentions">
-      <div className="tm-meta">
-        <button type="button" className="btn ghost" aria-expanded={open} onClick={toggle}>@ Ping máy</button>
-        {target && (
+      {target && (
+        <div className="tm-meta">
           <span className="tm-chip tm-auto">@{target.display_name}
             <button type="button" className="tm-x" aria-label={`Bỏ ping ${target.display_name}`} onClick={clear}>×</button>
           </span>
-        )}
-      </div>
+        </div>
+      )}
       {open && (
         <ul className="tm-suggest" aria-label="Gợi ý máy">
           {options.map((m) => (

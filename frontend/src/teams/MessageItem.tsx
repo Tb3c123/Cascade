@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
-import type { RoomMember, RoomMessage } from "../api/rooms";
+import type { RoomMember, RoomMessage, RoomTarget } from "../api/rooms";
+import { RoomImage } from "./RoomImage";
 import { memberLabel, pingLabel, quoteText, shortSha } from "./pingModel";
 import { initial, safeLink, vnClock } from "./roomEvents";
 
 export interface MessageItemProps {
   message: RoomMessage; original?: RoomMessage; members: RoomMember[]; base: string;
   onReply?: (m: RoomMessage) => void; actions?: ReactNode;
+  /** Cần để tải ảnh đính kèm. */
+  room?: RoomTarget;
 }
 
-/** Một tin: trích dẫn tin gốc, máy được ping, trạng thái, nhánh, commit và nút thao tác. */
-export function MessageItem({ message: m, original, members, base, onReply, actions }: MessageItemProps) {
+/** Một tin: trích dẫn tin gốc, máy được ping, trạng thái, ảnh, nhánh, commit và nút thao tác. */
+export function MessageItem({ message: m, original, members, base, onReply, actions, room }: MessageItemProps) {
   const report = safeLink(m.report_url, base);
   const host = members.some((x) => x.id === m.member_id && x.role === "host");
   const target = members.find((x) => x.id === m.target_member_id);
@@ -27,10 +30,13 @@ export function MessageItem({ message: m, original, members, base, onReply, acti
         </div>
         {m.reply_to_id && (
           <blockquote className="tm-quote">
-            {original ? <span><b>{original.sender_name}</b>: {quoteText(original.body)}</span> : "Tin gốc không còn hiển thị."}
+            {original ? <span><b>{original.sender_name}</b>: {quoteText(original.body) || "Ảnh đính kèm"}</span> : "Tin gốc không còn hiển thị."}
           </blockquote>
         )}
-        <p>{m.body}</p>
+        {m.body && <p>{m.body}</p>}
+        {room && !!m.attachments?.length && (
+          <div className="tm-imgs">{m.attachments.map((a) => <RoomImage key={a.id} room={room} image={a} />)}</div>
+        )}
         {(m.branch || m.commit_sha || report) && (
           <div className="tm-meta">
             {m.branch && <code className="tm-chip">⎇ {m.branch}</code>}

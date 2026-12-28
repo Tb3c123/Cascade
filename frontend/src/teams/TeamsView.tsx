@@ -9,6 +9,7 @@ import { RoomPanel } from "./RoomPanel";
 import { roomForWorkspace } from "./roomTools";
 import "./teams.css";
 import "./teamsChat.css";
+import "./teamsCompose.css";
 import "./teamsIssues.css";
 import "./teamsNodes.css";
 import "./teamsPing.css";

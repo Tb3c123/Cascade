@@ -1,5 +1,6 @@
 // Teams Room: kiểu dữ liệu, API phía máy này (/api/rooms*) và phía Peer (cùng origin hoặc máy Host).
 import { ApiError, apiFetch, jsonBody } from "./client";
+import type { AttachmentMeta } from "./roomAttachments";
 import type { TeamIssue, TeamIssueRun } from "./roomIssues";
 import type { LocalProject, RoomGroup, RoomProject } from "./roomProjects";
 
@@ -13,9 +14,9 @@ export interface RoomChannelItem { id: string; room_id: string; name: string; cr
 // biome-ignore format: compact
 export interface RoomMember { id: string; room_id: string; display_name: string; device_label: string; role: "host" | "member"; joined_at: number; last_seen_at: number }
 // biome-ignore format: compact
-export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string }
+export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string; attachments?: AttachmentMeta[] }
 // biome-ignore format: compact
-export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]>; projects?: RoomProject[] }
+export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]>; projects?: RoomProject[]; features?: string[] }
 export type RoomWsEvent =
   | { type: "presence"; online_member_ids: string[] }
   | { type: "channel_created"; channel: RoomChannelItem }
@@ -45,12 +46,14 @@ export function parseRoomUrl(input: string): { hostUrl: string; roomId: string }
   }
 }
 
-async function peerFetch(t: RoomTarget, path: string, method: string, body?: unknown): Promise<Response> {
+export async function peerFetch(t: RoomTarget, path: string, method: string, body?: unknown): Promise<Response> {
   const url = `/api/rooms/${encodeURIComponent(t.roomId)}${path}`;
-  const headers = new Headers(body === undefined ? {} : { "Content-Type": "application/json" });
+  // Ảnh (Blob) gửi byte thô theo đúng loại của nó; còn lại là JSON.
+  const raw = body instanceof Blob;
+  const headers = new Headers(body === undefined ? {} : { "Content-Type": raw ? body.type : "application/json" });
   if (t.token) headers.set("Authorization", `Bearer ${t.token}`);
   // Máy khác: không gửi cookie, và lỗi 401 ở đó không được đăng xuất phiên cục bộ.
-  const init: RequestInit = { method, headers, body: body === undefined ? undefined : jsonBody(body), credentials: t.hostUrl ? "omit" : "same-origin" };
+  const init: RequestInit = { method, headers, body: body === undefined ? undefined : raw ? body : jsonBody(body), credentials: t.hostUrl ? "omit" : "same-origin" };
   const res = await fetch(t.hostUrl + url, init).catch(() => {
     throw new ApiError(0, "network", "network_error");
   });
@@ -87,7 +90,7 @@ export const deleteJoined = (id: string) => apiFetch<void>(`/api/rooms/joined/${
 export const joinRoom = (t: RoomTarget, req: { invite_code: string; display_name: string; device_label: string }) =>
   peer<{ member_id: string; peer_token: string; snapshot: RoomSnapshot }>(t, "/join", "POST", req);
 export const getSnapshot = (t: RoomTarget) => peer<RoomSnapshot>(t, "/snapshot");
-export const sendMessage = (t: RoomTarget, req: { channel_id: string; body: string; report_url?: string; branch?: string; target_member_id?: string; reply_to_id?: string }) =>
+export const sendMessage = (t: RoomTarget, req: { channel_id: string; body: string; report_url?: string; branch?: string; target_member_id?: string; reply_to_id?: string; attachment_ids?: string[] }) =>
   peer<RoomMessage>(t, "/messages", "POST", req);
 
 export function openRoomSocket(t: RoomTarget, onEvent: (event: RoomWsEvent) => void): WebSocket {

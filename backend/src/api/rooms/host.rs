@@ -101,6 +101,12 @@ pub async fn remove(
         return Err(AppError::NotFound("Không tìm thấy phòng.".into()));
     }
     st.rooms.close(&id);
+    // Dòng ảnh đã mất theo khóa ngoại; dọn nốt tệp trên đĩa.
+    if let Err(e) = tokio::fs::remove_dir_all(super::attachments::room_dir(&st, &id)).await {
+        if e.kind() != std::io::ErrorKind::NotFound {
+            tracing::warn!("Không xóa được thư mục ảnh của phòng: {e}");
+        }
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -1,0 +1,30 @@
+/* Cascade — Teams 0.33: ô soạn một hàng, chip đính kèm, menu `+` và ảnh trong tin. */
+.tm-compose { display: flex; align-items: flex-end; gap: 6px; }
+.tm-compose textarea { flex: 1; min-height: 36px; max-height: 160px; line-height: 1.5; }
+.tm-compose textarea::placeholder { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tm-compose .btn { flex: none; height: 36px; }
+.tm-compose .btn.tm-tool { width: 36px; padding: 0; border: 1px solid var(--border-strong); font-size: var(--fs-md); }
+.tm-plus { position: relative; display: flex; flex: none; }
+.tm-pop { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 6; display: flex; flex-direction: column; gap: 4px; width: min(320px, 78vw); padding: 6px; background: var(--elevated); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-md); }
+.tm-pop .tm-picker > .btn { justify-content: flex-start; padding: 6px 8px; border: 0; }
+.tm-pop .tm-picker > .btn:hover, .tm-pop > .tm-item:hover { background: var(--hover); }
+.tm-suggest .tm-active { background: var(--hover); }
+.tm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-att { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 2px 4px 2px 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); font: 500 11px/1.4 var(--font-mono); }
+.tm-att img { width: 28px; height: 28px; flex: none; object-fit: cover; border-radius: var(--r-sm); }
+.tm-att span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tm-att .tm-x { flex: none; min-width: 28px; min-height: 28px; }
+.tm-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+/* Khung cố định để ảnh tải chậm không đẩy lệch vị trí cuộn. */
+.tm-img { display: grid; place-items: center; width: 240px; max-width: 100%; height: 160px; padding: 4px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); color: var(--text-2); font-size: var(--fs-xs); }
+button.tm-img { cursor: pointer; }
+.tm-img img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.tm-zoom { display: block; max-width: 100%; max-height: calc(100dvh - 140px); margin: 8px auto 0; }
+
+@media (max-width: 768px) {
+  .tm-compose textarea { min-height: 40px; }
+  .tm-compose .btn { height: 40px; }
+  .tm-compose .btn.tm-tool { width: 40px; }
+  .tm-pop .btn, .tm-pop .tm-item, .tm-suggest button { min-height: 40px; }
+}
+.tm-flash { margin: 0; padding: 4px 16px; color: var(--text-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }

@@ -1,4 +1,5 @@
 //! Kho dữ liệu Teams Room: phòng và kênh; các phần khác ở module con.
+pub mod attachments;
 pub mod joined;
 pub mod local;
 pub mod members;
@@ -7,7 +8,7 @@ mod models;
 pub mod projects;
 pub mod work;
 
-pub use models::{Channel, JoinedRoom, Member, Message, Room};
+pub use models::{AttachmentMeta, Channel, JoinedRoom, Member, Message, Room};
 
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension, Row};

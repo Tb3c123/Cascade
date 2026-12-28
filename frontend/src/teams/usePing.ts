@@ -2,6 +2,9 @@ import { type KeyboardEvent, useState } from "react";
 import type { RoomMember } from "../api/rooms";
 import { insertMention, mentionQuery, suggestMachines } from "./pingModel";
 
+/** Bộ gõ (tiếng Việt, IME) còn đang ghép chữ: không xử lý Enter/Tab. */
+export const composing = (e: KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;
+
 /** Máy được ping và gợi ý `@` của một ô nhập. */
 export function usePing(members: RoomMember[], online: string[], selfId: string, body: string, setBody: (v: string) => void) {
   const [targetId, setTargetId] = useState("");
@@ -22,7 +25,7 @@ export function usePing(members: RoomMember[], online: string[], selfId: string,
     setDismissed(true);
   };
   return {
-    target, open, options, pick, online,
+    target, open, options, pick, online, caret,
     type: (at: number) => { setCaret(at); setDismissed(false); },
     move: setCaret,
     toggle: () => { setForced(!open); setDismissed(open); },
@@ -30,7 +33,7 @@ export function usePing(members: RoomMember[], online: string[], selfId: string,
     reset: () => { setTargetId(""); setForced(false); },
     /** `true` nếu phím đã được danh sách gợi ý xử lý. */
     onKey: (e: KeyboardEvent) => {
-      if (!open || e.nativeEvent.isComposing) return false;
+      if (!open || composing(e)) return false;
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setForced(false); setDismissed(true); return true; }
       if (options.length === 0 || e.shiftKey || (e.key !== "Enter" && e.key !== "Tab")) return false;
       e.preventDefault();

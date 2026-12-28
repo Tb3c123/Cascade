@@ -9,6 +9,7 @@ use crate::auth::middleware::AuthSession;
 use crate::db::rooms::JoinedRoom;
 use crate::error::AppError;
 use crate::rooms::git_target::{directive, local_origin, GitTarget, Seen};
+use crate::rooms::image_note;
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -79,9 +80,11 @@ async fn launch(st: &AppState, room: &JoinedRoom, ping: &PeerPing, req: PingReq)
         return Err(AppError::Conflict("Nội dung tin hoặc Git của phòng đã thay đổi, hãy tải lại rồi chạy.".into()));
     }
     let origin = local_origin(st, opts.workspace_id.as_deref()).await;
+    // Chỉ đếm khi Host trả đúng tin này.
+    let images = fresh["attachments"].as_array().filter(|_| fresh["id"] == ping.msg_id.as_str()).map_or(0, Vec::len);
     let prompt = format!(
-        "[Ping phòng {}] {} nhắn cho máy này:\n\n{}{}\n\nLàm xong thì tóm tắt ngắn.",
-        ping.room_name, ping.sender_name, ping.body, directive(&git, &room.room_id, &format!("ping-{}", ping.seq), &origin)
+        "[Ping phòng {}] {} nhắn cho máy này:\n\n{}{}{}\n\nLàm xong thì tóm tắt ngắn.",
+        ping.room_name, ping.sender_name, ping.body, image_note(images), directive(&git, &room.room_id, &format!("ping-{}", ping.seq), &origin)
     );
     let title = format!("[Ping] {}", ping.body.lines().next().unwrap_or(""));
     // Mỗi lần thử một mã riêng, không đè dòng của lần chạy trước.

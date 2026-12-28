@@ -13,6 +13,8 @@ const SNAPSHOT_RUNS: i64 = 20;
 #[derive(Serialize)]
 pub struct Snapshot {
     protocol_version: u32,
+    /// Tính năng Host hỗ trợ; Host cũ không có trường này.
+    features: [&'static str; 1],
     room: Room,
     channels: Vec<Channel>,
     members: Vec<Member>,
@@ -36,6 +38,7 @@ pub async fn load_snapshot(st: &AppState, room_id: String, is_host: bool) -> Res
             }
             Ok(Snapshot {
                 protocol_version: 2,
+                features: ["attachments"],
                 room,
                 // Một kênh chung; trường này còn giữ để giao diện 0.28 đọc được.
                 channels: rooms::list_channels(c, &room_id)?.into_iter().take(1).collect(),

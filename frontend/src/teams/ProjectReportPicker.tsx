@@ -8,7 +8,7 @@ import { filterReports, reportTitle, shareLink } from "./roomTools";
 interface Props {
   workspaceId: string;
   onBusy: (busy: boolean) => void;
-  onPick: (url: string, branch: string) => void;
+  onPick: (url: string, branch: string, title: string) => void;
 }
 
 /** Chọn một báo cáo `.ai/*.html` của Project rồi tạo link chia sẻ cho phòng. */
@@ -43,13 +43,13 @@ export function ProjectReportPicker({ workspaceId, onBusy, onPick }: Props) {
   const pick = (path: string) => void run(async () => {
     const { url } = await createShare(reportTitle(path), path, undefined, workspaceId);
     const git = await getGitBranch(workspaceId).catch(() => null);
-    onPick(shareLink(url, location.origin), git?.branch ?? "");
+    onPick(shareLink(url, location.origin), git?.branch ?? "", reportTitle(path));
     setOpen(false);
   });
 
   return (
     <div className="tm-picker">
-      <button type="button" className="btn tm-outline" aria-expanded={open} disabled={busy} onClick={toggle}>Chọn báo cáo Project</button>
+      <button type="button" className="btn tm-outline" aria-expanded={open} disabled={busy} onClick={toggle}>Báo cáo HTML</button>
       {busy && <p role="status" className="tm-muted">Đang xử lý…</p>}
       {error && <p role="alert" className="tm-error">{error}</p>}
       {open && files && (

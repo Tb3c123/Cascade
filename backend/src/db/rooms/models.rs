@@ -61,6 +61,16 @@ pub struct Message {
     /// Rỗng, hoặc `sent` | `acked` | `working` | `replied`.
     pub ping_status: String,
     pub commit_sha: String,
+    /// Ảnh gắn kèm tin; byte tải riêng qua API đính kèm.
+    #[serde(default)]
+    pub attachments: Vec<AttachmentMeta>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AttachmentMeta {
+    pub id: String,
+    pub media_type: String,
+    pub size_bytes: i64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

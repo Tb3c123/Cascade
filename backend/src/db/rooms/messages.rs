@@ -1,5 +1,5 @@
 //! Tin nhắn trong kênh của phòng, kèm `seq` và trạng thái `@ping`.
-use super::{err, list, Message};
+use super::{attachments, err, list, Message};
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
@@ -33,13 +33,17 @@ pub fn recent(conn: &Connection, room_id: &str) -> Result<Vec<Message>, AppError
         "SELECT {COLS} FROM (SELECT {READ}, rowid AS pos FROM team_messages WHERE room_id = ?1
          AND issue_id = '' ORDER BY rowid DESC LIMIT ?2) ORDER BY pos"
     );
-    list(conn, &sql, params![room_id, SNAPSHOT_LIMIT], row)
+    let mut found = list(conn, &sql, params![room_id, SNAPSHOT_LIMIT], row)?;
+    attachments::fill(conn, room_id, &mut found)?;
+    Ok(found)
 }
 
 /// Tin chat chung có `seq` lớn hơn `after_seq`, cũ trước.
 pub fn after(conn: &Connection, room_id: &str, after_seq: i64, limit: i64) -> Result<Vec<Message>, AppError> {
     let sql = format!("SELECT {READ} FROM team_messages WHERE room_id = ?1 AND issue_id = '' AND seq > ?2 ORDER BY seq LIMIT ?3");
-    list(conn, &sql, params![room_id, after_seq, limit], row)
+    let mut found = list(conn, &sql, params![room_id, after_seq, limit], row)?;
+    attachments::fill(conn, room_id, &mut found)?;
+    Ok(found)
 }
 
 pub fn latest_seq(conn: &Connection, room_id: &str) -> Result<i64, AppError> {
@@ -49,8 +53,10 @@ pub fn latest_seq(conn: &Connection, room_id: &str) -> Result<i64, AppError> {
 
 pub fn get(conn: &Connection, room_id: &str, id: &str) -> Result<Message, AppError> {
     let sql = format!("SELECT {READ} FROM team_messages WHERE room_id = ?1 AND id = ?2");
-    conn.query_row(&sql, [room_id, id], row).optional().map_err(err)?
-        .ok_or_else(|| AppError::NotFound("Không tìm thấy tin nhắn trong phòng này.".into()))
+    let mut message = conn.query_row(&sql, [room_id, id], row).optional().map_err(err)?
+        .ok_or_else(|| AppError::NotFound("Không tìm thấy tin nhắn trong phòng này.".into()))?;
+    attachments::fill(conn, room_id, std::slice::from_mut(&mut message))?;
+    Ok(message)
 }
 
 /// Chỉ đổi trạng thái của tin có `@ping`; trả `false` nếu không có tin như vậy.
@@ -77,5 +83,6 @@ fn row(r: &Row<'_>) -> rusqlite::Result<Message> {
         branch: r.get(8)?, created_at: r.get(9)?, issue_id: r.get(10)?, kind: r.get(11)?,
         seq: r.get(12)?, target_member_id: r.get(13)?, reply_to_id: r.get(14)?,
         ping_status: r.get(15)?, commit_sha: r.get(16)?,
+        attachments: Vec::new(),
     })
 }

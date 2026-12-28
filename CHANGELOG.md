@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.33.0] — 28/12/2026
+- **Nâng cấp ô soạn “Chat chung” — tối giản, Đính kèm ảnh federated & lệnh `/viec`:**
+  - **Backend đính kèm ảnh an toàn (`db/schema/rooms_attachments.rs`, `db/rooms/attachments.rs`, `api/rooms/attachments.rs`, `posts.rs`, `host.rs`, `snapshot.rs`):** bảng `team_attachments`, lưu tệp tại `CASCADE_DATA_DIR/room_attachments/<room_id>/<key>`, kiểm magic bytes **PNG / JPEG / WebP** (từ chối SVG/GIF, `5 MB/ảnh`, `200 MB/phòng`, dọn mồ côi `>24h`), header `nosniff` + `CSP: default-src 'none'; sandbox`; điền `attachments` ở cả `recent`, `after_seq`, và `messages::get` (không mất ảnh khi đổi trạng thái ping); `snapshot` thêm `features: ["attachments"]`; xóa phòng dọn luôn thư mục ảnh; prompt ping báo rõ nếu tin có N ảnh đính kèm.
+  - **Frontend ô soạn gọn + ảnh + `/viec` (`api/roomAttachments.ts`, `chatCommand.ts`, `useRoomImages.ts`, `ComposerMenu.tsx`, `CommandMenu.tsx`, `ComposerChips.tsx`, `RoomImage.tsx`, `teamsCompose.css`):** bỏ 2 ô gõ tay `Nhánh Git`/`Link báo cáo`, nút `⎇` và dòng `@ Ping máy` cố định → 1 hàng gọn **`[+] [@] [ô nhập] [Gửi]`**; ảnh chọn/Ctrl+V/kéo thả (Peer fetch Bearer → `blob:` URL, không gắn token lên URL); lệnh `/viec` / `/task` (`^/(viec|task)(\s|$)`, bỏ dấu tiếng Việt, chống nhầm `/mnt/…` & `https://…`, tương thích IME).
+  - **Điều phối song song:** chạy đồng thời `dev-backend` (`scope: ["backend/"]`) và `dev-frontend` (`scope: ["frontend/"]`) qua `delegate_to_cli(wait=false)` → `wait_delegate(job_ids=[...])`, 0 xung đột, 0 timeout, mọi tệp ≤142 dòng.
+  - **Kiểm thử:** `rooms_attachments` (2/2), toàn bộ `rooms_*`, `--lib` (**79/79**), Frontend **72/72** (`typecheck`, `knip`, `build`), harness Chromium CDP (**24/24**) và `ui_gate.py` đều đạt.
+
 ## [0.32.1] — 28/12/2026
 - **Thiết kế lại tab “Máy & Git” — 3 thẻ rõ ràng, 1 bộ nhãn tiếng Việt & 3 checkbox “Sau khi làm xong”:**
   - **Tách `gitModes.ts`, `GitFields.tsx`, `ProjectForm.tsx`, `teamsNodes.css`:** nguồn duy nhất cho nhãn tiếng Việt (*Chỉ lưu trên máy* / *Lưu + Đẩy nhánh riêng* / *Lưu + Đẩy nhánh + Tạo PR*) và helper `modeFromSteps`/`stepsFromMode`; đầy đủ `<label>`, lưới `2fr 1fr` (mobile 1 cột), chiều cao đồng nhất `32px` (mobile `40px`).

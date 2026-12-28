@@ -6,6 +6,7 @@ use super::posts::{self, MessageReq};
 use crate::db::rooms::{self, messages, Member, Message, Room};
 use crate::error::AppError;
 use crate::rooms::git_target::{directive, local_origin, GitTarget};
+use crate::rooms::image_note;
 use crate::rooms::peer_runtime::job::{self, Record, RunOpts, Started, Task};
 use crate::rooms::peer_runtime::ping_store;
 use crate::rooms::peer_runtime::watch::{self, Link};
@@ -21,8 +22,8 @@ async fn launch(st: &AppState, host: &str, room: Room, ping: &Message, mut opts:
     let git = GitTarget::of(&room);
     let origin = local_origin(st, opts.workspace_id.as_deref()).await;
     let prompt = format!(
-        "[Ping phòng {}] {} nhắn cho máy này:\n\n{}{}\n\nLàm xong thì tóm tắt ngắn.",
-        room.name, ping.sender_name, ping.body, directive(&git, &room.id, &format!("ping-{}", ping.seq), &origin)
+        "[Ping phòng {}] {} nhắn cho máy này:\n\n{}{}{}\n\nLàm xong thì tóm tắt ngắn.",
+        room.name, ping.sender_name, ping.body, image_note(ping.attachments.len()), directive(&git, &room.id, &format!("ping-{}", ping.seq), &origin)
     );
     let title = format!("[Ping] {}", ping.body.lines().next().unwrap_or(""));
     let record = Record {
