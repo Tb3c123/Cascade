@@ -2,13 +2,16 @@
 
 pub mod active;
 pub mod check;
+pub mod effective;
 pub mod fetch;
+mod mirror;
 pub mod routes;
 pub mod store;
 
 use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::workspace::{catalog, slash};
+pub use effective::{effective_skills, Effective};
 
 pub const CLIS: [&str; 3] = ["agy", "claude", "codex"];
 /// Trùng tên route con của `/api/skills` nên không dùng làm slug được.
@@ -35,37 +38,34 @@ pub fn ensure_free(cfg: &AppConfig, slug: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Đường dẫn `SKILL.md` đưa cho CLI, chung cho skill hệ thống lẫn tùy chỉnh.
-/// `None`: skill tùy chỉnh đang tắt hoặc không bật cho CLI này.
-pub fn resolve(cfg: &AppConfig, stored: &store::Stored, cli: &str, slug: &str) -> Option<String> {
-    match stored.skills.get(slug) {
+/// Đường dẫn `SKILL.md` đưa cho CLI, chung cho skill hệ thống lẫn skill do Cascade quản lý.
+/// `None`: skill đang tắt hoặc không bật cho CLI này.
+pub fn resolve(cfg: &AppConfig, skills: &[Effective], cli: &str, slug: &str) -> Option<String> {
+    match skills.iter().find(|s| s.slug == slug) {
         None => Some(format!("dev_skills/{slug}/SKILL.md")),
-        Some(m) if valid_slug(slug) && m.on(cli) => Some(active::file(cfg, cli, slug).display().to_string()),
+        Some(s) if s.on(cli) => Some(active::file(cfg, cli, slug).display().to_string()),
         Some(_) => None,
     }
 }
 
-/// Các skill được gắn cho một thread: CATALOG.md cộng skill tùy chỉnh đang bật.
+/// Các skill được gắn cho một thread: CATALOG.md cộng skill đang bật.
 pub fn selectable(cfg: &AppConfig) -> Result<Vec<catalog::SkillEntry>, AppError> {
     let mut out = catalog::load_skill_catalog(cfg)?;
-    for (slug, m) in store::load(cfg).skills {
-        if !m.enabled || !valid_slug(&slug) { continue; }
-        let path = format!("skills/{slug}/SKILL.md");
-        out.push(catalog::SkillEntry { slug, category: "Tùy chỉnh".into(), summary: String::new(), path });
-    }
+    out.extend(effective_skills(cfg).into_iter().filter(|s| s.enabled).map(|s| catalog::SkillEntry {
+        path: format!("skills/{}/SKILL.md", s.slug), category: s.source.category().into(), summary: String::new(), slug: s.slug,
+    }));
     Ok(out)
 }
 
 /// Mục `/slug` cho skill đang bật; không lọc CLI thì lấy đường dẫn của CLI đầu tiên được bật.
 pub fn slash_items(cfg: &AppConfig, cli_filter: Option<&str>) -> Vec<slash::SlashItem> {
-    let stored = store::load(cfg);
-    let items = stored.skills.iter().filter_map(|(slug, m)| {
-        let cli = match cli_filter { Some(c) => c, None => m.clis.first()?.as_str() };
-        if !valid_slug(slug) || !m.on(cli) { return None; }
-        let info = check::inspect(&store::read_content(cfg, slug)?);
+    let skills = effective_skills(cfg);
+    let items = skills.iter().filter_map(|s| {
+        let cli = match cli_filter { Some(c) => c, None => s.clis.first()?.as_str() };
+        if !s.on(cli) || s.content.is_none() { return None; }
         Some(slash::SlashItem {
-            name: slug.clone(), kind: "skill".into(), source: "custom".into(), group: "custom".into(),
-            description: info.description, path: resolve(cfg, &stored, cli, slug),
+            name: s.slug.clone(), kind: "skill".into(), source: s.source.key().into(), group: s.source.key().into(),
+            description: s.description.clone(), path: resolve(cfg, &skills, cli, &s.slug),
         })
     });
     items.collect()

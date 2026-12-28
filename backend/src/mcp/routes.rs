@@ -62,14 +62,14 @@ pub async fn post_mcp(
     Path(id): Path<String>,
     Json(u): Json<Update>,
 ) -> Result<Json<Value>, AppError> {
-    agy_guard::check(&st.config, &id, &u).await?;
+    agy_guard::check_update(&st.config, &id, &u).await?;
     update(&st.config, &id, u)?;
     Ok(respond(&st.config, true).await)
 }
 
 pub async fn post_custom(State(st): State<AppState>, AuthSession(_): AuthSession, Json(inp): Json<CustomIn>) -> Result<Json<Value>, AppError> {
     let id = inp.def.id.trim().to_string();
-    agy_guard::check(&st.config, &id, &inp.update).await?;
+    agy_guard::check_update(&st.config, &id, &inp.update).await?;
     let before = touches_agy(&st.config, &id);
     custom::upsert(&st.config, inp)?;
     let sync = before || touches_agy(&st.config, &id);

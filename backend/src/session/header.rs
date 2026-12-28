@@ -24,8 +24,9 @@ pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1
 pub fn build(thread: &ThreadRow, config: &AppConfig, cli: &str) -> String {
     let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
     let custom = store::load(config);
+    let managed = skills::effective_skills(config);
     let paths: Vec<String> = thread.skills.iter().filter(|_| !thread.is_remote_run)
-        .filter_map(|s| skills::resolve(config, &custom, cli, s)).collect();
+        .filter_map(|s| skills::resolve(config, &managed, cli, s)).collect();
     let skills = if paths.is_empty() { "none".to_string() } else { paths.join(", ") };
     let delegate_hint = format!(
         "\nĐang chạy trong Cascade UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli để stream SubAgentCard & ThinkingBox lên UI (nếu trả DELEGATE_RUNNING job_id=..., gọi wait_delegate để chờ tiếp trong cùng lượt, không dùng schedule báo chờ). Khi cần hỏi người dùng (như /grill-me), KHÔNG dùng ask_question/AskUserQuestion nội bộ (trả rỗng ở headless); hãy gọi MCP tool cascade_ask_question (hoặc xuất [CASCADE_QUESTION]{{\"id\":\"q1\",\"questions\":[...]}}[/CASCADE_QUESTION]) rồi kết thúc lượt chờ trả lời.",
@@ -43,7 +44,7 @@ pub fn build(thread: &ThreadRow, config: &AppConfig, cli: &str) -> String {
     if !has_agents && !thread.is_remote_run && thread.workspace_id.is_some() && rules.is_file() {
         out.push_str(&format!("\nWorkspace này chưa có AGENTS.md; quy tắc chung: {}", rules.display()));
     }
-    if custom.index_hint && !thread.is_remote_run && active::has_enabled(&custom, cli) {
+    if custom.index_hint && !thread.is_remote_run && active::has_enabled(config, cli) {
         out.push_str(&format!("\nSkill tùy chỉnh đang bật (lazy-load nếu cần): {}", active::index(config, cli).display()));
     }
     let dir = config.data_dir.join("workspaces").join(ws);

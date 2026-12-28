@@ -17,6 +17,7 @@ pub(super) fn check(d: &mut Def) -> Result<(), AppError> {
     let slug = d.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
     if !(2..=32).contains(&d.id.len()) || !slug { return Err(bad("Mã chỉ gồm a-z, 0-9, _ hoặc -, dài 2–32 ký tự.")); }
     if presets::find(&d.id).is_some() || RESERVED.contains(&d.id.as_str()) { return Err(bad("Mã trùng MCP có sẵn.")); }
+    if d.id.starts_with("plg-") { return Err(bad("Tiền tố 'plg-' dành riêng cho MCP của plugin.")); }
     d.name = d.name.trim().chars().take(60).collect();
     if d.name.is_empty() { d.name = d.id.clone(); }
     let word = |s: &str| !s.is_empty() && plain(s, 500) && !s.contains(char::is_whitespace);

@@ -9,8 +9,9 @@ use tokio::process::Command;
 
 const CODEX_TIMEOUT_SEC: u32 = 60;
 /// Biến MCP không được đặt đè lên tiến trình codex (không phân biệt hoa thường); `CASCADE_*` cũng bị chặn.
-const PROTECTED: [&str; 11] = ["PATH", "HOME", "USER", "SHELL", "LD_PRELOAD", "LD_LIBRARY_PATH", "CODEX_HOME",
-    "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "STITCH_API_KEY"];
+const PROTECTED: [&str; 22] = ["PATH", "HOME", "USER", "SHELL", "LD_PRELOAD", "LD_LIBRARY_PATH", "CODEX_HOME",
+    "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "STITCH_API_KEY", "BASH_ENV", "ENV", "NODE_OPTIONS",
+    "PYTHONSTARTUP", "PYTHONPATH", "OPENAI_BASE_URL", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "SSL_CERT_FILE"];
 
 fn protected(name: &str) -> bool {
     let up = name.to_ascii_uppercase();
@@ -59,7 +60,7 @@ pub fn claude_servers(cfg: &AppConfig) -> Map<String, Value> {
             if let Some((h, val)) = header(&a) { headers.insert(h, val.into()); }
             json!({ "type": "http", "url": a.url, "headers": headers })
         } else {
-            let mut env: Map<String, Value> = a.env.iter().map(|(k, v)| (k.clone(), v.clone().into())).collect();
+            let mut env: Map<String, Value> = a.static_env.iter().chain(&a.env).map(|(k, v)| (k.clone(), v.clone().into())).collect();
             if let (Some(name), Some(key)) = (secret_env(&a), a.secret.as_ref()) { env.insert(name, key.clone().into()); }
             json!({ "command": a.command, "args": a.args, "env": env })
         };
@@ -91,30 +92,38 @@ pub fn codex_usable(cfg: &AppConfig) -> (Vec<Active>, Vec<String>) {
 }
 
 pub fn codex_overrides(cfg: &AppConfig, cmd: &mut Command) -> Vec<String> {
-    let mut out = Vec::new();
     let (usable, warnings) = codex_usable(cfg);
     warnings.iter().for_each(|w| tracing::warn!("{w}"));
-    for a in usable {
-        let key = format!("mcp_servers.{}", a.id);
-        let (vars, _) = codex_vars(&a);
-        cmd.envs(&vars);
-        out.push(format!("{key}.startup_timeout_sec={CODEX_TIMEOUT_SEC}"));
-        if a.is_http() {
-            out.push(format!("{key}.url={}", toml_str(&a.url)));
-            if let (Some(name), Some(Key::Header { name: h, prefix })) = (secret_env(&a).filter(|n| vars.contains_key(n)), a.key.as_ref()) {
-                if is_bearer(h, prefix) {
-                    out.push(format!("{key}.bearer_token_env_var={}", toml_str(&name)));
-                } else {
-                    out.push(format!("{key}.env_http_headers={{{}={}}}", toml_str(h), toml_str(&name)));
-                }
+    usable.iter().flat_map(|a| codex_server(a, cmd)).collect()
+}
+
+/// Đối số `-c` của một server; khóa và env người dùng được đặt lên `cmd`.
+pub fn codex_server(a: &Active, cmd: &mut Command) -> Vec<String> {
+    let key = format!("mcp_servers.{}", a.id);
+    let (vars, _) = codex_vars(a);
+    cmd.envs(&vars);
+    let mut out = vec![format!("{key}.startup_timeout_sec={CODEX_TIMEOUT_SEC}")];
+    if a.is_http() {
+        out.push(format!("{key}.url={}", toml_str(&a.url)));
+        if let (Some(name), Some(Key::Header { name: h, prefix })) = (secret_env(a).filter(|n| vars.contains_key(n)), a.key.as_ref()) {
+            if is_bearer(h, prefix) {
+                out.push(format!("{key}.bearer_token_env_var={}", toml_str(&name)));
+            } else {
+                out.push(format!("{key}.env_http_headers={{{}={}}}", toml_str(h), toml_str(&name)));
             }
-            continue;
         }
-        out.push(format!("{key}.command={}", toml_str(&a.command)));
-        out.push(format!("{key}.args={}", json!(a.args)));
-        if !vars.is_empty() {
-            out.push(format!("{key}.env_vars={}", json!(vars.keys().collect::<Vec<_>>())));
-        }
+        return out;
+    }
+    out.push(format!("{key}.command={}", toml_str(&a.command)));
+    out.push(format!("{key}.args={}", json!(a.args)));
+    // Env người dùng thắng env tĩnh trùng tên.
+    let fixed: BTreeMap<&String, &String> = a.static_env.iter().filter(|(k, _)| !vars.contains_key(k)).map(|(k, v)| (k, v)).collect();
+    if !fixed.is_empty() {
+        let table: Vec<String> = fixed.iter().map(|(k, v)| format!("{}={}", toml_str(k), toml_str(v))).collect();
+        out.push(format!("{key}.env={{{}}}", table.join(",")));
+    }
+    if !vars.is_empty() {
+        out.push(format!("{key}.env_vars={}", json!(vars.keys().collect::<Vec<_>>())));
     }
     out
 }

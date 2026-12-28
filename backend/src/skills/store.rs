@@ -8,9 +8,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 static LOCK: Mutex<()> = Mutex::new(());
+/// Để hai lượt ghi cùng một tệp không đụng tên tạm.
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Meta {
@@ -51,18 +54,22 @@ pub fn load_strict(cfg: &AppConfig) -> Result<Stored, AppError> {
 pub fn load(cfg: &AppConfig) -> Stored { load_strict(cfg).unwrap_or_default() }
 
 /// Ghi nguyên tử, chỉ chủ tiến trình đọc được.
-pub fn write_private(path: &Path, body: &str) -> Result<(), AppError> {
+pub fn write_private(path: &Path, body: &str) -> Result<(), AppError> { write_atomic(path, body.as_bytes(), 0o600) }
+
+pub(super) fn write_atomic(path: &Path, body: &[u8], mode: u32) -> Result<(), AppError> {
     if let Some(dir) = path.parent() { std::fs::create_dir_all(dir).map_err(io)?; }
     let mut name = path.as_os_str().to_owned();
-    name.push(format!(".tmp.{}", std::process::id()));
+    name.push(format!(".tmp.{}.{}", std::process::id(), TMP_SEQ.fetch_add(1, Ordering::Relaxed)));
     let tmp = PathBuf::from(name);
     let _ = std::fs::remove_file(&tmp);
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create_new(true);
     #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut opts, 0o600);
+    std::os::unix::fs::OpenOptionsExt::mode(&mut opts, mode);
+    #[cfg(not(unix))]
+    let _ = mode;
     let done = opts.open(&tmp)
-        .and_then(|mut f| { f.write_all(body.as_bytes())?; f.sync_all() })
+        .and_then(|mut f| { f.write_all(body)?; f.sync_all() })
         .and_then(|()| std::fs::rename(&tmp, path));
     if done.is_err() { let _ = std::fs::remove_file(&tmp); }
     done.map_err(io)
@@ -84,6 +91,14 @@ pub fn modify<T>(cfg: &AppConfig, f: impl FnOnce(&mut Stored) -> Result<T, AppEr
     let out = f(&mut s)?;
     let raw = serde_json::to_string_pretty(&s).map_err(|e| AppError::Internal(e.to_string()))?;
     write_private(&index_path(cfg), &raw)?;
-    active::sync(cfg, &s)?;
+    active::sync(cfg)?;
     Ok(out)
+}
+
+/// Dựng lại `active-skills/` từ kho hiện tại (dùng khi nguồn skill khác ngoài `skills.json` đổi).
+#[allow(dead_code)] // Commit 2 gọi sau khi cài hoặc gỡ plugin.
+pub fn resync(cfg: &AppConfig) -> Result<(), AppError> {
+    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    load_strict(cfg)?;
+    active::sync(cfg)
 }

@@ -14,6 +14,7 @@ mod import_parse;
 pub mod presets;
 pub mod probe;
 pub mod probe_cache;
+mod probe_run;
 pub mod routes;
 pub mod stitch_key;
 pub mod store;
@@ -81,6 +82,9 @@ pub struct Active {
     pub command: String,
     pub url: String,
     pub args: Vec<String>,
+    /// Env tĩnh từ định nghĩa plugin (Commit 3): codex nhận qua `-c ...env={}`, không đặt lên tiến trình codex.
+    pub static_env: Vec<(String, String)>,
+    /// Env người dùng nhập (và env preset).
     pub env: Vec<(String, String)>,
     pub key: Option<Key>,
     pub secret: Option<String>,
@@ -98,6 +102,7 @@ pub fn resolve(cfg: &AppConfig, p: &Preset, e: &Entry) -> Active {
     Active {
         id: p.id.into(), name: p.name.into(), command: p.command.into(), url: p.url.into(),
         args: p.args.iter().map(|a| fill(cfg, a)).collect(),
+        static_env: vec![],
         env: p.env.iter().map(|(k, v)| (k.to_string(), fill(cfg, v))).collect(),
         key, secret: secret_of(cfg, e),
     }

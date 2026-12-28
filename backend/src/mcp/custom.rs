@@ -48,6 +48,7 @@ impl Custom {
             command: if http { String::new() } else { d.command.clone() },
             url: if http { d.url.clone() } else { String::new() },
             args: d.args.iter().map(|a| fill(cfg, a)).collect(),
+            static_env: vec![],
             env: env.into_iter().map(|(k, v)| (k, fill(cfg, &v))).collect(),
             key: self.key(), secret: secret_of(cfg, &self.entry),
         })
