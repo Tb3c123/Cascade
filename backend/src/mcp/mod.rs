@@ -1,18 +1,25 @@
 //! Danh mục MCP dùng chung cho cả 3 CLI: bật/tắt, chọn CLI, khóa mã hóa bằng khóa chủ (tệp quyền 600).
 //! Bật toàn cục cho mọi dự án; `cascade_context` và Stitch vẫn do context_bridge gắn như trước.
 
+pub mod agy_guard;
 pub mod agy_sync;
 pub mod attach;
+pub mod compat;
 pub mod custom;
 mod custom_check;
 pub mod env_enc;
 pub mod external;
+pub mod import;
+mod import_parse;
 pub mod presets;
 pub mod probe;
+pub mod probe_cache;
 pub mod routes;
 pub mod stitch_key;
 pub mod store;
+pub mod token_scan;
 pub mod toggle;
+mod view;
 
 use crate::auth::totp::decrypt_secret;
 use crate::config::AppConfig;

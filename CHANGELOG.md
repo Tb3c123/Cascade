@@ -2,6 +2,21 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.38.0] — 28/12/2026
+- **Nhập nhanh JSON `mcpServers` (2 bước, mặc định tắt), mã hóa `env` trong `mcp.json`, nâng cấp `env_vars` Codex & Huy hiệu tương thích CLI (bám Stitch Project “Cascade UI”):**
+  - **Backend — Commit 1 (`api/mod.rs`, `lib.rs`, `mcp/{env_enc,custom,custom_check,toggle,attach,probe,routes,mod}.rs`):**
+    - Tách route MCP sang `mcp::routes::routes()` và tách `custom.rs` giữ mọi tệp ≤ 150 dòng; bổ sung `upsert_in(&mut Stored, …)` tránh deadlock `std::Mutex`.
+    - Mã hóa toàn bộ `env` không rỗng trong `mcp.json` bằng `cfg.master_key` với tiền tố `enc:v1:` (giữ nguyên `""` không mã hóa); tự chuyển đổi một lần lúc khởi động trong `store::modify`; giải mã tập trung tại `Custom::resolve` (lỗi giải mã → không gắn server + cảnh báo); đổi tên biến giữ `•••` trả 400.
+    - Nâng cấp Codex (`attach.rs`): chuyển `env` sang `cmd.env` + `env_vars` (chặn ghi đè biến nhạy cảm `PATH`, `HOME`, `OPENAI_API_KEY`, `CODEX_HOME`, `CASCADE_*`… và xử lý trùng biến khác giá trị); đặt `startup_timeout_sec=60` cho cả `stdio` lẫn `http`.
+  - **Backend — Commit 2 (`mcp/{import,import_parse,token_scan,compat,probe_cache,agy_guard,view}.rs`):**
+    - `POST /api/mcp/import/preview` & `/apply` (giới hạn 256 KB / 50 server, nhận cả `mcpServers` & `servers`, `streamable-http` → `http`, bỏ qua `sse`/`${VAR}`/`cwd`/`envFile`/≥2 header, trùng preset cho phép đổi mã ở bước 2, `apply` nguyên tử 1 lô, mặc định `enabled: false`, không gọi `agy_sync`).
+    - Quét token trần trong `args`/`url` ở ranh giới từ ≥ 16 ký tự + cặp `--api-key`/`--token` tách rời + `user:pass@`/`?key=` (không báo nhầm `task-master-ai`, `${VAR}`, `YOUR_`).
+    - Huy hiệu tương thích tĩnh (`compat`: token trần, trùng `secret_env` Codex kể cả khi tắt, lỗi giải mã) tách bạch với kết quả chạy thử (`last_probe` lưu in-memory theo `id + hash cấu hình`, không lưu chuỗi lỗi, cảnh báo `slow_codex > 60s`).
+    - Bảo vệ MCP ngoài trên `agy` (`agy_guard.rs`): trả `409 Conflict` (`external_agy_conflict:`) khi bật/lưu MCP trùng tên MCP ngoài của `agy` trừ khi xác nhận `force: true`.
+  - **Frontend (`frontend/src/mcp/{McpImportModal,ImportPreview,McpCompatBadges,importModel,compatModel,probeState,McpTab,McpCard,CustomMcpCard,parts,api,text,mcp-import.css,mcp-cards.css}`):**
+    - Bám Stitch `screens/5c3bcd6279d34d3487c4448952d77463` (Desktop) & `screens/78ca9a541dd7433f82f7cea48953effb` (Mobile 390px): Modal 2 bước nhập JSON (xóa state khi đóng, không lưu `localStorage`), 2 pill tương thích tách bạch (giờ VN), nhãn *“Env đã mã hóa”* chỉ hiện khi có env, chip CLI giữ trạng thái chọn, hộp xác nhận khi trùng MCP ngoài `agy`, Mobile 390px nút chạm ≥ 40px.
+  - **Kiểm thử:** Rust **270/270**, Frontend **92/92** (`typecheck`, `knip`, `build`), Python **53/53**; mọi tệp ≤ 150 dòng.
+
 ## [0.37.1] — 28/12/2026
 - **Vá dứt điểm hiển thị ảnh Stitch trong HTML & cập nhật tab Design (kèm Project Stitch mới `"Cascade UI"`):**
   - **Backend (`api/integrations/stitch/{proxy,image,project,mod,screens,order,local}.rs`, `workspace/raw_image.rs`, `api/integrations/files.rs`):**

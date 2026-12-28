@@ -1,8 +1,11 @@
 //! `GET /api/mcp`, `POST /api/mcp/:id` (bật/tắt, chọn CLI, khóa cho preset lẫn tùy chỉnh), `POST /api/mcp/:id/test`,
-//! `POST /api/mcp/custom` (tạo/sửa MCP tùy chỉnh), `DELETE /api/mcp/custom/:id`.
+//! `POST /api/mcp/custom` (tạo/sửa MCP tùy chỉnh), `DELETE /api/mcp/custom/:id`,
+//! `POST /api/mcp/import/preview|apply` (nhập JSON `mcpServers`).
 
-use super::custom::{self, CustomIn, KEEP};
-use super::{available, entry_of, env_enc, load, presets::PRESETS, probe, update, Update};
+use super::custom::{self, CustomIn};
+use super::import::{self, ApplyIn, PreviewIn};
+use super::{agy_guard, env_enc, load, probe, update, Update};
+pub use super::view::view;
 use crate::auth::middleware::AuthSession;
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -19,46 +22,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/mcp/custom/:id", delete(delete_custom))
         .route("/api/mcp/:id", post(post_mcp))
         .route("/api/mcp/:id/test", post(post_test))
-}
-
-/// Không bao giờ trả khóa hay giá trị env: chỉ `has_secret`, `hint` và tên biến env (giá trị thay bằng `KEEP`).
-fn custom_view(cfg: &AppConfig, s: &super::Stored) -> Vec<Value> {
-    s.custom.iter().map(|c| {
-        let (d, e) = (&c.def, &c.entry);
-        let env: serde_json::Map<String, Value> = d.env.keys().map(|k| (k.clone(), KEEP.into())).collect();
-        json!({
-            "id": d.id, "name": d.name, "kind": d.kind, "url": d.url, "command": d.command, "args": d.args, "env": env,
-            "has_env": !d.env.is_empty(), "env_encrypted": d.env.values().any(|v| v.starts_with(env_enc::PREFIX)),
-            "env_error": env_enc::open_all(cfg, &d.env).is_none(),
-            "secret_header": d.secret_header, "secret_prefix": d.secret_prefix, "secret_env": d.secret_env,
-            "takes_secret": c.key().is_some(), "has_secret": e.secret.is_some(), "hint": e.hint,
-            "enabled": e.enabled, "clis": e.clis,
-        })
-    }).collect()
-}
-
-pub fn view(cfg: &AppConfig) -> Value {
-    let s = load(cfg);
-    let items: Vec<Value> = PRESETS.iter().map(|p| {
-        let e = entry_of(&s, p.id);
-        let run = if p.is_http() { p.url.to_string() } else { format!("{} {}", p.command, p.args.join(" ")) };
-        json!({
-            "id": p.id, "name": p.name, "purpose": p.purpose, "kind": if p.is_http() { "http" } else { "stdio" },
-            "run": super::fill(cfg, &run), "needs": p.needs, "license": p.license,
-            "secret_label": (p.secret.is_some()).then_some(p.secret_label), "secret_required": p.secret_required,
-            "available": available(cfg, p), "enabled": e.enabled, "clis": e.clis, "hint": e.hint,
-        })
-    }).collect();
-    let stitch = !crate::api::integrations::stitch::load_stitch_key(cfg).is_empty();
-    json!({
-        "items": items,
-        "custom": custom_view(cfg, &s),
-        "builtin": [
-            { "id": "cascade_context", "name": "Cascade context", "purpose": "Hỏi người dùng, giao việc cho CLI khác, ngữ cảnh workspace", "enabled": true },
-            { "id": "stitch", "name": "Stitch", "purpose": "Sinh và sửa màn hình thiết kế (khóa mã hóa, đặt ở tab Kết nối)", "enabled": stitch,
-              "hint": super::stitch_key::hint(cfg) },
-        ],
-    })
+        .route("/api/mcp/import/preview", post(post_preview))
+        .route("/api/mcp/import/apply", post(post_apply))
 }
 
 /// Server `id` có đang (hoặc sẽ) nằm trong cấu hình agy không.
@@ -97,12 +62,14 @@ pub async fn post_mcp(
     Path(id): Path<String>,
     Json(u): Json<Update>,
 ) -> Result<Json<Value>, AppError> {
+    agy_guard::check(&st.config, &id, &u).await?;
     update(&st.config, &id, u)?;
     Ok(respond(&st.config, true).await)
 }
 
 pub async fn post_custom(State(st): State<AppState>, AuthSession(_): AuthSession, Json(inp): Json<CustomIn>) -> Result<Json<Value>, AppError> {
     let id = inp.def.id.trim().to_string();
+    agy_guard::check(&st.config, &id, &inp.update).await?;
     let before = touches_agy(&st.config, &id);
     custom::upsert(&st.config, inp)?;
     let sync = before || touches_agy(&st.config, &id);
@@ -117,4 +84,14 @@ pub async fn delete_custom(State(st): State<AppState>, AuthSession(_): AuthSessi
 
 pub async fn post_test(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>) -> Result<Json<Value>, AppError> {
     Ok(Json(json!(probe::test(&st.config, &id).await?)))
+}
+
+pub async fn post_preview(State(st): State<AppState>, AuthSession(_): AuthSession, Json(inp): Json<PreviewIn>) -> Result<Json<Value>, AppError> {
+    Ok(Json(import::preview(&st.config, &inp.json)?))
+}
+
+pub async fn post_apply(State(st): State<AppState>, AuthSession(_): AuthSession, Json(inp): Json<ApplyIn>) -> Result<Json<Value>, AppError> {
+    let imported = import::apply(&st.config, inp)?;
+    let Json(catalog) = respond(&st.config, false).await;
+    Ok(Json(json!({ "imported": imported, "catalog": catalog })))
 }

@@ -1,0 +1,25 @@
+/* Cascade — Huy hiệu tương thích, chip CLI, chân thẻ MCP và bản di động. */
+.mcp-badges { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mcp-badge {
+  max-width: 100%; padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: 12px;
+  color: var(--text-3); font: 500 11px/1.6 var(--font-mono); overflow-wrap: anywhere;
+}
+.mcp-badge.ok { color: var(--ok); border-color: var(--ok); }
+.mcp-badge.warn { color: var(--warn); border-color: var(--warn); }
+.mcp-envtag { padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text-2); font: 11px/1.6 var(--font-mono); }
+.mcp-card .mcp-chip { padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); font-family: var(--font-mono); }
+.mcp-card .mcp-chip:has(input:checked) { border-color: var(--primary); color: var(--text); }
+.mcp-chip input { accent-color: var(--primary); }
+.mcp-foot { min-width: 0; display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.mcp-tab .btn.mcp-btn.primary { border-color: var(--primary); }
+.mcp-tab .btn.mcp-btn.mcp-del { color: var(--danger); }
+@media (max-width: 600px) {
+  .mcp-tab .mcp-grid { grid-template-columns: minmax(0, 1fr); }
+  .mcp-tab .btn.mcp-btn { height: auto; min-height: 40px; }
+  .mcp-card .mcp-chips { flex-wrap: nowrap; }
+  .mcp-card .mcp-chips > .mcp-dim { display: none; }
+  .mcp-card .mcp-chip { min-height: 40px; }
+  .mcp-foot .mcp-btn { flex: 1; }
+  .mcp-actions { flex: 1 1 100%; }
+  .mcp-actions > .mcp-btn { flex: 1 1 100%; }
+}

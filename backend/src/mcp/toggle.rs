@@ -11,6 +11,8 @@ pub struct Update {
     pub enabled: Option<bool>, pub clis: Option<Vec<String>>, pub secret: Option<String>,
     #[serde(default)]
     pub clear_secret: bool,
+    /// Đã xác nhận bật đè MCP ngoài cùng tên trên agy (xem `agy_guard`).
+    pub force: Option<bool>,
 }
 
 /// Áp bật/tắt, CLI, khóa vào một mục; `takes_key` = server này có chỗ nhận khóa.

@@ -1,17 +1,20 @@
 import { useState } from "react";
-import type { McpCustom, McpUpdate } from "./api";
+import type { McpCustom, McpExternal, McpProbe, McpUpdate } from "./api";
+import { McpCompatBadges } from "./McpCompatBadges";
 import { CliChips, errText, TestButton } from "./parts";
 import { mcpVi as t } from "./text";
 
 interface Props {
   item: McpCustom;
+  external: McpExternal[] | undefined;
+  onProbe: (id: string, probe: McpProbe) => void;
   onSave: (body: McpUpdate) => Promise<void>;
   onEdit: () => void;
   onDelete: () => Promise<void>;
 }
 
 /** Thẻ một MCP tùy chỉnh: Bật/Tắt, chọn CLI, Sửa, Kiểm tra, Xóa. Khóa chỉ hiện 4 ký tự cuối. */
-export function CustomMcpCard({ item, onSave, onEdit, onDelete }: Props) {
+export function CustomMcpCard({ item, external, onSave, onEdit, onDelete, onProbe }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const run = async (fn: () => Promise<void>) => {
@@ -38,9 +41,10 @@ export function CustomMcpCard({ item, onSave, onEdit, onDelete }: Props) {
       <code className="mcp-run">{where}</code>
       {item.takes_secret && <span className="mcp-dim">{item.hint ? t.keySaved(item.hint) : t.noKey}</span>}
       <CliChips value={item.clis} disabled={busy} onChange={(clis) => void run(() => onSave({ clis }))} />
-      <TestButton id={item.id}>
+      <McpCompatBadges id={item.id} item={item} clis={item.clis} external={external} />
+      <TestButton id={item.id} onResult={onProbe}>
         <button type="button" className="btn ghost mcp-btn" disabled={busy} onClick={onEdit}>{t.edit}</button>
-        <button type="button" className="btn ghost mcp-btn" disabled={busy} onClick={remove}>{t.remove}</button>
+        <button type="button" className="btn ghost mcp-btn mcp-del" disabled={busy} onClick={remove}>{t.remove}</button>
       </TestButton>
       {error && <span className="cb-warn" role="alert">{error}</span>}
     </article>

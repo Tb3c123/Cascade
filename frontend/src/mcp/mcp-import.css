@@ -1,0 +1,24 @@
+/* Cascade — Hộp nhập JSON mcpServers. */
+.mcp-modal.mcp-import { width: min(640px, 100%); }
+.mcp-import:focus { outline: none; }
+.mcp-import h3 { min-width: 0; flex: 1; margin: 0; }
+.mcp-import h3 + .mcp-gap { display: none; }
+.mcp-imp-rename .mcp-chip { white-space: nowrap; }
+.mcp-imp-step { color: var(--primary); font-size: var(--fs-xs); }
+.mcp-import textarea { min-height: 180px; }
+.mcp-imp-title { margin: 4px 0 0; font-size: var(--fs-xs); font-weight: 600; }
+.mcp-imp-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r-md); }
+.mcp-imp-list:empty { display: none; }
+.mcp-imp-list li { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; }
+.mcp-imp-list li + li { border-top: 1px solid var(--border); }
+.mcp-imp-body { min-width: 0; flex: 1 1 0; display: grid; gap: 2px; overflow-wrap: anywhere; font-size: var(--fs-xs); }
+.mcp-imp-rename { display: flex; align-items: center; gap: 8px; }
+.mcp-imp-rename .mcp-key { flex: 0 1 180px; }
+.mcp-imp-foot { padding-top: 10px; border-top: 1px solid var(--border); }
+.mcp-modal .btn.mcp-btn.primary { border: 0; }
+@media (max-width: 600px) {
+  .mcp-modal.mcp-import .btn.mcp-btn { min-height: 40px; }
+  .mcp-imp-list input[type="checkbox"] { width: 20px; height: 20px; }
+  .mcp-imp-rename, .mcp-imp-rename .mcp-key { flex: 1 1 100%; }
+  .mcp-imp-rename .mcp-key, .mcp-imp-rename .mcp-chip { min-height: 40px; }
+}

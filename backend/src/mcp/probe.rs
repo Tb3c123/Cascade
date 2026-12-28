@@ -1,6 +1,7 @@
 //! Nút Kiểm tra: khởi động server, gọi `initialize` rồi `tools/list`, báo số tool hoặc lỗi.
 
 use super::attach::{header, secret_env};
+use super::probe_cache::{self, ProbeBadge};
 use super::{entry_of, load, presets, resolve, Active};
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -8,7 +9,7 @@ use crate::quota::reap;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::process::Stdio;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 
@@ -36,9 +37,15 @@ pub struct ProbeResult {
     pub ok: bool,
     pub tools: Vec<String>,
     pub error: Option<String>,
+    /// Bằng 0 khi chưa chạy được gì (thiếu khóa, thiếu tệp...).
+    pub duration_ms: u64,
+    pub tested_at: u64,
+    pub slow_codex: bool,
 }
 
-fn fail(msg: impl Into<String>) -> ProbeResult { ProbeResult { ok: false, tools: vec![], error: Some(msg.into()) } }
+fn fail(msg: impl Into<String>) -> ProbeResult {
+    ProbeResult { ok: false, tools: vec![], error: Some(msg.into()), duration_ms: 0, tested_at: 0, slow_codex: false }
+}
 
 fn tools_of(v: &Value) -> Vec<String> {
     v["result"]["tools"].as_array().map(|t| t.iter().filter_map(|x| x["name"].as_str().map(String::from)).collect()).unwrap_or_default()
@@ -119,10 +126,15 @@ pub async fn test(cfg: &AppConfig, id: &str) -> Result<ProbeResult, AppError> {
             a
         }
     };
-    Ok(match run(&a).await {
-        Ok(tools) => ProbeResult { ok: true, tools, error: None },
-        Err(e) => fail(e),
-    })
+    let started = Instant::now();
+    let (tools, error) = match run(&a).await {
+        Ok(tools) => (tools, None),
+        Err(e) => (vec![], Some(e)),
+    };
+    let badge = ProbeBadge::new(error.is_none(), tools, started.elapsed().as_millis() as u64);
+    probe_cache::put(&a, badge.clone());
+    let ProbeBadge { ok, tools, duration_ms, tested_at, slow_codex } = badge;
+    Ok(ProbeResult { ok, tools, error, duration_ms, tested_at, slow_codex })
 }
 
 /// Gọi thử một server đã sẵn sàng; trả tên các tool hoặc lỗi đã che khóa.
