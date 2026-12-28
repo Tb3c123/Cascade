@@ -74,6 +74,7 @@
 .design-tabs { display: flex; gap: 6px; }
 .design-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .design-card {
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--card);
@@ -86,6 +87,7 @@
   color: var(--text);
   font-size: var(--fs-xs);
 }
+.design-id { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--dim); }
 .design-card:hover { border-color: var(--focus); }
 .design-thumb {
   width: 100%;

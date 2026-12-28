@@ -1,11 +1,14 @@
 //! Google Stitch MCP HTTP proxy & local DESIGN.md/.stitch workspace scanner.
 mod autolink;
 pub mod created;
+mod image;
 mod local;
 mod matching;
 mod project;
+mod order;
 mod screens;
 pub mod proxy;
+pub use project::{load_stitch_link, StitchLink};
 use crate::auth::middleware::AuthSession;
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -13,7 +16,7 @@ use crate::state::AppState;
 use crate::workspace::discovery::discover_projects;
 use axum::extract::{Query, State};
 use axum::Json;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{fs, path::PathBuf, process::Stdio, time::Duration};
 use tokio::{io::AsyncWriteExt, process::Command};
@@ -22,18 +25,10 @@ use tokio::{io::AsyncWriteExt, process::Command};
 pub struct StitchCfgReq { pub api_key: String }
 #[derive(Deserialize)]
 pub struct WsQuery { pub workspace_id: Option<String> }
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct StitchLink { pub stitch_project_id: String, #[serde(default)] pub stitch_url: String, #[serde(default)] pub screen_ids: Vec<String>, #[serde(default)] pub source: String }
 #[derive(Deserialize)]
 pub struct LinkReq { pub workspace_id: String, pub stitch_project_id: String, #[serde(default)] pub stitch_url: String }
 /// Khóa Stitch giờ nằm trong danh mục MCP, mã hóa (xem `mcp::stitch_key`).
 pub fn load_stitch_key(config: &AppConfig) -> String { crate::mcp::stitch_key::load_key(config) }
-pub fn load_stitch_link(config: &AppConfig, ws_id: Option<&str>) -> Option<StitchLink> {
-    let ws = ws_id.filter(|s| !s.is_empty() && !s.contains('/') && !s.contains(".."))?;
-    let p = config.data_dir.join("workspaces").join(ws).join("stitch.json");
-    fs::read_to_string(p).ok().and_then(|r| serde_json::from_str(&r).ok())
-}
-
 pub fn resolve_ws_dir(config: &AppConfig, ws_id: Option<&str>) -> PathBuf {
     let Some(id) = ws_id.filter(|s| !s.is_empty() && *s != "__root__") else { return config.workspace_root.clone(); };
     discover_projects(&config.workspace_root).unwrap_or_default().into_iter().find(|w| w.id == id).map(|w| w.dir).unwrap_or_else(|| config.workspace_root.clone())
@@ -63,8 +58,8 @@ pub async fn put_link(State(st): State<AppState>, AuthSession(_): AuthSession, J
         return Err(AppError::BadRequest("workspace_id không hợp lệ".into()));
     }
     let id = project::normalize_id(&req.stitch_project_id);
-    let kept = load_stitch_link(&st.config, Some(&req.workspace_id)).filter(|l| l.stitch_project_id == id).map(|l| l.screen_ids).unwrap_or_default();
-    let link = StitchLink { stitch_project_id: id, stitch_url: req.stitch_url.trim().into(), screen_ids: kept, source: "manual".into() };
+    let kept = load_stitch_link(&st.config, Some(&req.workspace_id)).filter(|l| project::normalize_id(&l.stitch_project_id) == id).unwrap_or_default();
+    let link = StitchLink { stitch_project_id: id, stitch_url: req.stitch_url.trim().into(), screen_ids: kept.screen_ids, screen_order: kept.screen_order, source: "manual".into() };
     project::save_link(&st.config, &req.workspace_id, &link).map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(Json(json!({ "ok": true, "link": link })))
 }
@@ -95,12 +90,10 @@ pub async fn list_screens(State(st): State<AppState>, AuthSession(_): AuthSessio
                     Err(e) => remote_error = Some(e.to_string()),
                 }
             }
-            if remote_error.is_none() {
-                // Danh sách của Stitch có lúc trễ hoặc rỗng dù màn hình đã sinh: bù bằng mã được nhắc trong chat.
-                let mut all = project::screens_of(&remote);
-                all.extend(screens::discover(&st, q.workspace_id.as_deref(), &key, &id, &all).await);
-                remote = Value::Array(all);
-            }
+            // Danh sách của Stitch có lúc trễ, rỗng hoặc lỗi: vẫn bù bằng mã được nhắc trong chat.
+            let listed = project::screens_of(&remote);
+            let found = screens::discover(&st, q.workspace_id.as_deref(), &key, &id, &listed).await;
+            remote = Value::Array(order::arrange(&st.config, q.workspace_id.as_deref(), &id, found, listed));
             if project::screens_of(&remote).is_empty() && remote_error.is_none() {
                 remote = project::thumbnail_screens(&key, &id).await;
             }

@@ -136,7 +136,7 @@ export function OverviewHost(p: OverviewHostProps) {
           onOpenDesign={() => openTab("design")} onOpenReview={() => openTab("review")}
           onOpenKanboard={() => openTab("kanboard")} onOpenCrew={() => openTab("crew")} onOpenSchedules={() => openTab("schedules")} onOpenFile={(fp) => { setFilePath(fp); openTab("file"); }} />
       )}
-      {active === "design" && <DesignPane workspaceId={p.workspaceId} onInsertPrompt={p.onInsertPrompt} />}
+      {active === "design" && <DesignPane workspaceId={p.workspaceId} running={p.running} onInsertPrompt={p.onInsertPrompt} />}
       {active === "review" && <ReviewPane workspaceId={p.workspaceId} threadId={p.threadId} running={p.running} onInsertPrompt={p.onInsertPrompt} />}
       {active === "crew" && <CrewPane key={p.threadId ?? ""} threadId={p.threadId} running={p.running} />}
       {active === "schedules" && <SchedulesPane workspaceId={p.workspaceId} workspaces={p.workspaces} onExpand={p.onOpenSchedules} onOpenThread={p.onOpenThread} />}

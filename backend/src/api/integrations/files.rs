@@ -4,12 +4,14 @@ use crate::error::AppError;
 use crate::state::AppState;
 use crate::workspace::{file_reader, raw_image};
 use axum::extract::{Query, State};
-use axum::http::{header, HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
 const RAW_CACHE: &str = "private, max-age=60, must-revalidate";
+/// HTML chạy trong sandbox không có `allow-same-origin`, nên không chạm được phiên đăng nhập.
+const HTML_CSP: &str = "sandbox allow-scripts; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'";
 
 #[derive(Debug, Deserialize)]
 pub struct FileQuery {
@@ -55,11 +57,17 @@ pub async fn read_raw(
     blocking(move || {
         let img = raw_image::stat_raw_image(&st.config, &linked, &q.path, q.workspace_id.as_deref())?;
         let cache = [(header::ETAG, img.etag.clone()), (header::CACHE_CONTROL, RAW_CACHE.to_string())];
-        if etag_matches(&headers, &img.etag) {
-            return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
+        let mut res = if etag_matches(&headers, &img.etag) {
+            (StatusCode::NOT_MODIFIED, cache).into_response()
+        } else {
+            let bytes = img.read()?;
+            (cache, [(header::CONTENT_TYPE, img.content_type)], bytes).into_response()
+        };
+        if img.content_type == raw_image::HTML_TYPE {
+            res.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(HTML_CSP));
+            res.headers_mut().insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
         }
-        let bytes = img.read()?;
-        Ok((cache, [(header::CONTENT_TYPE, img.content_type)], bytes).into_response())
+        Ok(res)
     })
     .await
 }

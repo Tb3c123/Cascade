@@ -2,27 +2,6 @@ import { rawWorkspaceFileUrl } from "../api";
 
 const EXTERNAL_RE = /^(?:https?:|data:|blob:|mailto:|javascript:|#)/i;
 const IMG_SRC_RE = /(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2/gi;
-const MAX_CACHE = 24;
-const ASSET_CACHE = new Map<string, string>();
-
-function cacheGet(key: string): string | undefined {
-  const val = ASSET_CACHE.get(key);
-  if (val !== undefined) {
-    ASSET_CACHE.delete(key);
-    ASSET_CACHE.set(key, val);
-  }
-  return val;
-}
-
-function cacheSet(key: string, val: string): void {
-  if (ASSET_CACHE.has(key)) ASSET_CACHE.delete(key);
-  else if (ASSET_CACHE.size >= MAX_CACHE) {
-    const first = ASSET_CACHE.keys().next().value;
-    if (first !== undefined) ASSET_CACHE.delete(first);
-  }
-  ASSET_CACHE.set(key, val);
-}
-
 /** Chuẩn hóa đường dẫn nội bộ từ báo cáo HTML (`file://` hoặc tương đối). */
 export function resolveReportRef(reportPath: string, rawHref: string): string | null {
   const trimmed = rawHref.trim();
@@ -72,7 +51,7 @@ export function hasLocalReportAssets(html: string, reportPath: string): boolean 
   return false;
 }
 
-/** Nạp ảnh nội bộ trong HTML sang data URL (có cache RAM 24 ảnh, tương thích Safari/sandbox). */
+/** Nạp ảnh nội bộ trong HTML sang data URL (tương thích Safari/sandbox). */
 export async function inlineReportAssets(
   html: string,
   reportPath: string,
@@ -89,14 +68,11 @@ export async function inlineReportAssets(
   const dataUrls = new Map<string, string>();
   await Promise.all(
     [...refs.entries()].map(async ([raw, resolved]) => {
-      const key = `${workspaceId ?? ""}::${resolved}`;
-      const hit = cacheGet(key);
-      if (hit) { dataUrls.set(raw, hit); return; }
       try {
-        const res = await fetch(rawWorkspaceFileUrl(resolved, workspaceId), { credentials: "same-origin" });
+        const res = await fetch(rawWorkspaceFileUrl(resolved, workspaceId), { credentials: "same-origin", cache: "no-cache" });
         if (!res.ok) return;
         const url = await blobToDataUrl(await res.blob());
-        if (url) { cacheSet(key, url); dataUrls.set(raw, url); }
+        if (url) dataUrls.set(raw, url);
       } catch {
         // Giữ nguyên src gốc nếu không tải được ảnh nội bộ.
       }

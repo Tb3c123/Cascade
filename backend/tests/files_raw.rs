@@ -52,3 +52,19 @@ async fn raw_image_sends_etag_and_answers_304_until_file_changes() {
     let (status, _, _) = get(&app.router, "", Some("*")).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn raw_html_is_served_sandboxed() {
+    let app = new_test_app();
+    let (cookie, _, _) = setup_active_session(&app.router).await;
+    fs::write(app.config.workspace_root.join("HomeNas/report.html"), b"<h1>ok</h1>").unwrap();
+
+    let req = Request::get("/api/files/raw?path=HomeNas/report.html").header(header::COOKIE, &cookie);
+    let resp = app.router.clone().oneshot(req.body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let headers = resp.headers();
+    assert_eq!(headers[header::CONTENT_TYPE], "text/html; charset=utf-8");
+    assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+    let csp = headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+    assert!(csp.starts_with("sandbox allow-scripts;") && !csp.contains("allow-same-origin"), "{csp}");
+}

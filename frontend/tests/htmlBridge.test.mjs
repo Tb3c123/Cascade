@@ -41,3 +41,34 @@ test("hasLocalReportAssets và inlineReportAssets bỏ qua khi chỉ có ảnh n
   const res = await inlineReportAssets(plain, ".ai/REPORT.html", null, false);
   assert.equal(res.html, plain);
 });
+
+test("inlineReportAssets kiểm tra lại ảnh bằng fetch không cache mỗi lần", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalReader = globalThis.FileReader;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options });
+    return new Response(new Blob([`image-${requests.length}`]), { status: 200 });
+  };
+  globalThis.FileReader = class {
+    readAsDataURL(blob) {
+      blob.text().then((value) => {
+        this.result = `data:image/png,${value}`;
+        this.onload();
+      });
+    }
+  };
+  try {
+    const html = '<img src="shot.png">';
+    const first = await inlineReportAssets(html, "/report.html", "ws", false);
+    const second = await inlineReportAssets(html, "/report.html", "ws", false);
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].options.cache, "no-cache");
+    assert.equal(requests[0].options.credentials, "same-origin");
+    assert.match(first.html, /image-1/);
+    assert.match(second.html, /image-2/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.FileReader = originalReader;
+  }
+});

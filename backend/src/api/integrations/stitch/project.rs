@@ -1,8 +1,29 @@
 //! Chuẩn hóa ID dự án Stitch và lấy màn hình dự phòng khi dự án chưa có màn hình nào.
-use super::{call_stitch_mcp, StitchLink};
+use super::call_stitch_mcp;
 use crate::config::AppConfig;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::{fs, io, path::PathBuf};
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct StitchLink {
+    pub stitch_project_id: String,
+    #[serde(default)]
+    pub stitch_url: String,
+    #[serde(default)]
+    pub screen_ids: Vec<String>,
+    /// Thứ tự hiển thị, mã thấy lần đầu gần nhất đứng trước.
+    #[serde(default)]
+    pub screen_order: Vec<String>,
+    #[serde(default)]
+    pub source: String,
+}
+
+pub fn load_stitch_link(config: &AppConfig, ws: Option<&str>) -> Option<StitchLink> {
+    let path = ws_file(config, ws, "stitch.json")?;
+    fs::read_to_string(path).ok().and_then(|r| serde_json::from_str(&r).ok())
+}
 
 /// Tệp riêng của một workspace trong thư mục dữ liệu; từ chối ID có thể thoát ra ngoài.
 pub fn ws_file(config: &AppConfig, ws: Option<&str>, name: &str) -> Option<PathBuf> {
@@ -13,7 +34,11 @@ pub fn ws_file(config: &AppConfig, ws: Option<&str>, name: &str) -> Option<PathB
 pub fn save_link(config: &AppConfig, ws: &str, link: &StitchLink) -> io::Result<()> {
     let path = ws_file(config, Some(ws), "stitch.json").ok_or_else(|| io::Error::other("workspace_id không hợp lệ"))?;
     if let Some(dir) = path.parent() { fs::create_dir_all(dir)?; }
-    fs::write(path, serde_json::to_string(link)?)
+    // Ghi tệp tạm rồi đổi tên để người đọc không bao giờ thấy tệp ghi dở.
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let tmp = path.with_extension(format!("{}-{}.tmp", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
+    fs::write(&tmp, serde_json::to_string(link)?)?;
+    fs::rename(&tmp, &path).inspect_err(|_| { let _ = fs::remove_file(&tmp); })
 }
 
 /// Chấp nhận `123`, `projects/123` hoặc cả đường dẫn có `/projects/123?x=1`; trả về đúng ID.

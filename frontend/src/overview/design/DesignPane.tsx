@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 // biome-ignore format: compact
 import { type StitchScreensResp, getStitchScreens, listStitchProjects, rawWorkspaceFileUrl, stitchAssetUrl, stitchFileUrl, stitchProjectId } from "../../api";
 import { DesignSwatches } from "./DesignSwatches";
@@ -15,6 +15,7 @@ interface ScreenCard {
 
 export interface DesignPaneProps {
   workspaceId?: string | null;
+  running?: boolean;
   onInsertPrompt?: (text: string) => void;
 }
 
@@ -35,15 +36,18 @@ function normalizeRemote(raw: unknown): ScreenCard[] {
 }
 
 // biome-ignore format: Keep DesignPane compact within line cap.
-export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
+export function DesignPane({ workspaceId, running, onInsertPrompt }: DesignPaneProps) {
   const [tab, setTab] = useState<"screens" | "md">("screens");
   const [data, setData] = useState<StitchScreensResp | null>(null);
   const [projects, setProjects] = useState<Array<{ id: string; title: string }>>([]);
   const [active, setActive] = useState<ScreenCard | null>(null);
   const [mobile, setMobile] = useState(false);
   const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(true);
+  const wasRunning = useRef(running);
 
   const load = useCallback(async () => {
+    setLoading(true);
     setErr("");
     try {
       const res = await getStitchScreens(workspaceId);
@@ -54,11 +58,16 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
         if (Array.isArray(list)) setProjects(list.map((p) => ({ id: stitchProjectId(p.id ?? p.name ?? ""), title: p.title ?? stitchProjectId(p.name ?? "") })));
       }
     } catch { setErr("Không tải được dữ liệu Design / Stitch."); }
+    finally { setLoading(false); }
   }, [workspaceId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (wasRunning.current && !running) void load();
+    wasRunning.current = running;
+  }, [running, load]);
 
-  const screens: ScreenCard[] = [...(data?.local_screens ?? []), ...normalizeRemote(data?.remote_screens)];
+  const screens: ScreenCard[] = [...normalizeRemote(data?.remote_screens), ...(data?.local_screens ?? [])];
   const sendToChat = (s: ScreenCard) => {
     onInsertPrompt?.(`Triển khai giao diện theo màn hình "${s.title}"${s.path ? ` (${s.path})` : ` (Stitch ID: ${s.id})`} và tuân thủ DESIGN.md của dự án.`);
   };
@@ -91,6 +100,8 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
             <img className="design-frame" style={{ objectFit: "contain" }} alt={active.title} src={active.path ? rawWorkspaceFileUrl(active.path, workspaceId) : stitchAssetUrl(active.url)} referrerPolicy="no-referrer" />
           )}
         </div>
+      ) : loading ? (
+        <p className="ov-empty">Đang tải màn hình Stitch…</p>
       ) : screens.length === 0 ? (
         <p className="ov-empty">Chưa có màn hình nào trong `.stitch/`, `docs/design/` hoặc Stitch Project. Nhập STITCH_API_KEY trong Cài đặt hoặc tạo `DESIGN.md`.</p>
       ) : (
@@ -102,7 +113,7 @@ export function DesignPane({ workspaceId, onInsertPrompt }: DesignPaneProps) {
                 : s.url ? <img className="design-thumb" style={{ objectFit: "cover", objectPosition: "top" }} alt={s.title} src={stitchAssetUrl(s.url)} referrerPolicy="no-referrer" />
                 : <div className="design-thumb" style={{ display: "grid", placeItems: "center", color: "#555" }}>Stitch Screen</div>}
               <strong>{s.title}</strong>
-              <span className="ov-empty" style={{ padding: 0 }}>{s.path ?? s.id}</span>
+              <span className="design-id" title={s.path ?? s.id}>{s.kind === "remote" && s.id.length > 8 ? `…${s.id.slice(-8)}` : s.path ?? s.id}</span>
             </button>
           ))}
         </div>

@@ -2,6 +2,17 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.37.1] — 28/12/2026
+- **Vá dứt điểm hiển thị ảnh Stitch trong HTML & cập nhật tab Design (kèm Project Stitch mới `"Cascade UI"`):**
+  - **Backend (`api/integrations/stitch/{proxy,image,project,mod,screens,order,local}.rs`, `workspace/raw_image.rs`, `api/integrations/files.rs`):**
+    - Hỗ trợ đầy đủ định dạng ảnh JSON mới (`dataString` + `imageMetadata.mimeType`) ở cả `/api/stitch/file` (`download_file`) và `/api/stitch/asset` (`:download`), mục text không có ảnh bỏ qua an toàn, nới `valid_file_name` sang `[A-Za-z0-9_-]`, chỉ nhận MIME ảnh an toàn (PNG/JPEG/WebP/GIF) với trần đọc raw 11,5 MB / giải mã 8 MB.
+    - Thêm `screen_order` trong `stitch.json` (ghi nguyên tử temp + rename), chèn màn mới lên đầu danh sách thay vì nối xuống cuối sau màn cũ, lọc mã chat theo `project_id`, không xóa mã đã lưu khi lỗi tạm thời và kiểm tra lại `project_id` trước khi ghi; vẫn chạy `discover` khi `list_screens` lỗi; xếp màn cục bộ theo `mtime` giảm dần trước khi cắt 32.
+    - Cho phép `/api/files/raw` phục vụ tệp HTML tối đa 4 MB kèm `X-Content-Type-Options: nosniff` và `Content-Security-Policy: sandbox allow-scripts…` để nút **Mở gốc ↗** trong `FilePane` hoạt động an toàn.
+  - **Frontend (`overview/htmlBridge.ts`, `overview/OverviewHost.tsx`, `overview/design/DesignPane.tsx`, `overview/overview.css`):**
+    - Bỏ `ASSET_CACHE` trong RAM của `htmlBridge.ts` và nạp ảnh nội bộ với `cache: "no-cache"` để ảnh sửa mới hiện ngay mà không cần F5 cứng.
+    - Truyền `running` vào `DesignPane` để tự tải lại danh sách màn Stitch ngay khi lượt agent kết thúc; thêm trạng thái đang tải; đưa màn Stitch lên trước màn cục bộ; rút gọn ID hiển thị (8 ký tự cuối + `.design-id` cắt ellipsis, `min-width: 0`) nhưng giữ đủ 32 ký tự hex trong `title` và nút **Đưa vào chat**.
+  - **Kiểm thử:** Rust **255/255**, Frontend **86/86** (`typecheck`, `knip`, `build`), Python **53/53**; mọi tệp ≤ 150 dòng.
+
 ## [0.37.0] — 28/12/2026
 - **Custom Skill, kích hoạt `/slug` + `INDEX.md`, kiểm tra tương thích tĩnh 3 CLI & Tab Cài đặt → Skills & Plugin (bám Stitch Design System `Cascade`):**
   - **Backend (`skills/{mod,store,fetch,fetch_http.py,check,active,routes}.rs`, `workspace/{catalog,slash}/*`, `runner/{mod,agy,claude}.rs`, `session/header.rs`, `orchestrator/handshake.rs`, `kit/library.rs`):**
