@@ -9,6 +9,7 @@ pub mod error;
 pub mod kit;
 pub mod mcp;
 pub mod orchestrator;
+pub mod plugins;
 pub mod quota;
 pub mod rooms;
 pub mod runner;
@@ -37,6 +38,7 @@ pub async fn serve(
     if let Err(e) = mcp::env_enc::migrate_plaintext_envs(&cfg) {
         tracing::error!("Không mã hóa được env trong mcp.json: {e}");
     }
+    plugins::store::cleanup(&cfg);
     auth::recovery::apply_reset_flag(&cfg.data_dir, &db).await;
     match db.run(cli_session_repo::fail_interrupted_runs).await {
         Ok(0) => {}

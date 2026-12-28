@@ -11,11 +11,11 @@ pub mod store;
 use crate::config::AppConfig;
 use crate::error::AppError;
 use crate::workspace::{catalog, slash};
-pub use effective::{effective_skills, Effective};
+pub use effective::{effective_skills, Effective, Source};
 
 pub const CLIS: [&str; 3] = ["agy", "claude", "codex"];
 /// Trùng tên route con của `/api/skills` nên không dùng làm slug được.
-const RESERVED: [&str; 2] = ["fetch", "settings"];
+pub(crate) const RESERVED: [&str; 2] = ["fetch", "settings"];
 
 /// `^[a-z0-9][a-z0-9-]{1,31}$`: chặn luôn `.`, `/` và `\`.
 pub fn valid_slug(slug: &str) -> bool {

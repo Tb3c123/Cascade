@@ -25,7 +25,8 @@ pub fn sync(cfg: &AppConfig) -> Result<(), AppError> {
             let path = file(cfg, cli, &skill.slug);
             mirror::copy(&skill.dir, &root.join(&skill.slug), content)?;
             let desc: String = skill.description.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
-            list.push_str(&format!("- `{}` — {desc} → {}\n", skill.slug, path.display()));
+            let from = skill.plugin_id.as_ref().map(|id| format!(" (plugin:{id})")).unwrap_or_default();
+            list.push_str(&format!("- `{}`{from} — {desc} → {}\n", skill.slug, path.display()));
             kept.push(&skill.slug);
         }
         if kept.is_empty() {

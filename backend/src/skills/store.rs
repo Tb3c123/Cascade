@@ -96,7 +96,6 @@ pub fn modify<T>(cfg: &AppConfig, f: impl FnOnce(&mut Stored) -> Result<T, AppEr
 }
 
 /// Dựng lại `active-skills/` từ kho hiện tại (dùng khi nguồn skill khác ngoài `skills.json` đổi).
-#[allow(dead_code)] // Commit 2 gọi sau khi cài hoặc gỡ plugin.
 pub fn resync(cfg: &AppConfig) -> Result<(), AppError> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     load_strict(cfg)?;
