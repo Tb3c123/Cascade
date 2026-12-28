@@ -24,9 +24,14 @@ impl GitTarget {
     }
 
     /// `content_hash` v2 của một Issue (`issue`) hoặc `@ping` (`ping`) kèm Git Target này.
-    pub fn content_hash(&self, kind: &str, room_id: &str, id: &str, title: &str, body: &str) -> String {
-        // `project_id` để trống tới khi phòng có nhiều dự án.
-        content_hash_v2(kind, room_id, id, title, body, "", &self.git_repo_url, &self.git_base_branch, &self.git_push_mode)
+    /// `project_id` rỗng = Git của phòng (giữ nguyên giá trị như 0.29).
+    pub fn content_hash(&self, kind: &str, room_id: &str, id: &str, title: &str, body: &str, project_id: &str) -> String {
+        content_hash_v2(kind, room_id, id, title, body, project_id, &self.git_repo_url, &self.git_base_branch, &self.git_push_mode)
+    }
+
+    /// Chỉ chế độ `local` mới được phép không có kho.
+    pub fn has_required_repo(&self) -> bool {
+        self.git_push_mode == "local" || clean_url(&self.git_repo_url).is_some()
     }
 }
 
@@ -38,11 +43,12 @@ pub struct Seen {
     #[serde(alias = "description")]
     pub body: String,
     pub git: GitTarget,
+    pub project_id: String,
 }
 
 impl Seen {
     pub fn content_hash(&self, kind: &str, room_id: &str, id: &str) -> String {
-        self.git.content_hash(kind, room_id, id, &self.title, &self.body)
+        self.git.content_hash(kind, room_id, id, &self.title, &self.body, &self.project_id)
     }
 }
 
@@ -90,15 +96,22 @@ pub async fn local_origin(st: &AppState, workspace_id: Option<&str>) -> String {
     found.ok().and_then(Result::ok).and_then(|u| clean_url(&u)).unwrap_or_default()
 }
 
+/// 6 ký tự hex sau `rm_`: hai phòng có cùng mã Issue vẫn ra hai nhánh khác nhau.
+fn room_tag(room_id: &str) -> String {
+    let id = room_id.strip_prefix("rm_").unwrap_or(room_id);
+    id.chars().filter(char::is_ascii_alphanumeric).take(6).collect::<String>().to_ascii_lowercase()
+}
+
 /// Chỉ dẫn commit/push. Chỉ đẩy lên `origin` cục bộ khi nó đúng là kho của phòng.
-pub fn directive(target: &GitTarget, code: &str, origin: &str) -> String {
+pub fn directive(target: &GitTarget, room_id: &str, code: &str, origin: &str) -> String {
     let base = if valid_branch(&target.git_base_branch) { target.git_base_branch.as_str() } else { "main" };
     let repo = clean_url(&target.git_repo_url).unwrap_or_default();
-    let branch = format!("teams/{}", code.to_ascii_lowercase());
+    let branch = format!("teams/{}-{}", room_tag(room_id), code.to_ascii_lowercase());
     let mismatch = !repo.is_empty() && repo_key(&repo) != repo_key(origin);
     let step = match target.git_push_mode.as_str() {
         _ if mismatch => "KHÔNG push: `origin` của dự án trên máy này không trùng kho của phòng. Chỉ commit cục bộ và báo lại điều đó.".to_string(),
         "local" => "Chỉ commit cục bộ, KHÔNG push.".to_string(),
+        _ if !target.has_required_repo() => "KHÔNG push: chưa cấu hình kho Git. Chỉ commit cục bộ và báo lại điều đó.".to_string(),
         "pr" => format!("Push nhánh `{branch}` lên `origin` rồi tạo Pull Request vào `{base}` và ghi link PR."),
         _ => format!("Push nhánh `{branch}` lên `origin`."),
     };

@@ -5,16 +5,18 @@ mod chat;
 mod git;
 pub(crate) mod input;
 mod joined;
+mod local;
 mod members;
 mod peer;
 mod ping_run;
 mod posts;
+mod projects;
 mod snapshot;
 pub(crate) mod work;
 mod ws;
 
 use crate::state::AppState;
-use axum::routing::{delete, get, patch, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum::Router;
 use cors::shared;
 
@@ -32,6 +34,11 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/:id/messages/:mid/status", shared(patch(chat::status)))
         .route("/api/rooms/:id/messages/:mid/run", shared(post(ping_run::run)))
         .route("/api/rooms/:id/git", shared(patch(git::update)))
+        .route("/api/rooms/:id/projects", shared(post(projects::create)))
+        .route("/api/rooms/:id/projects/:pid", shared(patch(projects::update).delete(projects::remove)))
+        // Chỉ phiên đăng nhập của máy này, không mở CORS.
+        .route("/api/rooms/local/projects", put(local::put_project))
+        .route("/api/rooms/local/group", put(local::put_group))
         .route("/api/rooms/:id/members/:mid", shared(delete(members::revoke)))
         .route("/ws/rooms/:id", get(ws::upgrade))
         .merge(work::routes())

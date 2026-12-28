@@ -55,6 +55,12 @@ pub fn insert_exclusive(conn: &Connection, r: &Run) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Issue đang có lượt chờ hoặc đang chạy.
+pub fn has_active(conn: &Connection, issue_id: &str) -> Result<bool, AppError> {
+    let sql = "SELECT EXISTS(SELECT 1 FROM team_issue_runs WHERE issue_id = ?1 AND status IN ('queued','running'))";
+    conn.query_row(sql, [issue_id], |r| r.get(0)).map_err(err)
+}
+
 /// Lưu phần thay đổi trong lúc chạy; `cancel_requested` chỉ đổi qua `request_cancel`.
 pub fn save(conn: &Connection, r: &Run) -> Result<(), AppError> {
     conn.execute(

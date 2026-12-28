@@ -3,6 +3,7 @@ use super::super::input::{link, new_id, optional, required, Input};
 use super::super::peer::Peer;
 use super::publish_issue;
 use crate::auth::unix_now;
+use crate::db::rooms::projects;
 use crate::db::rooms::work::{self, agents, runs, Issue};
 use crate::error::AppError;
 use crate::state::AppState;
@@ -26,6 +27,7 @@ pub struct IssueReq {
     external_ref: Option<String>,
     branch: Option<String>,
     report_url: Option<String>,
+    project_id: Option<String>,
 }
 
 fn one_of(value: String, allowed: &[&str], label: &str) -> Result<String, AppError> {
@@ -48,6 +50,7 @@ fn apply(i: &mut Issue, req: IssueReq) -> Result<(), AppError> {
     if let Some(v) = req.assignee_label { i.assignee_label = optional(&v, "Tên người phụ trách", 60)?; }
     if let Some(v) = req.branch { i.branch = optional(&v, "Tên nhánh", 200)?; }
     if let Some(v) = req.report_url { i.report_url = link(&v)?; }
+    if let Some(v) = req.project_id { i.project_id = optional(&v, "Dự án", 64)?; }
     Ok(())
 }
 
@@ -76,6 +79,9 @@ pub async fn create(
             if !issue.assignee_agent_id.is_empty() {
                 agents::get(c, &issue.room_id, &issue.assignee_agent_id)?;
             }
+            if !issue.project_id.is_empty() {
+                projects::get_active(c, &issue.room_id, &issue.project_id)?;
+            }
             work::insert(c, &mut issue)?;
             Ok(issue)
         })
@@ -95,9 +101,17 @@ pub async fn update(
         .run(move |c| {
             let mut issue = work::get(c, &me.room_id, &issue_id)?;
             let agent_before = issue.assignee_agent_id.clone();
-            let written = (issue.title.clone(), issue.description.clone());
+            let written = (issue.title.clone(), issue.description.clone(), issue.project_id.clone());
             apply(&mut issue, req)?;
-            issue.external_content |= me.role != "host" && written != (issue.title.clone(), issue.description.clone());
+            if issue.project_id != written.2 {
+                if me.role != "host" && runs::has_active(c, &issue.id)? {
+                    return Err(AppError::Conflict("Issue đang có lượt chạy, chưa đổi dự án được.".into()));
+                }
+                if !issue.project_id.is_empty() {
+                    projects::get_active(c, &me.room_id, &issue.project_id)?;
+                }
+            }
+            issue.external_content |= me.role != "host" && written != (issue.title.clone(), issue.description.clone(), issue.project_id.clone());
             if issue.assignee_agent_id != agent_before && !issue.assignee_agent_id.is_empty() {
                 agents::get(c, &me.room_id, &issue.assignee_agent_id)?;
             }

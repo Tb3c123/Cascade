@@ -16,6 +16,7 @@ pub(crate) async fn dispatch(st: &AppState, room_id: &str, issue_id: &str, agent
         .db
         .run(move |c| {
             let issue = work::get(c, &rid, &iid)?;
+            issue.reject_project()?;
             let agent_id = if wanted.is_empty() { issue.assignee_agent_id.clone() } else { wanted };
             if agent_id.is_empty() {
                 return Err(AppError::BadRequest("Hãy chọn Agent để giao việc.".into()));

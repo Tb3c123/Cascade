@@ -22,11 +22,11 @@ async fn launch(st: &AppState, host: &str, room: Room, ping: &Message, mut opts:
     let origin = local_origin(st, opts.workspace_id.as_deref()).await;
     let prompt = format!(
         "[Ping phòng {}] {} nhắn cho máy này:\n\n{}{}\n\nLàm xong thì tóm tắt ngắn.",
-        room.name, ping.sender_name, ping.body, directive(&git, &format!("ping-{}", ping.seq), &origin)
+        room.name, ping.sender_name, ping.body, directive(&git, &room.id, &format!("ping-{}", ping.seq), &origin)
     );
     let title = format!("[Ping] {}", ping.body.lines().next().unwrap_or(""));
     let record = Record {
-        key: new_id("pa")?, content_hash: git.content_hash("ping", &room.id, &ping.id, "", &ping.body),
+        key: new_id("pa")?, content_hash: git.content_hash("ping", &room.id, &ping.id, "", &ping.body, ""),
         room_ref: room.id, agent_id: String::new(),
     };
     let remote = ping.member_id != host;

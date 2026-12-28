@@ -1,7 +1,7 @@
 //! Phòng của máy khác mà Cascade này đã tham gia (phía Member).
 use super::{err, list, JoinedRoom};
 use crate::error::AppError;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 const COLS: &str = "id, host_url, room_id, room_name, member_id, peer_token, display_name, \
     device_label, local_workspace_id, joined_at";
@@ -44,6 +44,12 @@ pub fn set_last_seen_seq(conn: &Connection, id: &str, seq: i64) -> Result<(), Ap
     Ok(())
 }
 
+/// Rời phòng: dọn luôn map dự án và nhãn nhóm. Tham gia lại (`save`) thì vẫn giữ.
 pub fn delete(conn: &Connection, id: &str) -> Result<bool, AppError> {
+    let sql = "SELECT host_url, room_id FROM team_joined_rooms WHERE id = ?1";
+    let found = conn.query_row(sql, [id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).optional().map_err(err)?;
+    if let Some((host_url, room_id)) = found {
+        super::local::forget_room(conn, &host_url, &room_id)?;
+    }
     Ok(conn.execute("DELETE FROM team_joined_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
 }

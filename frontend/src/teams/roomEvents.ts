@@ -21,6 +21,10 @@ export function applyRoomEvent(snap: RoomSnapshot, ev: RoomWsEvent): RoomSnapsho
     case "room_updated":
       // Bản phát qua WS không kèm mã mời: giữ lại trường đang có.
       return { ...snap, room: { ...snap.room, ...ev.room } };
+    case "project_upserted":
+      return { ...snap, projects: upsert(snap.projects ?? [], ev.project) };
+    case "project_deleted":
+      return { ...snap, projects: (snap.projects ?? []).filter((p) => p.id !== ev.project_id) };
     case "message_updated": {
       const { issue_id } = ev.message;
       if (!issue_id) return { ...snap, messages: upsert(snap.messages, ev.message) };

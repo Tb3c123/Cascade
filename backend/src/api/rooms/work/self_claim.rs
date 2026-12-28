@@ -4,10 +4,10 @@ use super::super::peer::Peer;
 use super::super::posts::{self, MessageReq};
 use super::{publish_issue, publish_run, watch};
 use crate::auth::unix_now;
-use crate::db::rooms::work::{claim, peer::LEASE_SECS, runs, runs::Run, Issue};
-use crate::db::rooms::{self, Member, Message, Room};
+use crate::db::rooms::work::{self, claim, claim::Claimed, peer::LEASE_SECS, runs, runs::Run, Issue};
+use crate::db::rooms::{self, local, Member, Message};
 use crate::error::AppError;
-use crate::rooms::git_target::{directive, head, local_origin, GitTarget};
+use crate::rooms::git_target::{directive, head, local_origin};
 use crate::rooms::peer_runtime::job::{self, RunOpts, Task};
 use crate::rooms::peer_runtime::watch::{headline, Done};
 use crate::state::AppState;
@@ -59,13 +59,14 @@ async fn follow(st: AppState, me: Member, run: Run, prompt: String, code: String
 }
 
 /// Mở Thread trên Host và trả mã Thread.
-async fn launch(st: &AppState, me: Member, run: &mut Run, issue: &Issue, room: &Room, opts: RunOpts) -> Result<String, AppError> {
+async fn launch(st: &AppState, me: Member, run: &mut Run, claimed: &Claimed, opts: RunOpts) -> Result<String, AppError> {
+    let Claimed { issue, room, target, .. } = claimed;
     let (cli, mode) = opts.check(st, "auto").await?;
     let (rid, iid) = (run.room_id.clone(), run.issue_id.clone());
     let comments = st.db.run(move |c| rooms::messages::comments(c, &rid, &iid)).await?;
     // Chữ do máy khác viết (Issue hoặc bình luận) thì lượt không được cầm token và thư mục `shared`.
     let remote = issue.external_content || comments.iter().any(|m| m.member_id != me.id);
-    let git = directive(&GitTarget::of(room), &issue.code, &local_origin(st, opts.workspace_id.as_deref()).await);
+    let git = directive(&target.git, &room.id, &issue.code, &local_origin(st, opts.workspace_id.as_deref()).await);
     let text = prompt(issue, &comments, &git);
     let title = format!("[{}] {}", issue.code, issue.title);
     let thread = job::open(st, Task { title, workspace_id: opts.workspace_id, cli, mode, remote, ..Task::default() }).await?;
@@ -89,7 +90,13 @@ pub async fn create(
     let rid = room_id.clone();
     let room = st.db.run(move |c| rooms::get_room(c, &rid)).await?;
     if host {
-        opts.workspace_id = opts.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.workspace_id.clone());
+        // Issue có dự án: chỉ dùng thư mục đã map, bỏ qua `workspace_id` gửi kèm; thiếu map thì dừng ở đây.
+        let (rid, iid) = (room_id.clone(), issue_id.clone());
+        let mapped = st.db.run(move |c| {
+            let project = work::get(c, &rid, &iid)?.project_id;
+            (!project.is_empty()).then(|| local::require_workspace(c, "", &rid, &project)).transpose()
+        }).await?;
+        opts.workspace_id = mapped.or_else(|| opts.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.workspace_id.clone()));
         opts.check(&st, "auto").await?;
     }
     let now = unix_now();
@@ -99,11 +106,14 @@ pub async fn create(
         ..Run::default()
     };
     let (who, row) = (me.clone(), run.clone());
-    // Dùng phòng đọc trong transaction để Git trong lời giao việc đúng bản vừa so hash.
-    let (issue, room) = st.db.run(move |c| claim::self_claim(c, &who, &row, expected_hash.as_deref())).await?;
+    // Dùng Git Target và thư mục đọc trong transaction để lời giao việc đúng bản vừa so hash.
+    let claimed = st.db.run(move |c| claim::self_claim(c, &who, &row, expected_hash.as_deref())).await?;
+    if claimed.workspace.is_some() {
+        opts.workspace_id = claimed.workspace.clone();
+    }
     let mut thread_id = String::new();
     if host {
-        match launch(&st, me, &mut run, &issue, &room, opts).await {
+        match launch(&st, me, &mut run, &claimed, opts).await {
             Ok(id) => thread_id = id,
             Err(e) => {
                 let row = run.clone();
@@ -113,7 +123,8 @@ pub async fn create(
             }
         }
     }
-    publish_issue(&st, &issue);
+    publish_issue(&st, &claimed.issue);
     publish_run(&st, &run);
-    Ok((StatusCode::CREATED, Json(json!({ "issue": issue, "run": run, "thread_id": thread_id, "git": GitTarget::of(&room) }))))
+    let out = json!({ "issue": claimed.issue, "run": run, "thread_id": thread_id, "git": claimed.target.git });
+    Ok((StatusCode::CREATED, Json(out)))
 }

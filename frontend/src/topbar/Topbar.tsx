@@ -23,8 +23,10 @@ export interface TopbarProps {
   theme: "dark" | "light";
   menuOpen: boolean;
   sidebarCollapsed: boolean;
+  overviewOpen: boolean;
   onToggleMenu: () => void;
   onToggleSidebar: () => void;
+  onToggleOverview: () => void;
   onToggleTheme: () => void;
   onRefreshQuota: () => Promise<void>;
 }
@@ -92,6 +94,20 @@ export function Topbar(p: TopbarProps) {
         ))}
         {openCli && <CliBox focus={openCli} quotas={p.quotas} auth={auth} updates={updates} onRefreshQuota={p.onRefreshQuota} onClose={close} />}
       </div>
+      <button
+        type="button"
+        id="overview-toggle"
+        className="btn icon ghost"
+        aria-label="Mở hoặc đóng Tổng quan (Ctrl+Shift+B)"
+        aria-pressed={p.overviewOpen}
+        title="Tổng quan (Ctrl+Shift+B)"
+        onClick={p.onToggleOverview}
+      >
+        <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M14 5v14" />
+        </svg>
+      </button>
       <button
         type="button"
         id="theme-toggle"

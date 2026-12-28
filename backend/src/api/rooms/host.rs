@@ -4,7 +4,7 @@ use super::input::{new_id, new_invite, optional, required, Input};
 use super::snapshot::{load_snapshot, Snapshot};
 use crate::auth::middleware::AuthSession;
 use crate::auth::{random_hex, unix_now};
-use crate::db::rooms::{self, joined, members, Channel, Member, Room};
+use crate::db::rooms::{self, joined, local, members, Channel, Member, Room};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::{Path, State};
@@ -35,7 +35,12 @@ fn or_default(value: Option<String>, fallback: &str, label: &str) -> Result<Stri
 pub async fn list(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
     let out = st
         .db
-        .run(|c| Ok(json!({ "hosted": rooms::list_rooms(c)?, "joined": joined::list_all(c)? })))
+        .run(|c| {
+            Ok(json!({
+                "hosted": rooms::list_rooms(c)?, "joined": joined::list_all(c)?,
+                "groups": local::groups(c)?, "local_projects": local::projects(c)?,
+            }))
+        })
         .await?;
     Ok(Json(out))
 }

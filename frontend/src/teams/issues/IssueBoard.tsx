@@ -16,9 +16,11 @@ export function IssueBoard({ snap, kanboardProjectId, ...alerts }: Props) {
   const [list, setList] = useState(false);
   const [priority, setPriority] = useState("");
   const [assignee, setAssignee] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [creating, setCreating] = useState(false);
   const { busy, error, run } = useAction();
-  const issues = snap.issues ?? [];
+  const projects = snap.projects ?? [];
+  const issues = (snap.issues ?? []).filter((i) => !projectId || (i.project_id ?? "") === projectId);
   const columns = groupByStatus(filterIssues(issues, priority, assignee));
 
   return (
@@ -37,6 +39,12 @@ export function IssueBoard({ snap, kanboardProjectId, ...alerts }: Props) {
           <option value="">Mọi máy phụ trách</option>
           {snap.members.map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
         </select>
+        {projects.length > 0 && (
+          <select aria-label="Lọc Project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <option value="">Mọi Project</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        )}
         <span className="tm-grow" />
         {kanboardProjectId > 0 && (
           <KanboardImportPicker projectId={kanboardProjectId} tasks={issues} busy={busy}
@@ -55,7 +63,7 @@ export function IssueBoard({ snap, kanboardProjectId, ...alerts }: Props) {
         ))}
         {list && columns.every((c) => c.items.length === 0) && <p className="tm-muted">Không có Issue nào.</p>}
       </div>
-      {creating && <CreateIssueModal room={room} members={snap.members} apply={apply} onClose={() => setCreating(false)} />}
+      {creating && <CreateIssueModal room={room} members={snap.members} projects={projects} apply={apply} onClose={() => setCreating(false)} />}
     </div>
   );
 }

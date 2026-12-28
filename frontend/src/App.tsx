@@ -67,9 +67,8 @@ export function App() {
   const onCloseMenu = useCallback(() => setMenuOpen(false), []);
   const openRight = useCallback((path: string) => { setCrewKey(0); setRightFile({ key: Date.now(), path }); setOverviewOpen(true); }, []);
   useAutoOpenArtifact(chat.messages, chat.streamingMsgId, activeWsId, openRight);
-  const onToggleOv = useCallback(() => setOverviewOpen((o) => !o), []);
-  const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, onToggleOv);
-  const toggleOverview = () => { if (runner.view === "chat") onToggleOv(); else { runner.setView("chat"); setOverviewOpen(true); } };
+  const toggleOverview = useCallback(() => { if (runner.view === "chat") setOverviewOpen((o) => !o); else { runner.setView("chat"); setOverviewOpen(true); } }, [runner.view, runner.setView]);
+  const { sidebarCollapsed, toggleSidebar } = useIdeShortcuts(onCloseMenu, toggleOverview);
   const openAdmin = () => { setMenuOpen(false); runner.setView("admin"); };
   const selectThread = (id: string) => {
     alerts.markRead(id);
@@ -95,7 +94,7 @@ export function App() {
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
     {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}${runner.view !== "chat" ? ` view-${runner.view}` : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
-      <AppRail view={runner.view} overviewOpen={overviewOpen} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={() => { setMenuOpen(false); setRoomReq(null); runner.setView("teams"); }} onToggleOverview={toggleOverview} onSettings={openAdmin} />
+      <AppRail view={runner.view} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={() => { setMenuOpen(false); setRoomReq(null); runner.setView("teams"); }} onSettings={openAdmin} />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
@@ -110,7 +109,7 @@ export function App() {
         onOpenProjectRoom={(workspaceId) => { setRoomReq({ workspaceId, nonce: Date.now() }); runner.setView("teams"); }}
         onLoggedOut={loggedOut} />
       <main className="main">
-        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
+        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={toggleOverview} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
         <BwrapBanner needed={needsBwrap} />
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,

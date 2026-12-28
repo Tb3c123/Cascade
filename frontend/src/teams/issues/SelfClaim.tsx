@@ -9,17 +9,18 @@ import { claimable } from "../pingModel";
 import { useAction } from "../useAction";
 
 interface Props {
-  room: RoomEntry; issue: TeamIssue; git: GitTargetInput; active: boolean; workspaces: WorkspaceInfo[]; workspaceId?: string | null;
-  apply: (ev: RoomWsEvent) => void; onOpenThread: (id: string) => void;
+  room: RoomEntry; issue: TeamIssue; git: GitTargetInput; projectName?: string; mappedWs?: string; active: boolean; workspaces: WorkspaceInfo[]; workspaceId?: string | null;
+  apply: (ev: RoomWsEvent) => void; onOpenNodes: () => void; onOpenThread: (id: string) => void;
 }
 
 /** Máy đang mở tự nhận Issue còn mở và chạy bằng CLI cục bộ. */
-export function SelfClaim({ room, issue, git, active, workspaces, workspaceId, apply, onOpenThread }: Props) {
+export function SelfClaim({ room, issue, git, projectName, mappedWs, active, workspaces, workspaceId, apply, onOpenNodes, onOpenThread }: Props) {
   const [threadId, setThreadId] = useState("");
   const { busy, error, run } = useAction();
+  const needsMap = !!issue.project_id && !mappedWs;
   const claim = (choice: RunChoice) => void run(async () => {
-    const seen = { title: issue.title, body: issue.description, git };
-    const res = await (room.joinedId ? peerSelfClaim(room.joinedId, issue.id, choice, seen) : hostSelfClaim(room.roomId, issue.id, choice));
+    const seen = { title: issue.title, body: issue.description, project_id: issue.project_id ?? "", git };
+    const res = await (room.joinedId ? peerSelfClaim(room.joinedId, issue.id, choice, seen) : hostSelfClaim(room.roomId, issue.id, choice, seen));
     apply({ type: "issue_upserted", issue: res.issue });
     apply({ type: "run_updated", run: res.run });
     setThreadId(res.thread_id ?? res.run.thread_id);
@@ -28,7 +29,13 @@ export function SelfClaim({ room, issue, git, active, workspaces, workspaceId, a
   if (!open && !threadId) return null;
   return (
     <section className="tm-block tm-claim" aria-label="Nhận việc trên máy này">
-      {open && <>
+      {open && needsMap && (
+        <div className="tm-row">
+          <p className="tm-muted">Project <strong>{projectName || issue.project_id}</strong> chưa gắn thư mục cục bộ trên máy này.</p>
+          <button type="button" className="btn tm-outline" onClick={onOpenNodes}>Gắn thư mục</button>
+        </div>
+      )}
+      {open && !needsMap && <>
         <h3 className="tm-grp">Chưa máy nào đang làm · máy nhận tự chọn CLI</h3>
         <RunPicker workspaces={workspaces} workspaceId={workspaceId} required={!!room.joinedId} busy={busy} label="Máy này nhận làm (Self-claim)" onRun={claim} />
       </>}

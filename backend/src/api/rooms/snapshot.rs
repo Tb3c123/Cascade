@@ -1,7 +1,7 @@
 //! Ảnh chụp trạng thái phòng (giao thức 2).
 use super::peer::Peer;
 use crate::db::rooms::work::{self, agents, runs, Issue};
-use crate::db::rooms::{self, members, messages, Channel, Member, Message, Room};
+use crate::db::rooms::{self, members, messages, projects, Channel, Member, Message, Room};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::State;
@@ -21,6 +21,7 @@ pub struct Snapshot {
     issues: Vec<Issue>,
     agents: Vec<agents::AgentView>,
     runs: Vec<runs::Run>,
+    projects: Vec<projects::Project>,
 }
 
 pub async fn load_snapshot(st: &AppState, room_id: String, is_host: bool) -> Result<Snapshot, AppError> {
@@ -30,6 +31,8 @@ pub async fn load_snapshot(st: &AppState, room_id: String, is_host: bool) -> Res
             let mut room = rooms::get_room(c, &room_id)?;
             if !is_host {
                 room.invite_code = None;
+                // Tên thư mục cục bộ của Host không phải việc của máy khác.
+                room.workspace_id = None;
             }
             Ok(Snapshot {
                 protocol_version: 2,
@@ -42,6 +45,7 @@ pub async fn load_snapshot(st: &AppState, room_id: String, is_host: bool) -> Res
                 issues: work::list_for(c, &room_id)?,
                 agents: agents::views(c, &room_id, is_host)?,
                 runs: runs::recent(c, &room_id, SNAPSHOT_RUNS)?,
+                projects: projects::list_for(c, &room_id)?,
             })
         })
         .await

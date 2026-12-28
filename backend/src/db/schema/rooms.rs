@@ -2,6 +2,9 @@
 use crate::error::AppError;
 use rusqlite::Connection;
 
+#[path = "rooms_projects.rs"]
+mod projects;
+
 const DDL: &str = "
 CREATE TABLE IF NOT EXISTS team_rooms (
   id TEXT PRIMARY KEY,
@@ -71,5 +74,6 @@ CREATE INDEX IF NOT EXISTS team_tasks_room ON team_tasks(room_id, created_at);
 pub fn init(conn: &Connection) -> Result<(), AppError> {
     conn.execute_batch(DDL).map_err(|e| AppError::Internal(format!("init team rooms: {e}")))?;
     super::rooms_v2::init(conn)?;
-    super::rooms_chat::init(conn)
+    super::rooms_chat::init(conn)?;
+    projects::init(conn)
 }

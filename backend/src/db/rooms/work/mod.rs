@@ -34,6 +34,8 @@ pub struct Issue {
     /// Tiêu đề hoặc mô tả từng do máy khác Host viết: lượt chạy trên Host phải bị hạn chế.
     #[serde(skip)]
     pub external_content: bool,
+    /// Rỗng = theo Git Target của phòng.
+    pub project_id: String,
 }
 
 impl Issue {
@@ -43,12 +45,20 @@ impl Issue {
             created_at: now, updated_at: now, ..Self::default()
         }
     }
+
+    /// Luồng giao Agent cũ không biết map dự án và Git Target riêng nên không được chạy.
+    pub fn reject_project(&self) -> Result<(), AppError> {
+        if self.project_id.is_empty() {
+            return Ok(());
+        }
+        Err(AppError::Conflict("Issue thuộc một dự án của phòng: hãy dùng nút Nhận việc, chưa giao cho Agent được.".into()))
+    }
 }
 
 const SELECT: &str = "SELECT i.id, i.room_id, i.seq_no, r.issue_prefix || '-' || i.seq_no, i.title,
     i.description, i.status, i.priority, i.assignee_member_id, i.assignee_agent_id, i.assignee_label,
     i.created_by, i.external_ref, i.branch, i.report_url, i.created_at, i.updated_at,
-    i.external_content
+    i.external_content, i.project_id
     FROM team_issues i JOIN team_rooms r ON r.id = i.room_id";
 
 fn row(r: &Row<'_>) -> rusqlite::Result<Issue> {
@@ -57,7 +67,7 @@ fn row(r: &Row<'_>) -> rusqlite::Result<Issue> {
         description: r.get(5)?, status: r.get(6)?, priority: r.get(7)?, assignee_member_id: r.get(8)?,
         assignee_agent_id: r.get(9)?, assignee_label: r.get(10)?, created_by: r.get(11)?,
         external_ref: r.get(12)?, branch: r.get(13)?, report_url: r.get(14)?, created_at: r.get(15)?,
-        updated_at: r.get(16)?, external_content: r.get(17)?,
+        updated_at: r.get(16)?, external_content: r.get(17)?, project_id: r.get(18)?,
     })
 }
 
@@ -95,9 +105,9 @@ pub fn update(conn: &Connection, i: &Issue) -> Result<(), AppError> {
     conn.execute(
         "UPDATE team_issues SET title = ?2, description = ?3, status = ?4, priority = ?5,
            assignee_member_id = ?6, assignee_agent_id = ?7, assignee_label = ?8, branch = ?9,
-           report_url = ?10, updated_at = ?11, external_content = ?12 WHERE id = ?1",
+           report_url = ?10, updated_at = ?11, external_content = ?12, project_id = ?13 WHERE id = ?1",
         params![i.id, i.title, i.description, i.status, i.priority, i.assignee_member_id,
-            i.assignee_agent_id, i.assignee_label, i.branch, i.report_url, i.updated_at, i.external_content],
+            i.assignee_agent_id, i.assignee_label, i.branch, i.report_url, i.updated_at, i.external_content, i.project_id],
     )
     .map_err(err)?;
     Ok(())

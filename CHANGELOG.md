@@ -2,6 +2,15 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.30.0] — 28/12/2026
+- **Cascade Teams — Multi-project theo Room, Map an toàn & chuyển nút Tổng quan lên Topbar:**
+  - **Schema & Repo (`db/schema/rooms_projects.rs`, `db/rooms/{projects,local}.rs`):** thêm 3 bảng `team_room_projects`, `team_local_projects` (dùng chung cho Host lẫn Peer) và `team_local_rooms` (nhãn nhóm phòng cục bộ); thêm `team_issues.project_id` (rỗng = fallback Git Target của Room) và `team_issue_runs.target_json` (bản chụp Project + Git Target lúc nhận).
+  - **API Host & Cục bộ (`api/rooms/{projects,local,host,snapshot,git}.rs`):** CRUD `/api/rooms/:id/projects` (`DELETE` trả `409` nếu đã có Issue, dùng lưu trữ `archived_at`); `PUT /api/rooms/local/{projects,group}` chỉ dùng phiên đăng nhập (không CORS, không gửi về Host); ẩn `workspace_id` của Host khỏi phản hồi gửi cho Member; `snapshot` thêm `projects`, WS thêm `project_upserted`/`project_deleted`; `GET /api/rooms` trả thêm `groups` và `local_projects`.
+  - **Bảo mật & chống trùng nhánh (`rooms/git_target.rs`, `db/rooms/work/claim.rs`, `api/rooms/work/self_claim.rs`, `peer_runtime/self_claim.rs`):** bắt buộc có `git_repo_url` trừ khi `local`; đưa trọn 6 ký tự hex mã phòng vào tên nhánh chống trùng giữa các phòng; `effective_target` dùng chung trong transaction; Issue có Project bắt buộc có map ở **cả Host lẫn Peer** và bắt buộc gửi `expected_hash` (thiếu trả `409`); chặn `dispatch.rs` chạy Issue có Project.
+  - **Frontend Teams Multi-project & UX (`api/roomProjects.ts`, `ProjectList.tsx`, `RoomGroupInput.tsx`, `TeamsView.tsx`, `IssueBoard.tsx`, `IssueDetail.tsx`, `SelfClaim.tsx`, `CreateIssueModal.tsx`):** quản lý Project & map thư mục cục bộ ngay trong *Máy & Git*; tạo/lọc Issue theo Project; chặn nhận việc kèm nút *Gắn thư mục* nếu thiếu map; gom phòng theo nhãn nhóm cục bộ ở sidebar trái.
+  - **Đẩy nút Tổng quan về Topbar (`App.tsx`, `AppRail.tsx`, `Topbar.tsx`):** đặt nút Tổng quan sát bên trái nút Sáng/Tối, gọn `AppRail` còn 4 mục trên mobile, và gộp phím tắt `Ctrl+Shift+B` gọi chung `toggleOverview` (`App.tsx` 149 dòng).
+  - **Kiểm thử:** bổ sung `backend/tests/rooms_projects.rs` và `rooms_projects_peer.rs`; toàn bộ **23/23** `rooms_*` tests, **67/67** Frontend tests (`typecheck`, `knip`, `build`), và **46/46** Python tests đều đạt.
+
 ## [0.29.0] — 28/12/2026
 - **Cascade Teams v2 — Tinh gọn, Vá bảo mật & Ngừng luồng Agent cũ (Hướng A):**
   - **Sửa trục bảo mật `is_remote_run` theo nguồn nội dung (`api/rooms/ping_run.rs`, `api/rooms/work/self_claim.rs`):** Host tự chạy `@ping` hoặc tự nhận Issue có nội dung/bình luận từ Member khác đều gắn `is_remote_run: true` để cắt token nội bộ và thư mục `shared`.

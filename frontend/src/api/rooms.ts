@@ -1,6 +1,7 @@
 // Teams Room: kiểu dữ liệu, API phía máy này (/api/rooms*) và phía Peer (cùng origin hoặc máy Host).
 import { ApiError, apiFetch, jsonBody } from "./client";
 import type { TeamIssue, TeamIssueRun } from "./roomIssues";
+import type { LocalProject, RoomGroup, RoomProject } from "./roomProjects";
 
 // biome-ignore format: compact
 export interface TeamRoom { id: string; name: string; workspace_id: string | null; host_name: string; invite_code?: string; invite_expires_at: number; created_at: number; git_repo_url?: string; git_base_branch?: string; git_push_mode?: PushMode }
@@ -14,7 +15,7 @@ export interface RoomMember { id: string; room_id: string; display_name: string;
 // biome-ignore format: compact
 export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string }
 // biome-ignore format: compact
-export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]> }
+export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]>; projects?: RoomProject[] }
 export type RoomWsEvent =
   | { type: "presence"; online_member_ids: string[] }
   | { type: "channel_created"; channel: RoomChannelItem }
@@ -23,6 +24,8 @@ export type RoomWsEvent =
   | { type: "comment_created"; issue_id: string; comment: RoomMessage }
   | { type: "run_updated"; run: TeamIssueRun }
   | { type: "room_updated"; room: TeamRoom }
+  | { type: "project_upserted"; project: RoomProject }
+  | { type: "project_deleted"; project_id: string }
   | { type: "message_updated"; message: RoomMessage }
   | { type: "member_revoked"; member_id: string };
 /** Phòng đang mở. `hostUrl` rỗng = phòng do máy này làm Host. */
@@ -71,7 +74,7 @@ export function errorText(e: unknown): string {
   return e.message || `Máy chủ phòng báo lỗi ${e.status}.`;
 }
 
-export const listRooms = () => apiFetch<{ hosted: TeamRoom[]; joined: JoinedRoom[] }>("/api/rooms");
+export const listRooms = () => apiFetch<{ hosted: TeamRoom[]; joined: JoinedRoom[]; groups?: RoomGroup[]; local_projects?: LocalProject[] }>("/api/rooms");
 // biome-ignore format: compact
 export const createRoom = (req: { name: string; workspace_id?: string; host_name?: string; device_label?: string; invite_ttl_hours?: number }) =>
   apiFetch<RoomSnapshot>("/api/rooms", { method: "POST", body: jsonBody(req) });

@@ -7,7 +7,7 @@ export interface TeamIssue {
   id: string; room_id: string; seq_no: number; code: string; title: string; description: string;
   status: IssueStatus; priority: IssuePriority; assignee_member_id: string; assignee_agent_id: string;
   assignee_label: string; created_by: string; external_ref: string; branch: string; report_url: string;
-  created_at: number; updated_at: number;
+  project_id?: string; created_at: number; updated_at: number;
 }
 export interface TeamIssueRun {
   id: string; issue_id: string; room_id: string; agent_id: string; requested_by: string;
@@ -20,7 +20,7 @@ export interface InboxItem {
   issue_id: string; issue_code: string; issue_title: string; run_id?: string; summary: string; updated_at: number;
 }
 export type IssueInput = Partial<Pick<TeamIssue, "title" | "description" | "status" | "priority"
-  | "assignee_member_id" | "assignee_agent_id" | "assignee_label" | "branch" | "external_ref">>;
+  | "assignee_member_id" | "assignee_agent_id" | "assignee_label" | "branch" | "external_ref" | "project_id">>;
 const id = encodeURIComponent;
 
 export const roomApi = {

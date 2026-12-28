@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
+import type { LocalProject } from "../api/roomProjects";
 import type { WorkspaceInfo } from "../api/types";
 import { RoomChat } from "./RoomChat";
 import { RoomNodesPane } from "./RoomNodesPane";
@@ -14,10 +15,13 @@ import { pendingPings, selfMemberId } from "./pingModel";
 import { usePingAck } from "./usePingAck";
 import { useRoom } from "./useRoom";
 
-interface Props { room: RoomEntry; workspaces: WorkspaceInfo[]; picker: ReactNode; onRemove: () => void; onOpenThread: (id: string) => void }
+interface Props {
+  room: RoomEntry; workspaces: WorkspaceInfo[]; localProjects: LocalProject[]; groupLabel: string;
+  onLocalChange: () => void; picker: ReactNode; onRemove: () => void; onOpenThread: (id: string) => void;
+}
 
 /** Một phòng: thanh bên 3 mục và nội dung của mục đang chọn. */
-export function RoomPanel({ room, workspaces, picker, onRemove, onOpenThread }: Props) {
+export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocalChange, picker, onRemove, onOpenThread }: Props) {
   const { snap, live, error, apply } = useRoom(room);
   const [section, setSection] = useState<Section>("general");
   const [issueId, setIssueId] = useState("");
@@ -40,17 +44,17 @@ export function RoomPanel({ room, workspaces, picker, onRemove, onOpenThread }: 
       return <p role="status" className="tm-empty">{error ? "Không mở được phòng." : "Đang tải phòng…"}</p>;
     }
     if (section === "general") return <RoomChat room={room} snap={snap} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onOpenThread={onOpenThread} />;
-    if (section === "nodes") return <RoomNodesPane room={room} snap={snap} apply={apply} />;
+    if (section === "nodes") return <RoomNodesPane room={room} snap={snap} localProjects={localProjects} workspaces={workspaces} apply={apply} onLocalChange={onLocalChange} />;
     if (!snap.issues) return <p role="status" className="tm-empty">Máy Host đang chạy bản cũ, chưa có Issue. Hãy cập nhật Cascade trên máy Host.</p>;
     return issue
-      ? <IssueDetail key={issue.id} room={room} snap={snap} issue={issue} live={live} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onBack={() => setIssueId("")} onOpenThread={onOpenThread} />
+      ? <IssueDetail key={issue.id} room={room} snap={snap} issue={issue} localProjects={localProjects} live={live} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onBack={() => setIssueId("")} onOpenNodes={() => { setIssueId(""); setSection("nodes"); }} onOpenThread={onOpenThread} />
       : <IssueBoard snap={snap} kanboardProjectId={kanboardProjectId} {...alerts} />;
   };
 
   return <>
     {error && <p role="alert" className="tm-error">{error}</p>}
     <div className="tm-body">
-      <RoomSidebar room={room} picker={picker} status={status} section={section} onRemove={onRemove}
+      <RoomSidebar room={room} picker={picker} status={status} section={section} groupLabel={groupLabel} onLocalChange={onLocalChange} onRemove={onRemove}
         badges={{ general: pings.length, issues: inboxBadge(items, peer.pending) }}
         onSection={(s) => { setSection(s); setIssueId(""); }} />
       <div className="tm-main">{body()}</div>

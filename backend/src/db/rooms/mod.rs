@@ -1,8 +1,10 @@
 //! Kho dữ liệu Teams Room: phòng và kênh; các phần khác ở module con.
 pub mod joined;
+pub mod local;
 pub mod members;
 pub mod messages;
 mod models;
+pub mod projects;
 pub mod work;
 
 pub use models::{Channel, JoinedRoom, Member, Message, Room};
@@ -70,6 +72,7 @@ pub fn delete_room(conn: &Connection, id: &str) -> Result<bool, AppError> {
     for sql in ["DELETE FROM team_local_agents WHERE room_ref = ?1", "DELETE FROM team_local_runs WHERE room_ref = ?1"] {
         conn.execute(sql, [id]).map_err(err)?;
     }
+    local::forget_room(conn, "", id)?;
     Ok(conn.execute("DELETE FROM team_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
 }
 

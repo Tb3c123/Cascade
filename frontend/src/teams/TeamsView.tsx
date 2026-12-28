@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { type LocalProject, type RoomGroup, groupLabelOf } from "../api/roomProjects";
 import { type JoinedRoom, type RoomTarget, type TeamRoom, deleteJoined, deleteRoom, errorText, listRooms } from "../api/rooms";
 import type { WorkspaceInfo } from "../api/types";
 import { IconX } from "../shared/icons";
@@ -23,6 +24,8 @@ interface Props { workspaces: WorkspaceInfo[]; request?: RoomRequest | null; onC
 
 export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props) {
   const [rooms, setRooms] = useState<RoomEntry[] | null>(null);
+  const [groups, setGroups] = useState<RoomGroup[]>([]);
+  const [localProjects, setLocalProjects] = useState<LocalProject[]>([]);
   const [selected, setSelected] = useState("");
   const [modal, setModal] = useState<"create" | "join" | null>(null);
   const [preset, setPreset] = useState<RoomRequest | null>(null);
@@ -34,6 +37,8 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
     try {
       const data = await listRooms();
       setRooms([...data.hosted.map(hosted), ...data.joined.map(joined)]);
+      setGroups(data.groups ?? []);
+      setLocalProjects(data.local_projects ?? []);
       if (select) setSelected(select);
       setError("");
     } catch (e) {
@@ -63,23 +68,31 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
     }
   };
 
+  const buckets = new Map<string, { label: string; items: RoomEntry[] }>();
+  for (const r of rooms ?? []) {
+    const raw = groupLabelOf(groups, r.hostUrl, r.roomId).trim();
+    const label = raw || (r.joinedId ? "Đã tham gia" : "Host");
+    const key = label.toLocaleLowerCase("vi");
+    const bucket = buckets.get(key) ?? { label, items: [] };
+    bucket.items.push(r);
+    buckets.set(key, bucket);
+  }
   const picker = (
     <div className="tm-rooms">
       <div className="tm-actions">
         <button type="button" className="btn primary" onClick={() => { setPreset(null); setModal("create"); }}>+ Tạo Room</button>
         <button type="button" className="btn tm-outline" onClick={() => setModal("join")}>Tham gia Room</button>
       </div>
-      {(["Host", "Đã tham gia"] as const).map((group) => {
-        const items = rooms?.filter((r) => !!r.joinedId === (group !== "Host")) ?? [];
-        return items.length > 0 && (
-          <div key={group} className="tm-list">
-            <h2 className="tm-grp">{group}</h2>
-            {items.map((r) => (
-              <button type="button" key={r.key} className="tm-item" aria-current={r.key === current?.key || undefined} onClick={() => setSelected(r.key)}>{r.name}</button>
-            ))}
-          </div>
-        );
-      })}
+      {[...buckets.values()].map(({ label, items }) => (
+        <div key={label} className="tm-list">
+          <h2 className="tm-grp">{label}</h2>
+          {items.map((r) => (
+            <button type="button" key={r.key} className="tm-item" aria-current={r.key === current?.key || undefined} onClick={() => setSelected(r.key)}>
+              {r.name}
+            </button>
+          ))}
+        </div>
+      ))}
     </div>
   );
 
@@ -91,7 +104,7 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
         <button type="button" className="btn icon ghost tm-end" aria-label="Đóng Teams Room" onClick={onClose}><IconX /></button>
       </header>
       {error && <p role="alert" className="tm-error">{error}</p>}
-      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} picker={picker} onRemove={() => void remove(current)} onOpenThread={onOpenThread} /> : (
+      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} localProjects={localProjects} groupLabel={groupLabelOf(groups, current.hostUrl, current.roomId)} onLocalChange={() => void reload()} picker={picker} onRemove={() => void remove(current)} onOpenThread={onOpenThread} /> : (
         <div className="tm-empty">
           {rooms ? <p role="status">Chưa có phòng nào. Tạo phòng để làm Host, hoặc tham gia bằng địa chỉ và mã mời.</p> : !error && <p role="status">Đang tải danh sách phòng…</p>}
           {picker}

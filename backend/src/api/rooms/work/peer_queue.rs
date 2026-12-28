@@ -50,6 +50,8 @@ pub async fn claim(State(st): State<AppState>, Peer(me): Peer, Path((_, id)): Pa
         .run(move |c| {
             let run = owned(c, &me, &id)?;
             let mut issue = work::get(c, &run.room_id, &run.issue_id)?;
+            // Lượt xếp hàng trước khi Issue được gán dự án cũng không chạy.
+            issue.reject_project()?;
             // Chỉ bản gửi đi mang ghi chú; Issue trong CSDL giữ nguyên mô tả.
             let sent = peer::with_note(&issue.description, &peer::note(c, &id)?);
             let hash = peer::issue_content_hash(&issue.title, &sent, &issue.branch);

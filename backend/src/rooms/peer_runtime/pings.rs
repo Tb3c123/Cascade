@@ -74,14 +74,14 @@ async fn launch(st: &AppState, room: &JoinedRoom, ping: &PeerPing, req: PingReq)
         return Err(ping_store::busy("replied"));
     }
     let git = GitTarget::deserialize(&body["git"]).unwrap_or_default();
-    let hash = git.content_hash("ping", &room.room_id, &ping.msg_id, "", &ping.body);
+    let hash = git.content_hash("ping", &room.room_id, &ping.msg_id, "", &ping.body, "");
     if req.seen.is_some_and(|s| s.content_hash("ping", &room.room_id, &ping.msg_id) != hash) {
         return Err(AppError::Conflict("Nội dung tin hoặc Git của phòng đã thay đổi, hãy tải lại rồi chạy.".into()));
     }
     let origin = local_origin(st, opts.workspace_id.as_deref()).await;
     let prompt = format!(
         "[Ping phòng {}] {} nhắn cho máy này:\n\n{}{}\n\nLàm xong thì tóm tắt ngắn.",
-        ping.room_name, ping.sender_name, ping.body, directive(&git, &format!("ping-{}", ping.seq), &origin)
+        ping.room_name, ping.sender_name, ping.body, directive(&git, &room.room_id, &format!("ping-{}", ping.seq), &origin)
     );
     let title = format!("[Ping] {}", ping.body.lines().next().unwrap_or(""));
     // Mỗi lần thử một mã riêng, không đè dòng của lần chạy trước.
