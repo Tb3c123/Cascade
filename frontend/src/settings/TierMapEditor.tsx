@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CliName, EffortLevel, ModelCatalog, TierTarget } from "../api";
+import type { CliName, EffortLevel, ModelCatalog, OrchestratorSettings, TierTarget } from "../api";
 import type { UsageBreakdown } from "../api/workspace";
 import { baseModel, legacyEffort } from "../composer/CliModelPicker";
 import { cliLabel } from "../shared/format";
@@ -17,7 +17,11 @@ const RECOMMENDED = {
   orchestrator: { agy: { model: "gemini-pro-orchestrator-neon", effort: "medium" }, claude: { model: "opus", effort: "medium" }, codex: { model: "gpt-6-luna", effort: "medium" } },
 } as const;
 
-export function TierMapEditor({ draft, onChange, models, usage }: EditorProps & { models: ModelCatalog; usage: UsageBreakdown | null }) {
+export function TierMapEditor({ draft, onChange, models, usage, onApplySave }: EditorProps & {
+  models: ModelCatalog;
+  usage: UsageBreakdown | null;
+  onApplySave?: (next: OrchestratorSettings) => Promise<void>;
+}) {
   const [filterCli, setFilterCli] = useState<"all" | CliName>("all");
   const update = (cli: CliName, tier: string, patch: Partial<TierTarget>) => {
     const cur = draft.tier_map[tier]?.[cli] ?? { model: models[cli][0]?.id ?? "", effort: "medium" as EffortLevel };
@@ -36,7 +40,7 @@ export function TierMapEditor({ draft, onChange, models, usage }: EditorProps & 
           {vi.settings.applyRecommended}
         </button>
       </div>
-      <StaleModelsCard draft={draft} models={models} onChange={onChange} />
+      <StaleModelsCard draft={draft} models={models} onChange={onChange} onApplySave={onApplySave} />
       <div className="tier-matrix" style={{ marginBottom: 12 }}>
         {CLIS.map((cli) => {
           const stat = byCli[cli];

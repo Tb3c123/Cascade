@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.36.2] — 28/12/2026
+- **Hotfix UX: bấm Áp dụng / Áp dụng tất cả trong `StaleModelsCard` tự lưu ngay (`StaleModelsCard.tsx`, `TierMapEditor.tsx`, `SettingsPanel.tsx`):** trước đây nút Áp dụng chỉ cập nhật bản nháp tạm nên dễ quên bấm `Lưu` khiến cảnh báo model cũ lặp lại. Nay bấm Áp dụng tự gọi `saveOrchestratorSettings`, cập nhật `draft` + `settings` và báo *“Đã áp dụng & lưu.”* ngay tại thẻ (nếu lỗi mạng sẽ giữ nháp và nhắc bấm Lưu).
+
 ## [0.36.1] — 28/12/2026
 - **Vá 6 lỗi nền MCP & cách ly lượt remote (`mcp/store.rs`, `agy_sync.rs`, `probe.rs`, `probe_http.py`, `attach.rs`, `context_bridge.rs`, `handshake.rs`):**
   - **Kho `mcp.json` nguyên tử & mutex chung (`mcp/store.rs`, `mcp/agy_sync.rs`):** dùng khóa chung cho mọi thao tác đọc-sửa-ghi `mcp.json`; khi JSON hỏng thì báo lỗi và giữ nguyên tệp (không coi là rỗng rồi ghi đè); ghi tệp tạm quyền `0600` + `sync_all()` + `rename`; `agy_sync::sync` đọc lại tệp sau khi gọi `agy` và chỉ cập nhật `agy_synced`.

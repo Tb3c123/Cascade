@@ -55,6 +55,12 @@ export function SettingsPanel(p: SettingsPanelProps) {
     } catch { setStatus("failed"); }
     finally { setBusy(null); }
   };
+  const applyAndSave = async (next: OrchestratorSettings) => {
+    const saved = await saveOrchestratorSettings(next);
+    setDraft(saved);
+    p.onSaved(saved);
+    setStatus("saved");
+  };
   const refresh = async () => {
     setBusy("refresh");
     try {
@@ -87,7 +93,7 @@ export function SettingsPanel(p: SettingsPanelProps) {
         <div className="set-body" role="tabpanel">
           {tab === "overview" && <SettingsOverview draft={draft} models={p.models} conn={conn} usage={usage} onJump={setTab} />}
           {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
-          {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} />}
+          {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} onApplySave={applyAndSave} />}
           {tab === "mcp" && <McpTab />}
           {tab === "connections" && <ConnectionsEditor draft={conn} onChange={(next) => { setConn(next); setStatus("idle"); }} />}
         </div>
