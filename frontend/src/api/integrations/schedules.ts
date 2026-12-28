@@ -13,8 +13,6 @@ export interface ScheduleItem {
   tier: TierName;
   execution_mode: ExecutionMode;
   prompt: string;
-  room_id?: string;
-  agent_id?: string;
   cron_expr: string | null;
   run_once_at: number | null;
   enabled: boolean;
@@ -51,9 +49,6 @@ export interface ScheduleDraft {
   prompt: string;
   cron_expr: string | null;
   run_once_at: number | null;
-  /** Khác rỗng: đến giờ tạo Issue trong phòng; gửi chuỗi rỗng để bỏ gắn. */
-  room_id?: string;
-  agent_id?: string;
   enabled?: boolean;
   max_runs?: number | null;
 }

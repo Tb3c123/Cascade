@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.36.3] — 28/12/2026
+- **Tách “Lịch chạy” → “Lên kế hoạch” thành công cụ nội bộ thuần túy, gỡ Teams Room & dời khỏi Cài đặt:**
+  - **Backend (`scheduler/{models,repo,service,worker}.rs`, `api/integrations/schedules.rs`):** xóa `scheduler/room_run.rs` và nhánh kiểm tra/chạy phòng nhóm; API không còn nhận/trả `room_id`, `agent_id` (bỏ qua an toàn nếu client cũ gửi thừa); **giữ nguyên 2 cột DB cũ** (không DROP); lúc khởi động server tự tạm tắt (`enabled = 0, next_run_at = NULL`) mọi lịch cũ còn gắn `room_id` kèm cảnh báo log.
+  - **Frontend (`AppRail.tsx`, `rail.css`, `AdminView.tsx`, `OverviewDrawer.tsx`, `OverviewHost.tsx`, `SchedulesPane.tsx`, `SchedulesPage.tsx`, `ScheduleForm.tsx`):** xóa `ScheduleRoomFields.tsx`; đổi **“Lịch chạy” → “Lên kế hoạch”** và **“Agent” → “AI trong chat”**; gỡ khỏi **Cài đặt**; thêm mục thứ 5 **Lên kế hoạch** lên **AppRail** (5 nút đều nhau trên mobile) và thêm hàng **Lên kế hoạch** trong side tab **Tổng quan** (bản gọn theo Workspace, tạo nhanh, chạy ngay, mở thread gần nhất, mở rộng).
+  - **Kiểm thử:** Rust `schedule_flow` (4/4), `rooms_phase3` (3/3), `--lib` (79/79); Python `test_schedule_mcp.py` (5/5); Frontend **83/83** (`typecheck`, `knip`, `build`); mọi tệp ≤ 150 dòng.
+
 ## [0.36.2] — 28/12/2026
 - **Hotfix UX: bấm Áp dụng / Áp dụng tất cả trong `StaleModelsCard` tự lưu ngay (`StaleModelsCard.tsx`, `TierMapEditor.tsx`, `SettingsPanel.tsx`):** trước đây nút Áp dụng chỉ cập nhật bản nháp tạm nên dễ quên bấm `Lưu` khiến cảnh báo model cũ lặp lại. Nay bấm Áp dụng tự gọi `saveOrchestratorSettings`, cập nhật `draft` + `settings` và báo *“Đã áp dụng & lưu.”* ngay tại thẻ (nếu lỗi mạng sẽ giữ nháp và nhắc bấm Lưu).
 

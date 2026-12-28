@@ -7,8 +7,9 @@ import { DesignPane } from "./design/DesignPane";
 import { FilePane } from "./FilePane";
 import { OverviewDrawer } from "./OverviewDrawer";
 import { ReviewPane } from "./review/ReviewPane";
+import { SchedulesPane } from "./schedules/SchedulesPane";
 
-export type RightTab = "overview" | "design" | "review" | "kanboard" | "file" | "crew";
+export type RightTab = "overview" | "design" | "review" | "kanboard" | "file" | "crew" | "schedules";
 
 export interface OverviewHostProps {
   open: boolean;
@@ -25,6 +26,8 @@ export interface OverviewHostProps {
   onResize: (w: number) => void;
   onClose: () => void;
   onInsertPrompt: (text: string) => void;
+  onOpenSchedules: () => void;
+  onOpenThread?: (id: string) => void;
 }
 
 // Khớp với clamp() trong layout.css.
@@ -38,6 +41,7 @@ const LABELS: Record<RightTab, string> = {
   kanboard: "Kanboard",
   file: "File",
   crew: "Bàn tròn",
+  schedules: "Lên kế hoạch",
 };
 
 // biome-ignore format: Keep OverviewHost compact within line cap.
@@ -130,12 +134,12 @@ export function OverviewHost(p: OverviewHostProps) {
       {active === "overview" && (
         <OverviewDrawer overview={overview} workers={p.workers} viewing={tabs.includes("file") ? filePath : ""}
           onOpenDesign={() => openTab("design")} onOpenReview={() => openTab("review")}
-          onOpenKanboard={() => openTab("kanboard")} onOpenCrew={() => openTab("crew")} onOpenFile={(fp) => { setFilePath(fp); openTab("file"); }} />
+          onOpenKanboard={() => openTab("kanboard")} onOpenCrew={() => openTab("crew")} onOpenSchedules={() => openTab("schedules")} onOpenFile={(fp) => { setFilePath(fp); openTab("file"); }} />
       )}
       {active === "design" && <DesignPane workspaceId={p.workspaceId} onInsertPrompt={p.onInsertPrompt} />}
       {active === "review" && <ReviewPane workspaceId={p.workspaceId} threadId={p.threadId} running={p.running} onInsertPrompt={p.onInsertPrompt} />}
       {active === "crew" && <CrewPane key={p.threadId ?? ""} threadId={p.threadId} running={p.running} />}
-      {/* key có lần mở: mở lại cùng đường dẫn phải tải nội dung mới. */}
+      {active === "schedules" && <SchedulesPane workspaceId={p.workspaceId} workspaces={p.workspaces} onExpand={p.onOpenSchedules} onOpenThread={p.onOpenThread} />}
       {active === "file" && filePath && <FilePane key={`${p.workspaceId}:${p.externalFile?.key}:${filePath}`} filePath={filePath} workspaceId={p.workspaceId} onAddComment={p.onInsertPrompt} onOpenFile={setFilePath} />}
       {active === "kanboard" && (
         <KanboardDrawer inline projectId={p.kanboardProjectId} workspaces={p.workspaces}

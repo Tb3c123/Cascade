@@ -1,4 +1,4 @@
-/* Cascade — App Rail 44px và chuyển view Chat / Bảng việc. */
+/* Cascade — App Rail và chuyển view toàn màn hình. */
 .app { position: relative; }
 .app-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; min-height: 0; padding: 8px 0; background: var(--bg); border-right: 1px solid var(--border); }
 .rail-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; height: 34px; flex: none; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); cursor: pointer; }
@@ -8,11 +8,11 @@
 .rail-label { display: none; }
 .rail-end { margin-top: auto; }
 /* Chat chỉ bị che (không gỡ khỏi DOM) để giữ stream, bản nháp và vị trí cuộn. */
-.app:is(.view-kanboard, .view-teams, .view-admin) > :is(.sidebar, .main, .right-pane) { visibility: hidden; }
+.app:is(.view-kanboard, .view-teams, .view-schedules, .view-admin) > :is(.sidebar, .main, .right-pane) { visibility: hidden; }
 
 @media (max-width: 768px) {
   .app-rail { flex-direction: row; justify-content: space-around; padding: 0 6px; border-right: 0; border-bottom: 1px solid var(--border); }
-  .rail-btn { width: auto; height: 42px; flex-direction: column; gap: 0; padding: 0 6px; }
-  .rail-label { display: inline; font-size: 11px; line-height: 1.4; white-space: nowrap; }
+  .rail-btn { width: auto; min-width: 40px; height: 44px; flex: 1 1 0; flex-direction: column; gap: 0; padding: 0 2px; }
+  .rail-label { display: inline; font-size: clamp(9px, 2.55vw, 11px); line-height: 1.4; white-space: nowrap; }
   .rail-end { margin-top: 0; }
 }

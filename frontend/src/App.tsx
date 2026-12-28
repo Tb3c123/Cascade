@@ -5,7 +5,7 @@ import { ChatPane } from "./chat/ChatPane";
 import { composerProps } from "./composer/composerProps";
 import { useChatStream } from "./chat/useChatStream";
 import { KanboardView } from "./kanboard/KanboardView";
-import { AdminView, OverviewHost, TeamsView } from "./lazyViews";
+import { AdminView, OverviewHost, SchedulesPage, TeamsView } from "./lazyViews";
 import { NotificationBell, useNotifications } from "./notifications";
 import { useAutoOpenArtifact } from "./overview/useAutoOpenArtifact";
 import { getStored } from "./shared/hooks/alertStorage";
@@ -23,7 +23,6 @@ import { useRevert } from "./useRevert";
 import { useRoomNav } from "./useRoomNav";
 import { useThreadController } from "./useThreadController";
 import { useWrapUp } from "./useWrapUp";
-
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
 export function App() {
   const { theme, toggle } = useTheme();
@@ -95,7 +94,7 @@ export function App() {
   return <>
     <AuthGate key={authKey} onAuthenticated={onAuthenticated} />
     {authenticated && <div className={`app${sidebarCollapsed ? " sb-collapsed" : ""}${overviewOpen ? " has-right" : ""}${runner.view !== "chat" ? ` view-${runner.view}` : ""}`} style={{ "--right-w": `${rightWidth}px` } as CSSProperties}>
-      <AppRail view={runner.view} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={nav.openTeams} onSettings={openAdmin} unread={notes.unread} />
+      <AppRail view={runner.view} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={nav.openTeams} onSchedules={() => runner.setView("schedules")} onSettings={openAdmin} unread={notes.unread} />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
         pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
@@ -141,8 +140,9 @@ export function App() {
       {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
         onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={openAdmin} />}
       <Suspense fallback={null}>{runner.view === "teams" && <TeamsView bell={bell} onView={notes.view} workspaces={data.workspaces} request={nav.request} onClose={() => runner.setView("chat")} onOpenThread={selectThread} />}</Suspense>
-      <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} crewKey={crewKey} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => { setCrewKey(0); setOverviewOpen(false); }} onInsertPrompt={inject} />}</Suspense>
-      <Suspense fallback={null}>{runner.view === "admin" && <AdminView settings={data.settings} models={data.models} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} onOpenThread={selectThread} onClose={() => runner.setView("chat")} />}</Suspense>
+      <Suspense fallback={null}>{runner.view === "schedules" && <SchedulesPage onOpenThread={selectThread} onClose={() => runner.setView("chat")} />}</Suspense>
+      <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} crewKey={crewKey} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => { setCrewKey(0); setOverviewOpen(false); }} onInsertPrompt={inject} onOpenSchedules={() => runner.setView("schedules")} onOpenThread={selectThread} />}</Suspense>
+      <Suspense fallback={null}>{runner.view === "admin" && <AdminView settings={data.settings} models={data.models} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} onClose={() => runner.setView("chat")} />}</Suspense>
       <ErrorToast message={actionError || controller.error || data.error || chat.streamError} onRetry={data.error ? data.refresh : undefined}
         onClose={() => { setActionError(""); controller.clearError(); data.clearError(); chat.clearStreamError(); }} />
     </div>}

@@ -24,11 +24,11 @@ pub fn save(conn: &Connection, s: &ScheduleRow) -> Result<(), AppError> {
     conn.execute(
         "UPDATE schedules SET title=?2, workspace_id=?3, thread_id=?4, thread_mode=?5, cli=?6, tier=?7,
          execution_mode=?8, prompt=?9, cron_expr=?10, run_once_at=?11, enabled=?12, next_run_at=?13, last_run_at=?14,
-         last_status=?15, last_thread_id=?16, last_error=?17, fail_streak=?18, max_runs=?19, run_count=?20, updated_at=?21, room_id=?22, agent_id=?23
+         last_status=?15, last_thread_id=?16, last_error=?17, fail_streak=?18, max_runs=?19, run_count=?20, updated_at=?21
          WHERE id=?1",
         params![s.id, s.title, s.workspace_id, s.thread_id, s.thread_mode, s.cli, s.tier, s.execution_mode, s.prompt,
             s.cron_expr, s.run_once_at, s.enabled, s.next_run_at, s.last_run_at, s.last_status, s.last_thread_id,
-            s.last_error, s.fail_streak, s.max_runs, s.run_count, s.updated_at, s.room_id, s.agent_id],
+            s.last_error, s.fail_streak, s.max_runs, s.run_count, s.updated_at],
     ).map(|_| ()).map_err(map_err)
 }
 
@@ -100,8 +100,15 @@ pub fn attach_thread(conn: &Connection, id: &str, run_id: &str, thread_id: &str)
         WHERE id = ?1", params![id, thread_id]).map(|_| ()).map_err(map_err)
 }
 
-pub fn set_summary(conn: &Connection, run_id: &str, summary: &str) -> Result<(), AppError> {
-    conn.execute("UPDATE schedule_runs SET summary = ?2 WHERE id = ?1", params![run_id, summary]).map(|_| ()).map_err(map_err)
+/// Teams Room đã gỡ khỏi lịch: tạm tắt lịch cũ còn gắn phòng để nó không tự chạy CLI trên máy này.
+pub fn pause_room_schedules(conn: &Connection, now: i64) -> Result<usize, AppError> {
+    conn.execute("UPDATE schedules SET enabled = 0, next_run_at = NULL, updated_at = ?1 WHERE TRIM(room_id) != '' AND enabled = 1",
+        [now]).map_err(map_err)
+}
+
+/// Người dùng đã sửa lịch thì bỏ dấu phòng cũ, để lần khởi động sau không tắt lại.
+pub fn clear_room(conn: &Connection, id: &str) -> Result<(), AppError> {
+    conn.execute("UPDATE schedules SET room_id = '', agent_id = '' WHERE id = ?1", [id]).map(|_| ()).map_err(map_err)
 }
 
 /// Chốt một lần chạy và quyết định lịch có chạy tiếp không. Lịch đã bị xóa giữa chừng thì bỏ qua.

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { CliPref, ExecutionMode, ScheduleDraft, ScheduleItem, ThreadMode, TierName, WorkspaceInfo } from "../../api";
-import { ScheduleRoomFields } from "./ScheduleRoomFields";
 
 const PRESETS: [string, string][] = [
   ["08:00 hằng ngày", "0 8 * * *"],
@@ -36,12 +35,11 @@ export function ScheduleForm({ initial, workspaces, busy, onCancel, onSave }: Pr
   const [mode, setMode] = useState<ExecutionMode>(initial?.execution_mode ?? "auto");
   const [threadMode, setThreadMode] = useState<ThreadMode>(initial?.thread_mode ?? "new");
   const [prompt, setPrompt] = useState(initial?.prompt ?? "");
-  const [roomId, setRoomId] = useState(initial?.room_id ?? "");
   const [localErr, setLocalErr] = useState("");
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !prompt.trim()) return setLocalErr("Cần nhập tên lịch và nội dung prompt.");
+    if (!title.trim() || !prompt.trim()) return setLocalErr("Cần nhập tên kế hoạch và nội dung prompt.");
     let runOnce: number | null = null;
     if (kind === "once") {
       const ms = Date.parse(onceAt);
@@ -59,9 +57,6 @@ export function ScheduleForm({ initial, workspaces, busy, onCancel, onSave }: Pr
       tier,
       execution_mode: mode,
       prompt: prompt.trim(),
-      room_id: roomId,
-      // Không còn Agent: xóa giá trị cũ để lịch chỉ tạo Issue.
-      agent_id: "",
       cron_expr: kind === "cron" ? cronExpr.trim() : null,
       run_once_at: kind === "once" ? runOnce : null,
     });
@@ -69,14 +64,13 @@ export function ScheduleForm({ initial, workspaces, busy, onCancel, onSave }: Pr
 
   return (
     <form className="sch-form" onSubmit={submit}>
-      <label className="sch-field">Tên lịch<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Vd: Kiểm tra NAS mỗi sáng" required /></label>
+      <label className="sch-field">Tên kế hoạch<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Vd: Kiểm tra NAS mỗi sáng" required /></label>
       <label className="sch-field">Workspace
         <select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)}>
           <option value="">Tự do (không gắn workspace)</option>
           {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
       </label>
-      <ScheduleRoomFields roomId={roomId} onChange={setRoomId} />
       <label className="sch-field">Kiểu lịch
         <select value={kind} onChange={(e) => setKind(e.target.value as "cron" | "once")}>
           <option value="cron">Định kỳ (Cron 5 trường · Giờ VN)</option>
@@ -113,13 +107,13 @@ export function ScheduleForm({ initial, workspaces, busy, onCancel, onSave }: Pr
           <option value="new">Tạo Thread mới mỗi lần chạy</option><option value="reuse">Nối tiếp vào 1 Thread cố định</option>
         </select>
       </label>
-      <label className="sch-field full">Prompt gửi cho Agent
-        <textarea rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Nhập yêu cầu cụ thể cho Agent khi đến giờ..." required />
+      <label className="sch-field full">Prompt gửi cho AI trong chat
+        <textarea rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Nhập yêu cầu cho AI trong chat khi đến giờ..." required />
       </label>
       {localErr && <p className="err sch-field full" role="alert">{localErr}</p>}
       <div className="sch-field full" style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
         <button type="button" className="btn outline" disabled={busy} onClick={onCancel}>Hủy</button>
-        <button type="submit" className="btn primary" disabled={busy}>{initial ? "Lưu thay đổi" : "Tạo lịch chạy"}</button>
+        <button type="submit" className="btn primary" disabled={busy}>{initial ? "Lưu thay đổi" : "Tạo kế hoạch"}</button>
       </div>
     </form>
   );

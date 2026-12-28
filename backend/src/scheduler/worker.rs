@@ -1,7 +1,7 @@
 //! Vòng lặp nền 30 giây và đường chạy chung cho lịch tới giờ lẫn nút "Chạy ngay".
 use super::cron::vn_label;
 use super::models::ScheduleRow;
-use super::{repo, room_run, RunTicket};
+use super::{repo, RunTicket};
 use crate::api::thread_create::{create_row, CreateThreadReq};
 use crate::auth::unix_now;
 use crate::db::thread_repo;
@@ -10,7 +10,7 @@ use crate::orchestrator::turn_start::{start_turn, StartedTurn, TurnReq};
 use crate::state::AppState;
 use rusqlite::OptionalExtension;
 use std::time::Duration;
-use tokio::time::MissedTickBehavior;
+use tokio::time::{interval, MissedTickBehavior};
 
 const TICK: Duration = Duration::from_secs(30);
 const POLL: Duration = Duration::from_millis(500);
@@ -18,12 +18,17 @@ const POLL: Duration = Duration::from_millis(500);
 pub fn spawn_scheduler(st: AppState) {
     let booted = unix_now();
     tokio::spawn(async move {
+        match st.db.run(|conn| repo::pause_room_schedules(conn, unix_now())).await {
+            Ok(0) => {}
+            Ok(n) => tracing::warn!("Đã tạm tắt {n} lịch chạy cũ còn gắn Teams Room."),
+            Err(e) => tracing::error!("Không tạm tắt được lịch gắn Teams Room: {e}"),
+        }
         match st.db.run(move |conn| repo::recover_interrupted(conn, booted, unix_now())).await {
             Ok(0) => {}
             Ok(n) => tracing::warn!("{n} lịch đang chạy dở bị ngắt do khởi động lại"),
             Err(e) => tracing::error!("Không dọn được lịch chạy dở: {e}"),
         }
-        let mut tick = tokio::time::interval(TICK);
+        let mut tick = interval(TICK);
         tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
         loop {
             tick.tick().await;
@@ -73,9 +78,6 @@ async fn launch(st: AppState, id: String, ticket: RunTicket) -> Result<String, A
         let run_id = repo::mark_run_start(conn, &sid, unix_now())?;
         Ok((repo::require(conn, &sid)?, run_id))
     }).await?;
-    if !sched.room_id.trim().is_empty() {
-        return room_run::run(&st, &sched, &run_id).await;
-    }
     match open_turn(&st, &sched).await {
         Ok((thread_id, turn)) => {
             let (sid, rid, tid) = (id.clone(), run_id.clone(), thread_id.clone());
@@ -114,10 +116,8 @@ async fn open_turn(st: &AppState, s: &ScheduleRow) -> Result<(String, StartedTur
     };
     // Dòng đầu cho CLI biết đây là lịch đang chạy (không đặt lịch lại); lệnh `/` phải đứng đầu tin nên giữ nguyên.
     let content = if s.prompt.starts_with('/') { s.prompt.clone() } else { format!("[Lịch chạy: {}]\n{}", s.title, s.prompt) };
-    let req = TurnReq {
-        content, cli: Some(s.cli.clone()), tier: Some(s.tier.clone()),
-        scheduled_mode: Some(s.execution_mode.clone()), ..Default::default()
-    };
+    let (cli, tier, scheduled_mode) = (Some(s.cli.clone()), Some(s.tier.clone()), Some(s.execution_mode.clone()));
+    let req = TurnReq { content, cli, tier, scheduled_mode, ..Default::default() };
     match start_turn(st.clone(), thread_id.clone(), req).await {
         Ok(turn) => Ok((thread_id, turn)),
         Err(e) => {

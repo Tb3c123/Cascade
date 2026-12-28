@@ -1,4 +1,4 @@
-//! Pha 3: đã ngừng auto-claim, lịch chỉ tạo Issue, `@mention` không tạo vòng lặp.
+//! Pha 3: đã ngừng auto-claim, lịch không còn gắn phòng, `@mention` không tạo vòng lặp.
 #[allow(dead_code)]
 mod common;
 
@@ -11,6 +11,7 @@ use cascade_server::scheduler::worker;
 use cascade_server::state::AppState;
 use common::{new_test_app, send, setup_active_session};
 use serde_json::{json, Value};
+use std::time::Duration;
 
 type Auth = Vec<(&'static str, String)>;
 
@@ -83,23 +84,38 @@ async fn saved_auto_claim_no_longer_runs_anything() {
 }
 
 #[tokio::test]
-async fn room_schedule_creates_issue_and_never_runs_an_agent() {
+async fn legacy_room_schedule_is_paused_on_boot_and_never_reaches_the_room() {
     let app = new_test_app();
     let st = AppState::new(app.config.clone(), app.db.clone());
     let r = build_router(st.clone());
     let m = room(&r).await;
-    let body = json!({ "title": "Rà SEO", "prompt": "Kiểm tra thẻ meta", "cron_expr": "0 8 * * *", "room_id": m.id, "agent_id": m.agent });
+    let body = json!({ "title": "Rà SEO", "prompt": "Kiểm tra thẻ meta", "cli": "claude", "cron_expr": "0 8 * * *", "room_id": m.id, "agent_id": m.agent });
     let (code, out) = call(&r, "POST", "/api/schedules", &m.host, body).await;
-    assert_eq!(code, StatusCode::CREATED, "{out}");
+    assert_eq!(code, StatusCode::CREATED, "API cũ gửi thừa trường vẫn được nhận: {out}");
+    assert!(out["item"].get("room_id").is_none() && out["item"].get("agent_id").is_none(), "{out}");
     let id = out["item"]["id"].as_str().unwrap().to_string();
-    worker::execute_schedule(st, id.clone()).await.unwrap();
+    let saved = || app.db.run(|c| Ok(c.query_row("SELECT room_id || agent_id, enabled, next_run_at FROM schedules", [],
+        |x| Ok((x.get::<_, String>(0)?, x.get::<_, bool>(1)?, x.get::<_, Option<i64>>(2)?))).unwrap()));
+    assert_eq!(saved().await.unwrap().0, "");
+
+    // Dựng lại lịch cũ còn gắn phòng rồi khởi động scheduler.
+    let (room_id, agent_id) = (m.id.clone(), m.agent.clone());
+    app.db.run(move |c| { c.execute("UPDATE schedules SET room_id = ?1, agent_id = ?2", [room_id, agent_id]).unwrap(); Ok(()) }).await.unwrap();
+    worker::spawn_scheduler(st.clone());
+    let paused = async { while saved().await.unwrap().1 { tokio::time::sleep(Duration::from_millis(10)).await; } };
+    tokio::time::timeout(Duration::from_secs(5), paused).await.expect("lịch gắn phòng phải bị tạm tắt");
+    assert_eq!(saved().await.unwrap().2, None);
+
+    // Chạy tay đi đường CLI thường (ở đây CLI không tồn tại), không tạo Issue trong phòng.
+    let _ = worker::execute_schedule(st, id.clone()).await;
     let all = call(&r, "GET", &format!("{}/issues", m.base), &m.host, json!({})).await.1;
-    let found = &all["issues"][0];
-    assert_eq!((found["title"].as_str(), found["description"].as_str(), found["created_by"].as_str()), (Some("Rà SEO"), Some("Kiểm tra thẻ meta"), Some("Lịch chạy")), "{all}");
-    assert!(all["runs"].as_array().unwrap().is_empty() && found["assignee_agent_id"] == "", "{all}");
-    let history = call(&r, "GET", &format!("/api/schedules/{id}/runs"), &m.host, json!({})).await.1;
-    assert_eq!(history["items"][0]["status"], "completed", "{history}");
-    assert_eq!(history["items"][0]["summary"], format!("Đã tạo Issue {}", found["code"].as_str().unwrap()));
+    assert!(all["issues"].as_array().unwrap().is_empty(), "{all}");
+
+    // Bật lại thì dấu phòng cũ được xóa, lần khởi động sau không tắt nữa.
+    let (code, out) = call(&r, "PATCH", &format!("/api/schedules/{id}"), &m.host, json!({ "enabled": true, "room_id": m.id })).await;
+    assert_eq!(code, StatusCode::OK, "{out}");
+    let now = saved().await.unwrap();
+    assert_eq!((now.0.as_str(), now.1), ("", true));
 }
 
 #[tokio::test]
