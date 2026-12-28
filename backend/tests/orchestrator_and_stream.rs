@@ -135,7 +135,7 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     assert!(prompt.contains("[Cascade Context]") && prompt.contains("dev_skills/rust-pro/SKILL.md"));
     assert!(prompt.contains("Hello Claude!") && prompt.contains(context_dir.join("context.md").to_str().unwrap()));
     assert!(prompt.contains(context_dir.join("checkpoint.md").to_str().unwrap()));
-    let listed = cascade_server::db::thread_repo::list_threads(&conn, None, None, 100).unwrap();
+    let listed = cascade_server::db::thread_repo::list_threads(&conn, Default::default(), None, None, 100).unwrap();
     assert!(listed.iter().any(|t| t.id == new_id && t.parent_thread_id.as_deref() == Some(tid)));
     let (_, _, same) = send(&router, Request::post(format!("/api/threads/{new_id}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(r#"{"create_new_thread":false}"#)).unwrap()).await;
     assert!(same["new_thread"].is_null());

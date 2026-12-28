@@ -2,7 +2,7 @@
 
 use super::store;
 use crate::auth::unix_now;
-use crate::db::Db;
+use crate::db::{lifecycle_repo, Db};
 use crate::runner::process::StreamSignal;
 use crate::runner::stream::RunChannel;
 use serde_json::json;
@@ -11,11 +11,15 @@ use tokio::sync::mpsc;
 
 /// `seq`: tin cuối phiên này chắc chắn đã nhận (tin của người dùng). Câu trả lời chỉ tính khi lượt xong,
 /// vì nửa chừng có thể đổi sang CLI khác.
-pub struct Turn { pub thread_id: String, pub cli: String, pub seq: i64 }
+/// `fresh`: lượt không kèm mã phiên cũ, mã nhận về là phiên Cascade vừa mở.
+pub struct Turn { pub thread_id: String, pub cli: String, pub seq: i64, pub fresh: bool }
 
 pub async fn bind(db: &Db, turn: &Turn, native_id: String) {
-    let (tid, cli, seq) = (turn.thread_id.clone(), turn.cli.clone(), turn.seq);
-    let _ = db.run(move |conn| store::bind(conn, &tid, &cli, &native_id, seq, unix_now())).await;
+    let (tid, cli, seq, fresh) = (turn.thread_id.clone(), turn.cli.clone(), turn.seq, turn.fresh);
+    let _ = db.run(move |conn| {
+        if fresh { lifecycle_repo::record_new(conn, &cli, &native_id, &tid, None)?; }
+        store::bind(conn, &tid, &cli, &native_id, seq, unix_now())
+    }).await;
 }
 
 pub fn spawn(

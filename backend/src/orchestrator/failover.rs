@@ -61,7 +61,7 @@ async fn run_turn_loop(
         };
         spec.restrict(thread.is_remote_run);
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-        let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1 };
+        let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none() };
         let fwd = forward::spawn(sig_rx, Arc::clone(&ch), st.db.clone(), turn, run_id.clone(), msg_id.clone());
         let proc_res = run_cli_process(&st.config, &spec, ch.cancel_rx(), sig_tx).await;
         let _ = fwd.await;

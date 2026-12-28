@@ -84,6 +84,7 @@ fn link(conn: &Connection, req: &ReportReq, fresh: thread_repo::ThreadRow) -> Re
             fresh.id
         }
     };
+    crate::db::lifecycle_repo::freeze(conn, &req.cli, &req.native_id)?;
     // seq 0: hội thoại này chưa thấy tin nào của chat, lượt tới sẽ gửi kèm.
     store::bind(conn, &id, &req.cli, &req.native_id, 0, unix_now())?;
     Ok(json!({ "ok": true, "linked": true, "created": created, "thread_id": id }))

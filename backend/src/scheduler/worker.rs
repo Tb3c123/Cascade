@@ -111,7 +111,7 @@ async fn open_turn(st: &AppState, s: &ScheduleRow) -> Result<(String, StartedTur
         None => create_row(st, CreateThreadReq {
             title: if s.thread_mode == "new" { format!("{} · {}", s.title, vn_label(unix_now())) } else { s.title.clone() },
             workspace_id: s.workspace_id.clone(), execution_mode: Some(s.execution_mode.clone()),
-            preferred_cli: Some(s.cli.clone()), preferred_tier: Some(s.tier.clone()), ..Default::default()
+            preferred_cli: Some(s.cli.clone()), preferred_tier: Some(s.tier.clone()), kind: "schedule".into(), ..Default::default()
         }).await?.id,
     };
     // Dòng đầu cho CLI biết đây là lịch đang chạy (không đặt lịch lại); lệnh `/` phải đứng đầu tin nên giữ nguyên.

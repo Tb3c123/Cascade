@@ -59,6 +59,7 @@ async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: App
         tier: req.tier,
         mode: req.execution_mode.unwrap_or_else(|| "auto".into()),
         remote: true,
+        ping: false,
     };
     let record = Record {
         key: item.run_id.clone(), room_ref: item.room_id.clone(), content_hash: req.content_hash,

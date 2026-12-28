@@ -116,7 +116,7 @@ pub fn attach_cli_session(
         params![thread_id, cli, native_id, flag, now],
     )
     .map_err(|e| map_err("attach_cli_session", e))?;
-    Ok(())
+    if created_by_app { Ok(()) } else { crate::db::lifecycle_repo::freeze(conn, cli, native_id) }
 }
 
 pub fn reset_app_cli_sessions(

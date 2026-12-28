@@ -2,7 +2,7 @@
 
 use crate::api::thread_create::{create_row, CreateThreadReq};
 use crate::auth::middleware::AuthSession;
-use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
+use crate::db::{cli_session_repo, thread_repo::{self, Scope, ThreadRow}};
 use crate::error::AppError;
 use crate::{orchestrator::settings::load_settings, session::context_size, state::AppState};
 use axum::{extract::{Path, Query, State}, http::StatusCode, Json};
@@ -14,6 +14,7 @@ pub struct ListThreadsQuery {
     pub q: Option<String>,
     pub cursor: Option<i64>,
     pub limit: Option<usize>,
+    pub scope: Option<String>,
 }
 
 pub async fn list_threads(
@@ -22,11 +23,12 @@ pub async fn list_threads(
     Query(q): Query<ListThreadsQuery>,
 ) -> Result<Json<Value>, AppError> {
     let limit = q.limit.unwrap_or(40).clamp(1, 100);
-    let (mut items, running) = st
+    let scope = Scope::parse(q.scope.as_deref())?;
+    let (mut items, pinned, running) = st
         .db
         .run(move |conn| {
-            let rows = thread_repo::list_threads(conn, q.q.as_deref(), q.cursor, limit)?;
-            Ok((rows, cli_session_repo::active_run_thread_ids(conn)?))
+            let rows = thread_repo::list_threads(conn, scope, q.q.as_deref(), q.cursor, limit)?;
+            Ok((rows, thread_repo::list_pinned(conn, scope)?, cli_session_repo::active_run_thread_ids(conn)?))
         })
         .await?;
     let next_cursor = if items.len() > limit {
@@ -35,16 +37,17 @@ pub async fn list_threads(
     } else {
         None
     };
-    let items: Vec<Value> = items
-        .into_iter()
-        .map(|t| {
-            let active = running.contains(&t.id);
-            let mut v = json!(t);
-            v["has_active_run"] = json!(active);
-            v
-        })
-        .collect();
-    Ok(Json(json!({ "items": items, "next_cursor": next_cursor })))
+    let view = |rows: Vec<ThreadRow>| -> Vec<Value> {
+        rows.into_iter()
+            .map(|t| {
+                let active = running.contains(&t.id);
+                let mut v = json!(t);
+                v["has_active_run"] = json!(active);
+                v
+            })
+            .collect()
+    };
+    Ok(Json(json!({ "items": view(items), "pinned": view(pinned), "next_cursor": next_cursor })))
 }
 
 pub async fn create_thread(

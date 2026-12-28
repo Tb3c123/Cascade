@@ -31,7 +31,7 @@ pub fn record(conn: &Connection, thread_id: &str, cli: &str) -> Result<(), AppEr
          WHERE thread_id = ?1 AND cli = ?2 AND created_by_app = 1",
         params![thread_id, cli],
     ).map_err(map_err)?;
-    Ok(())
+    crate::db::lifecycle_repo::touch(conn, thread_id, cli)
 }
 
 pub fn known(conn: &Connection) -> Result<HashSet<Key>, AppError> {
@@ -54,7 +54,7 @@ pub fn links(conn: &Connection) -> Result<HashMap<Key, Link>, AppError> {
 
 /// Sau khi xoá tệp: gỡ liên kết để lượt sau mở phiên mới. Tin nhắn Cascade giữ nguyên.
 pub fn forget(conn: &Connection, cli: &str, native_id: &str) -> Result<(), AppError> {
-    for table in ["thread_cli_sessions", "native_session_ledger"] {
+    for table in ["thread_cli_sessions", "native_session_ledger", "native_session_lifecycle"] {
         conn.execute(&format!("DELETE FROM {table} WHERE cli = ?1 AND native_id = ?2"), params![cli, native_id]).map_err(map_err)?;
     }
     Ok(())

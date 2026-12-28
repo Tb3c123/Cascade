@@ -14,7 +14,7 @@ fn welcome_is_created_once() {
     assert!(!seed(&conn, root, "  ").unwrap());
     assert!(seed(&conn, root, "Chào").unwrap());
     assert!(!seed(&conn, root, "Chào").unwrap());
-    let list = thread_repo::list_threads(&conn, None, None, 10).unwrap();
+    let list = thread_repo::list_threads(&conn, Default::default(), None, None, 10).unwrap();
     assert_eq!(list.len(), 1);
     assert_eq!((list[0].title.as_str(), list[0].agent_role.as_str()), ("Main", "main"));
 }

@@ -77,7 +77,7 @@ pub async fn run_in_target_thread(
     };
     spec.restrict(target.is_remote_run);
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-    let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1 });
+    let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none() });
     let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id, crew_bridge::LiveSeat::new(st, seat.clone()));
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();

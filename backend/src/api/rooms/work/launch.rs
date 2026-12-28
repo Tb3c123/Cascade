@@ -75,6 +75,7 @@ pub async fn prepare(st: &AppState, job: &Job) -> Result<(ThreadRow, String), Ap
         preferred_effort: Some(String::new()),
         worktree: Some(worktree),
         is_remote_run: job.external,
+        kind: "team_issue".into(),
         ..CreateThreadReq::default()
     })
     .await?;

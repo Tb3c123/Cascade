@@ -92,7 +92,7 @@ async fn launch(st: &AppState, room: &JoinedRoom, ping: &PeerPing, req: PingReq)
     let title = format!("[Ping] {}", ping.body.lines().next().unwrap_or(""));
     // Mỗi lần thử một mã riêng, không đè dòng của lần chạy trước.
     let record = Record { key: new_id("pa")?, room_ref: room.room_id.clone(), content_hash: hash, agent_id: String::new() };
-    let task = Task { title, workspace_id: opts.workspace_id, cli, mode, remote: true, ..Task::default() };
+    let task = Task { title, workspace_id: opts.workspace_id, cli, mode, remote: true, ping: true, ..Task::default() };
     Ok((job::start(st, task, record, prompt).await?, channel))
 }
 

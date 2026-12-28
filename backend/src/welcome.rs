@@ -32,6 +32,7 @@ pub fn seed(conn: &Connection, workspace_root: &Path, intro: &str) -> Result<boo
         created_at: now,
         updated_at: now,
         kanboard_task_id: None, kanboard_project_id: None, is_remote_run: false,
+        kind: "personal".into(), archived_at: None, pinned_at: None,
     };
     thread_repo::create_thread(conn, &thread)?;
     conn.execute(

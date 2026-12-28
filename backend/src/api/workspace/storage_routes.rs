@@ -3,7 +3,7 @@
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::storage::{delete, inventory, preview};
+use crate::storage::{delete, inventory, lifecycle, preview};
 use axum::extract::{Query, State};
 use axum::Json;
 use serde::Deserialize;
@@ -23,6 +23,12 @@ fn preview() -> bool { true }
 
 pub async fn get_inventory(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
     Ok(Json(json!({ "items": inventory::collect(&st.db, &st.config).await? })))
+}
+
+/// Xem trước vòng đời phiên; bản này chưa xóa gì.
+pub async fn get_lifecycle(State(st): State<AppState>, AuthSession(_): AuthSession) -> Result<Json<Value>, AppError> {
+    let (summary, items) = lifecycle::report(&st.db, &st.config).await?;
+    Ok(Json(json!({ "dry_run": true, "summary": summary, "items": items })))
 }
 
 pub async fn delete_conversations(

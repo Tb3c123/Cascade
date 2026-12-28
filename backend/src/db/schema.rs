@@ -4,6 +4,7 @@ use rusqlite::Connection;
 mod auth_extra;
 mod columns;
 mod crew;
+mod lifecycle;
 mod rooms;
 mod rooms_chat;
 mod rooms_v2;
@@ -132,9 +133,6 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "thread_cli_sessions", "ctx_turn", "INTEGER")?;
     ensure_column(conn, "thread_cli_sessions", "ctx_tokens", "INTEGER")?;
     ensure_column(conn, "threads", "turn_base_head", "TEXT")?;
-    ensure_column(conn, "threads", "kanboard_task_id", "INTEGER")?;
-    ensure_column(conn, "threads", "kanboard_project_id", "INTEGER")?;
-    ensure_column(conn, "threads", "is_remote_run", "INTEGER NOT NULL DEFAULT 0")?;
     let _ = conn.execute_batch(
         "UPDATE threads SET preferred_model = 'gemini-4-hydrogen', preferred_effort = 'medium' \
          WHERE preferred_model = '' AND preferred_cli IN ('agy', 'auto');",
@@ -146,5 +144,6 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     shares::init(conn)?;
     rooms::init(conn)?;
     schedules::init(conn)?;
+    lifecycle::init(conn)?;
     crate::db::ledger_repo::init(conn)
 }

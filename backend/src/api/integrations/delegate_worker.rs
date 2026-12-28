@@ -4,7 +4,7 @@ use super::delegate_card::{card, close_failed, publish};
 use super::delegate_jobs::Job;
 use super::delegate_scope::{self, ScopeGuard};
 use super::{crew_bridge, delegate_forward, delegate_route, delegate_usage, target_dispatch};
-use crate::db::thread_repo::ThreadRow;
+use crate::db::{lifecycle_repo, thread_repo::ThreadRow};
 use crate::error::AppError;
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::stream::RunChannel;
@@ -103,6 +103,13 @@ async fn run(t: Task) -> Result<Value, AppError> {
     let res = run_cli_process(&st.config, &spec, job.channel.cancel_rx(), sig_tx).await;
     let usage = res.as_ref().ok().and_then(|out| out.usage);
     delegate_usage::record(&st, &req, wid, (&req.cli, req.model.as_deref().unwrap_or("")), None, usage).await;
+    // Chỉ agy lưu hội thoại của worker ephemeral lên đĩa.
+    if let Some(sid) = res.as_ref().ok().and_then(|out| out.session_id.clone()).filter(|_| req.cli == "agy") {
+        let tid = req.thread_id.clone();
+        if let Err(e) = st.db.run(move |c| lifecycle_repo::record_new(c, "agy", &sid, &tid, Some("worker"))).await {
+            tracing::warn!("Không ghi được vòng đời phiên worker: {e}");
+        }
+    }
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
     let cancelled = matches!(&res, Ok(out) if out.cancelled);
     let (ok, final_text) = match res {

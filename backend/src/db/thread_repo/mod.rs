@@ -1,7 +1,13 @@
 //! SQLite repository for unified threads, native CLI sessions, and messages.
 
 mod kanboard;
+mod list;
+mod message;
+mod pins;
 pub use kanboard::list_by_kanboard_project;
+pub use list::{list_pinned, list_threads, Scope};
+pub use message::MessageRow;
+pub use pins::{import_pin, set_pinned, transfer_pin};
 
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -30,25 +36,16 @@ pub struct ThreadRow {
     pub kanboard_project_id: Option<i64>,
     /// Run từ máy khác: không cấp token nội bộ, không gắn `shared`.
     pub is_remote_run: bool,
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct MessageRow {
-    pub id: String,
-    pub thread_id: String,
-    pub seq: i64,
-    pub run_id: String,
-    pub role: String,
-    pub cli: Option<String>,
-    pub content: String,
-    pub status: String,
-    pub created_at: i64,
+    /// `personal` | `schedule` | `team_ping` | `team_issue`.
+    pub kind: String,
+    pub archived_at: Option<i64>,
+    pub pinned_at: Option<i64>,
 }
 
 const SELECT_THREAD: &str = "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
     skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort,
-    (SELECT branch FROM thread_worktrees w WHERE w.thread_id = threads.id), kanboard_task_id, kanboard_project_id, is_remote_run
-    FROM threads";
+    (SELECT branch FROM thread_worktrees w WHERE w.thread_id = threads.id), kanboard_task_id, kanboard_project_id, is_remote_run,
+    kind, archived_at, pinned_at FROM threads";
 
 fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
     AppError::Internal(format!("{ctx}: {e}"))
@@ -77,6 +74,9 @@ fn row_to_thread(r: &rusqlite::Row<'_>) -> rusqlite::Result<ThreadRow> {
         kanboard_task_id: r.get(16)?,
         kanboard_project_id: r.get(17)?,
         is_remote_run: r.get(18)?,
+        kind: r.get(19)?,
+        archived_at: r.get(20)?,
+        pinned_at: r.get(21)?,
     })
 }
 
@@ -85,12 +85,12 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
     conn.execute(
         "INSERT INTO threads
          (id, title, workspace_id, workspace_path, execution_mode, agent_role,
-          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort, kanboard_task_id, kanboard_project_id, is_remote_run)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
+          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort, kanboard_task_id, kanboard_project_id, is_remote_run, kind)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
         params![
             t.id, t.title, t.workspace_id, t.workspace_path, t.execution_mode,
             t.agent_role, skills_json, t.preferred_cli, t.preferred_tier, t.created_at, t.updated_at, t.parent_thread_id, t.checkpoint_summary,
-            t.preferred_model, t.preferred_effort, t.kanboard_task_id, t.kanboard_project_id, t.is_remote_run
+            t.preferred_model, t.preferred_effort, t.kanboard_task_id, t.kanboard_project_id, t.is_remote_run, t.kind
         ],
     )
     .map_err(|e| map_err("create_thread", e))?;
@@ -105,28 +105,6 @@ pub fn get_thread(conn: &Connection, id: &str) -> Result<Option<ThreadRow>, AppE
     )
     .optional()
     .map_err(|e| map_err("get_thread", e))
-}
-
-pub fn list_threads(conn: &Connection, query: Option<&str>, cursor: Option<i64>, limit: usize) -> Result<Vec<ThreadRow>, AppError> {
-    let q = query.map(|s| format!("%{}%", s.trim())).unwrap_or_default();
-    let has_q = !q.is_empty() && q != "%%";
-    let cap = (limit.clamp(1, 100) + 1) as i64;
-    let cur = cursor.unwrap_or(i64::MAX);
-    let mut stmt = conn
-        .prepare(&format!(
-            "{SELECT_THREAD}
-             WHERE updated_at < ?1
-               AND (?2 = 0 OR title LIKE ?3 OR COALESCE(workspace_id,'') LIKE ?3
-                    OR EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = threads.id AND m.content LIKE ?3))
-             ORDER BY updated_at DESC, id DESC LIMIT ?4"
-        ))
-        .map_err(|e| map_err("prepare list_threads", e))?;
-    let flag: i64 = if has_q { 1 } else { 0 };
-    let rows = stmt
-        .query_map(params![cur, flag, q, cap], row_to_thread)
-        .map_err(|e| map_err("query list_threads", e))?;
-    rows.collect::<Result<Vec<_>, _>>()
-        .map_err(|e| map_err("collect list_threads", e))
 }
 
 pub fn update_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {

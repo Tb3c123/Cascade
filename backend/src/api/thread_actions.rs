@@ -1,8 +1,7 @@
 //! Thread updates, safe deletion, message pagination, and native session attach.
 
 use crate::api::thread_create::{validate_cli_pref, validate_mode};
-use crate::auth::middleware::AuthSession;
-use crate::auth::unix_now;
+use crate::auth::{middleware::AuthSession, unix_now};
 use crate::db::{cli_session_repo, settings_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
 use crate::state::AppState;
@@ -98,6 +97,7 @@ pub async fn delete_thread(
             return Err(AppError::Conflict("Thread đang chạy, hãy Stop trước khi xóa.".into()));
         }
         let sessions = crate::db::ledger_repo::owned_sessions(conn, &id)?;
+        if !cleanup { crate::db::lifecycle_repo::freeze_thread(conn, &id)?; }
         thread_repo::delete_thread(conn, &id)?;
         crate::db::rooms::notifications::delete_for_thread(conn, &id)?;
         Ok(sessions)

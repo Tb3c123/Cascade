@@ -31,7 +31,7 @@ async fn launch(st: &AppState, host: &str, room: Room, ping: &Message, mut opts:
         room_ref: room.id, agent_id: String::new(),
     };
     let remote = ping.member_id != host;
-    let task = Task { title, workspace_id: opts.workspace_id, cli, mode, remote, ..Task::default() };
+    let task = Task { title, workspace_id: opts.workspace_id, cli, mode, remote, ping: true, ..Task::default() };
     job::start(st, task, record, prompt).await
 }
 

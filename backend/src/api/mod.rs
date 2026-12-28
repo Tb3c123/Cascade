@@ -12,6 +12,7 @@ pub mod settings_routes;
 pub mod static_files;
 pub mod thread_actions;
 pub mod thread_create;
+pub mod thread_pins;
 pub mod thread_routes;
 pub mod update_routes;
 
@@ -27,6 +28,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/health", get(health))
         .merge(auth_extra::routes())
         .merge(rooms::routes())
+        .merge(thread_pins::routes())
         .route("/api/auth/setup", post(auth_routes::setup))
         .route("/api/auth/login", post(auth_routes::login))
         .route("/api/auth/verify-totp", post(auth_routes::verify_totp))
@@ -42,6 +44,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/models/refresh", post(workspace_routes::refresh_models))
         .route("/api/native-sessions", get(workspace_routes::list_native_sessions))
         .route("/api/storage/inventory", get(storage_routes::get_inventory))
+        .route("/api/storage/lifecycle", get(storage_routes::get_lifecycle))
         .route("/api/storage/preview", get(storage_routes::preview_conversation))
         .route("/api/storage/delete", post(storage_routes::delete_conversations))
         .route("/api/updates", get(update_routes::get_updates))

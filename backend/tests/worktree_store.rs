@@ -10,7 +10,7 @@ fn thread(id: &str) -> ThreadRow {
         execution_mode: "auto".into(), agent_role: "dev".into(), skills: vec![], preferred_cli: "agy".into(),
         preferred_tier: "balanced".into(), created_at: 0, updated_at: 0, parent_thread_id: None,
         checkpoint_summary: None, preferred_model: String::new(), preferred_effort: String::new(),
-        worktree_branch: None, kanboard_task_id: None, kanboard_project_id: None, is_remote_run: false,
+        worktree_branch: None, kanboard_task_id: None, kanboard_project_id: None, is_remote_run: false, kind: "personal".into(), archived_at: None, pinned_at: None,
     }
 }
 
@@ -25,7 +25,7 @@ fn branch_follows_thread_and_rollover() {
     store::insert(&conn, &w, 1).unwrap();
     let got = thread_repo::get_thread(&conn, "t1").unwrap().unwrap();
     assert_eq!(got.worktree_branch.as_deref(), Some("cascade/x-1"));
-    let listed = thread_repo::list_threads(&conn, None, None, 10).unwrap();
+    let listed = thread_repo::list_threads(&conn, Default::default(), None, None, 10).unwrap();
     assert_eq!(listed.iter().filter(|t| t.worktree_branch.is_some()).count(), 1);
     assert_eq!(store::by_workspace(&conn, "demo").unwrap().len(), 1, "so khớp không phân biệt hoa thường");
 

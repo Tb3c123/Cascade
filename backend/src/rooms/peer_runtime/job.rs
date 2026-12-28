@@ -29,6 +29,8 @@ pub struct Task {
     pub mode: String,
     /// Việc đến từ máy khác: không nhận token nội bộ và thư mục dùng chung.
     pub remote: bool,
+    /// `@ping`; còn lại là việc của Issue.
+    pub ping: bool,
 }
 
 /// Dòng `team_local_runs` gắn lượt cục bộ với việc của phòng.
@@ -72,6 +74,7 @@ pub async fn open(st: &AppState, task: Task) -> Result<ThreadRow, AppError> {
         preferred_effort: Some(String::new()),
         worktree: Some(worktree),
         is_remote_run: task.remote,
+        kind: if task.ping { "team_ping" } else { "team_issue" }.into(),
         ..CreateThreadReq::default()
     })
     .await
