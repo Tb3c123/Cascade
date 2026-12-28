@@ -6,7 +6,7 @@ import sqlite3
 import sys
 
 from cascade_crew_mcp import CREW_CALLS, CREW_TOOLS
-from cascade_delegate_mcp import post_internal, start_delegate, wait_delegate
+from cascade_delegate_mcp import DELEGATE_TOOLS, delegate_cli, post_internal, wait_delegate
 from cascade_schedule_mcp import SCHEDULE_CALLS, SCHEDULE_TOOLS
 
 E = lambda k, d=None: os.environ.get(k) or d
@@ -22,14 +22,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"summary": {"type": "string"}, "decisions": {"type": "string"}}, "required": ["summary"]}},
     {"name": "get_cli_budget", "description": "Xem gói, % quota, usage 24h của từng CLI và task_routes trước khi giao việc.",
      "inputSchema": {"type": "object", "properties": {}}},
-    {"name": "delegate_to_cli", "description": "Giao việc cho thread đúng role trong workspace (nếu có) hoặc worker claude/codex ngầm; stream thinking + kết quả lên UI.",
-     "inputSchema": {"type": "object", "properties": {
-         "cli": {"type": "string", "enum": ["auto", "agy", "claude", "codex"]}, "workspace_id": {"type": "string"},
-         "role": {"type": "string"}, "prompt": {"type": "string"}, "model": {"type": "string"}, "tier": {"type": "string", "enum": ["light", "balanced", "deep", "orchestrator"]},
-         "task_group": {"type": "string", "enum": ["architecture", "backend", "frontend", "qa", "review", "docs"]}},
-         "required": ["cli", "role", "prompt"]}},
-    {"name": "wait_delegate", "description": "Chờ tiếp một lượt delegate_to_cli đang chạy (trả DELEGATE_RUNNING) trong cùng lượt, không tạo tin nhắn chờ.",
-     "inputSchema": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]}},
+    *DELEGATE_TOOLS,
     {"name": "cascade_ask_question", "description": "Hiển thị QuestionCard trắc nghiệm trên UI Cascade cho cả agy/claude/codex rồi kết thúc lượt chờ người dùng chọn.",
      "inputSchema": {"type": "object", "required": ["questions"], "properties": {"questions": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["question", "options"], "properties": {"question": {"type": "string"}, "header": {"type": "string"}, "multiSelect": {"type": "boolean"},
              "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *SCHEDULE_TOOLS, *CREW_TOOLS]
@@ -92,14 +85,6 @@ def save_ws_ctx(args):
     append_rolling(os.path.join(data, "workspaces", ws_id, "context.md"), block, WS_MAX_BYTES)
     return "Đã cập nhật context.md của workspace (rolling <= 8KB)."
 
-def delegate_cli(args):
-    return start_delegate({
-        "cli": args.get("cli", ""), "role": args.get("role", "worker"), "prompt": args.get("prompt", ""),
-        "model": args.get("model"), "tier": args.get("tier"), "task_group": args.get("task_group"), "thread_id": E("CASCADE_THREAD_ID", ""), "run_id": E("CASCADE_RUN_ID", ""),
-        "message_id": E("CASCADE_ACTIVE_MSG_ID", ""), "execution_mode": E("CASCADE_EXECUTION_MODE", "auto"),
-        "cwd": E("CASCADE_WORKSPACE_DIR", ""), "workspace_id": args.get("workspace_id") or E("CASCADE_WORKSPACE_ID", ""),
-    })
-
 def cli_budget_tool(_args):
     data, err = post_internal("cli_budget", {"caller_cli": E("CASCADE_CLI", ""), "dispatch_depth": int(E("CASCADE_DISPATCH_DEPTH", "0") or 0)}, 15)
     return err if err else json.dumps(data, ensure_ascii=False)
@@ -118,7 +103,7 @@ def ask_question_tool(args):
 def call(name, args):
     fn = {"get_workspace_context": lambda _: workspace_context(), "get_thread_handoff": lambda _: thread_handoff(),
           "save_handoff_note": save_note, "save_workspace_context": save_ws_ctx,
-          "get_cli_budget": cli_budget_tool, "delegate_to_cli": delegate_cli, "wait_delegate": lambda a: wait_delegate(a.get("job_id", "")),
+          "get_cli_budget": cli_budget_tool, "delegate_to_cli": delegate_cli, "wait_delegate": lambda a: wait_delegate(a.get("job_id", ""), job_ids=a.get("job_ids")),
           "cascade_ask_question": ask_question_tool, **CREW_CALLS, **SCHEDULE_CALLS}.get(name)
     if not fn: raise KeyError(name)
     return fn(args)

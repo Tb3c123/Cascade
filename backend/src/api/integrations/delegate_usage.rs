@@ -12,7 +12,7 @@ pub(super) async fn record(
 ) {
     let Some((input_tokens, output_tokens, cost_micro_usd)) = usage else { return };
     let now = unix_now();
-    // `worker_id` đếm lại từ 1 mỗi lần khởi động, nên thiếu run_id thì ghép thời điểm để khóa không trùng.
+    // Thiếu run_id thì ghép thời điểm để khóa không trùng.
     let key = if req.run_id.is_empty() { format!("{now}:{worker_id}") } else { format!("{}:{worker_id}", req.run_id) };
     let mids: Vec<String> = [Some(req.message_id.as_str()), own_mid].into_iter().flatten()
         .filter(|m| !m.is_empty()).map(str::to_string).collect();

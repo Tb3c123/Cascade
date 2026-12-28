@@ -5,22 +5,13 @@ Không tham số: mở container phụ (tự docker build image rồi chờ rả
 --check: in số lượt đang chạy và phiên bản, không deploy. --worker: dùng nội bộ.
 """
 import json
-import pathlib
-import re
-import sqlite3
-import subprocess
-import sys
-import time
-import urllib.request
+import pathlib, re, sqlite3, subprocess, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend/scripts"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import cli_gate
-import fast_build
-import release_notes
-
+import cli_gate, fast_build, release_notes, ui_gate
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # Mã Cascade ở <Workspace>/cascade/app (hoặc <Workspace>/Cascade trước khi dời); kit tìm theo thứ tự.
 WS = ROOT.parents[1] if ROOT.parent.name == "cascade" else ROOT.parent
@@ -49,10 +40,8 @@ def workers_running():
 
 def busy():
     db = sqlite3.connect(f"file:{DATA}/cascade.db?mode=ro", uri=True)
-    try:
-        turns = db.execute("SELECT COUNT(*) FROM messages WHERE role='assistant' AND status IN ('pending','streaming')").fetchone()[0]
-    finally:
-        db.close()
+    try: turns = db.execute("SELECT COUNT(*) FROM messages WHERE role='assistant' AND status IN ('pending','streaming')").fetchone()[0]
+    finally: db.close()
     return turns + workers_running()
 
 def wanted():
@@ -122,6 +111,8 @@ def worker():
     if running() != wanted():
         return log(f"LỖI: vẫn là {running()}, cần {wanted()}")
     log(f"XONG: đang chạy {running()}")
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if sha: (ROOT / ".ai/deployed.sha").write_text(sha + "\n", encoding="utf-8")
     access = check_access()
     log(access)
     report = release_notes.report_line(ROOT, wanted())
@@ -144,6 +135,10 @@ if __name__ == "__main__":
     elif not release_notes.section(ROOT, wanted()):
         sys.exit(f"CHƯA DEPLOY: CHANGELOG.md thiếu mục [{wanted()}].")
     else:
+        skip = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--skip-ui-gate"), "")
+        if ui_gate.check(wanted(), skip) != 0:
+            sys.exit(1)
+        if skip: log(f"SKIP_UI_GATE: {skip}")
         if not release_notes.report_for(ROOT, wanted()):
             print(release_notes.warn_missing_report(ROOT, wanted(), WS / "shared/tools/memory_manager/cli.py"))
         helper("--worker", detach=True)

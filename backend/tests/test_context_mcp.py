@@ -81,7 +81,7 @@ class ContextMcpTest(unittest.TestCase):
         self.assertIn("Thiếu", self.call("cascade_ask_question", questions=[]))
         self.assertIn("CASCADE_INTERNAL_URL", self.call("cascade_ask_question", questions=[{"question": "Q?"}]))
 
-    def serve(self):
+    def serve(self, reply=None):
         seen = []
 
         class Handler(BaseHTTPRequestHandler):
@@ -90,7 +90,7 @@ class ContextMcpTest(unittest.TestCase):
                 seen.append((self.path, self.headers["X-Internal-Token"], body))
                 self.send_response(200)
                 self.end_headers()
-                self.wfile.write(json.dumps({"text": "xong", "quota_rotate_pct": 80}).encode())
+                self.wfile.write(json.dumps(reply or {"text": "xong", "quota_rotate_pct": 80}).encode())
 
             def log_message(self, *_args):
                 pass
@@ -114,6 +114,18 @@ class ContextMcpTest(unittest.TestCase):
         self.assertEqual(self.call("delegate_to_cli", cli="auto", role="dev", prompt="x", tier="deep", task_group="review"), "xong")
         path, _, body = seen[0]
         self.assertEqual((path, body["cli"], body["tier"], body["task_group"]), ("/internal/delegate", "auto", "deep", "review"))
+
+    def test_parallel_delegate_sends_async_scope_and_job_ids(self):
+        jobs = {"jobs": [{"job_id": "job_a", "status": "done", "text": "be xong"}, {"job_id": "job_b", "status": "running"}]}
+        seen = self.serve({"job_id": "job_a", "worker_id": "w-1", **jobs})
+        started = self.call("delegate_to_cli", cli="claude", role="dev", prompt="x", wait=False, scope=["backend/"])
+        self.assertIn("DELEGATE_STARTED job_id=job_a", started)
+        self.assertEqual((seen[0][2]["async"], seen[0][2]["scope"]), (True, ["backend/"]))
+        text = self.call("wait_delegate", job_ids=["job_a", "job_b"])
+        self.assertIn("be xong", text)
+        self.assertIn("DELEGATE_RUNNING job_id=job_b", text)
+        self.assertEqual((seen[1][0], seen[1][2]["job_ids"], seen[1][2]["thread_id"]),
+                         ("/internal/delegate/wait", ["job_a", "job_b"], "t1"))
 
 
 if __name__ == "__main__":

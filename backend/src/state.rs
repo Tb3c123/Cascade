@@ -1,5 +1,6 @@
 //! Shared Axum application state holding config, SQLite pool, caches, and hubs.
 
+use crate::api::integrations::delegate_jobs::DelegateJobs;
 use crate::auth::flows::AuthFlows;
 use crate::config::AppConfig;
 use crate::db::Db;
@@ -26,6 +27,7 @@ pub struct AppState {
     pub internal_token: String,
     pub auth_flows: Arc<AuthFlows>,
     pub rooms: Arc<RoomHub>,
+    pub delegates: Arc<DelegateJobs>,
 }
 
 impl AppState {
@@ -46,6 +48,7 @@ impl AppState {
             internal_token,
             auth_flows: Arc::new(AuthFlows::new()),
             rooms: Arc::new(RoomHub::default()),
+            delegates: Arc::default(),
         }
     }
 }

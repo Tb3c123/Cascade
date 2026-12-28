@@ -12,6 +12,7 @@ pub const HTML_HINT: &str = "\nXong việc có sửa mã, phát hành, điều t
 pub const ORCH_HINT: &str = "\nĐiều phối (bắt buộc):\
 \n- Việc nhỏ (<=3 tệp mã, hỏi đáp, tra cứu): tự làm.\
 \n- Từ 4 tệp mã hoặc >=2 mảng (vd: backend+frontend, mã+QA/docs): BẮT BUỘC giao ít nhất 1 mảng qua MCP tool delegate_to_cli TRƯỚC khi sửa file (cli=\"auto\"|\"claude\"|\"codex\", tier=light|balanced|deep|orchestrator, task_group=architecture|backend|frontend|qa|review|docs). get_cli_budget chỉ để chọn CLI, gọi nó chưa phải là đã giao.\
+\n- Giao song song (vd BE + FE): gọi delegate_to_cli(wait=false, scope=[\"backend/\"]) rồi delegate_to_cli(wait=false, scope=[\"frontend/\"]), sau đó BẮT BUỘC wait_delegate(job_ids=[...]) tới khi đủ mọi job trước khi kết thúc lượt (hết lượt sẽ hủy worker con). scope=[] là chỉ đọc. Worker không tự commit; bạn kiểm rồi mới commit.\
 \n- Nếu không giao, ghi 1 dòng `Tự làm vì: …`.\
 \n- Chỉ dùng crew_propose khi có >=3 vai độc lập hoặc PO yêu cầu (chờ PO duyệt trước khi thực thi).\
 \n- Ngoại lệ: nếu chính bạn đang nhận việc được giao (tin nhắn mở đầu [Dispatch → …]) thì tự làm, không giao tiếp.";

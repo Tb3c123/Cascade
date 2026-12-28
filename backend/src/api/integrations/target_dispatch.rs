@@ -1,20 +1,19 @@
 //! Hybrid Target-Thread Dispatch: run a delegated task inside an existing role thread.
-use super::{crew_bridge, delegate::DelegateReq, delegate_usage, target_forward};
+use super::{crew_bridge, delegate::DelegateReq, delegate_card, delegate_jobs::Job, delegate_scope, delegate_usage, target_forward};
 use crate::auth::{random_hex, unix_now};
 use crate::db::thread_repo::ThreadRow;
-use crate::db::{cli_session_repo, run_repo, worker_repo};
+use crate::db::{cli_session_repo, run_repo};
 use crate::error::AppError;
 use crate::orchestrator::handshake;
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::{stream::RunChannel, RunSpec};
 use crate::session::{forward, gate, store};
 use crate::state::AppState;
-use axum::Json;
 use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc};
 use tokio::sync::mpsc;
 
-fn pick_cli(req_cli: &str, preferred: &str) -> String {
+pub(super) fn pick_cli(req_cli: &str, preferred: &str) -> String {
     if matches!(req_cli, "agy" | "claude" | "codex") {
         return req_cli.to_string();
     }
@@ -25,15 +24,16 @@ pub async fn run_in_target_thread(
     st: &AppState,
     req: &DelegateReq,
     target: ThreadRow,
-    worker_id: &str,
+    job: &Job,
     caller_ch: &Option<Arc<RunChannel>>,
-) -> Result<Json<Value>, AppError> {
-    if caller_ch.as_ref().is_some_and(|c| c.is_cancelled()) {
-        let base = json!({"worker_id": worker_id, "cli": req.cli, "role": req.role, "prompt": req.prompt, "model": req.model, "target_thread_id": target.id});
-        finish_worker(st, req, caller_ch, &base, "cancelled", "", "").await;
-        return Ok(Json(json!({ "ok": false, "cancelled": true, "worker_id": worker_id, "text": "Đã dừng theo yêu cầu." })));
-    }
+) -> Result<Value, AppError> {
+    let worker_id = job.worker_id.as_str();
     let eff_cli = pick_cli(&req.cli, &target.preferred_cli);
+    if job.channel.is_cancelled() || caller_ch.as_ref().is_some_and(|c| c.is_cancelled()) {
+        let base = json!({"worker_id": worker_id, "cli": eff_cli, "role": req.role, "prompt": req.prompt, "model": req.model, "target_thread_id": target.id});
+        finish_worker(st, req, caller_ch, &base, "cancelled", "", "").await;
+        return Ok(json!({ "ok": false, "cancelled": true, "worker_id": worker_id, "text": "Đã dừng theo yêu cầu." }));
+    }
     let target_run_id = format!("run_{}", random_hex::<8>()?);
     let now = unix_now();
     let user_text = format!("[Dispatch → {}]\n{}", req.role, req.prompt);
@@ -58,12 +58,16 @@ pub async fn run_in_target_thread(
         c.attach_child(&target_ch);
         c.upsert_worker(merge(&base, json!({"status": "running", "thinking": "", "text": "", "target_run_id": target_run_id})));
     }
+    job.channel.attach_child(&target_ch);
     store::drop_lost(&st.db, &st.config, &eff_cli, &mut sessions).await;
-    let (prompt, _) = handshake::build_turn_prompt(&target, &st.config, &eff_cli, &sessions, &recent, &user_text);
+    let (mut prompt, _) = handshake::build_turn_prompt(&target, &st.config, &eff_cli, &sessions, &recent, &user_text);
     let ctx = gate::sent_hash(&prompt);
+    prompt.push_str(&delegate_scope::prompt_note(req.scope.as_deref(), req.async_mode));
+    // `scope: []` là chỉ đọc, kể cả khi Thread đích đang ở chế độ ghi.
+    let mode = if req.scope.as_ref().is_some_and(Vec::is_empty) { "plan".into() } else { target.execution_mode.clone() };
     let mut spec = RunSpec {
         thread_id: target.id.clone(), workspace_id: target.workspace_id.clone(),
-        cli: eff_cli.clone(), model: model.clone(), effort, execution_mode: target.execution_mode.clone(),
+        cli: eff_cli.clone(), model: model.clone(), effort, execution_mode: mode,
         cwd: PathBuf::from(target.workspace_path.as_deref().unwrap_or("/tmp")),
         attach_shared_dir: target.workspace_id.is_some(),
         native_session_id: sessions.iter().find(|s| s.cli == eff_cli).map(|s| s.native_id.clone()),
@@ -104,7 +108,7 @@ pub async fn run_in_target_thread(
     target_ch.mark_finished();
     if let Some((sid, name)) = &seat { crew_bridge::on_delegate_finish(st, sid, name, phase, &final_text).await; }
     finish_worker(st, req, caller_ch, &base, phase, &think_acc, &final_text).await;
-    Ok(Json(json!({ "ok": ok, "cancelled": cancelled, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text })))
+    Ok(json!({ "ok": ok, "cancelled": cancelled, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text }))
 }
 fn merge(base: &Value, extra: Value) -> Value {
     let mut v = base.clone();
@@ -113,13 +117,5 @@ fn merge(base: &Value, extra: Value) -> Value {
 }
 
 async fn finish_worker(st: &AppState, req: &DelegateReq, ch: &Option<Arc<RunChannel>>, base: &Value, phase: &str, think: &str, text: &str) {
-    let Some(c) = ch else { return };
-    let wv = merge(base, json!({"status": phase, "thinking": think, "text": text}));
-    let ev_text = (phase == "error").then_some(text);
-    c.emit("worker", merge(base, json!({"message_id": req.message_id, "phase": phase, "text": ev_text})), &req.run_id);
-    c.upsert_worker(wv.clone());
-    if (c.is_finished() || c.is_cancelled()) && !req.message_id.is_empty() {
-        let mid = req.message_id.clone();
-        let _ = st.db.run(move |conn| worker_repo::upsert_message_worker(conn, &mid, &wv)).await;
-    }
+    delegate_card::publish(st, req, ch, merge(base, json!({"status": phase, "thinking": think, "text": text}))).await;
 }

@@ -6,6 +6,7 @@ import { vi } from "../shared/vi";
 import { updatesVi } from "../updates/text";
 import { CliBox } from "../cliauth/CliBox";
 import { useCliAuth } from "../cliauth/useCliAuth";
+import { CrewStatusChip } from "../overview/crew/CrewStatusChip";
 import { TerminalHost } from "../terminal/TerminalHost";
 import { useCliUpdates } from "../updates/useCliUpdates";
 import { BranchChip } from "./BranchChip";
@@ -14,6 +15,7 @@ import { QuotaChip } from "./QuotaChip";
 export interface TopbarProps {
   workspaceName: string;
   workspaceId?: string | null;
+  threadId?: string | null;
   worktreeBranch?: string | null;
   running: boolean;
   threadTitle: string;
@@ -27,6 +29,7 @@ export interface TopbarProps {
   onToggleMenu: () => void;
   onToggleSidebar: () => void;
   onToggleOverview: () => void;
+  onOpenCrew: () => void;
   onToggleTheme: () => void;
   onRefreshQuota: () => Promise<void>;
 }
@@ -79,6 +82,7 @@ export function Topbar(p: TopbarProps) {
           <ModeIcon />
           {info.label}
         </span>
+        <CrewStatusChip threadId={p.threadId ?? null} running={p.running} onOpen={p.onOpenCrew} />
       </div>
       <div className="quota-bar" role="group" aria-label={vi.topbar.quota}>
         {p.quotas.map((q) => (

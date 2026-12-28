@@ -119,6 +119,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/stitch/file", get(integrations::stitch::proxy::file))
         .route("/api/stitch/link", axum::routing::put(integrations::stitch::put_link))
         .route("/internal/delegate", post(integrations::delegate::delegate_cli))
+        .route("/internal/delegate/wait", post(integrations::delegate_wait::wait))
+        .route("/internal/delegate/cancel", post(integrations::delegate_wait::cancel))
         .route("/internal/cli_budget", post(integrations::cli_budget::cli_budget))
         .route("/internal/sessions/current", get(crate::session::current::current_session))
         .route("/internal/sessions/report", post(crate::session::report::report_session))

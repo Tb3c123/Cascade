@@ -39,6 +39,12 @@ fn close_block(content: &str) -> Option<String> {
     (cancel_running(&mut list) > 0).then(|| format!("{}{}{}", &content[..block], format_workers_block(&list), &content[end + CLOSE.len()..]))
 }
 
+/// Gọi lúc khởi động: không còn worker nào sống nên ghế Bàn tròn `working` về `standby`.
+pub fn reset_working_seats(conn: &Connection) -> Result<usize, AppError> {
+    conn.execute("UPDATE crew_members SET state = 'standby' WHERE state = 'working'", [])
+        .map_err(|e| AppError::Internal(format!("reset crew seats: {e}")))
+}
+
 /// Gọi lúc khởi động. Trả về số tin nhắn đã sửa; tin đang chạy được giữ nguyên.
 pub fn cleanup_stuck_workers(conn: &Connection) -> Result<usize, AppError> {
     let err = |e: rusqlite::Error| AppError::Internal(format!("cleanup stuck workers: {e}"));

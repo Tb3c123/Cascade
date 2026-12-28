@@ -109,7 +109,7 @@ export function App() {
         onOpenProjectRoom={(workspaceId) => { setRoomReq({ workspaceId, nonce: Date.now() }); runner.setView("teams"); }}
         onLoggedOut={loggedOut} />
       <main className="main">
-        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={toggleOverview} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
+        <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} threadId={activeId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={toggleOverview} onOpenCrew={openCrew} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} />
         <BwrapBanner needed={needsBwrap} />
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,

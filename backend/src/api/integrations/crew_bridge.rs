@@ -1,4 +1,4 @@
-//! Cầu nối `delegate_to_cli` → Bàn tròn: tự kích hoạt phiên, cập nhật ghế và ghi nhật ký.
+//! Cầu nối `delegate_to_cli` → Bàn tròn: cập nhật ghế và ghi nhật ký của phiên đã duyệt.
 use crate::auth::unix_now;
 use crate::db::crew_repo::{self, CrewMember, MemberPatch};
 use crate::session::visible::visible;
@@ -40,7 +40,7 @@ fn pick<'a>(members: &'a [CrewMember], role: &str, cli: &str) -> Option<&'a Crew
     best(&|m| !wanted.is_empty() && norm(&m.role) == wanted).or_else(|| best(&|m| m.cli == cli))
 }
 
-/// Trả về `(session_id, tên ghế)` nếu Thread có phiên Bàn tròn đang mở và khớp được ghế.
+/// Trả về `(session_id, tên ghế)` nếu Thread có phiên Bàn tròn đã duyệt và khớp được ghế.
 pub async fn on_delegate_start(st: &AppState, thread_id: &str, role: &str, cli: &str, prompt: &str) -> Option<(String, String)> {
     if thread_id.is_empty() {
         return None;
@@ -51,10 +51,9 @@ pub async fn on_delegate_start(st: &AppState, thread_id: &str, role: &str, cli: 
     let found = st.db.run(move |conn| {
         let Some(snap) = crew_repo::get_latest(conn, &tid)? else { return Ok(None) };
         let (sid, now) = (snap.session.id, unix_now());
-        match snap.session.status.as_str() {
-            "proposed" => crew_repo::set_status(conn, &tid, &sid, "active", now)?,
-            "active" => {}
-            _ => return Ok(None),
+        // Giao việc không tự duyệt kế hoạch: phiên `proposed` chờ người dùng.
+        if snap.session.status != "active" {
+            return Ok(None);
         }
         let Some(name) = pick(&snap.members, &role, &cli).map(|m| m.name.clone()) else { return Ok(None) };
         crew_repo::update_member(conn, &sid, &name, patch(Some("working"), summary), now)?;

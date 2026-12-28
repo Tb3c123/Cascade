@@ -4,7 +4,7 @@ use axum::http::{header, Request, StatusCode};
 use cascade_server::api::build_router;
 use cascade_server::api::integrations::crew_bridge::{on_delegate_finish, on_delegate_progress, on_delegate_start};
 use cascade_server::db::crew_repo::{self, CrewSnapshot, PlanInput};
-use cascade_server::db::Db;
+use cascade_server::db::{worker_cleanup, Db};
 use cascade_server::state::AppState;
 use common::{new_test_app, send};
 use serde_json::{json, Value};
@@ -24,6 +24,11 @@ async fn propose(db: &Db, thread: &'static str) {
     }).await.unwrap();
 }
 
+async fn approve(db: &Db, thread: &'static str) {
+    let sid = snap(db, thread).await.session.id;
+    db.run(move |c| crew_repo::set_status(c, thread, &sid, "active", 2)).await.unwrap();
+}
+
 async fn snap(db: &Db, thread: &'static str) -> CrewSnapshot {
     db.run(move |c| crew_repo::get_latest(c, thread)).await.unwrap().unwrap()
 }
@@ -40,7 +45,10 @@ async fn bridge_moves_seat_from_standby_to_working_to_done() {
     propose(&app.db, "t").await;
     let st = AppState::new(app.config.clone(), app.db.clone());
     assert!(on_delegate_start(&st, "", "backend", "claude", "x").await.is_none());
-    assert_eq!(snap(&app.db, "t").await.members[0].state, "standby");
+    assert!(on_delegate_start(&st, "t", "backend", "claude", "x").await.is_none(), "chưa duyệt");
+    let s = snap(&app.db, "t").await;
+    assert_eq!((s.session.status.as_str(), s.members[0].state.as_str(), s.messages.len()), ("proposed", "standby", 0));
+    approve(&app.db, "t").await;
 
     let prompt = format!("Sửa API\n{}", "ộ".repeat(600));
     let (sid, name) = on_delegate_start(&st, "t", "Backend", "codex", &prompt).await.unwrap();
@@ -59,6 +67,11 @@ async fn bridge_moves_seat_from_standby_to_working_to_done() {
 
     on_delegate_finish(&st, &sid, &name, "cancelled", "").await;
     assert_eq!(snap(&app.db, "t").await.members[0].state, "standby");
+
+    // Khởi động lại máy chủ: ghế kẹt `working` về `standby`.
+    on_delegate_start(&st, "t", "backend", "claude", "x").await.unwrap();
+    assert_eq!(app.db.run(worker_cleanup::reset_working_seats).await.unwrap(), 1);
+    assert_eq!(snap(&app.db, "t").await.members[0].state, "standby");
 }
 
 #[tokio::test]
@@ -71,6 +84,8 @@ async fn delegate_endpoint_syncs_crew_on_both_paths() {
     cfg.claude_bin = bin.to_string_lossy().into_owned();
     propose(&app.db, "worker").await;
     propose(&app.db, "goc").await;
+    approve(&app.db, "worker").await;
+    approve(&app.db, "goc").await;
     app.db.run(|c| Ok(c.execute_batch("INSERT INTO threads (id, title, workspace_id, agent_role, created_at, updated_at)
         VALUES ('dich', 'BE', 'ws', 'dev-backend', 1, 1)").unwrap())).await.unwrap();
     let st = AppState::new(cfg, app.db.clone());

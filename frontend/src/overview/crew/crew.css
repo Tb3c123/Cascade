@@ -54,3 +54,5 @@
   .cw-pane * { animation: none !important; }
   .cw-pkt { display: none; }
 }
+.crew-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; font-size: var(--fs-xs); font-weight: 500; border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border)); border-radius: 999px; color: var(--primary); white-space: nowrap; }
+.crew-chip-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--primary); }

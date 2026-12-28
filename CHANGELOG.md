@@ -2,6 +2,14 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.31.0] — 28/12/2026
+- **Điều phối song song thật (`delegate_to_cli` async), Shared Cargo Target, Cổng UI cứng & Chip Bàn tròn:**
+  - **Async delegate & khóa `scope` (`delegate_jobs.rs`, `delegate.rs`, `delegate_card.rs`, `delegate_scope.rs`, `delegate_wait.rs`, `delegate_worker.rs`, `delegate_forward.rs`):** giữ nguyên `POST /internal/delegate` mặc định đồng bộ (tương thích ngược `cli_dispatch`); thêm `async: true` trả ngay `{job_id, worker_id}` ngẫu nhiên, ghi thẻ `running` trước khi trả ID, mỗi job có `RunChannel` con (`attach_child`), lưu cả lỗi route/panic, semaphore `3 worker / 2 mỗi CLI`, khóa `scope` theo `cwd` thật (trùng scope ghi → `409`), gộp stream delta `100ms`; bổ sung `POST /internal/delegate/{wait,cancel}`.
+  - **MCP & hướng dẫn phiên (`cascade_delegate_mcp.py`, `cascade_context_mcp.py`, `session/header.rs`):** thêm `wait=false` và `scope` cho `delegate_to_cli`, `wait_delegate(job_ids=[...])` chờ gom song song trong cùng lượt Lead (vì hết lượt hủy worker con).
+  - **Shared cargo target & Cổng UI cứng (`scripts/cargo_check.sh`, `scripts/ui_gate.py`, `scripts/deploy_when_idle.py`):** dùng chung target với `flock` giữ **bên trong** container Rust (`--init`, `flock -w 240 -E 75`, `timeout 330`), đồng bộ bằng `cmp` + `cp` (không giữ mtime cũ chống test xanh giả); `ui_gate.py` kiểm ảnh Desktop/Mobile thật (magic bytes, `>5KB`) trong `.ai/REPORT-*.html` khi sửa `.tsx`/`.css`/font (hỗ trợ `--skip-ui-gate "lý do"`).
+  - **Siết Bàn tròn & Chip mở nhanh (`crew_bridge.rs`, `lib.rs`, `CrewStatusChip.tsx`, `Topbar.tsx`, `crew.css`):** bỏ tự chuyển `proposed → active` khi PO chưa duyệt; dọn ghế kẹt `working` lúc khởi động server; thêm chip **"Bàn tròn chờ duyệt / đang chạy · X/Y ghế"** trên Topbar (bấm 1 lần mở thẳng side tab Crew).
+  - **Kiểm thử:** `delegate_async` (**6/6**), `crew_bridge` (**3/3**), `crew_cleanup` (**2/2**) qua `cargo_check.sh` chỉ mất **13s**; Frontend **67/67** (`typecheck`, `knip`, `build`); Python **50/50** (gồm `test_ui_gate.py`, `test_context_mcp.py`).
+
 ## [0.30.0] — 28/12/2026
 - **Cascade Teams — Multi-project theo Room, Map an toàn & chuyển nút Tổng quan lên Topbar:**
   - **Schema & Repo (`db/schema/rooms_projects.rs`, `db/rooms/{projects,local}.rs`):** thêm 3 bảng `team_room_projects`, `team_local_projects` (dùng chung cho Host lẫn Peer) và `team_local_rooms` (nhãn nhóm phòng cục bộ); thêm `team_issues.project_id` (rỗng = fallback Git Target của Room) và `team_issue_runs.target_json` (bản chụp Project + Git Target lúc nhận).
