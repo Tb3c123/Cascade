@@ -58,7 +58,8 @@ pub(super) async fn release_stale(st: &AppState, stale: &mut Vec<(String, String
     }
 }
 
-async fn launch(st: &AppState, room: &JoinedRoom, ping: &PeerPing, req: PingReq) -> Result<Started, AppError> {
+/// Trả kèm kênh của tin trên Host (rỗng nếu Host không trả đúng tin này).
+async fn launch(st: &AppState, room: &JoinedRoom, ping: &PeerPing, req: PingReq) -> Result<(Started, String), AppError> {
     let mut opts = req.opts;
     opts.workspace_id = opts.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.local_workspace_id.clone());
     let (cli, mode) = opts.check(st, "edit").await?;
@@ -80,8 +81,10 @@ async fn launch(st: &AppState, room: &JoinedRoom, ping: &PeerPing, req: PingReq)
         return Err(AppError::Conflict("Nội dung tin hoặc Git của phòng đã thay đổi, hãy tải lại rồi chạy.".into()));
     }
     let origin = local_origin(st, opts.workspace_id.as_deref()).await;
-    // Chỉ đếm khi Host trả đúng tin này.
-    let images = fresh["attachments"].as_array().filter(|_| fresh["id"] == ping.msg_id.as_str()).map_or(0, Vec::len);
+    // Chỉ tin số ảnh và kênh khi Host trả đúng tin này.
+    let same = fresh["id"] == ping.msg_id.as_str();
+    let images = fresh["attachments"].as_array().filter(|_| same).map_or(0, Vec::len);
+    let channel = fresh["channel_id"].as_str().filter(|_| same).unwrap_or("").to_string();
     let prompt = format!(
         "[Ping phòng {}] {} nhắn cho máy này:\n\n{}{}{}\n\nLàm xong thì tóm tắt ngắn.",
         ping.room_name, ping.sender_name, ping.body, image_note(images), directive(&git, &room.room_id, &format!("ping-{}", ping.seq), &origin)
@@ -90,14 +93,14 @@ async fn launch(st: &AppState, room: &JoinedRoom, ping: &PeerPing, req: PingReq)
     // Mỗi lần thử một mã riêng, không đè dòng của lần chạy trước.
     let record = Record { key: new_id("pa")?, room_ref: room.room_id.clone(), content_hash: hash, agent_id: String::new() };
     let task = Task { title, workspace_id: opts.workspace_id, cli, mode, remote: true, ..Task::default() };
-    job::start(st, task, record, prompt).await
+    Ok((job::start(st, task, record, prompt).await?, channel))
 }
 
 /// Chạy xong thì rep vào kênh; lỗi thì để ping mở lại cho người dùng thử tiếp.
-async fn settle(st: AppState, room: JoinedRoom, msg_id: String, run: Started) {
+async fn settle(st: AppState, room: JoinedRoom, msg_id: String, channel: String, run: Started) {
     let done = watch::drive(st.clone(), Link { base: String::new(), token: String::new(), run }).await;
     let mut body = json!({
-        "channel_id": "", "body": watch::headline("Ping", &done), "branch": done.branch, "commit_sha": done.commit_sha,
+        "channel_id": channel, "body": watch::headline("Ping", &done), "branch": done.branch, "commit_sha": done.commit_sha,
     });
     if done.completed {
         body["reply_to_id"] = json!(msg_id);
@@ -123,15 +126,15 @@ pub async fn run(
     let ping = st.db.run(move |c| ping_store::take(c, &id)).await?;
     let started = async {
         let room = room_of(&st, &ping.joined_room_id).await?;
-        let run = launch(&st, &room, &ping, req).await?;
-        Ok::<_, AppError>((room, run))
+        let (run, channel) = launch(&st, &room, &ping, req).await?;
+        Ok::<_, AppError>((room, run, channel))
     }
     .await;
     match started {
-        Ok((room, run)) => {
+        Ok((room, run, channel)) => {
             host_status(&room, &msg_id, "working").await;
             let out = json!({ "thread_id": run.thread_id, "run_id": run.run_id, "branch": run.branch });
-            tokio::spawn(settle(st, room, msg_id, run));
+            tokio::spawn(settle(st, room, msg_id, channel, run));
             Ok((StatusCode::CREATED, Json(out)))
         }
         Err(e) => {

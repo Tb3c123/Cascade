@@ -1,8 +1,8 @@
-//! Tạo kênh và gửi tin nhắn (kèm `@ping`/rep), rồi phát cho mọi máy đang nối.
+//! Gửi tin nhắn (kèm `@ping`/rep), rồi phát cho mọi máy đang nối.
 use super::input::{link, new_id, optional, required, Input};
 use super::peer::Peer;
 use crate::auth::unix_now;
-use crate::db::rooms::{self, attachments, members, messages, Channel, Member, Message};
+use crate::db::rooms::{attachments, channels, members, messages, Member, Message};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::State;
@@ -11,15 +11,12 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 
-#[derive(Deserialize)]
-pub struct ChannelReq {
-    name: String,
-}
-
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub struct MessageReq {
     pub body: String,
+    /// Kênh muốn gửi vào; rep thì theo kênh của tin gốc.
+    pub channel_id: Option<String>,
     pub report_url: Option<String>,
     pub branch: Option<String>,
     pub target_member_id: Option<String>,
@@ -27,23 +24,6 @@ pub struct MessageReq {
     pub commit_sha: Option<String>,
     /// Ảnh đã tải lên qua `POST .../attachments`, tối đa 4.
     pub attachment_ids: Option<Vec<String>>,
-}
-
-pub async fn channel(
-    State(st): State<AppState>,
-    Peer(me): Peer,
-    Input(req): Input<ChannelReq>,
-) -> Result<(StatusCode, Json<Channel>), AppError> {
-    let channel = Channel {
-        id: new_id("ch")?,
-        room_id: me.room_id,
-        name: required(&req.name, "Tên kênh", 80)?,
-        created_at: unix_now(),
-    };
-    let row = channel.clone();
-    st.db.run(move |c| rooms::insert_channel(c, &row)).await?;
-    st.rooms.publish(&channel.room_id, json!({ "type": "channel_created", "channel": channel }));
-    Ok((StatusCode::CREATED, Json(channel)))
 }
 
 /// Ghi một tin chat chung; dùng cho cả REST và tin báo kết quả do Host tự gửi.
@@ -58,6 +38,7 @@ pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<M
     let mut message = Message {
         id: new_id("msg")?,
         room_id: me.room_id,
+        channel_id: req.channel_id.unwrap_or_default(),
         member_id: me.id,
         sender_name: me.display_name,
         device_label: me.device_label,
@@ -80,8 +61,7 @@ pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<M
             {
                 return Err(AppError::BadRequest("Máy được ping không còn trong phòng.".into()));
             }
-            // Một kênh chung: `channel_id` máy gửi lên (giao diện 0.28) được bỏ qua.
-            message.channel_id = rooms::list_channels(c, &message.room_id)?.first().map(|ch| ch.id.clone()).unwrap_or_default();
+            message.channel_id = channels::resolve(c, &message.room_id, &message.channel_id, &message.reply_to_id)?;
             let failed = |e: rusqlite::Error| AppError::Internal(format!("gửi tin: {e}"));
             let tx = c.unchecked_transaction().map_err(failed)?;
             messages::insert(&tx, &mut message)?;

@@ -24,7 +24,10 @@ pub struct Channel {
     pub id: String,
     pub room_id: String,
     pub name: String,
+    pub description: String,
     pub created_at: i64,
+    /// `None` = kênh đang mở.
+    pub archived_at: Option<i64>,
 }
 
 #[derive(Clone, Debug, Serialize)]

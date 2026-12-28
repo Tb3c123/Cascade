@@ -15,6 +15,10 @@ const COLUMNS: &[(&str, &str, &str)] = &[
     ("team_joined_rooms", "last_seen_seq", "INTEGER NOT NULL DEFAULT 0"),
     // Lượt tự nhận (không có Agent): mã thành viên được phép báo tiến độ và chốt.
     ("team_issue_runs", "claimed_by", "TEXT NOT NULL DEFAULT ''"),
+    // Nhiều kênh: mô tả, lưu trữ (NULL = đang mở) và kênh nhận kết quả của Issue.
+    ("team_channels", "description", "TEXT NOT NULL DEFAULT ''"),
+    ("team_channels", "archived_at", "INTEGER"),
+    ("team_issues", "channel_id", "TEXT NOT NULL DEFAULT ''"),
 ];
 
 const DDL: &str = "

@@ -37,8 +37,8 @@ fn prompt(issue: &Issue, comments: &[Message], git: &str) -> String {
     out
 }
 
-/// Chạy xong: `drive` chốt Run/Issue, sau đó báo một dòng vào kênh chung.
-async fn follow(st: AppState, me: Member, run: Run, prompt: String, code: String, cwd: String) {
+/// Chạy xong: `drive` chốt Run/Issue, sau đó báo một dòng vào kênh của Issue.
+async fn follow(st: AppState, me: Member, run: Run, prompt: String, issue: Issue, cwd: String) {
     let (_, start) = head(&cwd).await;
     watch::drive(st.clone(), run.clone(), prompt).await;
     let (room, id) = (run.room_id.clone(), run.id.clone());
@@ -51,10 +51,11 @@ async fn follow(st: AppState, me: Member, run: Run, prompt: String, code: String
         commit_sha: if now == start { String::new() } else { now },
     };
     let req = MessageReq {
-        body: headline(&code, &done), branch: Some(done.branch), commit_sha: Some(done.commit_sha), ..MessageReq::default()
+        body: headline(&issue.code, &done), branch: Some(done.branch), commit_sha: Some(done.commit_sha),
+        channel_id: Some(issue.channel_id), ..MessageReq::default()
     };
     if let Err(e) = posts::post(&st, me, req).await {
-        tracing::warn!("Không báo được kết quả vào kênh chung: {e}");
+        tracing::warn!("Không báo được kết quả vào kênh: {e}");
     }
 }
 
@@ -75,7 +76,7 @@ async fn launch(st: &AppState, me: Member, run: &mut Run, claimed: &Claimed, opt
     let row = run.clone();
     st.db.run(move |c| runs::save(c, &row)).await?;
     let cwd = thread.workspace_path.unwrap_or_default();
-    tokio::spawn(follow(st.clone(), me, run.clone(), text, issue.code.clone(), cwd));
+    tokio::spawn(follow(st.clone(), me, run.clone(), text, issue.clone(), cwd));
     Ok(thread.id)
 }
 

@@ -1,5 +1,6 @@
 //! Route Teams Room: phía Host (cookie) và phía Peer (cookie Host hoặc Bearer, có CORS).
 mod attachments;
+mod channels;
 mod cors;
 mod host;
 mod chat;
@@ -31,7 +32,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/joined/:id", delete(joined::remove))
         .route("/api/rooms/:id/join", shared(post(peer::join)))
         .route("/api/rooms/:id/snapshot", shared(get(snapshot::snapshot)))
-        .route("/api/rooms/:id/channels", shared(post(posts::channel)))
+        .route("/api/rooms/:id/channels", shared(post(channels::create)))
+        .route("/api/rooms/:id/channels/:cid", shared(patch(channels::update)))
         .route("/api/rooms/:id/messages", shared(get(chat::list).post(posts::message)))
         .route("/api/rooms/:id/messages/:mid/status", shared(patch(chat::status)))
         .route("/api/rooms/:id/messages/:mid/run", shared(post(ping_run::run)))

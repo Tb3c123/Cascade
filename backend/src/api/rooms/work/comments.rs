@@ -3,7 +3,7 @@ use super::super::input::{link, new_id, optional, required, Input};
 use super::super::peer::Peer;
 use super::mention;
 use crate::auth::unix_now;
-use crate::db::rooms::{self, messages, work, Message};
+use crate::db::rooms::{channels, messages, work, Message};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::{Path, State};
@@ -74,11 +74,7 @@ pub async fn create(
         .db
         .run(move |c| {
             work::get(c, &comment.room_id, &comment.issue_id)?;
-            comment.channel_id = rooms::list_channels(c, &comment.room_id)?
-                .into_iter()
-                .next()
-                .ok_or_else(|| AppError::NotFound("Phòng chưa có kênh nào.".into()))?
-                .id;
+            comment.channel_id = channels::resolve(c, &comment.room_id, "", "")?;
             messages::insert(c, &mut comment)?;
             Ok(comment)
         })

@@ -4,7 +4,7 @@ use super::input::{new_id, new_invite, optional, required, Input};
 use super::snapshot::{load_snapshot, Snapshot};
 use crate::auth::middleware::AuthSession;
 use crate::auth::{random_hex, unix_now};
-use crate::db::rooms::{self, joined, local, members, Channel, Member, Room};
+use crate::db::rooms::{self, channels, joined, local, members, Channel, Member, Room};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::{Path, State};
@@ -66,7 +66,8 @@ pub async fn create(
         git_push_mode: "branch".into(),
     };
     let channel = Channel {
-        id: new_id("ch")?, room_id: room.id.clone(), name: "# Chung · Phân việc".into(), created_at: now,
+        id: new_id("ch")?, room_id: room.id.clone(), name: "# Chung · Phân việc".into(),
+        description: String::new(), created_at: now, archived_at: None,
     };
     let host = Member {
         id: new_id("mb")?,
@@ -82,7 +83,7 @@ pub async fn create(
         .run(move |c| {
             let tx = c.unchecked_transaction().map_err(|e| AppError::Internal(format!("tạo phòng: {e}")))?;
             rooms::insert_room(&tx, &room)?;
-            rooms::insert_channel(&tx, &channel)?;
+            channels::insert(&tx, &channel)?;
             members::insert(&tx, &host, None)?;
             tx.commit().map_err(|e| AppError::Internal(format!("tạo phòng: {e}")))
         })

@@ -35,12 +35,13 @@ async fn launch(st: &AppState, host: &str, room: Room, ping: &Message, mut opts:
     job::start(st, task, record, prompt).await
 }
 
-/// Xong thì rep tin gốc; lỗi thì mở lại ping để thử tiếp.
+/// Xong thì rep tin gốc, lỗi thì mở lại ping; cả hai đều báo vào kênh của tin gốc.
 async fn settle(st: AppState, me: Member, ping: Message, run: Started) {
     let done = watch::drive(st.clone(), Link { base: String::new(), token: String::new(), run }).await;
     let req = MessageReq {
         body: watch::headline("Ping", &done), branch: Some(done.branch.clone()), commit_sha: Some(done.commit_sha.clone()),
-        reply_to_id: done.completed.then(|| ping.id.clone()), ..MessageReq::default()
+        channel_id: Some(ping.channel_id.clone()), reply_to_id: done.completed.then(|| ping.id.clone()),
+        ..MessageReq::default()
     };
     let posted = posts::post(&st, me, req).await;
     if let Err(e) = &posted {

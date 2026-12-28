@@ -72,7 +72,10 @@ async fn host_and_member_run_their_own_work() {
     let (_, saved) = call(&local, "POST", "/api/rooms/joined", &me, save).await;
     let issue = |title: &str| json!({ "title": title });
     let (_, first) = call(&hub, "POST", &format!("{base}/issues"), &host, issue("Việc của Host")).await;
-    let (_, second) = call(&hub, "POST", &format!("{base}/issues"), &host, issue("Việc của Member")).await;
+    let (_, side) = call(&hub, "POST", &format!("{base}/channels"), &host, json!({ "name": "mobile" })).await;
+    let mut theirs = issue("Việc của Member");
+    theirs["channel_id"] = side["id"].clone();
+    let (_, second) = call(&hub, "POST", &format!("{base}/issues"), &host, theirs).await;
 
     // Host tự nhận và chạy tại chỗ.
     let url = format!("{base}/issues/{}/self-claim", first["id"].as_str().unwrap());
@@ -82,7 +85,7 @@ async fn host_and_member_run_their_own_work() {
     wait_message(&hub, &base, &host, |m| m["body"].as_str().unwrap().starts_with("WED-1 đã làm xong")).await;
 
     // Member kéo ping, báo đã nhận rồi để máy mình tự làm.
-    let ping = json!({ "channel_id": "", "body": "Sửa form RSVP", "target_member_id": joined["member_id"] });
+    let ping = json!({ "channel_id": side["id"], "body": "Sửa form RSVP", "target_member_id": joined["member_id"] });
     let (_, ping) = call(&hub, "POST", &format!("{base}/messages"), &host, ping).await;
     poll_once(&st).await.unwrap();
     let items = call(&local, "GET", "/api/rooms/peer/pings", &me, json!({})).await.1["items"].clone();
@@ -95,6 +98,7 @@ async fn host_and_member_run_their_own_work() {
     assert_eq!(status, StatusCode::CREATED, "{out}");
     let all = wait_message(&hub, &base, &host, |m| m["reply_to_id"] == ping["id"]).await;
     assert_eq!(all.iter().find(|m| m["id"] == ping["id"]).unwrap()["ping_status"], "replied");
+    assert_eq!(all.iter().find(|m| m["reply_to_id"] == ping["id"]).unwrap()["channel_id"], side["id"], "{all:?}");
 
     // Member tự nhận Issue còn mở.
     let mut claim = project;
@@ -102,7 +106,8 @@ async fn host_and_member_run_their_own_work() {
     claim["issue_id"] = second["id"].clone();
     let (status, out) = call(&local, "POST", "/api/rooms/peer/self-claim", &me, claim.clone()).await;
     assert_eq!(status, StatusCode::CREATED, "{out}");
-    wait_message(&hub, &base, &host, |m| m["body"].as_str().unwrap().starts_with("WED-2 đã làm xong")).await;
+    let done = wait_message(&hub, &base, &host, |m| m["body"].as_str().unwrap().starts_with("WED-2 đã làm xong")).await;
+    assert!(done.iter().any(|m| m["body"].as_str().unwrap().starts_with("WED-2") && m["channel_id"] == side["id"]), "{done:?}");
     let all = call(&hub, "GET", &format!("{base}/issues"), &host, json!({})).await.1;
     assert!(all["issues"].as_array().unwrap().iter().all(|i| i["status"] == "in_review"), "{all}");
     assert_eq!(call(&local, "POST", "/api/rooms/peer/self-claim", &me, claim).await.0, StatusCode::CONFLICT);

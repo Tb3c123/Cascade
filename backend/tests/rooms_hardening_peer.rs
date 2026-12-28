@@ -37,7 +37,7 @@ fn fake_host(seen: Seen) -> Router {
     Router::new()
         .route("/api/rooms/rm_1/issues/is_1/self-claim", post(move |Json(body): Json<Value>| async move {
             keep(&s1, "claim", body);
-            let issue = json!({ "id": "is_1", "code": "WED-1", "title": "Đổi màu", "description": "Bản mới" });
+            let issue = json!({ "id": "is_1", "code": "WED-1", "title": "Đổi màu", "description": "Bản mới", "channel_id": "ch_viec" });
             (StatusCode::CREATED, Json(json!({ "run": { "id": "tr_1" }, "issue": issue, "git": g })))
         }))
         .route("/api/rooms/rm_1/runs/tr_1/progress", post(|| async { Json(json!({})) }))
@@ -96,6 +96,7 @@ async fn peer_checks_what_it_read_and_trusts_only_accepted_results() {
     let mut said = String::new();
     for _ in 0..300 {
         if let Some((_, m)) = seen.lock().unwrap().0.iter().find(|(k, _)| *k == "message") {
+            assert_eq!(m["channel_id"], "ch_viec", "{m}");
             said = m["body"].as_str().unwrap().to_string();
             break;
         }

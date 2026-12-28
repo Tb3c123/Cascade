@@ -44,10 +44,15 @@ async fn launch(st: &AppState, room_id: &str, claim: &Value, opts: &RunOpts, cli
     job::start(st, task, record, prompt).await
 }
 
-async fn settle(st: AppState, room: JoinedRoom, base: String, code: String, run: Started) {
+/// `issue` là bản Host trả lúc nhận việc; kết quả báo về đúng kênh của nó.
+async fn settle(st: AppState, room: JoinedRoom, base: String, issue: Value, run: Started) {
     let link = Link { base, token: room.peer_token.clone(), run };
     let done = watch::drive(st, link).await;
-    let body = json!({ "channel_id": "", "body": watch::headline(&code, &done), "branch": done.branch, "commit_sha": done.commit_sha });
+    let field = |k: &str| issue[k].as_str().unwrap_or("");
+    let body = json!({
+        "channel_id": field("channel_id"), "body": watch::headline(field("code"), &done),
+        "branch": done.branch, "commit_sha": done.commit_sha,
+    });
     if let Ok(target) = url(&room, "messages") {
         watch::deliver(&target, &room.peer_token, body).await;
     }
@@ -99,7 +104,6 @@ pub async fn create(
         }
     };
     let out = json!({ "thread_id": run.thread_id, "run_id": run.run_id, "issue": claim["issue"], "run": claim["run"] });
-    let code = claim["issue"]["code"].as_str().unwrap_or("").to_string();
-    tokio::spawn(settle(st, room, base, code, run));
+    tokio::spawn(settle(st, room, base, claim["issue"].clone(), run));
     Ok((StatusCode::CREATED, Json(out)))
 }

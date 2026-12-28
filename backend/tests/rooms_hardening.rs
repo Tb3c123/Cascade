@@ -1,4 +1,4 @@
-//! 0.29.0 phía Host: lượt có chữ của máy khác bị hạn chế, `content_hash` v2, ping đã trả lời, bỏ `/tasks`, một kênh.
+//! 0.29.0 phía Host: lượt có chữ của máy khác bị hạn chế, `content_hash` v2, ping đã trả lời, bỏ `/tasks`, giữ riêng kênh.
 #[allow(dead_code)]
 mod common;
 
@@ -110,7 +110,7 @@ async fn self_claim_rejects_stale_hash_and_replied_ping_conflicts() {
 }
 
 #[tokio::test]
-async fn tasks_api_is_gone_and_old_channels_merge_into_one() {
+async fn tasks_api_is_gone_and_old_channels_stay_separate() {
     let app = new_test_app();
     let m = room(&app).await;
     let (st, _) = call(&m.r, "POST", &format!("{}/tasks", m.base), &m.host, json!({ "title": "x" })).await;
@@ -118,14 +118,14 @@ async fn tasks_api_is_gone_and_old_channels_merge_into_one() {
     let (_, extra) = call(&m.r, "POST", &format!("{}/channels", m.base), &m.host, json!({ "name": "phụ" })).await;
     let msgs = format!("{}/messages", m.base);
     call(&m.r, "POST", &msgs, &m.host, json!({ "body": "tin cũ" })).await;
+    // Tin ở kênh phụ từ trước khi từng bị gộp nay hiện lại đúng kênh.
     let old = extra["id"].as_str().unwrap().to_string();
     app.db.run(move |c| Ok(c.execute("UPDATE team_messages SET channel_id = ?1", [old]).unwrap())).await.unwrap();
 
     let snap = call(&m.r, "GET", &format!("{}/snapshot", m.base), &m.host, json!({})).await.1;
     assert!(snap.get("tasks").is_none(), "{snap}");
-    assert_eq!(snap["channels"].as_array().unwrap().len(), 1, "{snap}");
-    let main = &snap["channels"][0]["id"];
-    assert_eq!(&snap["messages"][0]["channel_id"], main, "{snap}");
+    assert_eq!(snap["channels"].as_array().unwrap().len(), 2, "{snap}");
+    assert_eq!(snap["messages"][0]["channel_id"], extra["id"], "{snap}");
     let tail = call(&m.r, "GET", &msgs, &m.peer, json!({})).await.1;
-    assert_eq!(&tail["messages"][0]["channel_id"], main, "{tail}");
+    assert_eq!(tail["messages"][0]["channel_id"], extra["id"], "{tail}");
 }

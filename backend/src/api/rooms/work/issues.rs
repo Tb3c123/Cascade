@@ -3,7 +3,7 @@ use super::super::input::{link, new_id, optional, required, Input};
 use super::super::peer::Peer;
 use super::publish_issue;
 use crate::auth::unix_now;
-use crate::db::rooms::projects;
+use crate::db::rooms::{channels, projects};
 use crate::db::rooms::work::{self, agents, runs, Issue};
 use crate::error::AppError;
 use crate::state::AppState;
@@ -28,6 +28,8 @@ pub struct IssueReq {
     branch: Option<String>,
     report_url: Option<String>,
     project_id: Option<String>,
+    /// Chỉ nhận lúc tạo; `PATCH` bỏ qua.
+    channel_id: Option<String>,
 }
 
 fn one_of(value: String, allowed: &[&str], label: &str) -> Result<String, AppError> {
@@ -71,6 +73,7 @@ pub async fn create(
     issue.external_content = me.role != "host";
     issue.created_by = me.id;
     issue.external_ref = optional(req.external_ref.as_deref().unwrap_or(""), "Mã liên kết ngoài", 200)?;
+    issue.channel_id = optional(req.channel_id.as_deref().unwrap_or(""), "Kênh", 64)?;
     req.title = Some(req.title.unwrap_or_default());
     apply(&mut issue, req)?;
     let issue = st
@@ -81,6 +84,10 @@ pub async fn create(
             }
             if !issue.project_id.is_empty() {
                 projects::get_active(c, &issue.room_id, &issue.project_id)?;
+            }
+            // Kênh lạ hoặc đã lưu trữ thì coi như mặc định.
+            if !channels::is_open(c, &issue.room_id, &issue.channel_id)? {
+                issue.channel_id.clear();
             }
             work::insert(c, &mut issue)?;
             Ok(issue)

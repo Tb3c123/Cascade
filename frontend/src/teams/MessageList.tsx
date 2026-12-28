@@ -10,15 +10,17 @@ interface Props {
   onReply?: (m: RoomMessage) => void;
   actions?: (m: RoomMessage) => ReactNode;
   room?: RoomTarget;
+  /** Nơi tra tin được trích dẫn khi `messages` chỉ là một phần (một kênh). */
+  lookup?: RoomMessage[];
 }
 
-/** Danh sách tin nhắn, dùng cho kênh Chung và bình luận Issue. */
-export function MessageList({ active = true, messages, members, base, empty, onReply, actions, room }: Props) {
+/** Danh sách tin nhắn, dùng cho kênh chat và bình luận Issue. */
+export function MessageList({ active = true, messages, members, base, empty, onReply, actions, room, lookup = messages }: Props) {
   const end = useRef<HTMLLIElement>(null);
   const lastId = messages[messages.length - 1]?.id;
   // biome-ignore lint/correctness/useExhaustiveDependencies: cuộn khi có tin mới hoặc hiện lại.
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lastId, active]);
-  const byId = new Map(messages.map((m) => [m.id, m]));
+  const byId = new Map(lookup.map((m) => [m.id, m]));
   return (
     <ul className="tm-msgs" aria-live="polite">
       {messages.length === 0 && <li className="tm-muted">{empty}</li>}

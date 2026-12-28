@@ -44,7 +44,7 @@ async fn join(app: &TestApp, base: &str, code: &Value) -> (Value, Auth) {
 
 async fn room(app: &TestApp, host: &Auth) -> (String, String, Value) {
     let (_, snap) = call(app, "POST", "/api/rooms", host, json!({ "name": "Wedding" })).await;
-    assert_eq!(snap["features"], json!(["attachments"]));
+    assert_eq!(snap["features"], json!(["attachments", "channels"]));
     let id = snap["room"]["id"].as_str().unwrap().to_string();
     (format!("/api/rooms/{id}"), id, snap["room"]["invite_code"].clone())
 }

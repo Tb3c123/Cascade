@@ -3,6 +3,7 @@ import { roomApi } from "../../api/roomIssues";
 import { type RoomMessage, type RoomSnapshot, type RoomWsEvent, errorText, sendMessage } from "../../api/rooms";
 import { MessageForm } from "../MessageForm";
 import { MessageList } from "../MessageList";
+import { channelLabel, defaultChannelId } from "../channelModel";
 import type { RoomEntry } from "../TeamsView";
 
 interface Props {
@@ -34,11 +35,12 @@ export function IssueComments({ room, issueId, code, comments, snap, selfId, liv
           setNote("");
           add(await roomApi.addComment(room, issueId, req));
           if (!target_member_id) return;
-          // Bình luận không mang được ping: gửi thêm tin ping vào Chat chung. Lỗi ở đây không gửi lại bình luận.
+          // Bình luận không mang được ping: gửi thêm tin ping vào kênh của Issue. Lỗi ở đây không gửi lại bình luận.
           try {
-            const message = await sendMessage(room, { channel_id: snap.channels[0]?.id ?? "", body: `[${code}] ${req.body}`.slice(0, 20000), target_member_id });
+            const message = await sendMessage(room, { channel_id: snap.issues?.find((i) => i.id === issueId)?.channel_id || defaultChannelId(snap.channels), body: `[${code}] ${req.body}`.slice(0, 20000), target_member_id });
             apply({ type: "message_created", message });
-            setNote("Đã gửi bình luận và ping máy trong Chat chung.");
+            const sentTo = snap.channels.find((c) => c.id === message.channel_id);
+            setNote(`Đã gửi bình luận và ping máy trong ${sentTo ? channelLabel(sentTo.name) : "Chat chung"}.`);
           } catch (e) {
             setNote(`Đã gửi bình luận nhưng chưa ping được: ${errorText(e)}`);
           }

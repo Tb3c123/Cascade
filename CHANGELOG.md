@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.34.0] — 28/12/2026
+- **Nhiều kênh chat chuyên biệt trong 1 Room (`team_channels`):**
+  - **Backend (`db/rooms/channels.rs`, `api/rooms/channels.rs`, `rooms_chat.rs`, `posts.rs`, `snapshot.rs`, `messages.rs`):** tận dụng `team_channels` sẵn có (chỉ thêm `description`, `archived_at`, và `team_issues.channel_id` — không đổi `content_hash_v2`, không có `DELETE` kênh); `POST /channels` & `PATCH /channels/:cid` chỉ Host (lưu trữ kênh mặc định trả `409`); gỡ gộp kênh ở `messages.rs`, `posts.rs`, `snapshot.rs` (lấy `500` tin phòng + `100` tin/kênh tránh kênh ồn che kênh vắng); hàm chung `channels::resolve` rơi mềm về kênh mặc định; `features: ["attachments", "channels"]`; `@ping` và `self_claim` báo kết quả về đúng kênh gốc.
+  - **Lưu ý dữ liệu cũ:** tin cũ ở kênh phụ từ thời `0.28` sẽ hiện lại đúng kênh đó.
+  - **Frontend (`ChannelBar.tsx`, `ChannelPane.tsx`, `ChannelModal.tsx`, `channelModel.ts`, `teamsChannels.css`, `RoomChat.tsx`, `IssueComments.tsx`):** dải chip chọn kênh gọn ngay đầu tab Chat (giữ 2 cột, badge `@ping` từng kênh kể cả kênh lưu trữ còn ping); `ChannelPane` lazy-mount + ẩn bằng `hidden` giữ riêng nháp/ảnh/ping từng kênh; trích dẫn tra trên toàn bộ `snap.messages`; `/viec` gửi kèm `channel_id` kênh đang mở; ẩn dải kênh nếu Host thiếu `features: ["channels"]`.
+  - **Kiểm thử:** `rooms_*` (**28/28**, gồm `rooms_channels`), `--lib` (**79/79**), chạy thật đủ 5 bộ Peer test trong `python:3.11-slim-bookworm`; Frontend **76/76** (`typecheck`, `knip`, `build`), Chromium Desktop & Mobile và `ui_gate.py` đều đạt.
+
 ## [0.33.0] — 28/12/2026
 - **Nâng cấp ô soạn “Chat chung” — tối giản, Đính kèm ảnh federated & lệnh `/viec`:**
   - **Backend đính kèm ảnh an toàn (`db/schema/rooms_attachments.rs`, `db/rooms/attachments.rs`, `api/rooms/attachments.rs`, `posts.rs`, `host.rs`, `snapshot.rs`):** bảng `team_attachments`, lưu tệp tại `CASCADE_DATA_DIR/room_attachments/<room_id>/<key>`, kiểm magic bytes **PNG / JPEG / WebP** (từ chối SVG/GIF, `5 MB/ảnh`, `200 MB/phòng`, dọn mồ côi `>24h`), header `nosniff` + `CSP: default-src 'none'; sandbox`; điền `attachments` ở cả `recent`, `after_seq`, và `messages::get` (không mất ảnh khi đổi trạng thái ping); `snapshot` thêm `features: ["attachments"]`; xóa phòng dọn luôn thư mục ảnh; prompt ping báo rõ nếu tin có N ảnh đính kèm.

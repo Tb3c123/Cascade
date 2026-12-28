@@ -1,5 +1,6 @@
 //! Kho dữ liệu Teams Room: phòng và kênh; các phần khác ở module con.
 pub mod attachments;
+pub mod channels;
 pub mod joined;
 pub mod local;
 pub mod members;
@@ -91,20 +92,4 @@ pub fn set_git(conn: &Connection, id: &str, url: &str, base: &str, mode: &str) -
     let sql = "UPDATE team_rooms SET git_repo_url = ?2, git_base_branch = ?3, git_push_mode = ?4 WHERE id = ?1";
     conn.execute(sql, params![id, url, base, mode]).map_err(err)?;
     Ok(())
-}
-
-pub fn insert_channel(conn: &Connection, c: &Channel) -> Result<(), AppError> {
-    conn.execute(
-        "INSERT INTO team_channels (id, room_id, name, created_at) VALUES (?1,?2,?3,?4)",
-        params![c.id, c.room_id, c.name, c.created_at],
-    )
-    .map_err(err)?;
-    Ok(())
-}
-
-pub fn list_channels(conn: &Connection, room_id: &str) -> Result<Vec<Channel>, AppError> {
-    let sql = "SELECT id, room_id, name, created_at FROM team_channels WHERE room_id = ?1 ORDER BY created_at, rowid";
-    list(conn, sql, [room_id], |r| {
-        Ok(Channel { id: r.get(0)?, room_id: r.get(1)?, name: r.get(2)?, created_at: r.get(3)? })
-    })
 }

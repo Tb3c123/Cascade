@@ -36,6 +36,8 @@ pub struct Issue {
     pub external_content: bool,
     /// Rỗng = theo Git Target của phòng.
     pub project_id: String,
+    /// Kênh nhận kết quả, rỗng = mặc định. Chỉ ghi lúc tạo và không tính vào `content_hash`.
+    pub channel_id: String,
 }
 
 impl Issue {
@@ -58,7 +60,7 @@ impl Issue {
 const SELECT: &str = "SELECT i.id, i.room_id, i.seq_no, r.issue_prefix || '-' || i.seq_no, i.title,
     i.description, i.status, i.priority, i.assignee_member_id, i.assignee_agent_id, i.assignee_label,
     i.created_by, i.external_ref, i.branch, i.report_url, i.created_at, i.updated_at,
-    i.external_content, i.project_id
+    i.external_content, i.project_id, i.channel_id
     FROM team_issues i JOIN team_rooms r ON r.id = i.room_id";
 
 fn row(r: &Row<'_>) -> rusqlite::Result<Issue> {
@@ -68,6 +70,7 @@ fn row(r: &Row<'_>) -> rusqlite::Result<Issue> {
         assignee_agent_id: r.get(9)?, assignee_label: r.get(10)?, created_by: r.get(11)?,
         external_ref: r.get(12)?, branch: r.get(13)?, report_url: r.get(14)?, created_at: r.get(15)?,
         updated_at: r.get(16)?, external_content: r.get(17)?, project_id: r.get(18)?,
+        channel_id: r.get(19)?,
     })
 }
 
@@ -92,9 +95,9 @@ pub fn insert(conn: &Connection, i: &mut Issue) -> Result<(), AppError> {
     let (seq, prefix): (i64, String) = tx.query_row(sql, [&i.room_id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(err)?;
     (i.seq_no, i.code) = (seq, format!("{prefix}-{seq}"));
     tx.execute(
-        "INSERT INTO team_issues (id, room_id, seq_no, title, created_by, external_ref, created_at, updated_at)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-        params![i.id, i.room_id, i.seq_no, i.title, i.created_by, i.external_ref, i.created_at, i.updated_at],
+        "INSERT INTO team_issues (id, room_id, seq_no, title, created_by, external_ref, created_at, updated_at, channel_id)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+        params![i.id, i.room_id, i.seq_no, i.title, i.created_by, i.external_ref, i.created_at, i.updated_at, i.channel_id],
     )
     .map_err(err)?;
     update(&tx, i)?;

@@ -1,7 +1,7 @@
 //! Ảnh chụp trạng thái phòng (giao thức 2).
 use super::peer::Peer;
 use crate::db::rooms::work::{self, agents, runs, Issue};
-use crate::db::rooms::{self, members, messages, projects, Channel, Member, Message, Room};
+use crate::db::rooms::{self, channels, members, messages, projects, Channel, Member, Message, Room};
 use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::State;
@@ -14,7 +14,7 @@ const SNAPSHOT_RUNS: i64 = 20;
 pub struct Snapshot {
     protocol_version: u32,
     /// Tính năng Host hỗ trợ; Host cũ không có trường này.
-    features: [&'static str; 1],
+    features: [&'static str; 2],
     room: Room,
     channels: Vec<Channel>,
     members: Vec<Member>,
@@ -38,10 +38,9 @@ pub async fn load_snapshot(st: &AppState, room_id: String, is_host: bool) -> Res
             }
             Ok(Snapshot {
                 protocol_version: 2,
-                features: ["attachments"],
+                features: ["attachments", "channels"],
                 room,
-                // Một kênh chung; trường này còn giữ để giao diện 0.28 đọc được.
-                channels: rooms::list_channels(c, &room_id)?.into_iter().take(1).collect(),
+                channels: channels::list_for(c, &room_id)?,
                 members: members::list_for(c, &room_id)?,
                 online_member_ids: online,
                 messages: messages::recent(c, &room_id)?,

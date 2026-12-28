@@ -1,0 +1,24 @@
+/* Cascade — Teams 0.34: dải chip chọn kênh (cuộn ngang 1 dòng) và dòng mô tả kênh. */
+.tm-channels { display: flex; flex: none; flex-direction: column; min-width: 0; border-bottom: 1px solid var(--border); background: var(--surface); }
+.tm-chanbar { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 12px; }
+/* padding chừa chỗ cho vòng focus, không bị vùng cuộn cắt mất. */
+.tm-chanlist { display: flex; flex: 0 1 auto; gap: 6px; min-width: 0; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.tm-chanlist::-webkit-scrollbar { display: none; }
+.tm-chan { display: inline-flex; flex: none; align-items: center; max-width: 220px; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-2); font: 500 var(--fs-xs)/1.4 var(--font-mono); white-space: nowrap; }
+.tm-channame { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tm-chan .tm-badge { flex: none; }
+.tm-chan:hover { background: var(--hover); }
+.tm-chan[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+.tm-chan.off { border-style: dotted; color: var(--text-3); }
+.tm-chan.add { border-style: dashed; }
+.tm-chandesc { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 16px 4px; }
+.tm-chandesc p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-chanedit { flex: none; margin-left: auto; font-size: var(--fs-xs); }
+.modal .tm-archive { width: 100%; height: 38px; margin-top: 8px; }
+
+@media (max-width: 768px) {
+  .tm-chanbar { padding: 2px 8px; }
+  .tm-chan { max-width: 160px; min-height: 40px; }
+  .tm-chandesc { padding: 0 12px 2px; }
+  .tm-chanedit { min-width: 40px; min-height: 40px; }
+}
