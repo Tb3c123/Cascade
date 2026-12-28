@@ -86,9 +86,8 @@ pub fn prepare_mcp_and_env(
             static AGY_MCP_INIT: std::sync::Once = std::sync::Once::new();
             AGY_MCP_INIT.call_once(|| {
                 let _ = std::process::Command::new(&config.agy_bin).args(["mcp", "remove", "cascade_context"]).output();
-                let _ = std::process::Command::new(&config.agy_bin)
-                    .args(["mcp", "add", "cascade_context", "python3", &script])
-                    .output();
+                let _ = std::process::Command::new(&config.agy_bin).args(["mcp", "add", "cascade_context", "python3", &script]).output();
+                let _ = crate::mcp::agy_sync::sync(config);
             });
             McpTempGuard(None)
         }

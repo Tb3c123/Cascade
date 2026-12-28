@@ -41,7 +41,17 @@ pub fn sync(cfg: &AppConfig) -> Vec<String> {
         let _ = Command::new(&cfg.agy_bin).args(["mcp", "remove", name]).output();
     }
     let mut added = Vec::new();
-    for a in active(cfg, "agy") {
+    let mut servers = active(cfg, "agy");
+    let stitch_key = crate::api::integrations::stitch::load_stitch_key(cfg);
+    if !stitch_key.is_empty() {
+        servers.push(Active {
+            id: "mcp-stitch".into(), name: "Stitch".into(), command: String::new(),
+            url: "https://stitch.googleapis.com/mcp".into(), args: vec![], env: vec![],
+            key: Some(super::Key::Header { name: "X-Goog-Api-Key".into(), prefix: String::new() }),
+            secret: Some(stitch_key),
+        });
+    }
+    for a in servers {
         match Command::new(&cfg.agy_bin).args(add_args(&a)).output() {
             Ok(o) if o.status.success() => added.push(a.id.clone()),
             Ok(o) => errors.push(format!("agy không thêm được {}: mã thoát {}", a.name, o.status.code().unwrap_or(-1))),

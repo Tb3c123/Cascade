@@ -53,7 +53,9 @@ pub async fn get_config(State(st): State<AppState>, AuthSession(_): AuthSession)
 pub async fn put_config(State(st): State<AppState>, AuthSession(_): AuthSession, Json(req): Json<StitchCfgReq>) -> Result<Json<Value>, AppError> {
     fs::create_dir_all(&st.config.data_dir).map_err(|e| AppError::Internal(e.to_string()))?;
     crate::mcp::stitch_key::save_key(&st.config, &req.api_key)?;
-    Ok(Json(json!({ "ok": true, "configured": !req.api_key.trim().is_empty() })))
+    let c = st.config.clone();
+    let warnings = tokio::task::spawn_blocking(move || crate::mcp::agy_sync::sync(&c)).await.unwrap_or_default();
+    Ok(Json(json!({ "ok": true, "configured": !req.api_key.trim().is_empty(), "warnings": warnings })))
 }
 
 pub async fn put_link(State(st): State<AppState>, AuthSession(_): AuthSession, Json(req): Json<LinkReq>) -> Result<Json<Value>, AppError> {

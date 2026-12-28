@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.36.4] — 28/12/2026
+- **Đồng bộ `mcp-stitch` cho `agy` (`mcp/agy_sync.rs`, `api/integrations/stitch/mod.rs`, `orchestrator/context_bridge.rs`):** trước đây `context_bridge.rs` chỉ gắn `mcp-stitch` cho `claude` và `codex`, bỏ quên `agy`; đồng thời lưu Stitch API key ở tab Kết nối không gọi `agy_sync::sync`. Nay `agy_sync::sync` tự thêm/gỡ `mcp-stitch` theo khóa Stitch hiện có (chạy khi lưu khóa và trong `AGY_MCP_INIT`) để cả 3 CLI đều thiết kế trực tiếp vào Stitch.
+
 ## [0.36.3] — 28/12/2026
 - **Tách “Lịch chạy” → “Lên kế hoạch” thành công cụ nội bộ thuần túy, gỡ Teams Room & dời khỏi Cài đặt:**
   - **Backend (`scheduler/{models,repo,service,worker}.rs`, `api/integrations/schedules.rs`):** xóa `scheduler/room_run.rs` và nhánh kiểm tra/chạy phòng nhóm; API không còn nhận/trả `room_id`, `agent_id` (bỏ qua an toàn nếu client cũ gửi thừa); **giữ nguyên 2 cột DB cũ** (không DROP); lúc khởi động server tự tạm tắt (`enabled = 0, next_run_at = NULL`) mọi lịch cũ còn gắn `room_id` kèm cảnh báo log.
