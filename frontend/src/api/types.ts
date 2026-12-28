@@ -57,7 +57,7 @@ export interface ThreadRow {
   execution_mode: ExecutionMode; agent_role: string; skills: string[];
   preferred_cli: CliPref; preferred_tier: TierName; preferred_model?: string; preferred_effort?: EffortLevel;
   created_at: number; updated_at: number; parent_thread_id: string | null; checkpoint_summary: string | null;
-  has_active_run?: boolean; worktree_branch?: string | null; kanboard_task_id?: number | null; kanboard_project_id?: number | null;
+  has_active_run?: boolean; worktree_branch?: string | null; kanboard_task_id?: number | null; kanboard_project_id?: number | null; kind?: "personal" | "schedule" | "team_ping" | "team_issue"; archived_at?: number | null; pinned_at?: number | null;
 }
 // biome-ignore format: compact
 export interface CliSessionRow {

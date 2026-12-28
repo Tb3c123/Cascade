@@ -13,7 +13,7 @@ import { BwrapBanner, ErrorToast } from "./shared/AppNotices";
 import { useIdeShortcuts } from "./shared/hooks/useIdeShortcuts";
 import { useThreadAlerts } from "./shared/hooks/useThreadAlerts";
 import { useTheme } from "./shared/theme";
-import { vi } from "./shared/vi";
+import { oracleNotice } from "./shared/oracle"; import { vi } from "./shared/vi";
 import { AppRail } from "./sidebar/AppRail";
 import { Sidebar } from "./sidebar/Sidebar";
 import { Topbar } from "./topbar/Topbar";
@@ -80,7 +80,7 @@ export function App() {
   };
   const perform = (job: Promise<unknown>) => {
     setActionError("");
-    return job.then(() => {}).catch(() => setActionError(vi.errors.generic));
+    return job.then(() => {}).catch((e) => setActionError(oracleNotice(e) ?? vi.errors.generic));
   };
   const onRevert = useRevert(chat, activeId, perform, inject, controller.refreshSessions);
   const loggedOut = () => {
@@ -97,7 +97,7 @@ export function App() {
       <AppRail view={runner.view} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={nav.openTeams} onSchedules={() => runner.setView("schedules")} onSettings={openAdmin} unread={notes.unread} />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
-        pinned={alerts.pinned} unreadIds={alerts.unreadIds} onTogglePin={alerts.togglePin}
+        pinned={data.pinned} unreadIds={alerts.unreadIds} onTogglePin={data.togglePin}
         onSelectThread={selectThread}
         onSelectProject={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}

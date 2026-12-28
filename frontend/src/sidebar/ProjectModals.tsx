@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CreateWorkspaceInput, WorkspaceInfo } from "../api";
 import { Modal } from "../shared/Modal";
+import { oracleNotice } from "../shared/oracle";
 import { vi } from "../shared/vi";
 import { FolderPickerModal, pickNativeFolder } from "./FolderPickerModal";
 
@@ -94,7 +95,7 @@ export function DeleteProjectModal({
     if (busy) return;
     setBusy(true); setErr("");
     try { await onDelete(workspace.id, isLinked ? false : deleteFiles); onClose(); }
-    catch (e) { setErr(e instanceof Error && e.message ? e.message : vi.errors.generic); }
+    catch (e) { setErr(oracleNotice(e) ?? (e instanceof Error && e.message ? e.message : vi.errors.generic)); }
     finally { setBusy(false); }
   };
   return (

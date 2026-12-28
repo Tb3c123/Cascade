@@ -1,4 +1,4 @@
-// localStorage helpers for sidebar pin/unread/read-at state.
+// localStorage helpers for sidebar unread/read-at state.
 
 /** Reads a `cascade_*` key. May throw if storage is blocked. */
 export function getStored(key: string): string | null {

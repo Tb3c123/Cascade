@@ -50,8 +50,14 @@ const post = (body?: unknown): RequestInit => ({
   ...(body === undefined ? {} : { body: jsonBody(body) }),
 });
 
-export function listThreads(q?: string, cursor?: number | null, limit = 50): Promise<Page<ThreadRow>> {
-  return apiFetch<Page<ThreadRow>>(`/api/threads${qs({ q, cursor, limit })}`);
+export function listThreads(q?: string, cursor?: number | null, limit = 50) {
+  return apiFetch<Page<ThreadRow> & { pinned?: ThreadRow[] }>(`/api/threads${qs({ q, cursor, limit })}`);
+}
+export function setThreadPin(id: string, pinned: boolean): Promise<ThreadRow> {
+  return apiFetch<ThreadRow>(`${tp(id)}/pin`, { method: "PUT", body: jsonBody({ pinned }) });
+}
+export function importThreadPins(ids: string[]) {
+  return apiFetch<{ imported: number; skipped: number }>("/api/threads/pins/import", post({ ids }));
 }
 export function createThread(req: CreateThreadReq): Promise<ThreadRow> {
   return apiFetch<ThreadRow>("/api/threads", post(req));

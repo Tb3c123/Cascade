@@ -5,6 +5,8 @@ import { useBusy } from "../shared/busy/useBusy";
 import { cliLabel } from "../shared/format";
 import { IconRefresh } from "../shared/icons";
 import { vi } from "../shared/vi";
+import { oracleNotice, oracleText } from "../shared/oracle";
+import { LifecycleSection } from "./LifecycleSection";
 import { StorageTree } from "./StorageTree";
 import { type Filter, formatBytes, groupBy, keyOf, type Sort, totals, visible } from "./tree";
 import "./storage.css";
@@ -43,11 +45,11 @@ export function StoragePage() {
       const { results } = await deleteConversations(targets.map(({ cli, native_id }) => ({ cli, native_id })), unlock, dryRun);
       if (dryRun) { setPreview(results); return; }
       const ok = results.filter((r) => r.ok);
-      const failed = results.filter((r) => !r.ok).map((r) => `${cliLabel(r.cli)} ${r.native_id.slice(0, 8)}: ${r.error}`);
+      const failed = results.filter((r) => !r.ok).map((r) => `${cliLabel(r.cli)} ${r.native_id.slice(0, 8)}: ${oracleText(r.error ?? "")}`);
       setNotice([s.done(ok.length, formatBytes(ok.reduce((n, r) => n + r.bytes, 0))), ...(failed.length ? [s.skipped, ...failed] : [])].join("\n"));
       setPreview(null);
       await load();
-    } catch { setNotice(s.failed); setPreview(null); }
+    } catch (e) { setNotice(oracleNotice(e) ?? s.failed); setPreview(null); }
   };
 
   const select = (keys: string[], on: boolean) => {
@@ -58,7 +60,7 @@ export function StoragePage() {
   const ready = preview?.filter((r) => r.ok) ?? [];
   return (
     <div className="st-page" role="region" aria-label={s.title}>
-      <div className="ds-wrap">
+      <div className="ds-wrap st-scroll">
         <header className="st-head">
           <div className="ds-title">
             <h2>{s.title}</h2>
@@ -98,6 +100,8 @@ export function StoragePage() {
           </div>
         )}
 
+        <LifecycleSection stamp={items} />
+
         <div className="st-tools">
           <div className="st-filters">
             {(["all", "orphan", "old"] as const).map((f) => (
@@ -131,7 +135,7 @@ export function StoragePage() {
                   <b>{s.confirmTitle(ready.length, formatBytes(ready.reduce((n, r) => n + r.bytes, 0)))}</b>
                   <small>{s.confirmNote}</small>
                   <span className="st-names">{ready.map((r) => <small key={`${r.cli}:${r.native_id}`}>{cliLabel(r.cli)} · {targets.find((c) => c.native_id === r.native_id)?.title}</small>)}</span>
-                  {preview.filter((r) => !r.ok).map((r) => <small key={r.native_id}>{r.native_id.slice(0, 8)}: {r.error}</small>)}
+                  {preview.filter((r) => !r.ok).map((r) => <small key={r.native_id}>{r.native_id.slice(0, 8)}: {oracleText(r.error ?? "")}</small>)}
                 </span>
                 <button type="button" className="ctl" onClick={() => setPreview(null)}>{vi.app.cancel}</button>
                 <button type="button" className="btn primary st-danger" aria-busy={busy === "confirm"} disabled={!!busy || !ready.length} onClick={() => void run("confirm", () => submit(false))}>{s.confirm}</button>

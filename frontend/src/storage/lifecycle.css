@@ -1,0 +1,30 @@
+/* Vòng đời phiên 3 CLI (lc-*) trong trang Quản lý dung lượng. */
+.ds-wrap.st-scroll { overflow-y: auto; }
+.st-scroll .st-tree { flex: 1 0 320px; }
+.st-scroll .st-foot { position: sticky; bottom: 0; z-index: 1; }
+.lc-card { flex: none; }
+.lc-card p { margin: 0; }
+.lc-card summary { cursor: pointer; font-size: var(--fs-xs); color: var(--text-2); }
+.lc-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lc-scroll { max-height: 360px; overflow: auto; margin-top: 8px; }
+.lc-table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
+.lc-table th, .lc-table td { padding: 6px 8px; border-top: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.lc-table th { position: sticky; top: 0; background: var(--card); color: var(--text-3); font-weight: 600; }
+.lc-name { min-width: 160px; }
+.lc-name b, .lc-name small { display: block; }
+.lc-name small { color: var(--text-3); font-family: var(--mono, ui-monospace, monospace); }
+.ds-pill.is-protected { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--border)); }
+.ds-pill.is-frozen { color: var(--text-3); }
+.ds-pill.is-scheduled { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); }
+.ds-pill.is-active { color: #2b7de9; border-color: color-mix(in srgb, #2b7de9 40%, var(--border)); }
+@media (max-width: 640px) {
+  .lc-boxes { gap: 6px; }
+  .lc-boxes .ds-kpi { padding: 8px; }
+  .lc-table, .lc-table tbody, .lc-table tr, .lc-table td { display: block; min-width: 0; }
+  .lc-table thead { display: none; }
+  .lc-table tr { margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); }
+  .lc-table td { display: flex; justify-content: space-between; gap: 10px; border: 0; padding: 3px 10px; text-align: right; }
+  .lc-table td::before { content: attr(data-label); color: var(--text-3); text-align: left; flex: none; }
+  .lc-table td.lc-name { display: block; padding-top: 8px; text-align: left; }
+  .lc-table td.lc-name::before { content: none; }
+}

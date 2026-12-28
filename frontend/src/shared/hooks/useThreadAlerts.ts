@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadMap, loadSet, saveJson } from "./alertStorage";
 
-const PIN_KEY = "cascade_pinned";
 const UNREAD_KEY = "cascade_unread";
 const READ_KEY = "cascade_read_at";
 
@@ -14,7 +13,6 @@ export function useThreadAlerts(
   /** Đọc chat thì đọc luôn thông báo của chat đó (chuông). */
   onRead?: (id: string) => void,
 ) {
-  const [pinned, setPinned] = useState<Set<string>>(() => loadSet(PIN_KEY));
   const [unreadIds, setUnreadIds] = useState<Set<string>>(() => loadSet(UNREAD_KEY));
   const prevRunRef = useRef<string | null>(null);
   const prevBgRef = useRef<Set<string>>(new Set());
@@ -121,15 +119,5 @@ export function useThreadAlerts(
     return () => { document.title = "Cascade"; };
   }, [live.size]);
 
-  const togglePin = useCallback((id: string) => {
-    setPinned((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      saveJson(PIN_KEY, [...next]);
-      return next;
-    });
-  }, []);
-
-  return { pinned, togglePin, unreadIds: live, markRead };
+  return { unreadIds: live, markRead };
 }

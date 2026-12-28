@@ -20,3 +20,14 @@ export interface ConversationPreview { messages: { role: "user" | "assistant"; t
 
 export const getPreview = (cli: CliName, nativeId: string) =>
   apiFetch<ConversationPreview>(`/api/storage/preview?${new URLSearchParams({ cli, native_id: nativeId })}`);
+
+export type LifecycleStatus = "protected_oracle" | "frozen" | "scheduled" | "active";
+export interface LifecycleItem {
+  cli: CliName; native_id: string; title: string; kind: string; status: LifecycleStatus; delete_after: number | null; reason: string;
+}
+export interface LifecycleReport {
+  dry_run: boolean;
+  summary: { protected_oracle: number; frozen: number; scheduled_cleanup: number; active: number };
+  items: LifecycleItem[];
+}
+export const getStorageLifecycle = () => apiFetch<LifecycleReport>("/api/storage/lifecycle");
