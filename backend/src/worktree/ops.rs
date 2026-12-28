@@ -54,6 +54,8 @@ pub fn safe_to_drop(repo: &Path, path: &Path, branch: &str, base_ref: &str) -> R
 
 /// Gỡ worktree; `drop_branch` thì xóa luôn nhánh (kể cả chưa gộp: bên gọi đã hỏi người dùng).
 pub fn remove(repo: &Path, path: &Path, branch: &str, drop_branch: bool) -> Result<(), String> {
+    use crate::storage::protect::check_worktree;
+    check_worktree(path, Some(branch)).and_then(|()| check_worktree(repo, None)).map_err(|e| e.to_string())?;
     let p = path.to_string_lossy().into_owned();
     let _ = run(repo, &["worktree", "unlock", &p]);
     if run(repo, &["worktree", "remove", "--force", &p]).is_err() && path.exists() {

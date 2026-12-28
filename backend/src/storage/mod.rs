@@ -7,6 +7,7 @@ pub mod linked_ws;
 pub mod maintenance;
 pub mod native_cleanup;
 pub mod preview;
+pub mod protect;
 pub mod scan;
 
 use crate::config::AppConfig;
@@ -21,6 +22,11 @@ pub struct Conversation {
     pub native_id: String,
     pub title: String,
     pub project: Option<String>,
+    /// Thư mục làm việc và mọi thư mục/URI khác ghi trong siêu dữ liệu (cho guard OracleAgent).
+    #[serde(default)]
+    pub cwd: Option<String>,
+    #[serde(default)]
+    pub uris: Vec<String>,
     pub modified_at: i64,
     pub bytes: u64,
     /// `None` = không đọc được, không ước đoán.

@@ -45,9 +45,12 @@ pub fn scan_agy(config: &AppConfig, projects: &[WorkspaceInfo]) -> Vec<Conversat
             .filter(|p| s.uris.contains(&format!("{}\"", p.dir.display())) || s.uris.ends_with(&p.dir.display().to_string()))
             .max_by_key(|p| p.dir.as_os_str().len()).map(|p| p.id.clone()))
             .or_else(|| agy_workspace_id(&title, projects));
+        let uris: Vec<String> = info.filter(|s| !s.uris.is_empty())
+            .map(|s| serde_json::from_str(&s.uris).unwrap_or_else(|_| vec![s.uris.clone()])).unwrap_or_default();
         let tokens = tokens_of(&preview::transcript_path(config, &id));
         Some(Conversation {
             tokens,
+            cwd: uris.first().map(|u| u.strip_prefix("file://").unwrap_or(u).to_string()), uris,
             cli: "agy".into(), project, modified_at: paths.iter().map(|p| mtime(p)).max().unwrap_or(0), bytes: paths.iter().map(|p| size_of(p)).sum(),
             lock: if meta.is_none() { Some("unknown") } else { info.is_some_and(|s| s.busy).then_some("running") }, title, native_id: id, paths, ..Conversation::default()
         })

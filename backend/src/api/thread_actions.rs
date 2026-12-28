@@ -88,6 +88,8 @@ pub async fn delete_thread(
 ) -> Result<Json<Value>, AppError> {
     let cleanup = q.cleanup_native.unwrap_or(true);
     let include_imported = q.include_imported.unwrap_or(false);
+    let (cfg, tid) = (st.config.clone(), id.clone());
+    st.db.run(move |conn| crate::storage::protect::check_thread(conn, &cfg, &tid)).await?;
     let wt = crate::worktree::api::before_delete(&st, &id, q.discard_branch.unwrap_or(false)).await?;
     let owned = st.db.run(move |conn| {
         let _ = thread_repo::get_thread(conn, &id)?

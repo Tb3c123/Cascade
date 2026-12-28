@@ -55,6 +55,7 @@ pub async fn before_delete(st: &AppState, id: &str, discard: bool) -> Result<Opt
 }
 
 async fn drop_worktree(st: &AppState, w: Worktree, drop_branch: bool) -> bool {
+    if crate::storage::protect::check_worktree(w.path.as_ref(), Some(&w.branch)).is_err() { return false; }
     agy_project::remove_project(&st.config, w.path.as_ref());
     blocking(move || ops::remove(w.repo_path.as_ref(), w.path.as_ref(), &w.branch, drop_branch).is_ok()).await.unwrap_or(false)
 }

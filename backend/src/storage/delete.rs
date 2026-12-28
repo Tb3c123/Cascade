@@ -1,6 +1,6 @@
 //! Xoá an toàn: tự kiểm kê lại, chỉ xoá id khớp kiểm kê, agy/codex dùng lệnh chính chủ.
 
-use super::{agy_home, inventory, Conversation};
+use super::{agy_home, inventory, protect, Conversation};
 use crate::config::AppConfig;
 use crate::db::{ledger_repo, Db};
 use crate::error::AppError;
@@ -35,14 +35,24 @@ fn refusal(c: &Conversation, unlock: &[String]) -> Option<&'static str> {
 
 pub async fn delete(db: &Db, config: &AppConfig, targets: &[Target], unlock: &[String], dry_run: bool) -> Result<Vec<Outcome>, AppError> {
     let preview = if dry_run { inventory::collect(db, config).await? } else { Vec::new() };
+    // Xoá thật mà dính OracleAgent thì từ chối cả yêu cầu (409) trước khi chạm mục nào.
+    if !dry_run {
+        for c in inventory::collect(db, config).await?.into_iter()
+            .filter(|c| targets.iter().any(|t| t.cli == c.cli && t.native_id == c.native_id)) {
+            guard(db, config, c).await?;
+        }
+    }
     let mut out = Vec::new();
     for t in targets {
         // Kiểm kê lại ngay trước mỗi lần xoá: phiên có thể vừa được mở trong lúc xoá mục trước.
         let fresh = if dry_run { Vec::new() } else { inventory::collect(db, config).await? };
         let result = match pick(if dry_run { &preview } else { &fresh }, t, unlock) {
             Err(why) => Err(why),
-            Ok(c) if dry_run => Ok(c.bytes),
-            Ok(c) => remove(config, c).await,
+            Ok(c) => match guard(db, config, c.clone()).await {
+                Err(e) => Err(e.to_string()),
+                Ok(()) if dry_run => Ok(c.bytes),
+                Ok(()) => remove(config, c).await,
+            },
         };
         if result.is_ok() && !dry_run {
             let (cli, id) = (t.cli.clone(), t.native_id.clone());
@@ -54,6 +64,11 @@ pub async fn delete(db: &Db, config: &AppConfig, targets: &[Target], unlock: &[S
         });
     }
     Ok(out)
+}
+
+async fn guard(db: &Db, config: &AppConfig, c: Conversation) -> Result<(), AppError> {
+    let cfg = config.clone();
+    db.run(move |conn| protect::check_linked(conn, &cfg, &c)).await
 }
 
 fn pick<'a>(all: &'a [Conversation], t: &Target, unlock: &[String]) -> Result<&'a Conversation, String> {
@@ -89,6 +104,7 @@ fn wipe(root: &Path, paths: &[PathBuf]) -> Result<(), String> {
 
 /// Trả số byte đã giải phóng; chỉ thành công khi không còn tệp nào của phiên.
 pub(crate) async fn remove(config: &AppConfig, c: &Conversation) -> Result<u64, String> {
+    protect::check_conversation(c, c.thread_title.as_deref(), None).map_err(|e| e.to_string())?;
     let id = c.native_id.as_str();
     match c.cli.as_str() {
         "agy" => {

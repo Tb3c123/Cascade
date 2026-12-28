@@ -5,7 +5,7 @@ use crate::db::{cli_session_repo, thread_repo};
 use crate::error::AppError;
 use crate::runner::agy_project;
 use crate::state::AppState;
-use crate::storage::{delete::contained, linked_ws, native_cleanup};
+use crate::storage::{delete::contained, linked_ws, native_cleanup, protect};
 use crate::workspace::discovery::WorkspaceInfo;
 use axum::extract::{Path as AxumPath, Query, State};
 use axum::Json;
@@ -101,6 +101,9 @@ pub async fn delete_workspace(
     if proj.kind == "system" { return Err(AppError::BadRequest("Không xoá được dự án hệ thống (mã Cascade).".into())); }
     let pid = proj.id.clone();
     let is_linked = proj.kind == "linked";
+    // Guard chạy trước mọi thao tác DB hay tệp.
+    let (cfg, gid, gdir) = (st.config.clone(), proj.id.clone(), proj.dir.clone());
+    st.db.run(move |conn| protect::check_workspace(conn, &cfg, &gid, Some(&gdir))).await?;
     let worktrees = crate::worktree::api::list_for_workspace(&st, &proj.id).await;
     let (thread_count, sessions) = st.db.run(move |conn| {
         let mut stmt = conn.prepare("SELECT id FROM threads WHERE LOWER(workspace_id) = LOWER(?1)")

@@ -30,7 +30,14 @@ pub async fn cleanup_thread_sessions(
     if targets.is_empty() {
         return report;
     }
-    let all = inventory::collect(db, config).await.unwrap_or_default();
+    // Kiểm kê lỗi: không biết tệp còn hay mất, nên giữ nguyên sổ và báo thất bại.
+    let all = match inventory::collect(db, config).await {
+        Ok(all) => all,
+        Err(e) => {
+            report.failed.extend(targets.iter().map(|s| format!("{}:{}: không kiểm kê được: {e}", s.cli, s.native_id)));
+            return report;
+        }
+    };
     for s in targets {
         let key = format!("{}:{}", s.cli, s.native_id);
         let found: Vec<&Conversation> = all
@@ -49,6 +56,14 @@ pub async fn cleanup_thread_sessions(
             if let Err(err) = delete::remove(config, c).await {
                 report.failed.push(format!("{key}: {err}"));
                 continue;
+            }
+        }
+        // Không thấy trong kiểm kê chỉ tính là đã xoá khi trên đĩa thật sự không còn tệp.
+        if found.is_empty() {
+            match inventory::on_disk(config, &s.cli, &s.native_id) {
+                Ok(false) => {}
+                Ok(true) => { report.failed.push(format!("{key}: tệp còn nhưng không đọc được")); continue; }
+                Err(e) => { report.failed.push(format!("{key}: không kiểm kê được: {e}")); continue; }
             }
         }
         let (cli, nid) = (s.cli.clone(), s.native_id.clone());

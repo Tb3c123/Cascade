@@ -46,7 +46,7 @@ pub async fn collect(db: &Db, config: &AppConfig) -> Result<Vec<Conversation>, A
     Ok(items)
 }
 
-fn scan_all(config: &AppConfig) -> Vec<Conversation> {
+pub(crate) fn scan_all(config: &AppConfig) -> Vec<Conversation> {
     let projects = discovery::discover_projects(&config.workspace_root).unwrap_or_default();
     let mut items = agy::scan_agy(config, &projects);
     items.extend(scan::scan_claude(config, &projects));
@@ -63,6 +63,32 @@ fn scan_all(config: &AppConfig) -> Vec<Conversation> {
         }
     }
     items
+}
+
+/// Còn tệp nào mang mã phiên trên đĩa không; thư mục không đọc được là lỗi, không coi như đã xoá.
+pub(crate) fn on_disk(config: &AppConfig, cli: &str, id: &str) -> std::io::Result<bool> {
+    fn find(dir: &Path, depth: usize, id: &str) -> std::io::Result<bool> {
+        let rd = match fs::read_dir(dir) {
+            Ok(rd) => rd,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(e),
+        };
+        for entry in rd {
+            let entry = entry?;
+            if entry.file_name().to_string_lossy().contains(id)
+                || (depth > 0 && entry.file_type()?.is_dir() && find(&entry.path(), depth - 1, id)?) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    let claude = &config.claude_home;
+    let roots = match cli {
+        "agy" => vec![(super::agy_home(config).join("conversations"), 0), (super::agy_home(config).join("brain"), 0)],
+        "claude" => vec![(claude.join("projects"), 1), (claude.join("file-history"), 0), (claude.join("session-env"), 0)],
+        _ => vec![(config.codex_home.join("sessions"), 4)],
+    };
+    roots.iter().try_fold(false, |hit, (dir, depth)| Ok(find(dir, *depth, id)? || hit))
 }
 
 /// Nội dung tệp `sessions/<pid>.json` của tiến trình claude còn sống; `None` = không đọc được.
