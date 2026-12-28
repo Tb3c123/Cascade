@@ -1,4 +1,4 @@
-//! Teams Room: tạo phòng, tham gia bằng mã mời, chat/việc, quyền truy cập, CORS và WebSocket.
+//! Teams Room: tạo phòng, tham gia bằng mã mời, chat/Issue, quyền truy cập, CORS và WebSocket.
 mod common;
 mod ws_client;
 
@@ -54,16 +54,9 @@ async fn host_and_member_share_a_room() {
     assert_eq!(call(r, "POST", &format!("{base}/messages"), &member, msg).await.0, StatusCode::CREATED);
     let evil = json!({ "channel_id": channel, "body": "x", "report_url": "javascript:alert(1)" });
     assert_eq!(call(r, "POST", &format!("{base}/messages"), &member, evil).await.0, StatusCode::BAD_REQUEST);
-    let (st, task) = call(r, "POST", &format!("{base}/tasks"), &member, json!({ "title": "Form RSVP" })).await;
-    assert_eq!(st, StatusCode::CREATED);
-    let task_url = format!("{base}/tasks/{}", task["id"].as_str().unwrap());
-    let (st, done) = call(r, "PATCH", &task_url, &member, json!({ "status": "done" })).await;
-    assert_eq!((st, done["title"].as_str()), (StatusCode::OK, Some("Form RSVP")));
-
     let (_, full) = call(r, "GET", &format!("{base}/snapshot"), &host, json!({})).await;
     assert_eq!(full["room"]["invite_code"], code.as_str());
     assert_eq!(full["messages"][0]["sender_name"], "Minh");
-    assert_eq!(full["tasks"][0]["status"], "done");
     assert_eq!(full["members"].as_array().unwrap().len(), 2);
 
     // Member không có quyền của Host; thiếu hoặc sai token bị từ chối.
@@ -119,9 +112,9 @@ async fn websocket_keeps_presence_per_tab_and_pushes_events() {
     let (_, mut tab2) = ws_client::connect(&addr, &url, "").await;
     ws_client::read_until(&mut tab2, id).await;
     drop(tab1);
-    let task = json!({ "title": "Việc mới" });
-    call(&router, "POST", &format!("{base}/tasks"), &host, task).await;
-    ws_client::read_until(&mut watcher, "task_upserted").await;
+    let issue = json!({ "title": "Việc mới" });
+    call(&router, "POST", &format!("{base}/issues"), &host, issue).await;
+    ws_client::read_until(&mut watcher, "issue_upserted").await;
     let (_, now) = call(&router, "GET", &format!("{base}/snapshot"), &host, json!({})).await;
     assert!(now["online_member_ids"].as_array().unwrap().contains(&json!(id)), "{now}");
     drop(tab2);

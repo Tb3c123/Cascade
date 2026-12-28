@@ -104,6 +104,8 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "team_messages", "kind", "TEXT NOT NULL DEFAULT 'chat'")?;
     ensure_column(conn, "team_members", "revoked_at", "INTEGER")?;
     conn.execute_batch(DDL).map_err(err)?;
+    // Mặc định 1: Issue có từ trước không rõ ai viết nên coi như của máy khác (hạn chế quyền).
+    ensure_column(conn, "team_issues", "external_content", "INTEGER NOT NULL DEFAULT 1")?;
     ensure_column(conn, "team_issue_runs", "content_hash", "TEXT NOT NULL DEFAULT ''")?;
     ensure_column(conn, "team_issue_runs", "note", "TEXT NOT NULL DEFAULT ''")?;
     ensure_column(conn, "team_local_runs", "agent_id", "TEXT NOT NULL DEFAULT ''")?;

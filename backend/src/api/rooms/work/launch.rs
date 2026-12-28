@@ -16,6 +16,8 @@ pub struct Job {
     pub local: Option<Local>,
     pub comments: Vec<Message>,
     pub note: String,
+    /// Lời giao việc có chữ do máy khác viết.
+    pub external: bool,
 }
 
 fn prompt(job: &Job, local: &Local) -> String {
@@ -72,6 +74,7 @@ pub async fn prepare(st: &AppState, job: &Job) -> Result<(ThreadRow, String), Ap
         preferred_model: Some(String::new()),
         preferred_effort: Some(String::new()),
         worktree: Some(worktree),
+        is_remote_run: job.external,
         ..CreateThreadReq::default()
     })
     .await?;

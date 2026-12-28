@@ -1,6 +1,5 @@
 //! Máy Member: kéo hàng đợi của Host về, duyệt tay rồi chạy tại chỗ. Kèm việc nền dọn lease của Host.
 mod approve;
-mod auto;
 mod chat_poll;
 mod config;
 pub mod http;
@@ -44,17 +43,16 @@ pub fn routes() -> Router<AppState> {
 }
 
 pub fn spawn(st: AppState) {
-    let boot = st.clone();
-    tokio::spawn(async move {
-        if let Err(e) = boot.db.run(ping_store::reset_working).await {
-            tracing::warn!("Không mở lại được ping dang dở: {e}");
-        }
-    });
     let poll = st.clone();
     tokio::spawn(async move {
+        let mut stale = poll.db.run(ping_store::reset_working).await.unwrap_or_else(|e| {
+            tracing::warn!("Không mở lại được ping dang dở: {e}");
+            Vec::new()
+        });
         let mut tick = tokio::time::interval(POLL_EVERY);
         loop {
             tick.tick().await;
+            pings::release_stale(&poll, &mut stale).await;
             if let Err(e) = poller::poll_once(&poll).await {
                 tracing::warn!("Không kéo được hàng đợi phòng nhóm: {e}");
             }

@@ -10,7 +10,6 @@ mod peer;
 mod ping_run;
 mod posts;
 mod snapshot;
-mod tasks;
 pub(crate) mod work;
 mod ws;
 
@@ -33,8 +32,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/:id/messages/:mid/status", shared(patch(chat::status)))
         .route("/api/rooms/:id/messages/:mid/run", shared(post(ping_run::run)))
         .route("/api/rooms/:id/git", shared(patch(git::update)))
-        .route("/api/rooms/:id/tasks", shared(post(tasks::create)))
-        .route("/api/rooms/:id/tasks/:task_id", shared(patch(tasks::update)))
         .route("/api/rooms/:id/members/:mid", shared(delete(members::revoke)))
         .route("/ws/rooms/:id", get(ws::upgrade))
         .merge(work::routes())

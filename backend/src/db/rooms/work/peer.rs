@@ -13,6 +13,13 @@ pub fn issue_content_hash(title: &str, description: &str, branch: &str) -> Strin
     crate::auth::sha256_hex(&format!("{title}\n---\n{description}\n---\n{branch}"))
 }
 
+/// Vân tay v2 trên mảng JSON chuẩn: không lẫn ranh giới trường; không gồm CLI, trạng thái, người phụ trách.
+#[allow(clippy::too_many_arguments)]
+pub fn content_hash_v2(kind: &str, room_id: &str, id: &str, title: &str, body: &str, project_id: &str, repo: &str, base: &str, push_mode: &str) -> String {
+    let parts = serde_json::json!(["v2", kind, room_id, id, title, body, project_id, repo, base, push_mode]);
+    crate::auth::sha256_hex(&parts.to_string())
+}
+
 /// Ghi chú của lượt nằm trong mô tả gửi đi, nên người duyệt đọc được và content hash bao luôn nó.
 pub fn with_note(description: &str, note: &str) -> String {
     if note.is_empty() {

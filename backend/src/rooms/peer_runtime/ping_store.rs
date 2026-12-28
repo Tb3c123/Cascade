@@ -45,6 +45,16 @@ pub fn open(c: &Connection) -> Result<Vec<PeerPing>, AppError> {
     list(c, &sql, [], row)
 }
 
+/// Lỗi 409 khi không giữ được chỗ: đã trả lời khác với đang có lượt làm.
+pub fn busy(status: &str) -> AppError {
+    let why = if status == "replied" { "Ping này đã được trả lời." } else { "Ping này đang được làm." };
+    AppError::Conflict(why.into())
+}
+
+pub fn status(c: &Connection, msg_id: &str) -> Result<String, AppError> {
+    c.query_row("SELECT ping_status FROM team_peer_pings WHERE msg_id = ?1", [msg_id], |r| r.get(0)).map_err(err)
+}
+
 /// Giữ chỗ nguyên tử: chỉ ping chưa làm mới chuyển sang `working`.
 pub fn take(c: &Connection, msg_id: &str) -> Result<PeerPing, AppError> {
     let sql = format!("SELECT {COLS} FROM team_peer_pings p WHERE msg_id = ?1 AND {JOINED}");
@@ -52,7 +62,7 @@ pub fn take(c: &Connection, msg_id: &str) -> Result<PeerPing, AppError> {
         .ok_or_else(|| AppError::NotFound("Không tìm thấy ping này.".into()))?;
     let sql = "UPDATE team_peer_pings SET ping_status = 'working' WHERE msg_id = ?1 AND ping_status IN ('sent','acked')";
     if c.execute(sql, [msg_id]).map_err(err)? == 0 {
-        return Err(AppError::Conflict("Ping này đang được làm hoặc đã trả lời.".into()));
+        return Err(busy(&ping.ping_status));
     }
     Ok(ping)
 }
@@ -71,11 +81,36 @@ pub fn mark_replied(c: &Connection, host_url: &str, room_id: &str, msg_id: &str)
 }
 
 /// Khởi động lại máy: lượt đang làm đã mất, cho bấm chạy lại (cả ping của Host).
-pub fn reset_working(c: &Connection) -> Result<(), AppError> {
+/// Trả `(phòng đã tham gia, tin)` của các ping còn phải mở lại trên Host ở xa.
+pub fn reset_working(c: &Connection) -> Result<Vec<(String, String)>, AppError> {
+    let sql = "SELECT joined_room_id, msg_id FROM team_peer_pings WHERE ping_status = 'working'";
+    let stale = list(c, sql, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
     c.execute_batch(
         "UPDATE team_peer_pings SET ping_status = 'acked' WHERE ping_status = 'working';
          UPDATE team_messages SET ping_status = 'acked' WHERE ping_status = 'working'
            AND target_member_id IN (SELECT id FROM team_members WHERE role = 'host');",
     )
-    .map_err(err)
+    .map_err(err)?;
+    Ok(stale)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn restart_returns_pings_to_reopen_and_replied_is_its_own_conflict() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE team_peer_pings (msg_id TEXT PRIMARY KEY, joined_room_id TEXT, ping_status TEXT);
+             CREATE TABLE team_messages (ping_status TEXT, target_member_id TEXT);
+             CREATE TABLE team_members (id TEXT, role TEXT);
+             INSERT INTO team_peer_pings VALUES ('m1','jr_1','working'), ('m2','jr_1','replied');",
+        )
+        .unwrap();
+        assert_eq!(reset_working(&c).unwrap(), vec![("jr_1".to_string(), "m1".to_string())]);
+        assert_eq!((status(&c, "m1").unwrap(), status(&c, "m2").unwrap()), ("acked".into(), "replied".into()));
+        assert!(busy("replied").to_string().contains("đã được trả lời"));
+        assert!(busy("working").to_string().contains("đang được làm"));
+    }
 }

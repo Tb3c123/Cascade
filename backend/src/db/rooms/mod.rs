@@ -3,10 +3,9 @@ pub mod joined;
 pub mod members;
 pub mod messages;
 mod models;
-pub mod tasks;
 pub mod work;
 
-pub use models::{Channel, JoinedRoom, Member, Message, Room, Task};
+pub use models::{Channel, JoinedRoom, Member, Message, Room};
 
 use crate::error::AppError;
 use rusqlite::{params, Connection, OptionalExtension, Row};

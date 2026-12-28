@@ -43,8 +43,8 @@ pub async fn deliver(url: &str, token: &str, body: Value) -> bool {
     false
 }
 
-pub async fn report(base: &str, token: &str, body: Value) {
-    deliver(&format!("{base}/finish"), token, body).await;
+pub async fn report(base: &str, token: &str, body: Value) -> bool {
+    deliver(&format!("{base}/finish"), token, body).await
 }
 
 async fn heartbeat(st: &AppState, link: &Link, p: &Progress) {
@@ -89,7 +89,7 @@ pub async fn drive(st: AppState, link: Link) -> Done {
     let error = if status == "failed" { sanitize_html(p.error()) } else { String::new() };
     let summary = sanitize_html(content.split("[CASCADE_").next().unwrap_or("").trim());
     let (now_branch, now_head) = head(&cwd).await;
-    let done = Done {
+    let mut done = Done {
         completed: status == "completed",
         summary: if error.is_empty() { summary.clone() } else { error.clone() },
         branch: if now_branch.is_empty() { link.run.branch.clone() } else { now_branch },
@@ -100,10 +100,14 @@ pub async fn drive(st: AppState, link: Link) -> Done {
             tracing::warn!("Không đọc được báo cáo: {e}");
             None
         }).unzip();
-        report(&link.base, &link.token, json!({
+        let accepted = report(&link.base, &link.token, json!({
             "status": status, "summary": summary, "branch": done.branch, "error": error,
             "artifact_title": title, "artifact_html": html,
         })).await;
+        if !accepted {
+            done.completed = false;
+            done.summary = "Máy chủ không nhận kết quả của lượt này (có thể đã hết hạn kết nối).".into();
+        }
     }
     done
 }

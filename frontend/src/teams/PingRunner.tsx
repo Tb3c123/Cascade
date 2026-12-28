@@ -1,20 +1,20 @@
 import { useState } from "react";
-import { type RunChoice, runHostPing, runPeerPing } from "../api/roomV2";
+import { type GitTargetInput, type RunChoice, runHostPing, runPeerPing } from "../api/roomV2";
 import type { PingStatus } from "../api/rooms";
 import type { WorkspaceInfo } from "../api/types";
 import { RunPicker } from "./RunPicker";
 import type { RoomEntry } from "./TeamsView";
 import { useAction } from "./useAction";
 
-interface Props { room: RoomEntry; messageId: string; status?: PingStatus; workspaces: WorkspaceInfo[]; workspaceId?: string | null; onOpenThread: (id: string) => void }
+interface Props { room: RoomEntry; messageId: string; body: string; git: GitTargetInput; status?: PingStatus; workspaces: WorkspaceInfo[]; workspaceId?: string | null; onOpenThread: (id: string) => void }
 
 /** "Để máy này tự làm": chạy tin ping bằng CLI cục bộ rồi mở phiên chạy. */
-export function PingRunner({ room, messageId, status, workspaces, workspaceId, onOpenThread }: Props) {
+export function PingRunner({ room, messageId, body, git, status, workspaces, workspaceId, onOpenThread }: Props) {
   const [open, setOpen] = useState(false);
   const [threadId, setThreadId] = useState("");
   const { busy, error, run } = useAction();
   const start = (choice: RunChoice) => void run(async () => {
-    const res = await (room.joinedId ? runPeerPing(messageId, choice) : runHostPing(room.roomId, messageId, choice));
+    const res = await (room.joinedId ? runPeerPing(messageId, choice, { body, git }) : runHostPing(room.roomId, messageId, choice));
     setThreadId(res.thread_id);
     setOpen(false);
   });

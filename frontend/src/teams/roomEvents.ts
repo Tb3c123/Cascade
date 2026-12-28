@@ -14,8 +14,6 @@ export function applyRoomEvent(snap: RoomSnapshot, ev: RoomWsEvent): RoomSnapsho
       return { ...snap, channels: upsert(snap.channels, ev.channel) };
     case "message_created":
       return snap.messages.some((m) => m.id === ev.message.id) ? snap : { ...snap, messages: [...snap.messages, ev.message] };
-    case "task_upserted":
-      return { ...snap, tasks: upsert(snap.tasks, ev.task) };
     case "issue_upserted":
       return { ...snap, issues: upsert(snap.issues ?? [], ev.issue) };
     case "run_updated":

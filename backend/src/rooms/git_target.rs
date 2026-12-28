@@ -1,4 +1,6 @@
 //! Git Target của phòng: làm sạch dữ liệu (cả hai phía đều không tin nhau) và chỉ dẫn chèn vào prompt.
+use crate::db::rooms::work::peer::content_hash_v2;
+use crate::db::rooms::Room;
 use crate::error::AppError;
 use crate::state::AppState;
 use crate::worktree::git;
@@ -11,6 +13,37 @@ pub struct GitTarget {
     pub git_repo_url: String,
     pub git_base_branch: String,
     pub git_push_mode: String,
+}
+
+impl GitTarget {
+    pub fn of(room: &Room) -> Self {
+        Self {
+            git_repo_url: room.git_repo_url.clone(), git_base_branch: room.git_base_branch.clone(),
+            git_push_mode: room.git_push_mode.clone(),
+        }
+    }
+
+    /// `content_hash` v2 của một Issue (`issue`) hoặc `@ping` (`ping`) kèm Git Target này.
+    pub fn content_hash(&self, kind: &str, room_id: &str, id: &str, title: &str, body: &str) -> String {
+        // `project_id` để trống tới khi phòng có nhiều dự án.
+        content_hash_v2(kind, room_id, id, title, body, "", &self.git_repo_url, &self.git_base_branch, &self.git_push_mode)
+    }
+}
+
+/// Phần giao diện đã hiển thị cho người dùng. Máy này tự băm, không nhận hash từ trình duyệt.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Seen {
+    pub title: String,
+    #[serde(alias = "description")]
+    pub body: String,
+    pub git: GitTarget,
+}
+
+impl Seen {
+    pub fn content_hash(&self, kind: &str, room_id: &str, id: &str) -> String {
+        self.git.content_hash(kind, room_id, id, &self.title, &self.body)
+    }
 }
 
 /// Chỉ nhận URL từ xa; bỏ `user:token@` của http(s) để không lộ bí mật cho thành viên.

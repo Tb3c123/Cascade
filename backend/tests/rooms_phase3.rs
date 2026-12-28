@@ -1,4 +1,4 @@
-//! Pha 3: auto-claim chỉ Plan/Edit và có trần, lịch tạo Issue, `@mention` không tạo vòng lặp.
+//! Pha 3: đã ngừng auto-claim, lịch chỉ tạo Issue, `@mention` không tạo vòng lặp.
 #[allow(dead_code)]
 mod common;
 
@@ -48,7 +48,7 @@ async fn issue(r: &Router, m: &Room, title: &str) -> String {
 }
 
 #[tokio::test]
-async fn auto_claim_is_plan_or_edit_only_and_capped() {
+async fn saved_auto_claim_no_longer_runs_anything() {
     std::env::set_var("CASCADE_ALLOW_HTTP_PEER", "1");
     let (hub, app) = (new_test_app(), new_test_app());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -63,15 +63,10 @@ async fn auto_claim_is_plan_or_edit_only_and_capped() {
     let join = json!({ "host_url": host_url, "room_id": m.id, "room_name": "Wedding", "member_id": m.joined["member_id"],
         "peer_token": m.joined["peer_token"], "display_name": "Minh", "device_label": "Mac" });
     let (_, joined) = call(&r, "POST", "/api/rooms/joined", &me, join).await;
+    // Cấu hình cũ còn bật `auto_claim` thì vòng kéo vẫn không được tự nhận.
     let cfg = format!("/api/rooms/peer/agents/{}/{}", joined["id"].as_str().unwrap(), m.agent);
-    for mode in ["auto", "turbo"] {
-        let (code, out) = call(&r, "PUT", &cfg, &me, json!({ "auto_claim": true, "execution_mode": mode })).await;
-        assert_eq!(code, StatusCode::BAD_REQUEST, "{out}");
-        assert!(out["error"]["message"].as_str().unwrap().contains("Plan hoặc Edit"), "{out}");
-    }
-    let ok = json!({ "auto_claim": true, "execution_mode": "plan", "workspace_id": "cascade", "daily_limit": 0 });
-    let (code, out) = call(&r, "PUT", &cfg, &me, ok).await;
-    assert_eq!((code, out["daily_limit"].as_i64()), (StatusCode::OK, Some(1)), "{out}");
+    let on = json!({ "auto_claim": true, "execution_mode": "plan", "workspace_id": "cascade" });
+    assert_eq!(call(&r, "PUT", &cfg, &me, on).await.0, StatusCode::OK);
 
     if std::process::Command::new("python3").arg("-V").output().is_err() {
         return eprintln!("BỎ QUA phần kéo hàng đợi: máy không có python3 nên không gọi được Host.");
@@ -81,18 +76,14 @@ async fn auto_claim_is_plan_or_edit_only_and_capped() {
         call(&hub.router, "POST", &format!("{url}/runs"), &m.host, json!({ "agent_id": m.agent })).await;
     }
     poll_once(&st).await.unwrap();
-    poll_once(&st).await.unwrap();
-    let agent = m.agent.clone();
-    let used: i64 = app.db.run(move |c| {
-        Ok(c.query_row("SELECT COUNT(*) FROM team_local_runs WHERE agent_id = ?1", [agent], |r| r.get(0)).unwrap())
-    }).await.unwrap();
-    assert_eq!(used, 1, "trần 1 lượt/ngày");
+    let used: i64 = app.db.run(|c| Ok(c.query_row("SELECT COUNT(*) FROM team_local_runs", [], |r| r.get(0)).unwrap())).await.unwrap();
+    assert_eq!(used, 0);
     let inbox = call(&r, "GET", "/api/rooms/peer/inbox", &me, json!({})).await.1;
-    assert_eq!(inbox["items"].as_array().unwrap().len(), 1, "lượt còn lại chờ duyệt tay: {inbox}");
+    assert_eq!(inbox["items"].as_array().unwrap().len(), 2, "mọi lượt chờ duyệt tay: {inbox}");
 }
 
 #[tokio::test]
-async fn room_schedule_creates_issue_and_queued_run() {
+async fn room_schedule_creates_issue_and_never_runs_an_agent() {
     let app = new_test_app();
     let st = AppState::new(app.config.clone(), app.db.clone());
     let r = build_router(st.clone());
@@ -105,7 +96,7 @@ async fn room_schedule_creates_issue_and_queued_run() {
     let all = call(&r, "GET", &format!("{}/issues", m.base), &m.host, json!({})).await.1;
     let found = &all["issues"][0];
     assert_eq!((found["title"].as_str(), found["description"].as_str(), found["created_by"].as_str()), (Some("Rà SEO"), Some("Kiểm tra thẻ meta"), Some("Lịch chạy")), "{all}");
-    assert_eq!((all["runs"][0]["status"].as_str(), all["runs"][0]["agent_id"].as_str()), (Some("queued"), Some(m.agent.as_str())), "{all}");
+    assert!(all["runs"].as_array().unwrap().is_empty() && found["assignee_agent_id"] == "", "{all}");
     let history = call(&r, "GET", &format!("/api/schedules/{id}/runs"), &m.host, json!({})).await.1;
     assert_eq!(history["items"][0]["status"], "completed", "{history}");
     assert_eq!(history["items"][0]["summary"], format!("Đã tạo Issue {}", found["code"].as_str().unwrap()));

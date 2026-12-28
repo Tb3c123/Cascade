@@ -27,7 +27,9 @@ pub(crate) async fn dispatch(st: &AppState, room_id: &str, issue_id: &str, agent
             let local = agents::local(c, &agent_id)?;
             let comments = rooms::messages::comments(c, &rid, &iid)?;
             let host = members::find_host(c, &rid)?.ok_or_else(|| AppError::NotFound("Không tìm thấy phòng.".into()))?;
-            Ok((launch::Job { room: rooms::get_room(c, &rid)?, issue, agent, local, comments, note: extra }, host.id))
+            let external = issue.external_content || comments.iter().any(|m| m.member_id != host.id);
+            let room = rooms::get_room(c, &rid)?;
+            Ok((launch::Job { room, issue, agent, local, comments, note: extra, external }, host.id))
         })
         .await?;
     let now = unix_now();

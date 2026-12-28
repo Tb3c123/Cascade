@@ -63,19 +63,6 @@ pub struct Message {
     pub commit_sha: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
-pub struct Task {
-    pub id: String,
-    pub room_id: String,
-    pub title: String,
-    pub assignee: String,
-    pub status: String,
-    pub branch: String,
-    pub report_url: String,
-    pub created_at: i64,
-    pub updated_at: i64,
-}
-
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct JoinedRoom {
     #[serde(default)]

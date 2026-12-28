@@ -27,9 +27,7 @@ pub async fn list(State(st): State<AppState>, Peer(me): Peer, Query(q): Query<Li
         .db
         .run(move |c| {
             let room = rooms::get_room(c, &me.room_id)?;
-            let git = GitTarget {
-                git_repo_url: room.git_repo_url, git_base_branch: room.git_base_branch, git_push_mode: room.git_push_mode,
-            };
+            let git = GitTarget::of(&room);
             Ok(json!({
                 "messages": messages::after(c, &me.room_id, after, limit)?,
                 "latest_seq": messages::latest_seq(c, &me.room_id)?,

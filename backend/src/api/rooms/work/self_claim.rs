@@ -14,15 +14,17 @@ use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
+use serde::Deserialize;
 use serde_json::{json, Value};
 
 const PROMPT_COMMENTS: usize = 20;
 
-fn target(room: &Room) -> GitTarget {
-    GitTarget {
-        git_repo_url: room.git_repo_url.clone(), git_base_branch: room.git_base_branch.clone(),
-        git_push_mode: room.git_push_mode.clone(),
-    }
+#[derive(Deserialize)]
+pub struct ClaimReq {
+    #[serde(default, alias = "content_hash")]
+    expected_hash: Option<String>,
+    #[serde(flatten)]
+    opts: RunOpts,
 }
 
 fn prompt(issue: &Issue, comments: &[Message], git: &str) -> String {
@@ -61,10 +63,12 @@ async fn launch(st: &AppState, me: Member, run: &mut Run, issue: &Issue, room: &
     let (cli, mode) = opts.check(st, "auto").await?;
     let (rid, iid) = (run.room_id.clone(), run.issue_id.clone());
     let comments = st.db.run(move |c| rooms::messages::comments(c, &rid, &iid)).await?;
-    let git = directive(&target(room), &issue.code, &local_origin(st, opts.workspace_id.as_deref()).await);
+    // Chữ do máy khác viết (Issue hoặc bình luận) thì lượt không được cầm token và thư mục `shared`.
+    let remote = issue.external_content || comments.iter().any(|m| m.member_id != me.id);
+    let git = directive(&GitTarget::of(room), &issue.code, &local_origin(st, opts.workspace_id.as_deref()).await);
     let text = prompt(issue, &comments, &git);
     let title = format!("[{}] {}", issue.code, issue.title);
-    let thread = job::open(st, Task { title, workspace_id: opts.workspace_id, cli, mode, remote: false }).await?;
+    let thread = job::open(st, Task { title, workspace_id: opts.workspace_id, cli, mode, remote, ..Task::default() }).await?;
     run.thread_id = thread.id.clone();
     run.branch = thread.worktree_branch.clone().unwrap_or_default();
     let row = run.clone();
@@ -78,8 +82,9 @@ pub async fn create(
     State(st): State<AppState>,
     Peer(me): Peer,
     Path((room_id, issue_id)): Path<(String, String)>,
-    Input(mut opts): Input<RunOpts>,
+    Input(req): Input<ClaimReq>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
+    let ClaimReq { expected_hash, mut opts } = req;
     let host = me.role == "host";
     let rid = room_id.clone();
     let room = st.db.run(move |c| rooms::get_room(c, &rid)).await?;
@@ -94,7 +99,8 @@ pub async fn create(
         ..Run::default()
     };
     let (who, row) = (me.clone(), run.clone());
-    let issue = st.db.run(move |c| claim::self_claim(c, &who, &row)).await?;
+    // Dùng phòng đọc trong transaction để Git trong lời giao việc đúng bản vừa so hash.
+    let (issue, room) = st.db.run(move |c| claim::self_claim(c, &who, &row, expected_hash.as_deref())).await?;
     let mut thread_id = String::new();
     if host {
         match launch(&st, me, &mut run, &issue, &room, opts).await {
@@ -109,5 +115,5 @@ pub async fn create(
     }
     publish_issue(&st, &issue);
     publish_run(&st, &run);
-    Ok((StatusCode::CREATED, Json(json!({ "issue": issue, "run": run, "thread_id": thread_id, "git": target(&room) }))))
+    Ok((StatusCode::CREATED, Json(json!({ "issue": issue, "run": run, "thread_id": thread_id, "git": GitTarget::of(&room) }))))
 }

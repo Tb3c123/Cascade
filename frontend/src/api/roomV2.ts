@@ -5,6 +5,7 @@ import { type PushMode, type RoomMessage, type RoomTarget, type TeamRoom, peer }
 import type { CliPref, ExecutionMode } from "./types";
 
 export interface GitTargetInput { git_repo_url: string; git_base_branch: string; git_push_mode: PushMode }
+export interface SeenInput { title?: string; body: string; git: GitTargetInput }
 export type RunMode = Extract<ExecutionMode, "plan" | "edit" | "auto">;
 /** Cách máy nhận chạy việc; `cli: "auto"` để Orchestrator cục bộ tự chọn theo quota. */
 export interface RunChoice { workspace_id: string; cli: CliPref; execution_mode: RunMode }
@@ -22,8 +23,9 @@ export const setPingStatus = (t: RoomTarget, mid: string, ping_status: "acked" |
 // Các lệnh chạy luôn gọi máy này: CLI và quota là của máy đang mở giao diện.
 export const runHostPing = (roomId: string, mid: string, c: RunChoice) =>
   post<StartedRun>(`/api/rooms/${id(roomId)}/messages/${id(mid)}/run`, local(c));
-export const runPeerPing = (mid: string, c: RunChoice) => post<StartedRun>(`/api/rooms/peer/pings/${id(mid)}/run`, local(c));
+export const runPeerPing = (mid: string, c: RunChoice, seen?: SeenInput) =>
+  post<StartedRun>(`/api/rooms/peer/pings/${id(mid)}/run`, { ...local(c), seen });
 export const hostSelfClaim = (roomId: string, iid: string, c: RunChoice) =>
   post<ClaimResult>(`/api/rooms/${id(roomId)}/issues/${id(iid)}/self-claim`, local(c));
-export const peerSelfClaim = (joined_room_id: string, issue_id: string, c: RunChoice) =>
-  post<ClaimResult>("/api/rooms/peer/self-claim", { joined_room_id, issue_id, ...local(c) });
+export const peerSelfClaim = (joined_room_id: string, issue_id: string, c: RunChoice, seen?: SeenInput) =>
+  post<ClaimResult>("/api/rooms/peer/self-claim", { joined_room_id, issue_id, ...local(c), seen });

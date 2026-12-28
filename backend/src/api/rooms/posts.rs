@@ -19,8 +19,6 @@ pub struct ChannelReq {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub struct MessageReq {
-    /// Rỗng thì vào kênh đầu tiên của phòng.
-    pub channel_id: String,
     pub body: String,
     pub report_url: Option<String>,
     pub branch: Option<String>,
@@ -52,7 +50,6 @@ pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<M
     let mut message = Message {
         id: new_id("msg")?,
         room_id: me.room_id,
-        channel_id: req.channel_id,
         member_id: me.id,
         sender_name: me.display_name,
         device_label: me.device_label,
@@ -75,9 +72,8 @@ pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<M
             {
                 return Err(AppError::BadRequest("Máy được ping không còn trong phòng.".into()));
             }
-            if message.channel_id.is_empty() {
-                message.channel_id = rooms::list_channels(c, &message.room_id)?.first().map(|ch| ch.id.clone()).unwrap_or_default();
-            }
+            // Một kênh chung: `channel_id` máy gửi lên (giao diện 0.28) được bỏ qua.
+            message.channel_id = rooms::list_channels(c, &message.room_id)?.first().map(|ch| ch.id.clone()).unwrap_or_default();
             messages::insert(c, &mut message)?;
             let answered = !message.reply_to_id.is_empty()
                 && messages::set_ping_status(c, &message.room_id, &message.reply_to_id, "replied")?;

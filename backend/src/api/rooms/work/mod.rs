@@ -15,17 +15,14 @@ mod views;
 pub(crate) mod watch;
 
 use super::cors::shared;
-use crate::db::rooms::tasks;
 use crate::db::rooms::work::{runs::Run, Issue};
 use crate::state::AppState;
 use axum::routing::{get, patch, post};
 use axum::Router;
 use serde_json::json;
 
-/// Phát cả sự kiện việc kiểu cũ để máy chạy 0.24.x vẫn cập nhật trực tiếp.
 pub(crate) fn publish_issue(st: &AppState, issue: &Issue) {
     st.rooms.publish(&issue.room_id, json!({ "type": "issue_upserted", "issue": issue }));
-    st.rooms.publish(&issue.room_id, json!({ "type": "task_upserted", "task": tasks::of_issue(issue) }));
 }
 
 pub(crate) fn publish_run(st: &AppState, run: &Run) {

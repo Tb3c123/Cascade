@@ -27,7 +27,7 @@ test("parseRoomUrl từ chối URL sai", () => {
   }
 });
 
-const empty = { room: {}, channels: [], members: [], online_member_ids: [], messages: [], tasks: [] };
+const empty = { room: {}, channels: [], members: [], online_member_ids: [], messages: [] };
 
 test("applyRoomEvent: presence và chống trùng tin nhắn, kênh", () => {
   const on = applyRoomEvent(empty, { type: "presence", online_member_ids: ["a", "b"] });
@@ -38,12 +38,6 @@ test("applyRoomEvent: presence và chống trùng tin nhắn, kênh", () => {
   const ch = { type: "channel_created", channel: { id: "c1", name: "UI" } };
   assert.equal(applyRoomEvent(applyRoomEvent(once, ch), ch).channels.length, 1);
   assert.equal(empty.messages.length, 0);
-});
-
-test("applyRoomEvent: task_upserted thêm rồi thay theo ID", () => {
-  const task = (status) => ({ type: "task_upserted", task: { id: "t1", status } });
-  const next = applyRoomEvent(applyRoomEvent(empty, task("todo")), task("done"));
-  assert.deepEqual(next.tasks, [{ id: "t1", status: "done" }]);
 });
 
 test("safeLink chỉ cho http(s), đường dẫn tương đối theo máy Host", () => {

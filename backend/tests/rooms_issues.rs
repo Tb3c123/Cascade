@@ -1,4 +1,4 @@
-//! Issue Workspace: mã Issue, bình luận, Agent, Inbox, báo cáo, thu hồi Member, tương thích 0.24.x.
+//! Issue Workspace: mã Issue, bình luận, Agent, Inbox, báo cáo, thu hồi Member, di trú việc 0.24.x.
 #[allow(dead_code)]
 mod common;
 
@@ -82,11 +82,6 @@ async fn issue_workspace_flow() {
     let snap_url = format!("{base}/snapshot");
     let full = call(r, "GET", &snap_url, &host, json!({})).await.1;
     assert!(full["messages"].as_array().unwrap().is_empty(), "bình luận không lẫn vào kênh");
-    assert_eq!((full["tasks"][0]["status"].as_str(), full["tasks"].as_array().unwrap().len()), (Some("doing"), 2));
-    // Sửa tiêu đề bằng API cũ không được làm mất trạng thái `in_review`.
-    call(r, "PATCH", &format!("{base}/tasks/{iid}"), &member, json!({ "title": "Form mới", "status": "doing" })).await;
-    let now = call(r, "GET", &issues, &host, json!({})).await.1;
-    assert_eq!((now["issues"][0]["title"].as_str(), now["issues"][0]["status"].as_str()), (Some("Form mới"), Some("in_review")));
 
     let kick = format!("{base}/members/{}", joined["member_id"].as_str().unwrap());
     assert_eq!(call(r, "DELETE", &kick, &member, json!({})).await.0, StatusCode::FORBIDDEN);

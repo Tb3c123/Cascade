@@ -20,6 +20,7 @@ export function IssueDetail({ room, snap, issue, live, selfId, workspaces, works
   const save = (req: IssueInput) => void run(async () => apply({ type: "issue_upserted", issue: await roomApi.updateIssue(room, issue.id, req) }));
   const artId = artifactId(issue, snap.runs ?? []);
   const active = runsOf(snap.runs ?? [], issue.id).some((r) => r.status === "queued" || r.status === "running");
+  const git = { git_repo_url: snap.room.git_repo_url ?? "", git_base_branch: snap.room.git_base_branch ?? "", git_push_mode: snap.room.git_push_mode ?? "branch" };
   return (
     <div className="tm-fill">
       <div className="tm-top tm-wrap">
@@ -34,7 +35,7 @@ export function IssueDetail({ room, snap, issue, live, selfId, workspaces, works
         <p className="tm-desc">{issue.description || "Chưa có mô tả."}</p>
         <IssueProps issue={issue} snap={snap} busy={busy} save={save} />
         {error && <p role="alert" className="tm-error">{error}</p>}
-        <SelfClaim room={room} issue={issue} active={active} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onOpenThread={onOpenThread} />
+        <SelfClaim room={room} issue={issue} git={git} active={active} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onOpenThread={onOpenThread} />
         <IssueRuns room={room} snap={snap} issue={issue} apply={apply} onOpenThread={onOpenThread} />
         <IssueComments room={room} issueId={issue.id} code={issue.code} comments={snap.comments?.[issue.id] ?? []} snap={snap} selfId={selfId} live={live} workspaceId={workspaceId} apply={apply} />
       </div>

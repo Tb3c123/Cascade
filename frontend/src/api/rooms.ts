@@ -13,16 +13,12 @@ export interface RoomChannelItem { id: string; room_id: string; name: string; cr
 export interface RoomMember { id: string; room_id: string; display_name: string; device_label: string; role: "host" | "member"; joined_at: number; last_seen_at: number }
 // biome-ignore format: compact
 export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string }
-export type TaskStatus = "todo" | "doing" | "done";
 // biome-ignore format: compact
-export interface RoomTask { id: string; room_id: string; title: string; assignee: string; status: TaskStatus; branch: string; report_url: string; created_at: number; updated_at: number }
-// biome-ignore format: compact
-export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; tasks: RoomTask[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]> }
+export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]> }
 export type RoomWsEvent =
   | { type: "presence"; online_member_ids: string[] }
   | { type: "channel_created"; channel: RoomChannelItem }
   | { type: "message_created"; message: RoomMessage }
-  | { type: "task_upserted"; task: RoomTask }
   | { type: "issue_upserted"; issue: TeamIssue }
   | { type: "comment_created"; issue_id: string; comment: RoomMessage }
   | { type: "run_updated"; run: TeamIssueRun }

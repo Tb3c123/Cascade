@@ -1,19 +1,17 @@
 //! Máy Member tự nhận một Issue đang mở (không cần Agent) rồi chạy tại chỗ.
-use super::job::{self, RunOpts, Started, Task};
+use super::job::{self, Record, RunOpts, Started, Task};
 use super::poller::{safe_id, url};
 use super::watch::{self, Link};
 use super::{http, room_of};
 use crate::api::rooms::input::Input;
 use crate::auth::middleware::AuthSession;
-use crate::auth::unix_now;
-use crate::db::rooms::{err, JoinedRoom};
+use crate::db::rooms::JoinedRoom;
 use crate::error::AppError;
-use crate::rooms::git_target::{directive, local_origin, GitTarget};
+use crate::rooms::git_target::{directive, local_origin, GitTarget, Seen};
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
-use rusqlite::params;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -21,11 +19,14 @@ use serde_json::{json, Value};
 pub struct ClaimReq {
     joined_room_id: String,
     issue_id: String,
+    /// Bản Issue + Git Target người dùng đang xem; thiếu (giao diện cũ) thì không so.
+    #[serde(default)]
+    seen: Option<Seen>,
     #[serde(flatten)]
     opts: RunOpts,
 }
 
-async fn launch(st: &AppState, claim: &Value, opts: &RunOpts, cli: String, mode: String) -> Result<Started, AppError> {
+async fn launch(st: &AppState, claim: &Value, opts: &RunOpts, cli: String, mode: String, record: Record) -> Result<Started, AppError> {
     let field = |k: &str| claim["issue"][k].as_str().unwrap_or("").to_string();
     let code = field("code");
     if !safe_id(&code) {
@@ -39,7 +40,8 @@ async fn launch(st: &AppState, claim: &Value, opts: &RunOpts, cli: String, mode:
         field("title"), field("description"), directive(&git, &code, &origin)
     );
     let title = format!("[{code}] {}", field("title"));
-    job::start(st, Task { title, workspace_id: opts.workspace_id.clone(), cli, mode, remote: true }, prompt).await
+    let task = Task { title, workspace_id: opts.workspace_id.clone(), cli, mode, remote: true, ..Task::default() };
+    job::start(st, task, record, prompt).await
 }
 
 async fn settle(st: AppState, room: JoinedRoom, base: String, code: String, run: Started) {
@@ -63,26 +65,32 @@ pub async fn create(
     if !safe_id(&req.issue_id) {
         return Err(AppError::BadRequest("Mã Issue không hợp lệ.".into()));
     }
+    let expected = req.seen.map(|s| s.content_hash("issue", &room.room_id, &req.issue_id));
     let target = url(&room, &format!("issues/{}/self-claim", req.issue_id))?;
-    let (status, claim) = http::call(&target, &room.peer_token, Some(json!({}))).await?;
+    let (status, claim) = http::call(&target, &room.peer_token, Some(json!({ "expected_hash": expected }))).await?;
     if status != 200 && status != 201 {
         return Err(http::host_error(status, &claim));
     }
     let host_run = claim["run"]["id"].as_str().filter(|r| safe_id(r))
         .ok_or_else(|| AppError::Internal("Host trả lượt chạy không hợp lệ.".into()))?.to_string();
     let base = url(&room, &format!("runs/{host_run}"))?;
-    let run = match launch(&st, &claim, &opts, cli, mode).await {
+    // Kiểm lại nội dung nhận được: Host 0.28 bỏ qua `expected_hash`.
+    let field = |k: &str| claim["issue"][k].as_str().unwrap_or("");
+    let git = GitTarget::deserialize(&claim["git"]).unwrap_or_default();
+    let got = git.content_hash("issue", &room.room_id, &req.issue_id, field("title"), field("description"));
+    if expected.is_some_and(|h| h != got) {
+        let note = json!({ "status": "cancelled", "error": "Nội dung Issue thay đổi sau khi máy nhận đã đọc." });
+        watch::report(&base, &room.peer_token, note).await;
+        return Err(AppError::Conflict("Nội dung Issue hoặc Git của phòng đã thay đổi, hãy tải lại rồi nhận việc.".into()));
+    }
+    let record = Record { key: host_run, room_ref: room.room_id.clone(), content_hash: got, agent_id: String::new() };
+    let run = match launch(&st, &claim, &opts, cli, mode, record).await {
         Ok(run) => run,
         Err(e) => {
             watch::report(&base, &room.peer_token, json!({ "status": "failed", "error": "Máy nhận không mở được lượt chạy." })).await;
             return Err(e);
         }
     };
-    let (rid, room_id, tid) = (host_run, room.room_id.clone(), run.thread_id.clone());
-    st.db.run(move |c| {
-        let sql = "INSERT OR REPLACE INTO team_local_runs (run_id, room_ref, thread_id, content_hash, approved_at) VALUES (?1,?2,?3,'',?4)";
-        c.execute(sql, params![rid, room_id, tid, unix_now()]).map_err(err)
-    }).await?;
     let out = json!({ "thread_id": run.thread_id, "run_id": run.run_id, "issue": claim["issue"], "run": claim["run"] });
     let code = claim["issue"]["code"].as_str().unwrap_or("").to_string();
     tokio::spawn(settle(st, room, base, code, run));

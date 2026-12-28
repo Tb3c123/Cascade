@@ -65,6 +65,7 @@ pub async fn create(
     Input(mut req): Input<IssueReq>,
 ) -> Result<(StatusCode, Json<Issue>), AppError> {
     let mut issue = Issue::new(new_id("is")?, me.room_id, unix_now());
+    issue.external_content = me.role != "host";
     issue.created_by = me.id;
     issue.external_ref = optional(req.external_ref.as_deref().unwrap_or(""), "Mã liên kết ngoài", 200)?;
     req.title = Some(req.title.unwrap_or_default());
@@ -94,7 +95,9 @@ pub async fn update(
         .run(move |c| {
             let mut issue = work::get(c, &me.room_id, &issue_id)?;
             let agent_before = issue.assignee_agent_id.clone();
+            let written = (issue.title.clone(), issue.description.clone());
             apply(&mut issue, req)?;
+            issue.external_content |= me.role != "host" && written != (issue.title.clone(), issue.description.clone());
             if issue.assignee_agent_id != agent_before && !issue.assignee_agent_id.is_empty() {
                 agents::get(c, &me.room_id, &issue.assignee_agent_id)?;
             }

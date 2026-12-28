@@ -2,6 +2,15 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.29.0] — 28/12/2026
+- **Cascade Teams v2 — Tinh gọn, Vá bảo mật & Ngừng luồng Agent cũ (Hướng A):**
+  - **Sửa trục bảo mật `is_remote_run` theo nguồn nội dung (`api/rooms/ping_run.rs`, `api/rooms/work/self_claim.rs`):** Host tự chạy `@ping` hoặc tự nhận Issue có nội dung/bình luận từ Member khác đều gắn `is_remote_run: true` để cắt token nội bộ và thư mục `shared`.
+  - **Nâng cấp `content_hash` v2 chống TOCTOU & tương thích Host 0.28 (`rooms/git_target.rs`, `db/rooms/work/peer.rs`, `claim.rs`, `peer_runtime/{self_claim,pings}.rs`, `api/roomV2.ts`):** SHA-256 trên mảng JSON chuẩn `["v2", kind, room_id, id, title, body, project_id, repo, base, push_mode]`, tính tại backend Peer từ dữ liệu UI đã hiển thị (`Seen`); khóa Issue + so hash trong 1 transaction; `@ping` khóa ở DB Peer và trả 409 riêng khi đã trả lời; Peer tự kiểm lại sau khi nhận từ Host 0.28.
+  - **Sửa 3 lỗi có sẵn trong `peer_runtime` & tách helper phần giữa (`job.rs`, `approve.rs`, `watch.rs`, `ping_store.rs`):** ghi `team_local_runs` trước khi gọi CLI, không bỏ qua kết quả `watch::report`, đặt lại trạng thái ping cục bộ khi Peer khởi động lại kèm khóa riêng từng lần thử (`pa_*`).
+  - **Ngừng hẳn luồng Agent cũ & Auto-claim 24h (`scheduler/room_run.rs`, xóa `peer_runtime/auto.rs`):** giữ nguyên Lịch chạy (Schedule) tạo Issue vào Room; đã kiểm DB live không còn `team_agents`/`schedules.agent_id` đang dùng; giữ DDL cũ để tương thích DB cũ.
+  - **Gỡ API legacy `/tasks` & bộ lọc đa kênh UI (xóa `api/rooms/tasks.rs`, `db/rooms/tasks.rs`, cập nhật `RoomChat.tsx`, `rooms.ts`, `roomEvents.ts`):** giữ DDL `team_tasks` và **không DROP `team_channels`** (tránh `ON DELETE CASCADE` xóa tin nhắn); giữ `channels` trong snapshot thêm 1 bản cho tương thích Peer 0.28 và hiển thị mọi tin cũ trên 1 kênh Chat chung duy nhất.
+  - **Kiểm thử:** bổ sung `backend/tests/rooms_hardening.rs` và `rooms_hardening_peer.rs`; toàn bộ 18/18 `rooms_*` tests, 67/67 Frontend tests (+ `typecheck`, `knip`, `build`), và 46/46 Python tests đều đạt.
+
 ## [0.28.2] — 25/12/2026
 - **Gia cố hệ thống sau audit thực tế của Claude (`dev-qa`):**
   - **Hủy worker con ở nhánh lỗi (`orchestrator/failover.rs`):** 3 nhánh thoát lỗi (`rate_limited`, `fatal`, `Err`) gọi `ch.cancel()` và giữ thẻ worker (ghi `cancelled`) trước khi lưu, chặn tuyệt đối worker chạy ngầm khi lượt chính lỗi.
