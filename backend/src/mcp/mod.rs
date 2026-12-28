@@ -4,17 +4,19 @@
 pub mod agy_sync;
 pub mod attach;
 pub mod custom;
+mod custom_check;
+pub mod env_enc;
 pub mod external;
 pub mod presets;
 pub mod probe;
 pub mod routes;
 pub mod stitch_key;
 pub mod store;
+pub mod toggle;
 
 use crate::auth::totp::decrypt_secret;
 use crate::config::AppConfig;
-use crate::error::AppError;
-pub use custom::{apply, Update};
+pub use toggle::{apply, update, Update};
 pub use store::{load, load_strict, modify};
 use presets::{Preset, PRESETS};
 use serde::{Deserialize, Serialize};
@@ -103,29 +105,8 @@ pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> {
         let a = resolve(cfg, p, e);
         (on(e) && available(cfg, p) && (!p.secret_required || a.secret.is_some())).then_some(a)
     }).collect();
-    out.extend(s.custom.iter().filter(|c| on(&c.entry)).map(|c| c.resolve(cfg)));
+    out.extend(s.custom.iter().filter(|c| on(&c.entry)).filter_map(|c| c.resolve(cfg).map_err(|e| tracing::warn!("{e}")).ok()));
     out
-}
-
-/// Bật/tắt, đổi CLI, đổi khóa cho preset hoặc MCP tùy chỉnh.
-pub fn update(cfg: &AppConfig, id: &str, u: Update) -> Result<(), AppError> {
-    modify(cfg, |s| {
-        if let Some(c) = s.custom.iter_mut().find(|c| c.id() == id) {
-            let takes = c.key().is_some();
-            return apply(cfg, &mut c.entry, u, takes);
-        }
-        let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
-        let mut e = entry_of(s, id);
-        apply(cfg, &mut e, u, p.secret.is_some())?;
-        if e.enabled && p.secret_required && e.secret.is_none() {
-            return Err(AppError::BadRequest(format!("{} cần khóa trước khi bật.", p.name)));
-        }
-        if e.enabled && !available(cfg, p) {
-            return Err(AppError::BadRequest(format!("{} chưa dùng được: {}.", p.name, p.needs)));
-        }
-        s.servers.insert(id.to_string(), e);
-        Ok(())
-    })
 }
 
 /// Lượt từ máy khác không được gắn MCP, nhưng agy chỉ có cấu hình MCP toàn cục và không có cờ tắt theo lượt.

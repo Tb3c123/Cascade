@@ -103,7 +103,10 @@ async fn http(a: &Active) -> Result<Vec<String>, String> {
 pub async fn test(cfg: &AppConfig, id: &str) -> Result<ProbeResult, AppError> {
     let s = load(cfg);
     let a = match s.custom.iter().find(|c| c.id() == id) {
-        Some(c) => c.resolve(cfg),
+        Some(c) => match c.resolve(cfg) {
+            Ok(a) => a,
+            Err(e) => return Ok(fail(e.to_string())),
+        },
         None => {
             let p = presets::find(id).ok_or_else(|| AppError::NotFound(format!("Không có MCP {id}.")))?;
             if !super::available(cfg, p) {

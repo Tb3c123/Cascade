@@ -1,11 +1,39 @@
 //! Gắn MCP đã bật vào một lượt chạy. claude: thêm vào tệp `--mcp-config` tạm (quyền 600, xóa khi xong);
-//! codex: `-c mcp_servers...`, khóa đi qua biến môi trường nên không nằm trong dòng lệnh. agy: xem agy_sync.
+//! codex: `-c mcp_servers...`, khóa và env đi qua biến môi trường nên không nằm trong dòng lệnh. agy: xem agy_sync.
 
 use super::{active, Active, Key};
 use crate::config::AppConfig;
 use serde_json::{json, Map, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap};
 use tokio::process::Command;
+
+const CODEX_TIMEOUT_SEC: u32 = 60;
+/// Biến MCP không được đặt đè lên tiến trình codex (không phân biệt hoa thường); `CASCADE_*` cũng bị chặn.
+const PROTECTED: [&str; 11] = ["PATH", "HOME", "USER", "SHELL", "LD_PRELOAD", "LD_LIBRARY_PATH", "CODEX_HOME",
+    "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "STITCH_API_KEY"];
+
+fn protected(name: &str) -> bool {
+    let up = name.to_ascii_uppercase();
+    up.starts_with("CASCADE_") || PROTECTED.contains(&up.as_str())
+}
+
+fn is_bearer(name: &str, prefix: &str) -> bool { name == "Authorization" && prefix == "Bearer " }
+
+/// `(biến đặt cho tiến trình codex, tên biến bị chặn)`. Khóa đè env trùng tên.
+fn codex_vars(a: &Active) -> (BTreeMap<String, String>, Vec<String>) {
+    let (mut vars, mut blocked) = (BTreeMap::new(), Vec::new());
+    for (k, v) in a.env.iter().filter(|_| !a.is_http()) {
+        if protected(k) { blocked.push(k.clone()); } else { vars.insert(k.clone(), v.clone()); }
+    }
+    if let (Some(name), Some(secret)) = (secret_env(a), a.secret.as_ref()) {
+        match a.key.as_ref() {
+            Some(Key::Env(_)) if protected(&name) => blocked.push(name),
+            Some(Key::Header { name: h, prefix }) if !is_bearer(h, prefix) => { vars.insert(name, format!("{prefix}{secret}")); }
+            _ => { vars.insert(name, secret.clone()); }
+        }
+    }
+    (vars, blocked)
+}
 
 /// Tên biến môi trường mang khóa: biến của server stdio, hoặc `CASCADE_MCP_<ID>` cho header.
 pub fn secret_env(a: &Active) -> Option<String> {
@@ -42,18 +70,22 @@ pub fn claude_servers(cfg: &AppConfig) -> Map<String, Value> {
 
 fn toml_str(s: &str) -> String { json!(s).to_string() }
 
-/// codex nhận khóa qua biến môi trường của cả tiến trình: hai server cùng tên biến sẽ đè khóa của nhau,
-/// nên server sau bị bỏ. Trả `(server dùng được, cảnh báo)`.
+/// codex nhận env và khóa qua biến môi trường của cả tiến trình: server sau dùng cùng tên biến với
+/// giá trị khác thì bị bỏ. Trả `(server dùng được, cảnh báo)`; cảnh báo không chứa giá trị.
 pub fn codex_usable(cfg: &AppConfig) -> (Vec<Active>, Vec<String>) {
-    let mut taken = HashSet::new();
+    let mut taken: HashMap<String, String> = HashMap::new();
     let (mut usable, mut warnings) = (Vec::new(), Vec::new());
     for a in active(cfg, "codex") {
-        match secret_env(&a).filter(|_| a.secret.is_some()) {
-            Some(name) if !taken.insert(name.clone()) => {
-                warnings.push(format!("codex bỏ qua MCP {}: biến khóa {name} trùng với MCP khác. Đổi tên biến để dùng cả hai.", a.name));
-            }
-            _ => usable.push(a),
+        let (vars, blocked) = codex_vars(&a);
+        if let Some((name, _)) = vars.iter().find(|(k, v)| taken.get(*k).is_some_and(|x| x != *v)) {
+            warnings.push(format!("codex bỏ qua MCP {}: biến {name} trùng với MCP khác nhưng khác giá trị. Đổi tên biến để dùng cả hai.", a.name));
+            continue;
         }
+        if !blocked.is_empty() {
+            warnings.push(format!("codex không truyền biến hệ thống {} cho MCP {}.", blocked.join(", "), a.name));
+        }
+        taken.extend(vars);
+        usable.push(a);
     }
     (usable, warnings)
 }
@@ -64,14 +96,15 @@ pub fn codex_overrides(cfg: &AppConfig, cmd: &mut Command) -> Vec<String> {
     warnings.iter().for_each(|w| tracing::warn!("{w}"));
     for a in usable {
         let key = format!("mcp_servers.{}", a.id);
+        let (vars, _) = codex_vars(&a);
+        cmd.envs(&vars);
+        out.push(format!("{key}.startup_timeout_sec={CODEX_TIMEOUT_SEC}"));
         if a.is_http() {
             out.push(format!("{key}.url={}", toml_str(&a.url)));
-            if let (Some(name), Some(secret), Some(Key::Header { name: h, prefix })) = (secret_env(&a), a.secret.as_ref(), a.key.as_ref()) {
-                if h == "Authorization" && prefix == "Bearer " {
-                    cmd.env(&name, secret);
+            if let (Some(name), Some(Key::Header { name: h, prefix })) = (secret_env(&a).filter(|n| vars.contains_key(n)), a.key.as_ref()) {
+                if is_bearer(h, prefix) {
                     out.push(format!("{key}.bearer_token_env_var={}", toml_str(&name)));
                 } else {
-                    cmd.env(&name, format!("{prefix}{secret}"));
                     out.push(format!("{key}.env_http_headers={{{}={}}}", toml_str(h), toml_str(&name)));
                 }
             }
@@ -79,14 +112,8 @@ pub fn codex_overrides(cfg: &AppConfig, cmd: &mut Command) -> Vec<String> {
         }
         out.push(format!("{key}.command={}", toml_str(&a.command)));
         out.push(format!("{key}.args={}", json!(a.args)));
-        out.push(format!("{key}.startup_timeout_sec=60"));
-        if !a.env.is_empty() {
-            let pairs: Vec<String> = a.env.iter().map(|(k, v)| format!("{k}={}", toml_str(v))).collect();
-            out.push(format!("{key}.env={{{}}}", pairs.join(",")));
-        }
-        if let (Some(name), Some(secret)) = (secret_env(&a), a.secret.as_ref()) {
-            cmd.env(&name, secret);
-            out.push(format!("{key}.env_vars={}", json!([name])));
+        if !vars.is_empty() {
+            out.push(format!("{key}.env_vars={}", json!(vars.keys().collect::<Vec<_>>())));
         }
     }
     out

@@ -34,6 +34,9 @@ pub async fn serve(
     ready_port: Option<tokio::sync::oneshot::Sender<u16>>,
 ) -> Result<(), AppError> {
     let db = Db::open(&cfg.db_path)?;
+    if let Err(e) = mcp::env_enc::migrate_plaintext_envs(&cfg) {
+        tracing::error!("Không mã hóa được env trong mcp.json: {e}");
+    }
     auth::recovery::apply_reset_flag(&cfg.data_dir, &db).await;
     match db.run(cli_session_repo::fail_interrupted_runs).await {
         Ok(0) => {}
