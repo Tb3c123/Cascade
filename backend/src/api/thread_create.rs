@@ -62,7 +62,7 @@ pub async fn create_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow
     let role = req
         .agent_role
         .unwrap_or_else(|| avail_roles.first().map(|r| r.id.clone()).unwrap_or_else(|| "free".into()));
-    let cat = catalog::load_skill_catalog(&st.config)?;
+    let cat = crate::skills::selectable(&st.config)?;
     let skills = catalog::validate_skills(&req.skills.unwrap_or_default(), &cat)?;
     let now = unix_now();
     let row = ThreadRow {

@@ -8,7 +8,7 @@ const TABS: Tab[] = ["agents", "skills", "rules"];
 
 export function KitLibrary({ selectedPath, onOpen, onStats }: {
   selectedPath?: string;
-  onOpen: (path: string) => void;
+  onOpen: (path: string, customSlug?: string) => void;
   onStats?: (s: { agents: number; skills: number; rules: number }) => void;
 }) {
   const [lib, setLib] = useState<KitLibraryData | null>(null);
@@ -74,8 +74,8 @@ export function KitLibrary({ selectedPath, onOpen, onStats }: {
       {tab === "skills" && (skills.length === 0 ? <span className="kit-dim">{lib.skills.length ? t.noMatch : t.empty}</span> : (
         <div className="kit-lib-grid">
           {skills.map((s) => (
-            <button key={s.slug} type="button" {...tile(selectedPath === full(s.path))} disabled={!s.exists} title={s.exists ? s.path : t.missing} onClick={() => open(s.path)}>
-              <div className="kit-tile-top"><code>{s.slug}</code>{!s.exists && <span className="ds-pill is-warn">Thiếu</span>}</div>
+            <button key={s.slug} type="button" {...tile(selectedPath === full(s.path))} disabled={!s.exists && s.source !== "custom"} title={s.exists || s.source === "custom" ? s.path : t.missing} onClick={() => s.source === "custom" ? onOpen(s.path, s.slug) : open(s.path)}>
+              <div className="kit-tile-top"><code>{s.slug}</code><span className="ds-pill">{s.source === "custom" ? "Tùy chỉnh" : "Hệ thống"}</span>{!s.exists && s.source !== "custom" && <span className="ds-pill is-warn">Thiếu</span>}</div>
               <span className="kit-dim kit-clamp">{s.summary}</span>
             </button>
           ))}

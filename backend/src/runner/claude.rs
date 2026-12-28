@@ -2,7 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::runner::question::parse_tool_question;
-use crate::runner::{context_dirs, looks_rate_limited, CliEvent, RunSpec};
+use crate::runner::{context_dirs, looks_rate_limited, skill_dirs, CliEvent, RunSpec};
 use serde_json::Value;
 
 pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
@@ -38,7 +38,7 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     if !spec.effort.is_empty() {
         args.extend(["--effort".into(), spec.effort.clone()]);
     }
-    for dir in context_dirs(config, spec) {
+    for dir in context_dirs(config, spec).into_iter().chain(skill_dirs(config, spec)) {
         args.extend(["--add-dir".into(), dir]);
     }
     if spec.ephemeral {

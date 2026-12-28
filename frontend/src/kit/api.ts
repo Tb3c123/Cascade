@@ -20,7 +20,7 @@ export const syncKitProjects = () => apiFetch<ProjectsReport>("/api/kit/projects
 export const touched = (r: ProjectsReport) => r.projects.filter((p) => p.changed.length > 0).length;
 
 export interface KitDoc { path: string; title: string }
-export interface KitSkill { slug: string; category: string; summary: string; path: string; exists: boolean }
+export interface KitSkill { slug: string; category: string; summary: string; path: string; exists: boolean; source?: "system" | "custom" }
 export interface KitAgent { id: string; name: string; group: string; duty: string }
 export interface KitLibraryData {
   kit_dir: string; agents: KitAgent[]; agents_doc: string | null; skills: KitSkill[]; rules: KitDoc[];

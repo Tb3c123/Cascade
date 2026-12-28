@@ -3,6 +3,7 @@
 
 use crate::config::AppConfig;
 use crate::error::AppError;
+use crate::skills::{check, store};
 use crate::workspace::{catalog, roles};
 use serde::Serialize;
 use std::fs;
@@ -18,7 +19,7 @@ const USER_RULES: &str = "memory/USER.md";
 pub struct Doc { pub path: String, pub title: String }
 
 #[derive(Debug, Serialize)]
-pub struct Skill { pub slug: String, pub category: String, pub summary: String, pub path: String, pub exists: bool }
+pub struct Skill { pub slug: String, pub category: String, pub summary: String, pub path: String, pub exists: bool, pub source: &'static str }
 
 #[derive(Debug, Serialize)]
 pub struct Agent { pub id: String, pub name: String, pub group: String, pub duty: String }
@@ -55,10 +56,16 @@ pub fn rules(kit: &Path) -> Vec<Doc> {
 
 pub fn library(config: &AppConfig) -> Result<Library, AppError> {
     let kit = &config.shared_dir;
-    let skills = catalog::load_skill_catalog(config)?.into_iter().map(|s| Skill {
+    let mut skills: Vec<Skill> = catalog::load_skill_catalog(config)?.into_iter().map(|s| Skill {
         exists: kit.join(&s.path).is_file(),
-        slug: s.slug, category: s.category, summary: s.summary, path: s.path,
+        slug: s.slug, category: s.category, summary: s.summary, path: s.path, source: "system",
     }).collect();
+    // Skill tùy chỉnh nằm ngoài kit: giao diện đọc nội dung qua `/api/skills/:slug`.
+    skills.extend(store::load(config).skills.into_keys().filter_map(|slug| {
+        let summary = check::inspect(&store::read_content(config, &slug)?).description;
+        let path = format!("skills/{slug}/SKILL.md");
+        Some(Skill { slug, category: "Tùy chỉnh".into(), summary, path, exists: true, source: "custom" })
+    }));
     let agents = roles::MICRO_AGENTS.iter().map(|(id, name, group, duty)| Agent {
         id: (*id).into(), name: (*name).into(), group: (*group).into(), duty: (*duty).into(),
     }).collect();

@@ -50,6 +50,7 @@
   .set-shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .set-nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--border); overflow-x: auto; padding: 6px 8px; }
   .set-nav button { width: auto; flex: none; white-space: nowrap; }
+  .set-nav button[aria-selected="true"] { scroll-margin-inline: 8px; }
   .set-nav-dot { margin-left: 4px; }
   .set-grid-2 { grid-template-columns: 1fr; }
   .set-body { padding: 12px; }

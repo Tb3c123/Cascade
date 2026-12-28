@@ -73,3 +73,5 @@
   .kit-update-main { align-items: flex-start; flex-direction: column; gap: 6px; }
   .kit-split { min-width: 0; }
 }
+.kit-custom-content { min-height: 0; overflow: auto; padding: 14px; color: var(--text); }
+.kit-custom-content pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-code)/1.55 var(--font-mono); }

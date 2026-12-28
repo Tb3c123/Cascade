@@ -36,7 +36,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/workspaces", get(workspace_routes::list_workspaces).post(workspace_crud::create_workspace))
         .route("/api/workspaces/:id", axum::routing::patch(workspace_routes::update_workspace).delete(workspace_crud::delete_workspace))
         .route("/api/workspaces/:id/roles", get(workspace_routes::list_workspace_roles))
-        .route("/api/skills", get(workspace_routes::list_skills))
+        .merge(crate::skills::routes::routes())
         .route("/api/models", get(workspace_routes::get_models))
         .route("/api/models/refresh", post(workspace_routes::refresh_models))
         .route("/api/native-sessions", get(workspace_routes::list_native_sessions))

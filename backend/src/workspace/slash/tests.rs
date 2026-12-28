@@ -79,11 +79,20 @@ fn normalize_catalog_group_maps_known_categories() {
     assert_eq!(slash_builtins::normalize_catalog_group("Nghiên cứu Khoa học, Toán & Thuật toán"), "other");
 }
 #[test]
-fn discover_slash_items_excludes_skills_and_filters_by_cli() {
-    let cfg = AppConfig::from_env().expect("cfg");
+fn discover_slash_items_adds_only_enabled_custom_skills_per_cli() {
+    let mut cfg = AppConfig::from_env().expect("cfg");
+    cfg.data_dir = std::env::temp_dir().join(format!("cascade_slash_skills_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&cfg.data_dir);
+    fs::create_dir_all(cfg.data_dir.join("skills/mine")).unwrap();
+    fs::write(cfg.data_dir.join("skills/mine/SKILL.md"), "---\nname: mine\ndescription: Của tôi\n---\n").unwrap();
+    fs::write(cfg.data_dir.join("skills.json"), r#"{"skills":{"mine":{"clis":["claude"],"enabled":true,"updated_at":1}}}"#).unwrap();
     for cli in ["agy", "claude", "codex"] {
         let items = discover_slash_items(&cfg, None, Some(cli));
-        assert!(!items.is_empty());
-        assert!(items.iter().all(|it| it.kind != "skill" && it.source == cli));
+        assert!(items.iter().any(|it| it.kind == "command" && it.source == cli));
+        let skills: Vec<&SlashItem> = items.iter().filter(|it| it.kind == "skill").collect();
+        assert_eq!(skills.len(), usize::from(cli == "claude"), "{cli}");
+        assert!(skills.iter().all(|it| it.name == "mine" && it.description == "Của tôi"
+            && it.path.as_deref().is_some_and(|p| p.ends_with("active-skills/claude/mine/SKILL.md"))));
     }
+    let _ = fs::remove_dir_all(&cfg.data_dir);
 }

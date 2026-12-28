@@ -14,6 +14,7 @@ pub mod rooms;
 pub mod runner;
 pub mod scheduler;
 pub mod session;
+pub mod skills;
 pub mod state;
 pub mod storage;
 pub mod terminal;

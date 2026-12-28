@@ -76,7 +76,7 @@ pub fn validate_skills(selected: &[String], catalog: &[SkillEntry]) -> Result<Ve
         if slug.is_empty() {
             continue;
         }
-        if !valid_set.is_empty() && !valid_set.contains(slug) {
+        if !valid_set.contains(slug) {
             return Err(AppError::BadRequest(format!("Skill không tồn tại trong CATALOG: '{slug}'.")));
         }
         if seen.insert(slug.to_string()) {

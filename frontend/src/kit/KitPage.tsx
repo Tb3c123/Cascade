@@ -15,6 +15,7 @@ const errText = (e: unknown) => e instanceof ApiError && e.message ? e.message :
 export function KitPage() {
   const [view, setView] = useState<(typeof VIEWS)[number][0]>("library");
   const [history, setHistory] = useState<string[]>([]);
+  const [customSlug, setCustomSlug] = useState<string | undefined>();
   const [st, setSt] = useState<KitStatus | null>(null);
   const [notice, setNotice] = useState("");
   const [rev, setRev] = useState(0);
@@ -37,8 +38,8 @@ export function KitPage() {
         </div>
         {notice && <p className="st-notice ds-banner" role="status">{notice}</p>}
         <div className={history.length ? "kit-split has-file" : "kit-split"} role="tabpanel" aria-label={t.viewLibrary} hidden={view !== "library"}>
-          <KitLibrary selectedPath={history[history.length - 1]} onOpen={(path) => setHistory([path])} onStats={setLibStat} />
-          <KitReader key={rev} history={history} onHistory={setHistory} />
+          <KitLibrary selectedPath={history[history.length - 1]} onOpen={(path, slug) => { setHistory([path]); setCustomSlug(slug); }} onStats={setLibStat} />
+          <KitReader key={rev} history={history} onHistory={(next) => { setHistory(next); if (next.length < history.length) setCustomSlug(undefined); }} customSlug={customSlug} />
         </div>
         <div className="kit-scroll" role="tabpanel" aria-label={t.viewSync} hidden={view !== "sync"}>
           {st ? <KitSync st={st} rev={rev} libStat={libStat} /> : <p className="empty">{notice ? t.failed : t.loading}</p>}

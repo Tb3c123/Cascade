@@ -47,7 +47,7 @@ pub async fn patch_thread(
         validate_mode(m)?;
     }
     let cat = if req.skills.is_some() {
-        Some(catalog::load_skill_catalog(&st.config)?)
+        Some(crate::skills::selectable(&st.config)?)
     } else {
         None
     };

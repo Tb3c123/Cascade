@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 // biome-ignore format: Keep SettingsPanel within the 150-line cap.
 import { type ModelCatalog, type OrchestratorSettings, refreshModels, saveOrchestratorSettings } from "../api";
 import { type UsageBreakdown, getUsageBreakdown } from "../api/workspace";
@@ -9,6 +9,7 @@ import { type ConnDraft, ConnectionsEditor, emptyConnDraft, loadConnections, sav
 import { SettingsOverview } from "./SettingsOverview";
 import { TierMapEditor } from "./TierMapEditor";
 import { ContextGuardEditor } from "./guard/ContextGuardEditor";
+import { SkillsTab } from "../skills/SkillsTab";
 
 export interface SettingsPanelProps {
   settings: OrchestratorSettings;
@@ -16,7 +17,7 @@ export interface SettingsPanelProps {
   onSaved: (next: OrchestratorSettings) => void;
   onModelsRefreshed: (next: ModelCatalog) => void;
 }
-type Tab = "overview" | "guard" | "tiers" | "connections" | "mcp";
+type Tab = "overview" | "guard" | "tiers" | "connections" | "mcp" | "skills";
 type Status = "idle" | "saved" | "invalid" | "failed";
 
 function isValid(s: OrchestratorSettings): boolean {
@@ -35,6 +36,11 @@ export function SettingsPanel(p: SettingsPanelProps) {
   const [busy, setBusy] = useState<"save" | "refresh" | null>(null);
   const [conn, setConn] = useState<ConnDraft>(emptyConnDraft);
   const [usage, setUsage] = useState<UsageBreakdown | null>(null);
+  const tabRefs = useRef(new Map<Tab, HTMLButtonElement>());
+
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 390px)").matches) tabRefs.current.get(tab)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [tab]);
 
   useEffect(() => {
     setDraft(p.settings);
@@ -75,6 +81,7 @@ export function SettingsPanel(p: SettingsPanelProps) {
     ["tiers", vi.settings.tabTiers],
     ["connections", vi.settings.tabConnections, conn.stitchMasked && conn.kbConfigured ? "ok" : "warn"],
     ["mcp", "MCP"],
+    ["skills", "Skills & Plugin"],
   ];
   const msg = status === "idle" && dirty ? "Có thay đổi chưa lưu" : { idle: "", saved: vi.app.saved, invalid: vi.errors.invalid, failed: vi.settings.saveFailed }[status];
   const msgCls = status === "saved" ? "ok" : status === "invalid" || status === "failed" ? "err" : dirty ? "warn" : "";
@@ -83,7 +90,7 @@ export function SettingsPanel(p: SettingsPanelProps) {
     <div className="set-shell">
       <nav className="set-nav" role="tablist" aria-label={vi.settings.title}>
         {tabs.map(([id, label, dot]) => (
-          <button key={id} type="button" role="tab" aria-checked={tab === id} aria-selected={tab === id} onClick={() => setTab(id)}>
+          <button key={id} ref={(el) => { if (el) tabRefs.current.set(id, el); }} type="button" role="tab" aria-checked={tab === id} aria-selected={tab === id} onClick={() => setTab(id)}>
             <span>{label}</span>
             {dot && <span className={`set-nav-dot ${dot}`} aria-hidden="true" />}
           </button>
@@ -95,16 +102,17 @@ export function SettingsPanel(p: SettingsPanelProps) {
           {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
           {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} onApplySave={applyAndSave} />}
           {tab === "mcp" && <McpTab />}
+          {tab === "skills" && <SkillsTab />}
           {tab === "connections" && <ConnectionsEditor draft={conn} onChange={(next) => { setConn(next); setStatus("idle"); }} />}
         </div>
-        <div className="set-foot">
+        {tab !== "mcp" && tab !== "skills" && <div className="set-foot">
           <span className={`set-foot-msg ${msgCls}`} role="status">{msg}</span>
           {dirty && <button type="button" className="btn ghost" disabled={!!busy} onClick={reset}>Hoàn tác</button>}
           <button type="button" className="btn ghost" aria-busy={busy === "refresh"} disabled={!!busy} onClick={refresh} style={{ flex: "none", border: "1px solid var(--border)" }}>
             <IconRefresh />{vi.settings.refreshModels}
           </button>
           <button type="button" className="btn primary" aria-busy={busy === "save"} disabled={!!busy} onClick={save}>{vi.app.save}</button>
-        </div>
+        </div>}
       </div>
     </div>
   );

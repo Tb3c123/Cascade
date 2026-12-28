@@ -2,6 +2,19 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.37.0] — 28/12/2026
+- **Custom Skill, kích hoạt `/slug` + `INDEX.md`, kiểm tra tương thích tĩnh 3 CLI & Tab Cài đặt → Skills & Plugin (bám Stitch Design System `Cascade`):**
+  - **Backend (`skills/{mod,store,fetch,fetch_http.py,check,active,routes}.rs`, `workspace/{catalog,slash}/*`, `runner/{mod,agy,claude}.rs`, `session/header.rs`, `orchestrator/handshake.rs`, `kit/library.rs`):**
+    - Kho riêng tại `CASCADE_DATA_DIR/skills/<slug>/SKILL.md` + `skills.json` (mutex + ghi nguyên tử `0600`); kiểm slug `^[a-z0-9][a-z0-9-]{1,31}$` (từ chối trùng hệ thống/builtin/route); sửa `validate_skills` khi catalog rỗng.
+    - Nhập từ URL GitHub (`POST /api/skills/fetch`): chỉ nhận `github.com` / `raw.githubusercontent.com`, kiểm host từng redirect, giới hạn 256 KB, xem trước trước khi lưu.
+    - Kiểm tra tương thích tĩnh (`check.rs`): kiểm YAML frontmatter `name`/`description`, cảnh báo phần riêng Claude (`allowed-tools`, `$ARGUMENTS`, `context: fork`).
+    - Kích hoạt thật cho 3 CLI (`active.rs`): dựng `active-skills/<cli>/` (`INDEX.md` + bản sao skill đang bật), mở `discover_slash_items` trả skill đang bật cho `/slug`, thêm 1 dòng header trỏ `INDEX.md` (có công tắc bật/tắt), tách `skill_dirs` khỏi `context_dirs` (Codex Edit không ghi vào kho), và **cách ly hoàn toàn lượt remote (`is_remote_run`)**.
+    - Mở rộng `GET /api/kit/library` gắn nhãn `source: "system" | "custom"` và đọc custom skill an toàn theo slug (`GET /api/skills/:slug`).
+  - **Frontend (`frontend/src/skills/*`, `SettingsPanel.tsx`, `KitLibrary.tsx`, `KitPage.tsx`, `KitReader.tsx`):**
+    - Tab **Skills & Plugin** ngay cạnh **MCP** trong Cài đặt AI (bám màn hình Stitch `screens/076b373870b74f5f895f7c1db5dd279f`), ẩn nút Lưu chung ở 2 tab lưu ngay (`mcp`, `skills`), trình soạn `SKILL.md` toàn màn hình trên mobile, modal Nhập từ GitHub 2 bước, công tắc 3 CLI và badge tương thích tĩnh.
+    - Trang **Nguồn kiến thức** hiển thị chung skill *Hệ thống* & *Tùy chỉnh* và đọc trực tiếp qua API theo slug.
+  - **Kiểm thử:** Rust **248/248** + 86 targeted tests (`skills_flow`, `kit_library`, `mcp_remote`, `--lib`), Python **53/53** (`test_skill_fetch.py`), Frontend **85/85** (`typecheck`, `knip`, `build`); mọi tệp ≤ 150 dòng.
+
 ## [0.36.4] — 28/12/2026
 - **Đồng bộ `mcp-stitch` cho `agy` (`mcp/agy_sync.rs`, `api/integrations/stitch/mod.rs`, `orchestrator/context_bridge.rs`):** trước đây `context_bridge.rs` chỉ gắn `mcp-stitch` cho `claude` và `codex`, bỏ quên `agy`; đồng thời lưu Stitch API key ở tab Kết nối không gọi `agy_sync::sync`. Nay `agy_sync::sync` tự thêm/gỡ `mcp-stitch` theo khóa Stitch hiện có (chạy khi lưu khóa và trong `AGY_MCP_INIT`) để cả 3 CLI đều thiết kế trực tiếp vào Stitch.
 

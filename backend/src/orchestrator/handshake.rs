@@ -33,7 +33,7 @@ pub fn build_turn_prompt(
     let last_other = recent_msgs.iter().rev().find_map(|m| m.cli.clone());
     let mut blocks: Vec<String> = Vec::new();
     let mut handoff: Option<HandoffInfo> = None;
-    let header = header::build(thread, config);
+    let header = header::build(thread, config, target_cli);
     if target_sess.is_none_or(|s| gate::due(s, target_cli, &header)) {
         blocks.push(header);
     }

@@ -1,4 +1,4 @@
-//! Fast 0-token disk discovery of CLI commands and workspace workflows (no skills).
+//! Fast 0-token disk discovery of CLI commands, workspace workflows and enabled custom skills.
 pub mod builtins;
 use super::discovery;
 use builtins as slash_builtins;
@@ -33,6 +33,7 @@ pub fn discover_slash_items(config: &AppConfig, workspace_id: Option<&str>, cli_
         out.extend(scan_md_files(&home.join(".claude/commands"), "claude", "command"));
     }
     out.extend(slash_builtins::builtin_commands(cli_filter));
+    out.extend(crate::skills::slash_items(config, cli_filter));
     dedupe_and_sort(&mut out, cli_filter);
     out
 }

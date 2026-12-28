@@ -75,6 +75,11 @@ pub fn context_dirs(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     dirs
 }
 
+/// Skill tùy chỉnh đang bật: tách khỏi `context_dirs` để codex không đưa vào `writable_roots`.
+pub fn skill_dirs(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
+    crate::skills::active::run_dirs(config, spec)
+}
+
 pub fn build_command(config: &AppConfig, spec: &RunSpec) -> Result<(String, Vec<String>), AppError> {
     match spec.cli.as_str() {
         "agy" => Ok((config.agy_bin.clone(), agy::build_args(config, spec))),

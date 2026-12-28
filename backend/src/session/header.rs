@@ -2,6 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::db::thread_repo::ThreadRow;
+use crate::skills::{self, active, store};
 use std::path::Path;
 
 pub const START: &str = "[Cascade Context]";
@@ -20,13 +21,12 @@ pub const UI_GATE_HINT: &str = "\nCổng giao diện (khi làm UI mới/sửa gi
 pub const SCHEDULE_HINT: &str = "\nKhi người dùng yêu cầu đặt lịch định kỳ hoặc hẹn giờ, dùng MCP tool schedule_create/schedule_list/schedule_manage (timer nội bộ của CLI mất khi lượt kết thúc); tin mở đầu [Lịch chạy: …] là lịch đang chạy, cứ làm việc, không đặt lịch lại.";
 pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1 dòng rồi xuống dòng trống: 🎭 Role: <role> (<project>) | 🧩 Skills: <skills | none>.";
 
-pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
+pub fn build(thread: &ThreadRow, config: &AppConfig, cli: &str) -> String {
     let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");
-    let skills = if thread.skills.is_empty() || thread.is_remote_run {
-        "none".to_string()
-    } else {
-        thread.skills.iter().map(|s| format!("dev_skills/{s}/SKILL.md")).collect::<Vec<_>>().join(", ")
-    };
+    let custom = store::load(config);
+    let paths: Vec<String> = thread.skills.iter().filter(|_| !thread.is_remote_run)
+        .filter_map(|s| skills::resolve(config, &custom, cli, s)).collect();
+    let skills = if paths.is_empty() { "none".to_string() } else { paths.join(", ") };
     let delegate_hint = format!(
         "\nĐang chạy trong Cascade UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli để stream SubAgentCard & ThinkingBox lên UI (nếu trả DELEGATE_RUNNING job_id=..., gọi wait_delegate để chờ tiếp trong cùng lượt, không dùng schedule báo chờ). Khi cần hỏi người dùng (như /grill-me), KHÔNG dùng ask_question/AskUserQuestion nội bộ (trả rỗng ở headless); hãy gọi MCP tool cascade_ask_question (hoặc xuất [CASCADE_QUESTION]{{\"id\":\"q1\",\"questions\":[...]}}[/CASCADE_QUESTION]) rồi kết thúc lượt chờ trả lời.",
         thread.id
@@ -42,6 +42,9 @@ pub fn build(thread: &ThreadRow, config: &AppConfig) -> String {
     let rules = config.shared_dir.join("templates/DEV_TEAM_RULES.md");
     if !has_agents && !thread.is_remote_run && thread.workspace_id.is_some() && rules.is_file() {
         out.push_str(&format!("\nWorkspace này chưa có AGENTS.md; quy tắc chung: {}", rules.display()));
+    }
+    if custom.index_hint && !thread.is_remote_run && active::has_enabled(&custom, cli) {
+        out.push_str(&format!("\nSkill tùy chỉnh đang bật (lazy-load nếu cần): {}", active::index(config, cli).display()));
     }
     let dir = config.data_dir.join("workspaces").join(ws);
     for name in ["context.md", "checkpoint.md"] {

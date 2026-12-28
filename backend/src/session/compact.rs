@@ -73,7 +73,7 @@ async fn spawn(st: &AppState, t: &ThreadRow, cli: &str, native_id: &str, cfg: &O
         model: own.or(tier).unwrap_or_default(), effort: t.preferred_effort.clone(),
         execution_mode: t.execution_mode.clone(), cwd: PathBuf::from(t.workspace_path.as_deref().unwrap_or("/tmp")),
         attach_shared_dir: t.workspace_id.is_some(), native_session_id: Some(native_id.into()),
-        thread_title: t.title.clone(), prompt: format!("{}\n/compact", header::build(t, &st.config)),
+        thread_title: t.title.clone(), prompt: format!("{}\n/compact", header::build(t, &st.config, cli)),
         ephemeral: false, bwrap_ready: st.bwrap_ready, dispatch_depth: 0, internal_token: st.internal_token.clone(),
         run_id: format!("compact_{}", t.id), message_id: String::new(),
     };
