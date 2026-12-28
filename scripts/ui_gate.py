@@ -93,7 +93,7 @@ def check(version: str, skip_reason: str = "") -> int:
         print("UI gate cảnh báo (tệp .ts ngoài api/):", ", ".join(warn[:5]))
     if not block:
         return 0
-    pat = str(ROOT / ".ai" / f"REPORT-*{re.escape(version)}*.html")
+    pat = str(ROOT / ".ai" / f"REPORT-*{version}*.html")
     reports = [Path(p) for p in sorted(glob.glob(pat))]
     if not reports:
         print(f"UI gate CHẶN: có sửa UI ({len(block)} tệp) nhưng thiếu .ai/REPORT-*{version}*.html.")

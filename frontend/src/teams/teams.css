@@ -3,7 +3,7 @@
 .tm-head { display: flex; align-items: center; gap: 10px; min-height: var(--topbar-h); padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .tm-head h1 { margin: 0; font-size: var(--fs-md); white-space: nowrap; }
 .tm-end { margin-left: auto; flex: none; }
-.tm-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.tm-body { position: relative; display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
 .tm-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 12px 10px; overflow-y: auto; background: var(--surface); }
 .tm-side { border-right: 1px solid var(--border); }
 .tm-side > * { flex: none; }
@@ -31,9 +31,8 @@
 .tm-row > .btn { flex: none; }
 .modal:has(.tm-modal) { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .tm-modal .field select { height: 38px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); }
-.tm-toggle { display: none; }
-.tm-side-rooms, .tm-nav { display: flex; flex-direction: column; gap: 6px; }
-.tm-nav { order: -1; }
+.tm-current { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+.tm-current-name { margin: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 @media (max-width: 1024px) and (min-width: 769px) {
   .tm-body { grid-template-columns: 200px minmax(0, 1fr); }
@@ -42,12 +41,9 @@
   .tmv { inset: var(--rail-w) 0 0 0; }
   .tm-head .tm-muted { display: none; }
   .tm-body { display: flex; flex-direction: column; }
-  .tm-side { flex: none; max-height: 60%; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--border); }
   .tm-main { flex: 1; }
-  .tm-toggle { display: block; order: -2; }
-  .tm-nav { order: -1; flex-direction: row; overflow-x: auto; }
-  .tm-nav .tm-item { flex: 1 0 auto; text-align: center; }
-  .tm-side-rooms { display: none; }
-  .tm-side[data-open] .tm-side-rooms { display: flex; }
+  .tm-side { display: none; }
+  .tm-side[data-open] { display: flex; position: absolute; inset: 0; z-index: 10; border: 0; }
+  .tm-side .btn, .tm-side .tm-item, .tm-side input { min-height: 40px; }
   .tmv input, .tmv select, .tmv textarea { font-size: var(--fs-md); }
 }

@@ -1,5 +1,7 @@
 /* Cascade — Teams Issue Workspace: Board, danh sách, chi tiết Issue và gợi ý ping. */
 .tm-wrap { flex-wrap: wrap; justify-content: flex-start; }
+.tm-filterscroll { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.tm-filters > .btn { flex: none; }
 .tm-grow { flex: 1; min-width: 0; }
 .tm-pad { padding: 16px; }
 .tm-scroll { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
@@ -43,4 +45,9 @@
 
 @media (max-width: 768px) {
   .tm-board { grid-auto-columns: 78%; }
+  .tm-filters { padding: 2px 8px; }
+  .tm-filterscroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .tm-filterscroll > * { flex: none; }
+  .tm-filterscroll .tm-picker { max-width: 78vw; }
+  .tm-filterscroll :is(select, .btn, .tm-seg button), .tm-filters > .btn { min-height: 40px; }
 }

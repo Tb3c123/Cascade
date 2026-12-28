@@ -3,7 +3,8 @@ import type { LocalProject } from "../api/roomProjects";
 import type { WorkspaceInfo } from "../api/types";
 import { RoomChat } from "./RoomChat";
 import { RoomNodesPane } from "./RoomNodesPane";
-import { RoomSidebar, type Section } from "./RoomSidebar";
+import { RoomSidebar } from "./RoomSidebar";
+import { RoomTabs, type Section } from "./RoomTabs";
 import type { RoomEntry } from "./TeamsView";
 import { IssueBoard } from "./issues/IssueBoard";
 import { IssueDetail } from "./issues/IssueDetail";
@@ -17,11 +18,11 @@ import { useRoom } from "./useRoom";
 
 interface Props {
   room: RoomEntry; workspaces: WorkspaceInfo[]; localProjects: LocalProject[]; groupLabel: string;
-  onLocalChange: () => void; picker: ReactNode; onRemove: () => void; onOpenThread: (id: string) => void;
+  onLocalChange: () => void; picker: ReactNode; sideOpen: boolean; onRemove: () => void; onOpenThread: (id: string) => void;
 }
 
-/** Một phòng: thanh bên 3 mục và nội dung của mục đang chọn. */
-export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocalChange, picker, onRemove, onOpenThread }: Props) {
+/** Một phòng: sidebar chọn phòng, thanh 3 tab và nội dung của tab đang chọn. */
+export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocalChange, picker, sideOpen, onRemove, onOpenThread }: Props) {
   const { snap, live, error, apply } = useRoom(room);
   const [section, setSection] = useState<Section>("general");
   const [issueId, setIssueId] = useState("");
@@ -43,7 +44,6 @@ export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocal
       if (section === "issues") return <div className="tm-scroll"><PeerApprovalList room={room} workspaces={workspaces} peer={peer} onOpenThread={onOpenThread} /></div>;
       return <p role="status" className="tm-empty">{error ? "Không mở được phòng." : "Đang tải phòng…"}</p>;
     }
-    if (section === "general") return <RoomChat room={room} snap={snap} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onOpenThread={onOpenThread} />;
     if (section === "nodes") return <RoomNodesPane room={room} snap={snap} localProjects={localProjects} workspaces={workspaces} apply={apply} onLocalChange={onLocalChange} />;
     if (!snap.issues) return <p role="status" className="tm-empty">Máy Host đang chạy bản cũ, chưa có Issue. Hãy cập nhật Cascade trên máy Host.</p>;
     return issue
@@ -54,10 +54,21 @@ export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocal
   return <>
     {error && <p role="alert" className="tm-error">{error}</p>}
     <div className="tm-body">
-      <RoomSidebar room={room} picker={picker} status={status} section={section} groupLabel={groupLabel} onLocalChange={onLocalChange} onRemove={onRemove}
-        badges={{ general: pings.length, issues: inboxBadge(items, peer.pending) }}
-        onSection={(s) => { setSection(s); setIssueId(""); }} />
-      <div className="tm-main">{body()}</div>
+      <RoomSidebar room={room} picker={picker} status={status} open={sideOpen} groupLabel={groupLabel} onLocalChange={onLocalChange} onRemove={onRemove} />
+      <div className="tm-main">
+        <RoomTabs name={room.name} status={status} live={live} section={section}
+          badges={{ general: pings.length, issues: inboxBadge(items, peer.pending) }}
+          onSection={(s) => { setSection(s); setIssueId(""); }} />
+        {/* Chat luôn gắn sẵn, chỉ ẩn đi, để đổi tab không mất tin đang soạn. */}
+        {snap && (
+          <div id="tm-panel-general" role="tabpanel" aria-labelledby="tm-tab-general" className="tm-fill" hidden={section !== "general"}>
+            <RoomChat room={room} snap={snap} active={section === "general"} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onOpenThread={onOpenThread} />
+          </div>
+        )}
+        {(!snap || section !== "general") && (
+          <div id={`tm-panel-${section}`} role="tabpanel" aria-labelledby={`tm-tab-${section}`} className="tm-fill">{body()}</div>
+        )}
+      </div>
     </div>
   </>;
 }

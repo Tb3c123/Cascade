@@ -1,10 +1,11 @@
 import { roomApi } from "../api/roomIssues";
 import type { RoomMember, RoomSnapshot, RoomWsEvent } from "../api/rooms";
+import { InviteBar } from "./InviteBar";
 import { memberLabel } from "./pingModel";
 import type { RoomEntry } from "./TeamsView";
 import { useAction } from "./useAction";
 
-/** Máy Cascade đang nối vào phòng; chỉ Host được thu hồi quyền. */
+/** Máy Cascade đang nối vào phòng; chỉ Host được mời thêm và thu hồi quyền. */
 export function MemberList({ room, snap, apply }: { room: RoomEntry; snap: RoomSnapshot; apply: (ev: RoomWsEvent) => void }) {
   const { busy, error, run } = useAction();
   const online = new Set(snap.online_member_ids);
@@ -14,7 +15,10 @@ export function MemberList({ room, snap, apply }: { room: RoomEntry; snap: RoomS
   };
   return (
     <section className="tm-block" aria-label="Máy Cascade đang nối">
-      <h3 className="tm-grp">Máy Cascade đang nối ({snap.members.length})</h3>
+      <div className="tm-sechead">
+        <h3 className="tm-grp">Máy Cascade đang nối ({snap.members.length})</h3>
+        {!room.joinedId && <InviteBar room={snap.room} />}
+      </div>
       {error && <p role="alert" className="tm-error">{error}</p>}
       <ul className="tm-members">
         {snap.members.map((m) => (

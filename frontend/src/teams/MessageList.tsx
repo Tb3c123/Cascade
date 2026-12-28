@@ -3,6 +3,8 @@ import type { RoomMember, RoomMessage } from "../api/rooms";
 import { MessageItem } from "./MessageItem";
 
 interface Props {
+  /** false khi danh sách đang bị ẩn (tab khác); hiện lại thì cuộn xuống cuối. */
+  active?: boolean;
   messages: RoomMessage[]; members: RoomMember[]; base: string; empty: string;
   /** Có truyền thì mỗi tin có nút Trả lời. */
   onReply?: (m: RoomMessage) => void;
@@ -10,11 +12,11 @@ interface Props {
 }
 
 /** Danh sách tin nhắn, dùng cho kênh Chung và bình luận Issue. */
-export function MessageList({ messages, members, base, empty, onReply, actions }: Props) {
+export function MessageList({ active = true, messages, members, base, empty, onReply, actions }: Props) {
   const end = useRef<HTMLLIElement>(null);
   const lastId = messages[messages.length - 1]?.id;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: cuộn khi có tin mới.
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lastId]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cuộn khi có tin mới hoặc hiện lại.
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lastId, active]);
   const byId = new Map(messages.map((m) => [m.id, m]));
   return (
     <ul className="tm-msgs" aria-live="polite">

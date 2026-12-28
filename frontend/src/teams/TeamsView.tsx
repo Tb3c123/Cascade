@@ -11,6 +11,7 @@ import "./teams.css";
 import "./teamsChat.css";
 import "./teamsIssues.css";
 import "./teamsPing.css";
+import "./teamsTabs.css";
 
 export interface RoomEntry extends RoomTarget { key: string; name: string; joinedId?: string; memberId?: string; localWorkspaceId?: string | null }
 
@@ -31,6 +32,7 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
   const [preset, setPreset] = useState<RoomRequest | null>(null);
   const handled = useRef(0);
   const [error, setError] = useState("");
+  const [sideOpen, setSideOpen] = useState(false);
   const closeModal = useCallback(() => setModal(null), []);
 
   const reload = useCallback(async (select?: string) => {
@@ -39,7 +41,7 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
       setRooms([...data.hosted.map(hosted), ...data.joined.map(joined)]);
       setGroups(data.groups ?? []);
       setLocalProjects(data.local_projects ?? []);
-      if (select) setSelected(select);
+      if (select) { setSelected(select); setSideOpen(false); }
       setError("");
     } catch (e) {
       setError(errorText(e));
@@ -51,6 +53,7 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
     handled.current = request.nonce;
     const match = roomForWorkspace(rooms, request.workspaceId);
     if (match) setSelected(match.key);
+    setSideOpen(false);
     setPreset(match ? null : request);
     setModal(match ? null : "create");
   }, [rooms, request]);
@@ -62,6 +65,7 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
     try {
       await (room.joinedId ? deleteJoined(room.joinedId) : deleteRoom(room.roomId));
       setSelected("");
+      setSideOpen(false);
       await reload();
     } catch (e) {
       setError(errorText(e));
@@ -87,7 +91,7 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
         <div key={label} className="tm-list">
           <h2 className="tm-grp">{label}</h2>
           {items.map((r) => (
-            <button type="button" key={r.key} className="tm-item" aria-current={r.key === current?.key || undefined} onClick={() => setSelected(r.key)}>
+            <button type="button" key={r.key} className="tm-item" aria-current={r.key === current?.key || undefined} onClick={() => { setSelected(r.key); setSideOpen(false); }}>
               {r.name}
             </button>
           ))}
@@ -101,10 +105,15 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread }: Props)
       <header className="tm-head">
         <h1>Teams Room</h1>
         <span className="tm-muted">CLI và quota chạy trên máy của từng người</span>
+        {current && (
+          <button type="button" className="btn tm-outline tm-roompick" aria-expanded={sideOpen} aria-controls="tm-side" onClick={() => setSideOpen(!sideOpen)}>
+            <span>{current.name}</span><span aria-hidden="true">▾</span>
+          </button>
+        )}
         <button type="button" className="btn icon ghost tm-end" aria-label="Đóng Teams Room" onClick={onClose}><IconX /></button>
       </header>
       {error && <p role="alert" className="tm-error">{error}</p>}
-      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} localProjects={localProjects} groupLabel={groupLabelOf(groups, current.hostUrl, current.roomId)} onLocalChange={() => void reload()} picker={picker} onRemove={() => void remove(current)} onOpenThread={onOpenThread} /> : (
+      {current ? <RoomPanel key={current.key} room={current} workspaces={workspaces} localProjects={localProjects} groupLabel={groupLabelOf(groups, current.hostUrl, current.roomId)} onLocalChange={() => void reload()} picker={picker} sideOpen={sideOpen} onRemove={() => void remove(current)} onOpenThread={onOpenThread} /> : (
         <div className="tm-empty">
           {rooms ? <p role="status">Chưa có phòng nào. Tạo phòng để làm Host, hoặc tham gia bằng địa chỉ và mã mời.</p> : !error && <p role="status">Đang tải danh sách phòng…</p>}
           {picker}

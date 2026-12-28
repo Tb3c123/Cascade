@@ -25,31 +25,32 @@ export function IssueBoard({ snap, kanboardProjectId, ...alerts }: Props) {
 
   return (
     <div className="tm-fill">
-      <div className="tm-top tm-wrap">
-        <b>Bảng việc</b>
-        <fieldset className="tm-seg" aria-label="Kiểu hiển thị">
-          <button type="button" aria-pressed={!list} onClick={() => setList(false)}>Board</button>
-          <button type="button" aria-pressed={list} onClick={() => setList(true)}>Danh sách</button>
-        </fieldset>
-        <select aria-label="Lọc ưu tiên" value={priority} onChange={(e) => setPriority(e.target.value)}>
-          <option value="">Mọi ưu tiên</option>
-          {PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        <select aria-label="Lọc máy phụ trách" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-          <option value="">Mọi máy phụ trách</option>
-          {snap.members.map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
-        </select>
-        {projects.length > 0 && (
-          <select aria-label="Lọc Project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">Mọi Project</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      <div className="tm-top tm-filters">
+        <div className="tm-filterscroll">
+          <fieldset className="tm-seg" aria-label="Kiểu hiển thị">
+            <button type="button" aria-pressed={!list} onClick={() => setList(false)}>Board</button>
+            <button type="button" aria-pressed={list} onClick={() => setList(true)}>Danh sách</button>
+          </fieldset>
+          <select aria-label="Lọc ưu tiên" value={priority} onChange={(e) => setPriority(e.target.value)}>
+            <option value="">Mọi ưu tiên</option>
+            {PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
-        )}
-        <span className="tm-grow" />
-        {kanboardProjectId > 0 && (
-          <KanboardImportPicker projectId={kanboardProjectId} tasks={issues} busy={busy}
-            onPick={(task) => { if (!hasKanbanTask(issues, task.id)) void run(async () => apply({ type: "issue_upserted", issue: await roomApi.createIssue(room, { title: kanbanTitle(task), external_ref: kanbanRef(task.id), status: "todo" }) })); }} />
-        )}
+          <select aria-label="Lọc máy phụ trách" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+            <option value="">Mọi máy phụ trách</option>
+            {snap.members.map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
+          </select>
+          {projects.length > 0 && (
+            <select aria-label="Lọc Project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              <option value="">Mọi Project</option>
+              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
+          <span className="tm-grow" />
+          {kanboardProjectId > 0 && (
+            <KanboardImportPicker projectId={kanboardProjectId} tasks={issues} busy={busy}
+              onPick={(task) => { if (!hasKanbanTask(issues, task.id)) void run(async () => apply({ type: "issue_upserted", issue: await roomApi.createIssue(room, { title: kanbanTitle(task), external_ref: kanbanRef(task.id), status: "todo" }) })); }} />
+          )}
+        </div>
         <button type="button" className="btn primary" onClick={() => setCreating(true)}>+ Tạo việc</button>
       </div>
       {error && <p role="alert" className="tm-error">{error}</p>}

@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.32.0] — 28/12/2026
+- **Bố cục Teams Room mới — Sidebar chỉ chọn Room, 3 tab ngang bên phải:**
+  - **Tách `RoomTabs.tsx` & `teamsTabs.css`:** đặt tên Room, chấm trạng thái + số máy đang nối và 3 tab ngang (`role="tablist"`, phím mũi tên trái/phải) ngay đầu khung phải; luôn hiển thị cả khi `snap` đang tải. Tránh đụng lớp `.tm-head` của `terminal.css`, vùng chạm mobile `>=40px`.
+  - **Gọn `RoomSidebar.tsx` & `TeamsView.tsx`:** xóa `.tm-nav { order: -1; }` gây hiểu nhầm "dùng chung"; sidebar trái chỉ còn tạo/tham gia, danh sách Room theo nhóm cục bộ và khối cuối **“Phòng đang chọn: {tên}”**; trên mobile nút `[Tên Room ▾]` nằm trong `.tm-head` mở danh sách phủ kín `.tm-body` (tự đóng cả khi chọn lại phòng đang mở).
+  - **Gộp header & giữ tin nháp (`RoomPanel.tsx`, `RoomChat.tsx`, `MessageList.tsx`, `RoomNodesPane.tsx`, `MemberList.tsx`, `IssueBoard.tsx`):** bỏ `.tm-top` lặp (Desktop giữ **96px**, Mobile giảm **~225px → ~142px**); giữ `RoomChat` mounted (ẩn bằng `hidden`, cuộn lại tin mới nhất khi mở lại tab) để **không mất tin nháp**; chuyển nút Mời vào tiêu đề khối *Máy Cascade đang nối*; thu gọn *Git mặc định* thành 1 dòng khi Room đã có Project.
+  - **Kiểm thử & ảnh thật:** giao mảng FE qua `delegate_to_cli(wait=false, scope=["frontend/"])` → `wait_delegate`; `typecheck`, `knip`, **67/67** Frontend tests, `build` đạt; qua cổng `ui_gate.py` với ảnh Chromium Desktop (1280px) & Mobile (390px) thật.
+
 ## [0.31.0] — 28/12/2026
 - **Điều phối song song thật (`delegate_to_cli` async), Shared Cargo Target, Cổng UI cứng & Chip Bàn tròn:**
   - **Async delegate & khóa `scope` (`delegate_jobs.rs`, `delegate.rs`, `delegate_card.rs`, `delegate_scope.rs`, `delegate_wait.rs`, `delegate_worker.rs`, `delegate_forward.rs`):** giữ nguyên `POST /internal/delegate` mặc định đồng bộ (tương thích ngược `cli_dispatch`); thêm `async: true` trả ngay `{job_id, worker_id}` ngẫu nhiên, ghi thẻ `running` trước khi trả ID, mỗi job có `RunChannel` con (`attach_child`), lưu cả lỗi route/panic, semaphore `3 worker / 2 mỗi CLI`, khóa `scope` theo `cwd` thật (trùng scope ghi → `409`), gộp stream delta `100ms`; bổ sung `POST /internal/delegate/{wait,cancel}`.
