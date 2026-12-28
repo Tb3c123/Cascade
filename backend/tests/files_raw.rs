@@ -68,3 +68,19 @@ async fn raw_html_is_served_sandboxed() {
     let csp = headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
     assert!(csp.starts_with("sandbox allow-scripts;") && !csp.contains("allow-same-origin"), "{csp}");
 }
+
+#[tokio::test]
+async fn raw_svg_is_served_without_scripts() {
+    let app = new_test_app();
+    let (cookie, _, _) = setup_active_session(&app.router).await;
+    fs::write(app.config.workspace_root.join("HomeNas/icon.svg"), b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>").unwrap();
+
+    let req = Request::get("/api/files/raw?path=HomeNas/icon.svg").header(header::COOKIE, &cookie);
+    let resp = app.router.clone().oneshot(req.body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let headers = resp.headers();
+    assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml");
+    assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+    let csp = headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+    assert!(csp.starts_with("sandbox;") && !csp.contains("allow-scripts"), "{csp}");
+}

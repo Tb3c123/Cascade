@@ -12,6 +12,8 @@ use serde::Deserialize;
 const RAW_CACHE: &str = "private, max-age=60, must-revalidate";
 /// HTML chạy trong sandbox không có `allow-same-origin`, nên không chạm được phiên đăng nhập.
 const HTML_CSP: &str = "sandbox allow-scripts; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'";
+/// SVG không có script: sandbox không `allow-scripts`, nên mở trực tiếp không chạy mã cùng origin.
+const SVG_CSP: &str = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
 
 #[derive(Debug, Deserialize)]
 pub struct FileQuery {
@@ -65,6 +67,9 @@ pub async fn read_raw(
         };
         if img.content_type == raw_image::HTML_TYPE {
             res.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(HTML_CSP));
+            res.headers_mut().insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+        } else if img.content_type == "image/svg+xml" {
+            res.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(SVG_CSP));
             res.headers_mut().insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
         }
         Ok(res)

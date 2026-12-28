@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.39.1] — 28/12/2026
+- **Trung lập hóa hướng dẫn cứu hộ mật khẩu `RESET_AUTH` & thêm CSP sandbox cho SVG trên `/api/files/raw`:**
+  - **Frontend (`frontend/src/auth/text.ts`):** gỡ đường dẫn ghi cứng CasaOS (`/DATA/AppData/cascade/`) khỏi màn hình Khôi phục truy cập; đổi sang hướng dẫn trung lập áp dụng cho mọi môi trường cài đặt (`CASCADE_DATA_DIR`, mặc định `~/.cascade` khi cài trực tiếp hoặc thư mục volume gắn vào `/data` trên Docker/NAS) mà không tiết lộ đường dẫn máy chủ trước khi đăng nhập.
+  - **Backend (`backend/src/api/integrations/files.rs`, `backend/tests/files_raw.rs`):** gắn `Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'` (không `allow-scripts`) và `X-Content-Type-Options: nosniff` khi phục vụ tệp `image/svg+xml` qua `/api/files/raw`.
+  - **Kiểm thử:** Rust `files_raw` **3/3**, Frontend **98/98** (`typecheck`, `knip`, `build`), Python **53/53**; mọi tệp ≤ 86 dòng.
+
 ## [0.39.0] — 28/12/2026
 - **Plugin ngoài từ URL GitHub — Ghim SHA, chép Skill an toàn & Duyệt MCP theo Hash (4 commit, bám Stitch Project “Cascade UI”):**
   - **Commit 1 (`b2cac67`) — Nền móng Skill & MCP (`skills/{effective,mirror,active,store,mod}.rs`, `mcp/{probe,probe_run,agy_guard,agy_sync,attach,custom_check}.rs`):**
