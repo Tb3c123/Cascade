@@ -1,8 +1,8 @@
-//! Thread updates, safe deletion, message pagination, and native session attach.
+//! Thread updates, safe deletion, and native session attach (history lives in thread_messages.rs).
 
 use crate::api::thread_create::{validate_cli_pref, validate_mode};
 use crate::auth::{middleware::AuthSession, unix_now};
-use crate::db::{cli_session_repo, settings_repo, thread_repo::{self, ThreadRow}};
+use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
 use crate::state::AppState;
 use crate::workspace::catalog;
@@ -32,9 +32,6 @@ pub struct DeleteQuery {
 
 #[derive(Deserialize)]
 pub struct AttachSessionReq { pub cli: String, pub native_id: String }
-
-#[derive(Deserialize)]
-pub struct MessagesQuery { pub cursor: Option<i64>, pub limit: Option<usize> }
 
 pub async fn patch_thread(
     State(st): State<AppState>,
@@ -109,25 +106,6 @@ pub async fn delete_thread(
     };
     let wt_removed = crate::worktree::api::remove_after(&st, wt).await;
     Ok(Json(json!({ "deleted": true, "cleanup": report, "worktree_removed": wt_removed })))
-}
-
-pub async fn list_messages(
-    State(st): State<AppState>,
-    AuthSession(_): AuthSession,
-    Path(id): Path<String>,
-    Query(q): Query<MessagesQuery>,
-) -> Result<Json<Value>, AppError> {
-    let limit = q.limit.unwrap_or(50).clamp(1, 100);
-    let (mut items, attachments) = st.db.run(move |conn| {
-        let _ = thread_repo::get_thread(conn, &id)?
-            .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
-        Ok((settings_repo::list_messages(conn, &id, q.cursor, limit)?, super::attachment_routes::by_message(conn, &id)?))
-    }).await?;
-    let next_cursor = if items.len() > limit {
-        if q.cursor.is_none() { items.remove(0); None } else { items.truncate(limit); items.last().map(|m| m.seq) }
-    } else { None };
-    items.iter_mut().filter(|m| m.role == "assistant").for_each(|m| m.content = crate::runner::question::normalize_content(&m.content));
-    Ok(Json(json!({ "items": items, "next_cursor": next_cursor, "attachments": attachments })))
 }
 
 pub async fn attach_session(

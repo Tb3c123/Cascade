@@ -80,10 +80,12 @@ export function CreateProjectModal({
 
 export function DeleteProjectModal({
   workspace,
+  archivedCount = 0,
   onClose,
   onDelete,
 }: {
   workspace: WorkspaceInfo;
+  archivedCount?: number;
   onClose: () => void;
   onDelete: (id: string, deleteFiles: boolean) => Promise<void>;
 }) {
@@ -101,6 +103,7 @@ export function DeleteProjectModal({
   return (
     <Modal title={`${isLinked ? vi.sidebar.unlinkProject : vi.sidebar.deleteProject}: ${workspace.name}`} onClose={onClose}>
       <p>{isLinked ? vi.sidebar.unlinkHint : vi.sidebar.deleteProjectConfirm}</p>
+      {archivedCount > 0 && <p className="dim">{vi.sidebar.deleteArchived(archivedCount)}</p>}
       {!isLinked && (
         <label className="field" style={{ flexDirection: "row", alignItems: "center" }}>
           <input type="checkbox" checked={deleteFiles} onChange={(e) => setDeleteFiles(e.target.checked)} />

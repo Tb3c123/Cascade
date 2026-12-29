@@ -88,3 +88,5 @@ pre code.hljs { display: block; background: none; padding: 0; color: var(--text)
 .code-line.target { background: var(--hover); }
 .file-choices { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; }
 .file-doc { padding: 12px 16px; }
+.btn.load-older { align-self: center; flex: none; min-height: 32px; font-size: var(--fs-xs); }
+@media (max-width: 768px) { .btn.load-older { min-height: 40px; } }

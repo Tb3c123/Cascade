@@ -29,16 +29,6 @@ pub fn discover_with_linked(
     linked: &[LinkedWorkspace],
 ) -> Result<Vec<WorkspaceInfo>, AppError> {
     let mut out = Vec::new();
-    if workspace_root.is_dir() {
-        out.push(WorkspaceInfo {
-            id: "__root__".to_string(),
-            name: "Toàn Workspace".to_string(),
-            dir: workspace_root.to_path_buf(),
-            kind: "root".to_string(),
-            has_agents_md: workspace_root.join("AGENTS.md").is_file(),
-            kanboard_project_id: None,
-        });
-    }
     let entries = match fs::read_dir(workspace_root) {
         Ok(e) => e,
         Err(_) => return Ok(out),

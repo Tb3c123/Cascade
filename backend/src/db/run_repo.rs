@@ -4,7 +4,11 @@ use crate::auth::random_hex;
 use crate::db::cli_session_repo;
 use crate::db::thread_repo::MessageRow;
 use crate::error::AppError;
+use crate::history;
 use rusqlite::{params, Connection, OptionalExtension};
+
+mod revert;
+pub use revert::revert_from_seq;
 
 fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
     AppError::Internal(format!("{ctx}: {e}"))
@@ -41,8 +45,10 @@ pub fn begin_turn(
         params![asst_id, thread_id, asst_seq, run_id, cli, now],
     )
     .map_err(|e| map_err("insert assistant msg", e))?;
-    conn.execute("UPDATE threads SET updated_at = ?2 WHERE id = ?1", params![thread_id, now])
+    // Chat đã cất kho mà có lượt mới (gửi tin, lịch `reuse`) thì tự mở lại, không chạy ẩn.
+    conn.execute("UPDATE threads SET updated_at = ?2, archived_at = NULL WHERE id = ?1", params![thread_id, now])
         .map_err(|e| map_err("touch thread", e))?;
+    history::on_user_message(conn, thread_id, &user_id, user_seq, now);
     Ok((user_seq, asst_id, asst_seq))
 }
 
@@ -64,6 +70,7 @@ pub fn finish_assistant_message(
         params![msg_id, now],
     )
     .map_err(|e| map_err("touch thread on finish", e))?;
+    history::on_reply(conn, msg_id);
     Ok(())
 }
 
@@ -98,28 +105,6 @@ pub fn upsert_session_progress(
     .optional()
     .map_err(|e| map_err("read session counters", e))?
     .ok_or_else(|| AppError::Internal("session counters missing".into()))
-}
-
-/// Xóa tin từ `seq` trở đi. Phiên được giữ thì trừ đúng số lượt vừa xóa của chính CLI đó.
-pub fn revert_from_seq(conn: &Connection, thread_id: &str, seq: i64, reset_sessions: bool) -> Result<(usize, usize), AppError> {
-    let touched = if reset_sessions {
-        conn.execute("DELETE FROM thread_cli_sessions WHERE thread_id = ?1", params![thread_id])
-    } else {
-        conn.execute(
-            "UPDATE thread_cli_sessions AS s SET
-               last_message_seq = MIN(last_message_seq, (SELECT MAX(seq) FROM messages WHERE thread_id = ?1 AND seq < ?2)),
-               turn_count = MAX(0, turn_count - (SELECT COUNT(*) FROM messages m WHERE m.thread_id = ?1 AND m.seq >= ?2
-                 AND m.seq <= s.last_message_seq AND m.role = 'assistant' AND m.cli = s.cli))
-             WHERE thread_id = ?1",
-            params![thread_id, seq],
-        )
-    }.map_err(|e| map_err("revert_from_seq sessions", e))?;
-    conn.execute("UPDATE thread_cli_sessions SET ctx_turn = MIN(ctx_turn, turn_count) WHERE thread_id = ?1", params![thread_id])
-        .map_err(|e| map_err("revert_from_seq ctx_turn", e))?;
-    let deleted = conn
-        .execute("DELETE FROM messages WHERE thread_id = ?1 AND seq >= ?2", params![thread_id, seq])
-        .map_err(|e| map_err("revert_from_seq delete", e))?;
-    Ok((deleted, if reset_sessions { touched } else { 0 }))
 }
 
 /// `before_seq`: chỉ lấy tin trước mốc này, để tin của lượt đang chạy không lọt vào phần tóm tắt.

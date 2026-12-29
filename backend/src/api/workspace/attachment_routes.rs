@@ -15,7 +15,7 @@ use tokio::fs;
 
 #[path = "attachment_helpers.rs"]
 mod helpers;
-pub use helpers::by_message;
+pub use helpers::{by_message, by_message_between};
 use helpers::sanitize_filename;
 
 const MAX_BYTES: usize = 10 * 1024 * 1024;

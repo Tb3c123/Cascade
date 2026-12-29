@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ThreadRow } from "../api";
 import { Modal } from "../shared/Modal";
+import { IconArchive } from "../shared/icons";
 import { relTime } from "../shared/format";
 import { vi } from "../shared/vi";
 import { ThreadMenu } from "./ThreadMenu";
@@ -15,6 +16,7 @@ export interface ThreadItemProps {
   onRename: (id: string, title: string) => Promise<void>;
   onDelete: (id: string, cleanupNative: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
+  onArchive?: (id: string) => void;
 }
 
 export function ThreadItem(p: ThreadItemProps) {
@@ -94,6 +96,12 @@ export function ThreadItem(p: ThreadItemProps) {
             ) : (
               <span className="thread-time num">{relTime(t.updated_at)}</span>
             ))}
+        </button>
+      )}
+      {p.onArchive && !editing && (
+        <button type="button" className="btn icon ghost thread-archive" aria-label={`${vi.sidebar.archive}: ${t.title}`}
+          title={vi.sidebar.archive} disabled={isRunning} onClick={() => p.onArchive?.(t.id)}>
+          <IconArchive />
         </button>
       )}
       {showMore && (

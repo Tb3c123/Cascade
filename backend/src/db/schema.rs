@@ -4,6 +4,7 @@ use rusqlite::Connection;
 mod auth_extra;
 mod columns;
 mod crew;
+mod history;
 mod lifecycle;
 mod rooms;
 mod rooms_chat;
@@ -120,10 +121,8 @@ CREATE TABLE IF NOT EXISTS cli_usage_events (
 CREATE INDEX IF NOT EXISTS usage_by_cli_time ON cli_usage_events(cli, observed_at);
 ";
 pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
-    conn.execute_batch(CORE_DDL)
-        .map_err(|e| AppError::Internal(format!("init core ddl: {e}")))?;
-    conn.execute_batch(CHAT_DDL)
-        .map_err(|e| AppError::Internal(format!("init chat ddl: {e}")))?;
+    conn.execute_batch(CORE_DDL).map_err(|e| AppError::Internal(format!("init core ddl: {e}")))?;
+    conn.execute_batch(CHAT_DDL).map_err(|e| AppError::Internal(format!("init chat ddl: {e}")))?;
     ensure_column(conn, "threads", "parent_thread_id", "TEXT")?;
     ensure_column(conn, "threads", "checkpoint_summary", "TEXT")?;
     ensure_column(conn, "threads", "preferred_model", "TEXT NOT NULL DEFAULT ''")?;
@@ -145,5 +144,6 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     rooms::init(conn)?;
     schedules::init(conn)?;
     lifecycle::init(conn)?;
+    history::init(conn)?;
     crate::db::ledger_repo::init(conn)
 }

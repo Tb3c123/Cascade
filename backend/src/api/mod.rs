@@ -12,15 +12,14 @@ pub mod settings_routes;
 pub mod static_files;
 pub mod thread_actions;
 pub mod thread_create;
+pub mod thread_messages;
 pub mod thread_pins;
 pub mod thread_routes;
 pub mod update_routes;
 
 use crate::state::AppState;
-use axum::extract::{DefaultBodyLimit, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::{extract::{DefaultBodyLimit, State}, http::StatusCode};
+use axum::{routing::{get, post}, Json, Router};
 use serde_json::{json, Value};
 
 pub fn build_router(state: AppState) -> Router {
@@ -62,7 +61,7 @@ pub fn build_router(state: AppState) -> Router {
                 .patch(thread_actions::patch_thread)
                 .delete(thread_actions::delete_thread),
         )
-        .route("/api/threads/:id/messages", get(thread_actions::list_messages).post(chat_routes::send_message))
+        .route("/api/threads/:id/messages", get(thread_messages::list_messages).post(chat_routes::send_message))
         .route("/api/threads/:id/stream", get(chat_routes::stream_events))
         .route("/api/threads/:id/stop", post(chat_routes::stop_run))
         .route("/api/threads/:id/rollover", post(chat_routes::rollover_thread))
@@ -124,6 +123,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/internal/cli_budget", post(integrations::cli_budget::cli_budget))
         .route("/internal/sessions/current", get(crate::session::current::current_session))
         .route("/internal/sessions/report", post(crate::session::report::report_session))
+        .merge(crate::history::routes::routes())
         .route("/internal/question", post(integrations::question_api::emit_question))
         .route("/internal/threads/ensure-lead", post(integrations::init_project::ensure_lead))
         .layer(DefaultBodyLimit::max(12 * 1024 * 1024))

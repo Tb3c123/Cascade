@@ -28,6 +28,8 @@ export const vi = {
     userName: "Chủ Workspace",
   },
   sidebar: {
+    archive: "Cất kho", unarchive: "Mở lại", archivedGroup: (n: string) => `Đã cất (${n})`, ownBranch: "Còn nhánh riêng",
+    deleteArchived: (n: number) => `Xóa luôn ${n} hội thoại đã cất của dự án này.`,
     newThread: "Cuộc trò chuyện mới", search: "Tìm dự án hoặc hội thoại…", freeGroup: "Hội thoại", systemGroup: "Hệ thống", pinnedGroup: "Đã ghim", projects: "Dự án",
     pinThread: "Ghim hội thoại", unpinThread: "Bỏ ghim hội thoại", unread: "Chưa đọc", unreadJump: (n: number) => `● ${n} chat chưa đọc, bấm để mở`,
     collapseAll: "Thu gọn tất cả", expandAll: "Mở rộng tất cả", newInProject: "Tạo hội thoại trong dự án",
@@ -92,6 +94,7 @@ export const vi = {
     dropHint: "Thả tệp hoặc ảnh chụp màn hình để đính kèm",
   },
   chat: {
+    loadOlder: (shown: number, total: number) => `Tải tin cũ hơn (đang hiện ${shown} / ${total} tin)`,
     workerStatus: { running: "Đang chạy...", done: "Hoàn tất", error: "Lỗi", cancelled: "Đã dừng" },
     workerPrompt: "Yêu cầu", viewImage: (name: string) => `Phóng to hoặc thu nhỏ ảnh ${name}`,
     workerReply: "Trả lời",
@@ -104,7 +107,6 @@ export const vi = {
     toolsRunning: "Đang chạy công cụ…",
     streamLost: "Mất kết nối luồng trả lời",
     sendFailed: "Không gửi được tin nhắn",
-    loadOlder: "Tải tin cũ hơn",
     activeRun: "Có phiên đang chạy",
   },
   quota: {

@@ -2,19 +2,19 @@
 """Cascade 1:1 context MCP server (stdio JSON-RPC 2.0, protocol 2024-11-05)."""
 import json
 import os
-import sqlite3
 import sys
 
 from cascade_crew_mcp import CREW_CALLS, CREW_TOOLS
 from cascade_delegate_mcp import DELEGATE_TOOLS, delegate_cli, post_internal, wait_delegate
+from cascade_history_mcp import HISTORY_CALLS, HISTORY_TOOLS, read_file, section
 from cascade_schedule_mcp import SCHEDULE_CALLS, SCHEDULE_TOOLS
 
 E = lambda k, d=None: os.environ.get(k) or d
-CAP, WS_MAX_BYTES, NOTE_MAX_BYTES = 4000, 8192, 4096
+WS_MAX_BYTES, NOTE_MAX_BYTES = 8192, 4096
 TOOLS = [
     {"name": "get_workspace_context", "description": "Đọc AGENTS.md, memory và context.md (rolling) của workspace hiện tại.",
      "inputSchema": {"type": "object", "properties": {}}},
-    {"name": "get_thread_handoff", "description": "Đọc checkpoint, handoff_note, tóm tắt và 8 tin nhắn gần nhất của chat hiện tại.",
+    {"name": "get_thread_handoff", "description": "Đọc checkpoint, handoff_note, tóm tắt, mục lục chặng và 8 tin nhắn gần nhất của chat hiện tại.",
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "save_handoff_note", "description": "Ghi ghi chú bàn giao (rolling <= 4KB) cho chat kế tiếp.",
      "inputSchema": {"type": "object", "properties": {"summary": {"type": "string"}, "next_steps": {"type": "string"}}, "required": ["summary"]}},
@@ -25,13 +25,8 @@ TOOLS = [
     *DELEGATE_TOOLS,
     {"name": "cascade_ask_question", "description": "Hiển thị QuestionCard trắc nghiệm trên UI Cascade cho cả agy/claude/codex rồi kết thúc lượt chờ người dùng chọn.",
      "inputSchema": {"type": "object", "required": ["questions"], "properties": {"questions": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["question", "options"], "properties": {"question": {"type": "string"}, "header": {"type": "string"}, "multiSelect": {"type": "boolean"},
-             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *SCHEDULE_TOOLS, *CREW_TOOLS]
+             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *HISTORY_TOOLS, *SCHEDULE_TOOLS, *CREW_TOOLS]
 
-def read_file(path, limit=CAP, tail=False):
-    try:
-        with open(path, encoding="utf-8") as f: txt = f.read() if tail else f.read(limit)
-        return txt[-limit:] if tail and len(txt) > limit else txt
-    except OSError: return ""
 def append_rolling(path, block, max_bytes):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     prev = read_file(path, max_bytes, tail=True)
@@ -42,8 +37,6 @@ def append_rolling(path, block, max_bytes):
         idx = cut.find("\n")
         merged = cut[idx + 1:] if idx >= 0 else cut
     with open(path, "w", encoding="utf-8") as f: f.write(merged)
-def section(title, body):
-    return f"## {title}\n{body.strip()}\n" if body.strip() else ""
 
 def workspace_context():
     ws_dir, ws_id, data = E("CASCADE_WORKSPACE_DIR", ""), E("CASCADE_WORKSPACE_ID", ""), E("CASCADE_DATA_DIR", "")
@@ -52,24 +45,6 @@ def workspace_context():
              section("Memory", read_file(mem)),
              section("Ngữ cảnh workspace (context.md)", read_file(os.path.join(data, "workspaces", ws_id, "context.md"), tail=True))]
     return "\n".join(p for p in parts if p) or "(Chưa có ngữ cảnh workspace)"
-
-def thread_handoff():
-    tid, data = E("CASCADE_THREAD_ID", ""), E("CASCADE_DATA_DIR", "")
-    out = [section("Checkpoint", read_file(os.path.join(data, "runs", tid, "checkpoint.md"))),
-           section("Ghi chú bàn giao", read_file(os.path.join(data, "runs", tid, "handoff_note.md"), 2000, tail=True))]
-    try:
-        db = sqlite3.connect(f"file:{E('CASCADE_DB_PATH', '')}?mode=ro", uri=True)
-        try:
-            row = db.execute("SELECT checkpoint_summary FROM threads WHERE id=?", (tid,)).fetchone()
-            out.append(section("Tóm tắt", row[0] if row and row[0] else ""))
-        except sqlite3.Error:
-            pass
-        rows = db.execute("SELECT role, content FROM messages WHERE thread_id=? ORDER BY seq DESC LIMIT 8", (tid,)).fetchall()
-        db.close()
-        out.append(section("Tin nhắn gần nhất", "\n".join(f"[{r}] {c[:500]}" for r, c in reversed(rows))))
-    except sqlite3.Error as e:
-        out.append(f"(Không đọc được DB: {e})")
-    return "\n".join(p for p in out if p) or "(Chưa có dữ liệu bàn giao)"
 
 def save_note(args):
     tid, data = E("CASCADE_THREAD_ID", ""), E("CASCADE_DATA_DIR", "")
@@ -101,10 +76,10 @@ def ask_question_tool(args):
     return err if err else "Đã hiển thị QuestionCard trên UI. Hãy kết thúc lượt ngay (không lặp lại câu hỏi dạng text) để chờ người dùng chọn đáp án."
 
 def call(name, args):
-    fn = {"get_workspace_context": lambda _: workspace_context(), "get_thread_handoff": lambda _: thread_handoff(),
+    fn = {"get_workspace_context": lambda _: workspace_context(),
           "save_handoff_note": save_note, "save_workspace_context": save_ws_ctx,
           "get_cli_budget": cli_budget_tool, "delegate_to_cli": delegate_cli, "wait_delegate": lambda a: wait_delegate(a.get("job_id", ""), job_ids=a.get("job_ids")),
-          "cascade_ask_question": ask_question_tool, **CREW_CALLS, **SCHEDULE_CALLS}.get(name)
+          "cascade_ask_question": ask_question_tool, **CREW_CALLS, **SCHEDULE_CALLS, **HISTORY_CALLS}.get(name)
     if not fn: raise KeyError(name)
     return fn(args)
 def handle(req):

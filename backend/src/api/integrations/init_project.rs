@@ -34,7 +34,7 @@ pub async fn ensure_lead(
     }
     let ws_q = ws.clone();
     let existing = st.db.run(move |conn| {
-        conn.query_row("SELECT id FROM threads WHERE workspace_id = ?1 ORDER BY updated_at DESC LIMIT 1", [&ws_q], |r| r.get::<_, String>(0))
+        conn.query_row("SELECT id FROM threads WHERE workspace_id = ?1 AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 1", [&ws_q], |r| r.get::<_, String>(0))
             .optional()
             .map_err(|e| AppError::Internal(e.to_string()))
     }).await?;

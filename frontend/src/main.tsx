@@ -15,6 +15,7 @@ import "./styles/ide-extras.css";
 import "./styles/markdown.css";
 import "./styles/busy.css";
 import "./styles/settings.css";
+import "./sidebar/archive.css";
 import "./kanboard/kanboard.css";
 
 const root = document.getElementById("root");

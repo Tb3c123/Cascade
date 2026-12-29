@@ -60,7 +60,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const refreshSessions = useCallback(() => {
     const id = current.current;
     if (!id) return;
-    getThread(id).then(({ native_sessions }) => { if (current.current === id) setDetail((d) => d && { ...d, native_sessions }); })
+    getThread(id).then(({ native_sessions, thread }) => { if (current.current === id) setDetail((d) => d && { ...d, native_sessions, thread: { ...d.thread, archived_at: thread.archived_at } }); })
       .catch(() => { /* Giữ số cũ, lượt sau đọc lại. */ });
   }, []);
   /** Đọc lại chat đang mở mà không xóa màn hình; đã chuyển chat thì trả `null`. */
@@ -113,6 +113,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     }).catch(() => setError(vi.errors.network));
     return queue.current;
   };
+  const markArchived = (id: string, archived_at: number | null) => setDetail((d) => d && d.thread.id === id ? { ...d, thread: { ...d.thread, archived_at } } : d);
   const renameThread = async (id: string, title: string) => {
     const row = await patchThread(id, { title });
     upsert(row);
@@ -144,5 +145,5 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
     draftRole, setDraftRole, draftWorktree, setDraftWorktree,
     roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread, removeProject,
-    refreshSessions, reloadThread, updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
+    refreshSessions, reloadThread, markArchived, updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

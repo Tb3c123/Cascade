@@ -2,7 +2,7 @@
 use crate::db::cli_session_repo::CliSessionRow;
 use crate::db::thread_repo::{MessageRow, ThreadRow};
 use crate::orchestrator::handoff_prompt;
-use crate::session::{gate, header, title, visible::visible};
+use crate::session::{bridge, gate, header, title, visible::visible};
 pub use crate::session::header::HTML_HINT;
 use crate::workspace::slash;
 use serde::Serialize;
@@ -37,10 +37,6 @@ pub fn build_turn_prompt(
     if target_sess.is_none_or(|s| gate::due(s, target_cli, &header)) {
         blocks.push(header);
     }
-    let fresh = target_sess.is_none() && !user_prompt.contains(handoff_prompt::MARKER);
-    if let Some(summary) = thread.checkpoint_summary.as_ref().filter(|_| fresh) {
-        blocks.push(format!("Previous thread checkpoint:\n{summary}"));
-    }
     if let Some(sess) = target_sess {
         let last_seq = sess.last_message_seq.unwrap_or(0);
         let delta: Vec<&MessageRow> = recent_msgs
@@ -63,29 +59,14 @@ pub fn build_turn_prompt(
                 kind: "delta".into(),
             });
         }
-    } else {
-        let non_empty: Vec<&MessageRow> = recent_msgs
-            .iter()
-            .filter(|m| !visible(&m.content).is_empty())
-            .collect();
-        let take_n = non_empty.len().min(4);
-        if take_n > 0 {
-            let slice = &non_empty[non_empty.len() - take_n..];
-            let mut txt = format!("[Cross-CLI Handoff → {target_cli}]\n");
-            for m in slice {
-                txt.push_str(&format_msg(m, 350));
-            }
-            if let Some(gs) = git_short_status(thread.workspace_path.as_deref()) {
-                txt.push_str(&gs);
-            }
-            blocks.push(txt);
-            handoff = Some(HandoffInfo {
-                from_cli: last_other,
-                to_cli: target_cli.to_string(),
-                context_messages: take_n,
-                kind: "envelope".into(),
-            });
-        }
+    } else if let Some(b) = bridge::build(thread, config, target_cli, recent_msgs, !user_prompt.contains(handoff_prompt::MARKER)) {
+        blocks.push(b.text);
+        handoff = (b.messages > 0).then(|| HandoffInfo {
+            from_cli: last_other,
+            to_cli: target_cli.to_string(),
+            context_messages: b.messages,
+            kind: "envelope".into(),
+        });
     }
     let slash_items = || slash::discover_slash_items(config, thread.workspace_id.as_deref(), Some(target_cli));
     if let Some(hint) = local_skill_hints(thread.is_remote_run, user_prompt, slash_items) {

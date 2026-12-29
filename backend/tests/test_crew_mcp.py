@@ -25,7 +25,8 @@ class CrewMcpTest(unittest.TestCase):
 
     def test_tools_are_registered(self):
         names = [t["name"] for t in mcp.handle({"method": "tools/list"})["tools"]]
-        self.assertEqual(names[-3:], ["crew_propose", "crew_send", "crew_status"])
+        for name in ("crew_propose", "crew_send", "crew_status"):
+            self.assertIn(name, names)
 
     def test_propose_returns_quota_without_history(self):
         members = [{"role": "backend", "cli": "claude"}]

@@ -6,6 +6,7 @@ import { LinkFolderModal } from "./FolderPickerModal";
 import { ProjectGroup } from "./ProjectGroup";
 import { CreateProjectModal, DeleteProjectModal } from "./ProjectModals";
 import { ThreadItem } from "./ThreadRow";
+import { isFreeThread } from "./threadList";
 
 export interface ProjectTreeProps {
   workspaces: WorkspaceInfo[];
@@ -25,6 +26,9 @@ export interface ProjectTreeProps {
   onUpdateProjectFolder?: (id: string, path: string, name?: string) => Promise<void>;
   onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
+  onArchiveThread?: (id: string) => void;
+  /** Chat đã cất, chỉ để báo số lượng khi xóa dự án. */
+  archived?: ThreadRow[];
   onOpenProjectRoom?: (workspaceId: string) => void;
 }
 
@@ -41,9 +45,9 @@ export function ProjectTree(p: ProjectTreeProps) {
   const row = (t: ThreadRow) => (
     <ThreadItem key={t.id} thread={t} active={t.id === p.activeThreadId} isRunning={isRunning(t)}
       pinned={p.pinned?.has(t.id)} unread={p.unreadIds?.has(t.id)} onSelect={p.onSelectThread}
-      onRename={p.onRenameThread} onDelete={p.onDeleteThread} onTogglePin={p.onTogglePin} />
+      onRename={p.onRenameThread} onDelete={p.onDeleteThread} onTogglePin={p.onTogglePin} onArchive={p.onArchiveThread} />
   );
-  const free = p.threads.filter((t) => t.workspace_id === null && hit(t));
+  const free = p.threads.filter((t) => isFreeThread(t) && hit(t));
   const groups = p.workspaces
     .map((ws) => {
       const all = p.threads.filter((t) => t.workspace_id === ws.id);
@@ -74,8 +78,8 @@ export function ProjectTree(p: ProjectTreeProps) {
         }}
         onCreateThread={() => p.onCreateThread(ws.id)}
         onOpenRoom={p.onOpenProjectRoom && (() => p.onOpenProjectRoom?.(ws.id))}
-        onEditFolder={ws.id !== "__root__" && ws.kind !== "system" && p.onUpdateProjectFolder ? () => setEditingProj(ws) : undefined}
-        onDeleteProject={ws.id !== "__root__" && ws.kind !== "system" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
+        onEditFolder={ws.kind !== "system" && p.onUpdateProjectFolder ? () => setEditingProj(ws) : undefined}
+        onDeleteProject={ws.kind !== "system" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
       >
         {items.map(row)}
       </ProjectGroup>
@@ -131,7 +135,7 @@ export function ProjectTree(p: ProjectTreeProps) {
         <LinkFolderModal workspace={editingProj} onClose={() => setEditingProj(null)} onSave={p.onUpdateProjectFolder} />
       )}
       {deletingProj && p.onDeleteProject && (
-        <DeleteProjectModal workspace={deletingProj} onClose={() => setDeletingProj(null)} onDelete={p.onDeleteProject} />
+        <DeleteProjectModal workspace={deletingProj} archivedCount={p.archived?.filter((t) => t.workspace_id === deletingProj.id).length} onClose={() => setDeletingProj(null)} onDelete={p.onDeleteProject} />
       )}
     </div>
   );

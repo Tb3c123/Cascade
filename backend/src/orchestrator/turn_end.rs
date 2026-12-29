@@ -6,13 +6,16 @@
 use crate::db::{thread_repo::ThreadRow, worker_cleanup::{cancel_running, format_workers_block}};
 use crate::runner::stream::RunChannel;
 use crate::error::AppError;
+use crate::history::segments;
 use crate::state::AppState;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::json;
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::SystemTime;
-use tokio::process::Command;
+
+mod changes;
+use changes::{code_files, git, new_commits};
+pub use changes::{snapshot, Snapshot};
 
 pub const TAG_OPEN: &str = "[CASCADE_NO_REPORT]";
 pub const TAG_CLOSE: &str = "[/CASCADE_NO_REPORT]";
@@ -20,20 +23,6 @@ pub const SOLO_OPEN: &str = "[CASCADE_SOLO]";
 pub const SOLO_CLOSE: &str = "[/CASCADE_SOLO]";
 /// Từ số tệp mã này mà không có worker nào thì coi là tự làm việc lớn.
 const SOLO_MIN_FILES: usize = 6;
-
-pub struct Snapshot {
-    head: Option<String>,
-    started: SystemTime,
-}
-
-async fn git(cwd: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new("git").arg("-C").arg(cwd).args(args).output().await.ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
-}
-
-pub async fn snapshot(cwd: &Path) -> Snapshot {
-    Snapshot { head: git(cwd, &["rev-parse", "HEAD"]).await, started: SystemTime::now() }
-}
 
 /// Chụp HEAD đầu lượt và lưu vào thread để tab Review xem được diff "Lượt này".
 pub async fn snapshot_saved(st: &AppState, thread_id: &str, cwd: &Path) -> Snapshot {
@@ -87,33 +76,20 @@ pub async fn tag_if_missing(cwd: &Path, snap: &Snapshot, text: &mut String) {
     }
 }
 
-fn is_code_file(path: &str) -> bool {
-    let mut parts = path.split('/').rev();
-    let name = parts.next().unwrap_or("");
-    !(name == "CHANGELOG.md" || name == "package-lock.json" || name.ends_with(".lock"))
-        && !parts.any(|dir| dir == ".ai" || dir == "docs")
+/// Gắn thẻ khi tự làm việc lớn; trả danh sách tệp mã đã đổi để nơi gọi dùng lại.
+pub async fn tag_if_solo(cwd: &Path, snap: &Snapshot, text: &mut String) -> Vec<String> {
+    let files = code_files(cwd, snap).await;
+    if files.len() >= SOLO_MIN_FILES {
+        text.push_str(&format!("\n{SOLO_OPEN}{{\"files\":{}}}{SOLO_CLOSE}", files.len()));
+    }
+    files
 }
 
-/// Số tệp mã đổi trong lượt: đã commit từ đầu lượt, cộng tệp chưa commit được sửa trong lượt
-/// (lọc theo giờ sửa để không tính phần dở dang có từ trước).
-pub async fn changed_code_files(cwd: &Path, snap: &Snapshot) -> usize {
-    let Some(before) = snap.head.as_deref() else { return 0 };
-    let lines = |out: Option<String>| out.unwrap_or_default().lines().map(str::to_string).collect::<Vec<_>>();
-    let range = format!("{before}..HEAD");
-    let diff = ["-c", "core.quotepath=false", "diff", "--name-only", "--relative"];
-    let mut files: BTreeSet<String> = lines(git(cwd, &[&diff[..], &[range.as_str()]].concat()).await).into_iter().collect();
-    let mut dirty = lines(git(cwd, &[&diff[..], &["HEAD"]].concat()).await);
-    dirty.extend(lines(git(cwd, &["-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard"]).await));
-    files.extend(dirty.into_iter().filter(|f| {
-        std::fs::metadata(cwd.join(f)).and_then(|m| m.modified()).is_ok_and(|t| t >= snap.started)
-    }));
-    files.iter().filter(|f| is_code_file(f)).count()
-}
-
-pub async fn tag_if_solo(cwd: &Path, snap: &Snapshot, text: &mut String) {
-    let n = changed_code_files(cwd, snap).await;
-    if n >= SOLO_MIN_FILES {
-        text.push_str(&format!("\n{SOLO_OPEN}{{\"files\":{n}}}{SOLO_CLOSE}"));
+/// Ghi tệp và commit của lượt vào chặng đang mở; lỗi thì bỏ qua vì chỉ là mục lục.
+async fn note_changes(st: &AppState, thread_id: &str, cwd: &Path, snap: &Snapshot, files: Vec<String>) {
+    let (tid, commits) = (thread_id.to_string(), new_commits(cwd, snap).await);
+    if let Err(e) = st.db.run(move |c| segments::record_changes(c, &tid, &files, &commits)).await {
+        tracing::warn!("Không ghi được tệp và commit của chặng: {e}");
     }
 }
 
@@ -143,7 +119,8 @@ pub async fn complete_text(
     if !thread.is_remote_run { crate::orchestrator::context_bridge::append_workspace_context(&st.config, thread.workspace_id.as_deref(), cli, &text); }
     if let Some(s) = snap {
         tag_if_missing(cwd, s, &mut text).await;
-        if workers.is_empty() { tag_if_solo(cwd, s, &mut text).await; }
+        let files = if workers.is_empty() { tag_if_solo(cwd, s, &mut text).await } else { code_files(cwd, s).await };
+        note_changes(st, &thread.id, cwd, s, files).await;
     }
     text
 }

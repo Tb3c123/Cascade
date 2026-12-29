@@ -53,7 +53,7 @@ pub fn canonical_role(role: &str) -> String {
 }
 
 /// Latest thread in `workspace_id` whose `agent_role` matches `role` (case-insensitive, aliases allowed), excluding
-/// the caller thread. Chat đã được tiếp nối sang chat cùng vai trò thì xếp sau chat tiếp nối.
+/// the caller thread. Bỏ qua chat đã cất kho. Chat đã được tiếp nối sang chat cùng vai trò thì xếp sau chat tiếp nối.
 pub fn find_thread_by_workspace_role(
     conn: &Connection,
     workspace_id: &str,
@@ -63,9 +63,9 @@ pub fn find_thread_by_workspace_role(
     let id: Option<String> = conn
         .query_row(
             "SELECT id FROM threads
-             WHERE LOWER(COALESCE(workspace_id, '')) = LOWER(?1) AND LOWER(agent_role) IN (LOWER(?2), ?4) AND id != ?3
+             WHERE LOWER(COALESCE(workspace_id, '')) = LOWER(?1) AND LOWER(agent_role) IN (LOWER(?2), ?4) AND id != ?3 AND archived_at IS NULL
              ORDER BY EXISTS (SELECT 1 FROM threads c WHERE c.parent_thread_id = threads.id AND c.id != ?3
-               AND LOWER(c.agent_role) = LOWER(threads.agent_role)), updated_at DESC LIMIT 1",
+               AND c.archived_at IS NULL AND LOWER(c.agent_role) = LOWER(threads.agent_role)), updated_at DESC LIMIT 1",
             params![workspace_id, role.trim(), exclude_thread_id, canonical_role(role)],
             |r| r.get(0),
         )

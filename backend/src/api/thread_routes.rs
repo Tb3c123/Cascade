@@ -33,7 +33,7 @@ pub async fn list_threads(
         .await?;
     let next_cursor = if items.len() > limit {
         items.truncate(limit);
-        items.last().map(|t| t.updated_at)
+        items.last().and_then(|t| scope.cursor_of(t))
     } else {
         None
     };

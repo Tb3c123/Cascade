@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CreateWorkspaceInput, ThreadRow, WorkspaceInfo } from "../api";
 import { IconPlus, IconSearch } from "../shared/icons";
 import { vi } from "../shared/vi";
+import { ArchivedSection, type ArchiveProps } from "./ArchivedSection";
 import { ProjectTree } from "./ProjectTree";
 import { SidebarFooter } from "./SidebarFooter";
 
@@ -24,6 +25,7 @@ export interface SidebarProps {
   onUpdateProjectFolder?: (id: string, path: string, name?: string) => Promise<void>;
   onDeleteProject?: (id: string, deleteFiles: boolean) => Promise<void>;
   onTogglePin?: (id: string) => void;
+  archive: ArchiveProps;
   onLoggedOut: () => void;
   onOpenProjectRoom?: (workspaceId: string) => void;
 }
@@ -99,8 +101,11 @@ export function Sidebar(p: SidebarProps) {
           onUpdateProjectFolder={p.onUpdateProjectFolder}
           onDeleteProject={p.onDeleteProject}
           onTogglePin={p.onTogglePin}
+          onArchiveThread={(id) => void p.archive.setArchived(id, true)}
+          archived={p.archive.items}
           onOpenProjectRoom={p.onOpenProjectRoom && ((id) => { p.onOpenProjectRoom?.(id); p.onClose(); })}
         />
+        <ArchivedSection {...p.archive} query={query} activeThreadId={p.activeThreadId} onSelectThread={select} />
         <SidebarFooter onLoggedOut={p.onLoggedOut} />
       </aside>
       <button type="button" className="scrim" aria-label={vi.sidebar.closeMenu} hidden={!p.open} onClick={p.onClose} />

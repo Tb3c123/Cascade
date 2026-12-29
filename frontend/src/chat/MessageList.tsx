@@ -3,11 +3,13 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { CliName, CliSessionRow, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
 import { MessageItem } from "./MessageItem";
+import { OlderButton, type OlderProps } from "./OlderButton";
 import { SwitchBanner } from "./SwitchBanner";
 import { QaGroup } from "./reply/QaGroup";
 import { groupMessages, replyCli } from "./reply/groupMessages";
+import { useOlderScroll } from "./useOlderScroll";
 
-export interface MessageListProps {
+export interface MessageListProps extends OlderProps {
   messages: MessageRow[];
   streamingMsgId: string | null;
   workersByMsg?: Record<string, WorkerRunEntry[]>;
@@ -45,6 +47,7 @@ export function MessageList(props: MessageListProps) {
     if (!el) return;
     const movedUp = el.scrollTop < lastTop.current;
     lastTop.current = el.scrollTop;
+    if (movedUp && el.scrollTop < 120 && !props.olderFailed) void props.loadOlder?.();
     // Người dùng kéo lên (thấp hơn vị trí tự cuộn) thì vẫn được ghi nhận, kể cả khi đang stream.
     if (programmatic.current !== null && el.scrollTop >= programmatic.current - 1) return;
     // Gần đáy mà đang đi lên thì không bám lại, nếu không cú nhích nhẹ < 80px bị kéo ngược xuống.
@@ -81,6 +84,7 @@ export function MessageList(props: MessageListProps) {
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
   }, [pin]);
+  useOlderScroll(box, props.messages, (top) => { lastTop.current = top; });
   const positions = useRef(new Map<SwitchBannerInfo, string>());
   if (props.banners.length === 0) positions.current.clear();
   const latest = props.messages.filter((msg) => msg.role === "assistant").slice(-1)[0]?.id;
@@ -112,6 +116,8 @@ export function MessageList(props: MessageListProps) {
     onWheel={(e) => { if (e.deltaY < 0) release(); }}
     onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
     onTouchMove={(e) => { if (e.touches[0].clientY > touchY.current + 4) release(); }}><div className="chat-col" ref={col}>
+    {props.hasOlder && <OlderButton shown={props.messages.length} total={props.totalCount ?? 0} busy={props.loadingOlder}
+      onLoad={() => void props.loadOlder?.()} />}
     {handoff && <details className="handoff-card"><summary>{vi.handoffFrom}</summary><p>{handoff}</p></details>}
     {groupMessages(props.messages, props.questionsByMsg).map((group) => {
       const msg = group[0];

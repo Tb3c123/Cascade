@@ -3,11 +3,12 @@ import { importThreadPins, listThreads, setThreadPin } from "../api/threads";
 import type { ThreadRow } from "../api/types";
 import { getStored, loadSet } from "../shared/hooks/alertStorage";
 import { mergeThreads, upsertRow } from "./threadList";
+import { useArchive } from "./useArchive";
 
 const LEGACY_PINS = "cascade_pinned";
 const IMPORTED = "cascade.pins_imported_v1";
 
-export function useThreadList(authenticated: boolean, onError: () => void) {
+export function useThreadList(authenticated: boolean, onError: () => void, refreshKey = 0) {
   const [threads, setThreads] = useState<ThreadRow[]>([]);
   const writing = useRef(0);
   const epoch = useRef(0);
@@ -48,6 +49,8 @@ export function useThreadList(authenticated: boolean, onError: () => void) {
   }, [threads, write, onError]);
 
   const upsertThread = useCallback((thread: ThreadRow) => setThreads((old) => upsertRow(old, thread)), []);
-  const removeLocalThread = useCallback((id: string) => setThreads((old) => old.filter((t) => t.id !== id)), []);
-  return { threads, pinned, togglePin, load, upsertThread, removeLocalThread };
+  const removeMain = useCallback((id: string) => setThreads((old) => old.filter((t) => t.id !== id)), []);
+  const archive = useArchive(authenticated, refreshKey, { threads, upsert: upsertThread, removeMain, write, onError });
+  const removeLocalThread = useCallback((id: string) => { removeMain(id); archive.drop(id); }, [removeMain, archive.drop]);
+  return { threads, pinned, togglePin, load, upsertThread, removeLocalThread, archive };
 }

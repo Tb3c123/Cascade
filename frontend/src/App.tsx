@@ -99,7 +99,7 @@ export function App() {
       <AppRail view={runner.view} onChat={() => runner.setView("chat")} onKanboard={() => { setMenuOpen(false); runner.openBoard(); }} onTeams={nav.openTeams} onSchedules={() => runner.setView("schedules")} onSettings={openAdmin} unread={notes.unread} />
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} workspaces={data.workspaces} threads={data.threads}
         activeThreadId={activeId} activeWorkspaceId={activeWsId} activeRunThreadId={chat.activeRunThreadId}
-        pinned={data.pinned} unreadIds={alerts.unreadIds} onTogglePin={data.togglePin}
+        pinned={data.pinned} unreadIds={alerts.unreadIds} onTogglePin={data.togglePin} archive={{ ...data.archive, setArchived: (id, on) => perform(data.archive.setArchived(id, on).then((at) => controller.markArchived(id, at))) }}
         onSelectThread={selectThread}
         onSelectProject={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}

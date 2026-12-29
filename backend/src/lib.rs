@@ -6,6 +6,7 @@ pub mod cli_auth;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod history;
 pub mod kit;
 pub mod mcp;
 pub mod orchestrator;
@@ -71,6 +72,7 @@ pub async fn serve(
     let state = AppState::new(cfg, db);
     crate::workspace::models::spawn_refresher(state.models.clone(), state.config.clone());
     crate::kit::auto::spawn_updater(state.clone());
+    crate::history::backfill::spawn(state.db.clone());
     crate::storage::maintenance::spawn(state.db.clone(), (*state.config).clone());
     crate::storage::lifecycle_worker::spawn(state.clone());
     crate::scheduler::worker::spawn_scheduler(state.clone());

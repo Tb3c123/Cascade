@@ -6,7 +6,6 @@ import type {
   CliPref,
   EffortLevel,
   ExecutionMode,
-  MessageRow,
   SendMessageReq,
   SendMessageResp,
   ThreadDetail,
@@ -84,12 +83,6 @@ export async function deleteThread(id: string, cleanupNative = true, confirmDrop
 }
 export function mergeThread(id: string) {
   return apiFetch<{ result: "ff" | "merge" | "nothing"; branch: string; base_ref: string }>(`${tp(id)}/merge`, post());
-}
-/** Gắn tệp đính kèm (máy chủ trả theo số thứ tự tin) vào từng tin nhắn. */
-export async function listMessages(id: string, cursor?: number | null, limit = 100): Promise<Page<MessageRow>> {
-  type Res = Page<MessageRow> & { attachments?: Record<string, MessageRow["attachments"]> };
-  const page = await apiFetch<Res>(`${tp(id)}/messages${qs({ cursor, limit })}`);
-  return { ...page, items: page.items.map((m) => ({ ...m, attachments: page.attachments?.[String(m.seq)] })) };
 }
 /** Worktree còn đang chuẩn bị thì máy chủ trả 202 `queued` và tự gửi tin khi xong. */
 export function sendMessage(id: string, req: SendMessageReq) {

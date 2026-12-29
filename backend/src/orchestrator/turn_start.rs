@@ -32,6 +32,9 @@ pub struct TurnReq {
 pub struct StartedTurn {
     pub run_id: String,
     pub message_id: String,
+    /// `seq` thật của hai tin vừa ghi, để giao diện Revert đúng tin.
+    pub user_seq: i64,
+    pub assistant_seq: i64,
     pub cli: String,
     pub model: String,
     pub effort: String,
@@ -84,18 +87,18 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
     let (tid, rid, c_save, cli_first) = (id.clone(), run_id.clone(), content.clone(), first.cli.clone());
     let att_ids = req.attachment_ids.unwrap_or_default();
     let _ticket = st.rollovers.acquire(&id)?; // không gửi chen vào lúc đang nén hoặc tạo chat mới
-    let (msg_id, asst_seq, atts) = st.db.run(move |conn| {
+    let (msg_id, user_seq, asst_seq, atts) = st.db.run(move |conn| {
         let (user_seq, msg_id, asst_seq) = run_repo::begin_turn(conn, &tid, &rid, &c_save, &cli_first, unix_now())?;
         let atts = if att_ids.is_empty() { Vec::new() } else {
             settings_repo::link_attachments(conn, &tid, user_seq, &att_ids)?
         };
         crate::worktree::state::clear_pending(conn, &tid)?; // lượt đã mở thì tin chờ (nếu có) hết hiệu lực
-        Ok((msg_id, asst_seq, atts))
+        Ok((msg_id, user_seq, asst_seq, atts))
     }).await?;
     let user_prompt = content + &settings_repo::format_attachment_prompt(&st.config.attachments_dir(), &atts);
     let ch = st.runs.create(&run_id, &id);
     let started = StartedTurn {
-        run_id: run_id.clone(), message_id: msg_id.clone(),
+        run_id: run_id.clone(), message_id: msg_id.clone(), user_seq, assistant_seq: asst_seq,
         cli: first.cli, model: first.model, effort: first.effort, ch: Arc::clone(&ch),
     };
     spawn_turn(st, TurnJob {

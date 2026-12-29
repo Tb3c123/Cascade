@@ -16,7 +16,8 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
     ).await;
     assert_eq!(st, StatusCode::OK);
     let ws_ids: Vec<&str> = ws["items"].as_array().unwrap().iter().filter_map(|v| v["id"].as_str()).collect();
-    assert!(ws_ids.contains(&"__root__") && ws_ids.contains(&"homenas") && ws_ids.contains(&"cascade"));
+    assert!(!ws_ids.contains(&"__root__"), "đã gỡ Toàn Workspace: {ws_ids:?}");
+    assert!(ws_ids.contains(&"homenas") && ws_ids.contains(&"cascade"));
     let (_, _, hn_roles) = send(&app.router,
         Request::get("/api/workspaces/homenas/roles").header(header::COOKIE, &cookie).body(Body::empty()).unwrap(),
     ).await;

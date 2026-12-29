@@ -15,6 +15,7 @@ import type {
   WorkspaceInfo,
 } from "./api/types";
 import { vi } from "./shared/vi";
+import { visibleWorkspaces } from "./sidebar/threadList";
 import { useThreadList } from "./sidebar/useThreadList";
 
 /** Ô chọn model phát sự kiện này khi được mở. */
@@ -32,7 +33,7 @@ export function useAppData(authenticated: boolean, runHint = false) {
   const [refreshKey, setRefreshKey] = useState(0);
   const quotaAt = useRef(Date.now());
   const pinFailed = useCallback(() => setError(vi.errors.network), []);
-  const { threads, pinned, togglePin, load, upsertThread, removeLocalThread } = useThreadList(authenticated, pinFailed);
+  const { threads, pinned, togglePin, load, upsertThread, removeLocalThread, archive } = useThreadList(authenticated, pinFailed, refreshKey);
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey explicitly requests a new bootstrap.
   useEffect(() => {
     if (!authenticated) return;
@@ -42,7 +43,7 @@ export function useAppData(authenticated: boolean, runHint = false) {
     const accept = <T,>(setter: (value: T) => void) => (value: T) => { if (alive) setter(value); };
     quotaAt.current = Date.now();
     void Promise.allSettled([
-      listWorkspaces().then(accept(setWorkspaces)), load(() => alive),
+      listWorkspaces().then(visibleWorkspaces).then(accept(setWorkspaces)), load(() => alive),
       getModels().then(accept(setModels)), getQuota().then(accept(setQuotas)),
       getOrchestratorSettings().then(accept(setSettings)), getHealth().then(accept(setHealth)),
     ]).then((results) => {
@@ -98,7 +99,7 @@ export function useAppData(authenticated: boolean, runHint = false) {
     try { setQuotas(await refreshQuota()); quotaAt.current = Date.now(); }
     catch { setError(vi.errors.network); }
   }, []);
-  return { workspaces, threads, pinned, togglePin, models, quotas, settings, health, error, clearError: () => setError(""), loading,
+  return { workspaces, threads, pinned, togglePin, archive, models, quotas, settings, health, error, clearError: () => setError(""), loading,
     setModels, setSettings, upsertThread, removeLocalThread, refreshQuotas,
     refresh: () => setRefreshKey((key) => key + 1) };
 }

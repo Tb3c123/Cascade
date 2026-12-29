@@ -3,6 +3,7 @@
 use super::store;
 use crate::auth::unix_now;
 use crate::db::{lifecycle_repo, Db};
+use crate::history::segments;
 use crate::runner::process::StreamSignal;
 use crate::runner::stream::RunChannel;
 use serde_json::json;
@@ -18,7 +19,8 @@ pub async fn bind(db: &Db, turn: &Turn, native_id: String) {
     let (tid, cli, seq, fresh) = (turn.thread_id.clone(), turn.cli.clone(), turn.seq, turn.fresh);
     let _ = db.run(move |conn| {
         if fresh { lifecycle_repo::record_new(conn, &cli, &native_id, &tid, None)?; }
-        store::bind(conn, &tid, &cli, &native_id, seq, unix_now())
+        store::bind(conn, &tid, &cli, &native_id, seq, unix_now())?;
+        segments::note_session(conn, &tid, &cli, &native_id, seq, fresh, unix_now())
     }).await;
 }
 

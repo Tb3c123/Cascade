@@ -6,6 +6,7 @@ export * from "./integrations/kanboard";
 export * from "./integrations/schedules";
 export * from "./integrations/shares";
 export * from "./integrations/stitch";
+export * from "./messages";
 export * from "./stream";
 export * from "./threads";
 export * from "./types";

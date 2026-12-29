@@ -86,7 +86,7 @@ export interface SendMessageReq {
   auto_failover?: boolean; attachment_ids?: string[];
 }
 // biome-ignore format: compact
-export interface SendMessageResp { run_id: string; message_id: string; cli: CliName; model: string; effort: EffortLevel }
+export interface SendMessageResp { run_id: string; message_id: string; cli: CliName; model: string; effort: EffortLevel; user_seq: number; assistant_seq: number }
 
 // biome-ignore format: compact
 export interface ToolLogEntry { tool_id: string; name: string; phase: string; summary: string; at?: number; started_at?: number; ended_at?: number }

@@ -1,12 +1,14 @@
 //! SQLite repository for unified threads, native CLI sessions, and messages.
 
+mod archive;
 mod kanboard;
 mod list;
 mod message;
 mod pins;
+pub use archive::set_archived;
 pub use kanboard::list_by_kanboard_project;
 pub use list::{list_pinned, list_threads, Scope};
-pub use message::MessageRow;
+pub use message::{list_messages_before, page_meta, MessageRow};
 pub use pins::{import_pin, set_pinned, transfer_pin};
 
 use crate::error::AppError;
