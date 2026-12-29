@@ -1,4 +1,6 @@
 //! Route Teams Room: phía Host (cookie) và phía Peer (cookie Host hoặc Bearer, có CORS).
+mod ai_halt;
+mod ai_policy;
 mod attachments;
 mod channels;
 mod cors;
@@ -38,6 +40,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/:id/snapshot", shared(get(snapshot::snapshot)))
         .route("/api/rooms/:id/channels", shared(post(channels::create)))
         .route("/api/rooms/:id/channels/:cid", shared(patch(channels::update)))
+        .route("/api/rooms/:id/ai-halt", shared(post(ai_halt::halt).delete(ai_halt::resume)))
         .route("/api/rooms/:id/presence", shared(patch(presence::update)))
         .route("/api/rooms/:id/messages", shared(get(chat::list).post(posts::message)))
         .route("/api/rooms/:id/messages/:mid/status", shared(patch(chat::status)))
@@ -57,6 +60,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/local/clone", post(local_clone::create))
         .route("/api/rooms/local/clone/:job", get(local_clone::status).delete(local_clone::cancel))
         .route("/api/rooms/local/workspace", put(local_clone::put_workspace))
+        .route("/api/rooms/local/ai-policy", get(ai_policy::get).put(ai_policy::put))
+        .route("/api/rooms/local/ai-stop", post(ai_policy::stop))
         .route("/api/notifications", get(notifications::list))
         .route("/api/notifications/read", post(notifications::read))
         .route("/api/rooms/:id/members/:mid", shared(delete(members::revoke)))

@@ -4,6 +4,7 @@ use super::peer::Peer;
 use crate::auth::unix_now;
 use crate::db::rooms::{members, Member};
 use crate::error::AppError;
+use crate::rooms::auto::Policy;
 use crate::state::AppState;
 use axum::extract::State;
 use axum::Json;
@@ -54,6 +55,14 @@ pub async fn update(State(st): State<AppState>, Peer(me): Peer, Input(req): Inpu
         .await?;
     announce(&st, &mut member);
     Ok(Json(member))
+}
+
+pub(crate) async fn sync_hosts(st: &AppState, p: &Policy) -> Result<(), AppError> {
+    let (presence, mode) = (p.presence.clone(), p.ai_mode());
+    for mut host in st.db.run(move |c| members::set_host_presence(c, &presence, mode, unix_now())).await? {
+        announce(st, &mut host);
+    }
+    Ok(())
 }
 
 /// Nhịp tim của các phòng máy này làm Host.

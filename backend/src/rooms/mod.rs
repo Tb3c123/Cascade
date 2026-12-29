@@ -1,4 +1,5 @@
 //! Teams Room: trạng thái trực tuyến trong bộ nhớ.
+pub mod auto;
 pub mod clone;
 pub mod git_target;
 pub mod hub;

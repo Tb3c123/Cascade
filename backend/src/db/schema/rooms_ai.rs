@@ -17,9 +17,11 @@ const COLUMNS: &[(&str, &str, &str)] = &[
     ("team_peer_pings", "hold", "TEXT"),
     ("team_peer_pings", "plan_thread_id", "TEXT"),
     ("team_peer_pings", "plan_hash", "TEXT"),
+    ("team_ai_policy", "enabled_at", "INTEGER NOT NULL DEFAULT 0"),
+    ("team_ai_ledger", "run_id", "TEXT NOT NULL DEFAULT ''"),
 ];
 
-// Hai bảng chỉ nằm trên máy chạy AI, không gửi đi máy khác. `host_url` rỗng = máy này là Host.
+// Các bảng chỉ nằm trên máy chạy AI, không gửi đi máy khác. `host_url` rỗng = máy này là Host.
 const DDL: &str = "
 CREATE TABLE IF NOT EXISTS team_ai_policy (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -48,11 +50,18 @@ CREATE TABLE IF NOT EXISTS team_ai_ledger (
   error TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (host_url, room_id, msg_id)
 );
+CREATE TABLE IF NOT EXISTS team_ai_marks (
+  host_url TEXT NOT NULL,
+  room_id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  PRIMARY KEY (host_url, room_id)
+);
 ";
 
 pub fn init(conn: &Connection) -> Result<(), AppError> {
+    conn.execute_batch(DDL).map_err(|e| AppError::Internal(format!("init Teams AI: {e}")))?;
     for (table, column, ty) in COLUMNS {
         ensure_column(conn, table, column, ty)?;
     }
-    conn.execute_batch(DDL).map_err(|e| AppError::Internal(format!("init Teams AI: {e}")))
+    Ok(())
 }

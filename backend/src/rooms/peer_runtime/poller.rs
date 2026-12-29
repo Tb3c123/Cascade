@@ -5,6 +5,7 @@ use crate::auth::unix_now;
 use crate::db::rooms::work::peer::issue_content_hash;
 use crate::db::rooms::{joined, JoinedRoom};
 use crate::error::AppError;
+use crate::rooms::auto::policy;
 use crate::state::AppState;
 use futures_util::future::join_all;
 use serde_json::{json, Value};
@@ -53,15 +54,18 @@ async fn poll_room(st: &AppState, room: JoinedRoom) -> Result<(), AppError> {
     }).await
 }
 
-/// Báo Host máy này còn sống. Thân rỗng để không đè lựa chọn của người dùng; Host 0.41 trả 404 thì bỏ qua.
-async fn heartbeat(room: &JoinedRoom) -> Result<(), AppError> {
-    http::patch(&url(room, "presence")?, &room.peer_token, json!({})).await?;
+/// Báo Host máy này còn sống, kèm chính sách cục bộ nếu người dùng đã đặt (chưa đặt thì thân rỗng).
+/// Host 0.41 trả 404 thì bỏ qua.
+async fn heartbeat(st: &AppState, room: &JoinedRoom) -> Result<(), AppError> {
+    let p = st.db.run(policy::load).await?;
+    let body = if p.updated_at == 0 { json!({}) } else { json!({ "presence": p.presence, "ai_mode": p.ai_mode() }) };
+    http::patch(&url(room, "presence")?, &room.peer_token, body).await?;
     Ok(())
 }
 
 async fn visit(st: &AppState, room: JoinedRoom) {
     let name = room.room_name.clone();
-    if let Err(e) = heartbeat(&room).await {
+    if let Err(e) = heartbeat(st, &room).await {
         tracing::debug!("Nhịp tim phòng {name}: {e}");
     }
     if let Err(e) = super::chat_poll::pull(st, &room).await {

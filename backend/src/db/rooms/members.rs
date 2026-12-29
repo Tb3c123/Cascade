@@ -62,6 +62,12 @@ pub fn set_presence(conn: &Connection, id: &str, presence: Option<&str>, ai_mode
     conn.query_row(&sql, params![id, presence, ai_mode, now], row).map_err(err)
 }
 
+/// Chủ máy đổi chính sách: áp cho dòng Host của mọi phòng máy này làm chủ.
+pub fn set_host_presence(conn: &Connection, presence: &str, ai_mode: &str, now: i64) -> Result<Vec<Member>, AppError> {
+    let sql = format!("UPDATE team_members SET presence = ?1, ai_mode = ?2, runtime_seen_at = ?3 WHERE role = 'host' RETURNING {READ}");
+    list(conn, &sql, params![presence, ai_mode, now], row)
+}
+
 /// Host không tự kéo chính mình nên vòng nền của máy này ghi nhịp tim thay.
 pub fn touch_hosts(conn: &Connection, now: i64) -> Result<Vec<Member>, AppError> {
     let sql = format!("UPDATE team_members SET runtime_seen_at = ?1 WHERE role = 'host' RETURNING {READ}");

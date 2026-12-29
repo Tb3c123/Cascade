@@ -18,6 +18,7 @@ use crate::auth::unix_now;
 use crate::db::rooms::work::peer::expire_stale_leases;
 use crate::db::rooms::{joined, JoinedRoom};
 use crate::error::AppError;
+use crate::rooms::auto::ledger;
 use crate::state::AppState;
 use axum::routing::{get, post};
 use axum::Router;
@@ -67,6 +68,10 @@ pub fn spawn(st: AppState) {
             tracing::warn!("Không mở lại được ping dang dở: {e}");
             Vec::new()
         });
+        // Lượt tự động dang dở đã mất cùng tiến trình: chốt lại, không chạy lại, không chặn lượt mới.
+        if let Err(e) = poll.db.run(|c| ledger::stop_running(c, None, unix_now())).await {
+            tracing::warn!("Không chốt được lượt tự động dang dở: {e}");
+        }
         // Vòng kéo đứng riêng: đồng bộ Issue hay mở lại ping có chờ lâu cũng không làm trễ nhịp tim.
         tokio::spawn(pull_loop(poll.clone()));
         let mut tick = tokio::time::interval(POLL_EVERY);
