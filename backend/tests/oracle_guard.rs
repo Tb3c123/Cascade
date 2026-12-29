@@ -75,7 +75,7 @@ async fn oracle_data_survives_every_delete_path() {
     let auth = setup_active_session(&app.router).await;
     let mut cases = Vec::new();
     for cli in ["agy", "claude", "codex"] {
-        for kind in ["cwd", "uri", "title", "linked", "symlink", "case", "message"] {
+        for kind in ["cwd", "uri", "title", "linked", "symlink", "case"] {
             let n = cases.len() + 1;
             let base = app.root.join(format!("c{n}"));
             let (clean, secret) = (base.join("clean"), base.join("OracleAgent"));
@@ -95,7 +95,7 @@ async fn oracle_data_survives_every_delete_path() {
             }
             let id = format!("{n:08}-1111-1111-1111-111111111111");
             let file = native(&app, cli, &id, &title, &cwd, &extra);
-            thread(&app, n, &ws, cli, &id, if kind == "message" { "dọn OracleAgent" } else { "chào" }).await;
+            thread(&app, n, &ws, cli, &id, "chào").await;
             cases.push((cli, kind, n, id, file));
         }
     }
@@ -129,7 +129,7 @@ async fn worktree_cleanup_errors_and_normal_delete() {
     }
     let id = "99999999-1111-1111-1111-111111111111";
     let file = native(&app, "claude", id, "việc", &clean.to_string_lossy(), "");
-    thread(&app, 1, &clean, "claude", id, "chào").await;
+    thread(&app, 1, &clean, "claude", id, "tuyệt đối không xóa dữ liệu OracleAgent").await;
     // Kiểm kê hỏng (thư mục gốc đọc lỗi): không xóa, không mất sổ, không báo "deleted".
     let projects = app.config.claude_home.join("projects");
     fs::rename(&projects, app.root.join("moved")).unwrap();

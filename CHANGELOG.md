@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.43.2] — 29/12/2026
+- **Vá chặn nhầm Guard OracleAgent (`backend/src/storage/protect.rs`, `backend/tests/oracle_guard.rs`):** bỏ quét từ khóa `"oracle"` trong nội dung tin nhắn người dùng, giữ nguyên bảo vệ cứng theo siêu dữ liệu & đường dẫn thật (`workspace_id`, tên/thư mục dự án, `workspace_path`, worktree, `canonicalize` chống symlink, `cwd`/`uris`/path phiên 3 CLI và tiêu đề thread) để không còn chặn nhầm khi xóa các chat `[Cascade] Lead` có nhắc tên OracleAgent trong nội dung bàn giao.
+
 ## [0.43.1] — 29/12/2026
 - **Thống nhất cụm nút hạn mức CLI trên Topbar (`Topbar.tsx`, `quota.css`):** gộp 3 chip `agy`, `claude`, `codex` thành 1 cụm liền khối duy nhất (ngăn cách bằng đường kẻ dọc mảnh), hover/mở hộp *Quản lý CLI* nổi liền 1 khung thống nhất thay vì 3 nút nổi tách lẻ; bấm lại vào bất kỳ phần nào trên cụm sẽ đóng hộp.
 

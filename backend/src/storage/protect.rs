@@ -1,5 +1,5 @@
 //! Guard OracleAgent: chặn mọi đường xóa dữ liệu thuộc OracleAgent; không xác minh được thì từ chối.
-//! Chỉ đọc siêu dữ liệu và tin người dùng đầu tiên, không quét toàn văn (tránh giữ nhầm phiên Cascade).
+//! Chỉ kiểm siêu dữ liệu và đường dẫn thật, không quét nội dung tin nhắn (tránh chặn nhầm chat dự án khác).
 
 use super::{inventory, linked_ws, Conversation};
 use crate::config::AppConfig;
@@ -103,8 +103,6 @@ fn check_one(conn: &Connection, cfg: &AppConfig, thread_id: &str, cache: &mut Ca
         check_worktree(Path::new(&w.path), Some(&w.branch))?;
         path(Path::new(&w.repo_path))?;
     }
-    let first = "SELECT content FROM messages WHERE thread_id = ?1 AND role = 'user' ORDER BY seq LIMIT 5";
-    column(conn, first, [thread_id])?.iter().try_for_each(|m| text(m))?;
     for s in ledger_repo::owned_sessions(conn, thread_id)? {
         let all = cache.get_or_insert_with(|| inventory::scan_all(cfg));
         let mut found = all.iter().filter(|c| c.cli == s.cli && c.native_id == s.native_id).peekable();
