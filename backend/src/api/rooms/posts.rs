@@ -117,6 +117,9 @@ pub(super) async fn post(st: &AppState, me: Member, req: MessageReq) -> Result<M
     if let Some(original) = original {
         st.rooms.publish(&message.room_id, json!({ "type": "message_updated", "message": original }));
     }
+    if !message.target_member_id.is_empty() {
+        crate::rooms::auto::run::kick(st);
+    }
     Ok(message)
 }
 

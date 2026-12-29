@@ -21,7 +21,7 @@ pub async fn list(State(st): State<AppState>, AuthSession(_): AuthSession) -> Re
 }
 
 /// Trả `false` khi Host chưa trả lời được (mất mạng, lỗi 5xx) nên còn đáng thử lại.
-async fn host_status(room: &JoinedRoom, msg_id: &str, status: &str) -> bool {
+pub(crate) async fn host_status(room: &JoinedRoom, msg_id: &str, status: &str) -> bool {
     let Ok(target) = url(room, &format!("messages/{msg_id}/status")) else { return true };
     match http::patch(&target, &room.peer_token, json!({ "ping_status": status })).await {
         Ok((code, _)) => code < 500,
@@ -48,7 +48,7 @@ pub(super) async fn release_stale(st: &AppState, stale: &mut Vec<(String, String
 }
 
 /// Chạy xong thì rep vào kênh; lỗi thì để ping mở lại cho người dùng thử tiếp.
-async fn settle(st: AppState, room: JoinedRoom, msg_id: String, channel: String, run: Started) {
+pub(crate) async fn settle(st: AppState, room: JoinedRoom, msg_id: String, channel: String, run: Started) {
     let done = watch::drive(st.clone(), Link { base: String::new(), token: String::new(), run }).await;
     let mut body = json!({
         "channel_id": channel, "body": watch::headline("Ping", &done), "branch": done.branch, "commit_sha": done.commit_sha,

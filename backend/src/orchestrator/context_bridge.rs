@@ -62,7 +62,7 @@ pub fn prepare_mcp_and_env(
     args: &mut Vec<String>,
 ) -> McpTempGuard {
     // Không MCP (MCP mở được DB và thư mục dữ liệu), không thừa hưởng token hay Git chung từ tiến trình máy chủ.
-    if spec.is_restricted() {
+    if spec.is_restricted() || spec.strict_read_only {
         cmd.env("CASCADE_RESTRICTED", "1"); // MCP nào còn sót lại cũng phải tự khóa.
         for key in ["CASCADE_INTERNAL_TOKEN", "CASCADE_INTERNAL_URL", "CASCADE_SHARED_DIR", "GIT_CONFIG_GLOBAL"] { cmd.env_remove(key); }
         return McpTempGuard(None);

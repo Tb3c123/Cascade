@@ -43,7 +43,7 @@ async fn already_cancelled_run_never_spawns() {
         effort: "low".into(), execution_mode: "auto".into(), cwd: app.root.clone(),
         attach_shared_dir: false, native_session_id: None, thread_title: "x".into(), prompt: "x".into(),
         ephemeral: true, bwrap_ready: false, dispatch_depth: 1,
-        internal_token: String::new(), run_id: String::new(), message_id: String::new(),
+        internal_token: String::new(), run_id: String::new(), message_id: String::new(), strict_read_only: false,
     };
     let (_tx, rx) = watch::channel(true);
     let (sig_tx, _sig_rx) = mpsc::unbounded_channel();

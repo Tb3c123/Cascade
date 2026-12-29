@@ -57,7 +57,7 @@ fn claude_gets_the_block_as_system_prompt() {
         thread_id: "t".into(), workspace_id: Some("demo".into()), cli: "claude".into(), model: String::new(),
         effort: String::new(), execution_mode: "auto".into(), cwd: "/tmp".into(), attach_shared_dir: false,
         native_session_id: None, thread_title: "T".into(), prompt, ephemeral: false, bwrap_ready: false,
-        dispatch_depth: 0, internal_token: String::new(), run_id: String::new(), message_id: String::new(),
+        dispatch_depth: 0, internal_token: String::new(), run_id: String::new(), message_id: String::new(), strict_read_only: false,
     };
     let args = claude::build_args(&app.config, &spec);
     assert_eq!(args[1], "[Yêu cầu hiện tại]\nChào");

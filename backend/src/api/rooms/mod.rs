@@ -1,5 +1,6 @@
 //! Route Teams Room: phía Host (cookie) và phía Peer (cookie Host hoặc Bearer, có CORS).
 mod ai_halt;
+mod ai_plan;
 mod ai_policy;
 mod attachments;
 mod channels;
@@ -62,6 +63,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/local/workspace", put(local_clone::put_workspace))
         .route("/api/rooms/local/ai-policy", get(ai_policy::get).put(ai_policy::put))
         .route("/api/rooms/local/ai-stop", post(ai_policy::stop))
+        .route("/api/rooms/local/plans", get(ai_plan::list))
+        .route("/api/rooms/local/pings/:mid/continue", post(ai_plan::resume))
+        .route("/api/rooms/local/pings/:mid/discard", post(ai_plan::discard))
         .route("/api/notifications", get(notifications::list))
         .route("/api/notifications/read", post(notifications::read))
         .route("/api/rooms/:id/members/:mid", shared(delete(members::revoke)))

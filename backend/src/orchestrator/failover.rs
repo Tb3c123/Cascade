@@ -20,19 +20,15 @@ pub struct TurnJob {
     pub candidates: Vec<RouteCandidate>,
     pub guard_cfg: ContextGuardConfig,
     pub ch: Arc<RunChannel>,
+    pub strict_read_only: bool,
 }
 
 pub fn spawn_turn(st: AppState, job: TurnJob) {
-    tokio::spawn(async move {
-        run_turn_loop(st, job.thread, job.run_id, job.msg_id, job.asst_seq, job.user_prompt, job.candidates, job.guard_cfg, job.ch).await;
-    });
+    tokio::spawn(run_turn_loop(st, job));
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn run_turn_loop(
-    st: AppState, thread: ThreadRow, run_id: String, msg_id: String, asst_seq: i64,
-    user_prompt: String, candidates: Vec<RouteCandidate>, guard_cfg: ContextGuardConfig, ch: Arc<RunChannel>,
-) {
+async fn run_turn_loop(st: AppState, job: TurnJob) {
+    let TurnJob { thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg, ch, strict_read_only } = job;
     let tid = thread.id.clone();
     let (mut sessions, recent) = st.db.run(move |conn| {
         Ok((cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, Some(asst_seq - 1), RECENT)?))
@@ -44,7 +40,10 @@ async fn run_turn_loop(
     for (idx, cand) in candidates.into_iter().enumerate() {
         let lost = store::drop_lost(&st.db, &st.config, &cand.cli, &mut sessions).await;
         if lost { ch.emit("token", json!({ "message_id": msg_id, "text": store::LOST_NOTE }), &run_id); }
-        let (mut prompt, handoff) = build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt);
+        // Lượt chỉ đọc gửi đúng lời giao việc: khối ngữ cảnh đòi viết báo cáo, giao việc, dùng skill.
+        let (mut prompt, handoff) = if strict_read_only { (user_prompt.clone(), None) } else {
+            build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt)
+        };
         if !carry_text.is_empty() {
             prompt.push_str(&format!("\n\n[Phần đã trả lời trước khi chuyển CLI — hãy tiếp tục hoàn thành phần còn lại, không lặp lại]\n{carry_text}"));
         }
@@ -57,7 +56,7 @@ async fn run_turn_loop(
             execution_mode: thread.execution_mode.clone(), cwd: cwd.clone(),
             attach_shared_dir: thread.workspace_id.is_some(), native_session_id: native_id,
             thread_title: thread.title.clone(), prompt, ephemeral: false, bwrap_ready: st.bwrap_ready, dispatch_depth: 0,
-            internal_token: st.internal_token.clone(), run_id: run_id.clone(), message_id: msg_id.clone(),
+            internal_token: st.internal_token.clone(), run_id: run_id.clone(), message_id: msg_id.clone(), strict_read_only,
         };
         spec.restrict(thread.is_remote_run);
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();

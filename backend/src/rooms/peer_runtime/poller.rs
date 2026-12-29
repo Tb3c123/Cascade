@@ -17,7 +17,7 @@ pub(super) fn safe_id(s: &str) -> bool {
     !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')
 }
 
-pub(super) fn url(room: &JoinedRoom, tail: &str) -> Result<String, AppError> {
+pub(crate) fn url(room: &JoinedRoom, tail: &str) -> Result<String, AppError> {
     if !safe_id(&room.room_id) {
         return Err(AppError::BadRequest("Mã phòng không hợp lệ.".into()));
     }

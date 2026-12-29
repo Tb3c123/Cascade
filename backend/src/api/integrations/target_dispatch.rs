@@ -73,7 +73,7 @@ pub async fn run_in_target_thread(
         attach_shared_dir: target.workspace_id.is_some(),
         native_session_id: sessions.iter().find(|s| s.cli == eff_cli).map(|s| s.native_id.clone()),
         thread_title: target.title.clone(), prompt, ephemeral: false, bwrap_ready: st.bwrap_ready,
-        dispatch_depth: 1, internal_token: st.internal_token.clone(), run_id: target_run_id.clone(), message_id: asst_id.clone(),
+        dispatch_depth: 1, internal_token: st.internal_token.clone(), run_id: target_run_id.clone(), message_id: asst_id.clone(), strict_read_only: false,
     };
     spec.restrict(target.is_remote_run);
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();

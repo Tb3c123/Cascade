@@ -1,6 +1,6 @@
 //! Kho chuông thông báo cục bộ: ghi (chống trùng), đọc, đánh dấu đã đọc và dọn.
 mod events;
-pub use events::{agent_run, chat, run_end, Chat};
+pub use events::{agent_run, auto_plan, chat, run_end, Chat};
 
 use super::{err, list as rows};
 use crate::auth::unix_now;

@@ -29,6 +29,8 @@ pub async fn halt(State(st): State<AppState>, Peer(me): Peer) -> Result<Json<Val
     for (thread_id, run_id) in running {
         st.runs.stop(&thread_id, &run_id);
     }
+    // Ping đến trong lúc dừng được đánh dấu bỏ qua, bỏ dừng không chạy dồn.
+    crate::rooms::auto::run::kick(&st);
     Ok(announce(&st, &me.room_id, Some(now), Some(&me.display_name)))
 }
 

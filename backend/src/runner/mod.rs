@@ -34,6 +34,8 @@ pub struct RunSpec {
     pub internal_token: String,
     pub run_id: String,
     pub message_id: String,
+    /// Lượt tự động khi đi vắng: chỉ `claude`, chỉ đọc cứng, không hook/MCP của dự án.
+    pub strict_read_only: bool,
 }
 
 impl RunSpec {
@@ -85,6 +87,9 @@ pub fn build_command(config: &AppConfig, spec: &RunSpec) -> Result<(String, Vec<
     // Chốt cuối: không đường nào được spawn agy cho lượt remote.
     if spec.is_restricted() && spec.cli == "agy" {
         return Err(crate::orchestrator::remote_gate::refusal());
+    }
+    if spec.strict_read_only && spec.cli != "claude" {
+        return Err(AppError::BadRequest("Lượt chỉ đọc chỉ chạy được bằng claude.".into()));
     }
     match spec.cli.as_str() {
         "agy" => Ok((config.agy_bin.clone(), agy::build_args(config, spec))),

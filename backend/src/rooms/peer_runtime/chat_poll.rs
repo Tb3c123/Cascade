@@ -69,6 +69,7 @@ pub(super) async fn pull(st: &AppState, room: &JoinedRoom) -> Result<(), AppErro
         }
         let page: Vec<Wire> = body["messages"].as_array().into_iter().flatten()
             .filter_map(|v: &Value| Wire::deserialize(v).ok()).collect();
+        crate::rooms::auto::run::sync_halt(st, room, body["ai_halted_at"].as_i64()).await?;
         // Lần kéo đầu đặt mốc chuông bằng tin mới nhất của Host, kể cả khi chưa có tin nào.
         let mark = match body["latest_seq"].as_i64() {
             Some(latest) => {
@@ -86,7 +87,7 @@ pub(super) async fn pull(st: &AppState, room: &JoinedRoom) -> Result<(), AppErro
         let alerts: Vec<notifications::Chat> = page.iter().filter(fresh).map(|m| alert(room, m, &body["channels"])).collect();
         let unacked: Vec<String> = page.iter().filter(mine).filter(|m| m.ping_status == "sent").map(|m| m.id.clone()).collect();
         let replies: Vec<String> = page.iter().filter(|m| !m.reply_to_id.is_empty()).map(|m| m.reply_to_id.clone()).collect();
-        let row = room.clone();
+        let (row, pinged) = (room.clone(), !found.is_empty());
         st.db.run(move |c| {
             for p in &found { ping_store::insert(c, p)?; }
             for r in &replies { ping_store::mark_replied(c, &row.host_url, &row.room_id, r)?; }
@@ -99,6 +100,8 @@ pub(super) async fn pull(st: &AppState, room: &JoinedRoom) -> Result<(), AppErro
                 tracing::debug!("Không báo đã nhận ping: {e}");
             }
         }
+        // Sau khi đã báo `acked`, để trạng thái này không đè lượt tự động.
+        if pinged { crate::rooms::auto::run::kick(st); }
         if page.len() < PAGE { break; }
     }
     Ok(())

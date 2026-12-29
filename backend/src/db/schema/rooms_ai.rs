@@ -17,6 +17,9 @@ const COLUMNS: &[(&str, &str, &str)] = &[
     ("team_peer_pings", "hold", "TEXT"),
     ("team_peer_pings", "plan_thread_id", "TEXT"),
     ("team_peer_pings", "plan_hash", "TEXT"),
+    ("team_peer_pings", "plan_head", "TEXT"),
+    // Phía Member: phòng đang bị dừng AI (theo lần kéo cuối).
+    ("team_joined_rooms", "ai_halted_at", "INTEGER"),
     ("team_ai_policy", "enabled_at", "INTEGER NOT NULL DEFAULT 0"),
     ("team_ai_ledger", "run_id", "TEXT NOT NULL DEFAULT ''"),
 ];

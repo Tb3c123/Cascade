@@ -17,7 +17,16 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
         "--include-partial-messages".into(),
     ];
     if let Some(s) = system { args.extend(["--append-system-prompt".into(), s.into()]); }
-    match spec.execution_mode.as_str() {
+    // Chỉ đọc cứng: bộ cờ đã chạy thử thật; không `--add-dir`, chặn hook, MCP, web và mọi công cụ ghi.
+    let mode = if spec.strict_read_only {
+        args.extend([
+            "--restricted", "--tools", "Read,Grep,Glob", "--setting-sources", "user",
+            "--strict-mcp-config", "--mcp-config", r#"{"mcpServers":{}}"#, "--permission-mode", "plan",
+        ].map(String::from));
+        ""
+    } else { spec.execution_mode.as_str() };
+    match mode {
+        "" => {}
         "plan" => args.extend([
             "--permission-mode".into(), "plan".into(),
             "--disallowedTools".into(), "Edit,Write,Bash".into(),
@@ -38,11 +47,13 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     if !spec.effort.is_empty() {
         args.extend(["--effort".into(), spec.effort.clone()]);
     }
-    for dir in context_dirs(config, spec).into_iter().chain(skill_dirs(config, spec)) {
-        args.extend(["--add-dir".into(), dir]);
+    if !spec.strict_read_only {
+        for dir in context_dirs(config, spec).into_iter().chain(skill_dirs(config, spec)) {
+            args.extend(["--add-dir".into(), dir]);
+        }
     }
     // Lượt remote: chỉ nạp MCP từ `--mcp-config` (rỗng), bỏ mọi MCP cá nhân.
-    if spec.is_restricted() { args.extend(["--mcp-config", r#"{"mcpServers":{}}"#, "--strict-mcp-config"].map(String::from)); }
+    if spec.is_restricted() && !spec.strict_read_only { args.extend(["--mcp-config", r#"{"mcpServers":{}}"#, "--strict-mcp-config"].map(String::from)); }
     if spec.ephemeral {
         args.push("--no-session-persistence".into());
     } else if let Some(sid) = &spec.native_session_id {

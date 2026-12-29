@@ -25,7 +25,7 @@ fn spec(cli: &str, remote: bool, resume: bool) -> RunSpec {
         execution_mode: "auto".into(), cwd: "/tmp".into(), attach_shared_dir: true,
         native_session_id: resume.then(|| "sid".into()), thread_title: "x".into(), prompt: "hi".into(),
         ephemeral: false, bwrap_ready: true, dispatch_depth: 0, internal_token: "tok".into(),
-        run_id: "r".into(), message_id: "m".into(),
+        run_id: "r".into(), message_id: "m".into(), strict_read_only: false,
     };
     spec.restrict(remote);
     spec

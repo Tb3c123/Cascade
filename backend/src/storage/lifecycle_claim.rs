@@ -45,6 +45,11 @@ pub(super) fn claim(conn: &Connection, cli: &str, id: &str, locked: &[String], n
         if pinned && row.kind != "worker" {
             return Ok(false);
         }
+        // Kế hoạch còn chờ duyệt thì giữ phiên để chạy tiếp được.
+        let waiting = "SELECT EXISTS(SELECT 1 FROM team_peer_pings WHERE plan_thread_id = ?1 AND hold = 'plan_ready')";
+        if tx.query_row(waiting, [&thread], |r| r.get::<_, bool>(0)).map_err(err)? {
+            return Ok(false);
+        }
     }
     if mark {
         lifecycle_repo::set_state(&tx, cli, id, "deleting")?;

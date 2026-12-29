@@ -14,7 +14,7 @@ fn sandbox_flags_stay_before_resume() {
         thread_id: "t".into(), workspace_id: None, cli: "codex".into(), model: "m".into(), effort: "low".into(),
         execution_mode: "plan".into(), cwd: "/tmp".into(), attach_shared_dir: true, native_session_id: Some("sid".into()),
         thread_title: "T".into(), prompt: "hi".into(), ephemeral: false, bwrap_ready: true, dispatch_depth: 0,
-        internal_token: String::new(), run_id: String::new(), message_id: String::new(),
+        internal_token: String::new(), run_id: String::new(), message_id: String::new(), strict_read_only: false,
     };
     for mode in ["plan", "edit", "auto", "turbo"] {
         spec.execution_mode = mode.into();

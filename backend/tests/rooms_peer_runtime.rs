@@ -72,7 +72,7 @@ fn remote_run_is_restricted_and_http_is_refused() {
         thread_id: "t".into(), workspace_id: Some("ws".into()), cli: "claude".into(), model: String::new(), effort: String::new(),
         execution_mode: "auto".into(), cwd: "/tmp".into(), attach_shared_dir: true, native_session_id: None,
         thread_title: "T".into(), prompt: String::new(), ephemeral: false, bwrap_ready: false, dispatch_depth: 0,
-        internal_token: "bi-mat".into(), run_id: "r".into(), message_id: "m".into(),
+        internal_token: "bi-mat".into(), run_id: "r".into(), message_id: "m".into(), strict_read_only: false,
     };
     spec.restrict(false);
     assert!(spec.attach_shared_dir && !spec.is_restricted());

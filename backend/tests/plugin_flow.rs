@@ -67,7 +67,7 @@ async fn install_resolves_slug_clashes_syncs_reads_and_removes() {
         thread_id: "t".into(), workspace_id: None, cli: "claude".into(), model: String::new(), effort: String::new(),
         execution_mode: "edit".into(), cwd: api.app.root.clone(), attach_shared_dir: true, native_session_id: None,
         thread_title: "x".into(), prompt: "x".into(), ephemeral: false, bwrap_ready: true, dispatch_depth: 0,
-        internal_token: "tok".into(), run_id: "r".into(), message_id: "m".into(),
+        internal_token: "tok".into(), run_id: "r".into(), message_id: "m".into(), strict_read_only: false,
     };
     assert_eq!(skill_dirs(&cfg, &spec).len(), 1);
     spec.restrict(true);

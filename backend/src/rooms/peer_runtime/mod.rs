@@ -13,6 +13,8 @@ mod self_claim;
 pub mod store;
 pub(crate) mod watch;
 
+pub(crate) use pings::{host_status, settle as settle_ping};
+
 use crate::api::rooms::work::{publish_issue, publish_run};
 use crate::auth::unix_now;
 use crate::db::rooms::work::peer::expire_stale_leases;
@@ -29,7 +31,7 @@ const SWEEP_EVERY: Duration = Duration::from_secs(30);
 /// Đồng bộ trạng thái Issue mỗi 25 vòng kéo (khoảng 5 phút).
 const SYNC_ROUNDS: u32 = 25;
 
-async fn room_of(st: &AppState, joined_id: &str) -> Result<JoinedRoom, AppError> {
+pub(crate) async fn room_of(st: &AppState, joined_id: &str) -> Result<JoinedRoom, AppError> {
     let id = joined_id.to_string();
     st.db.run(joined::list_all).await?.into_iter().find(|r| r.id == id)
         .ok_or_else(|| AppError::NotFound("Máy này không còn ở trong phòng đó.".into()))
@@ -46,6 +48,8 @@ async fn pull_loop(st: AppState) {
         if let Err(e) = poller::spawn_round(&st, &busy).await {
             tracing::warn!("Không kéo được hàng đợi phòng nhóm: {e}");
         }
+        // Thử lại ping còn chờ (máy bận, hết quota).
+        crate::rooms::auto::run::kick(&st);
     }
 }
 

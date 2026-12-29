@@ -23,6 +23,9 @@ pub struct TurnReq {
     /// Chỉ lịch chạy đặt: ép chế độ của lịch và chọn model theo tier thay vì model ghim ở thread.
     #[serde(skip)]
     pub scheduled_mode: Option<String>,
+    /// Chỉ mã máy chủ đặt: lượt tự động chỉ đọc, ép `claude`, không failover, không khối ngữ cảnh.
+    #[serde(skip)]
+    pub strict_read_only: bool,
 }
 
 #[derive(Serialize)]
@@ -58,7 +61,8 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
         return Err(AppError::NotImplemented("Chế độ request 2 chiều chưa mở ở MVP.".into()));
     }
     let quotas = st.quota.get_all(&st.db, &st.config, false).await.unwrap_or_default();
-    let req_cli = req.cli.as_deref().unwrap_or(&thread.preferred_cli);
+    let strict = req.strict_read_only;
+    let req_cli = if strict { "claude" } else { req.cli.as_deref().unwrap_or(&thread.preferred_cli) };
     let req_tier = req.tier.as_deref().unwrap_or(&thread.preferred_tier);
     if !matches!(req_cli, "auto" | "agy" | "claude" | "codex") {
         return Err(AppError::BadRequest(format!("CLI không hợp lệ: {req_cli}")));
@@ -68,9 +72,10 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
     let routed = plan_route(&settings, &quotas, &RouteRequest {
         cli: req_cli, model: req_model, effort: req_effort,
         tier: req_tier, agent_role: &thread.agent_role,
-        auto_failover: req.auto_failover.unwrap_or(true), now: unix_now(), task_group: None,
+        auto_failover: !strict && req.auto_failover.unwrap_or(true), now: unix_now(), task_group: None,
     });
-    let routed = remote_gate::drop_agy(thread.is_remote_run, req_cli, routed)?;
+    let mut routed = remote_gate::drop_agy(thread.is_remote_run, req_cli, routed)?;
+    if strict { routed.retain(|c| c.cli == "claude"); }
     let candidates = crate::cli_auth::keep_logged_in(&st.config, req_cli, routed).await?;
     let first = candidates.first().cloned().ok_or_else(|| AppError::TooManyRequests {
         retry_after: 60, message: "Tất cả CLI đều đang trong thời gian chờ cooldown.".into(),
@@ -93,7 +98,7 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
         cli: first.cli, model: first.model, effort: first.effort, ch: Arc::clone(&ch),
     };
     spawn_turn(st, TurnJob {
-        thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg: settings.context_guard, ch,
+        thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg: settings.context_guard, ch, strict_read_only: strict,
     });
     Ok(started)
 }

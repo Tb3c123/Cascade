@@ -54,7 +54,7 @@ fn remote_turn_gets_no_mcp() {
             model: String::new(), effort: String::new(), execution_mode: "auto".into(), cwd: app.root.clone(),
             attach_shared_dir: true, native_session_id: None, thread_title: "x".into(), prompt: "x".into(),
             ephemeral: false, bwrap_ready: false, dispatch_depth: 0, internal_token: "tok".into(),
-            run_id: "r".into(), message_id: "m".into(),
+            run_id: "r".into(), message_id: "m".into(), strict_read_only: false,
         };
         spec.restrict(true);
         let mut cmd = tokio::process::Command::new("true");

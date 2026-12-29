@@ -17,7 +17,7 @@ fn spec(cli: &str, ephemeral: bool) -> RunSpec {
         thread_id: "t".into(), workspace_id: None, cli: cli.into(), model: String::new(), effort: String::new(),
         execution_mode: "auto".into(), cwd: PathBuf::from("/tmp"), attach_shared_dir: false, native_session_id: None,
         thread_title: "T".into(), prompt: String::new(), ephemeral, bwrap_ready: false, dispatch_depth: 0,
-        internal_token: String::new(), run_id: "r".into(), message_id: "m".into(),
+        internal_token: String::new(), run_id: "r".into(), message_id: "m".into(), strict_read_only: false,
     }
 }
 

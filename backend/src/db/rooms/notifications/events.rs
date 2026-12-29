@@ -43,6 +43,11 @@ pub fn chat(c: &Connection, m: Chat) -> Result<(), AppError> {
 
 /// Lượt chat trên máy này kết thúc; `cancelled` là người dùng tự dừng nên không báo.
 pub fn run_end(c: &Connection, thread_id: &str, message_id: &str, status: &str) -> Result<(), AppError> {
+    // Lượt tự động tự báo "Kế hoạch chờ duyệt" hoặc lỗi, không báo chuông hai lần.
+    let auto = "SELECT EXISTS (SELECT 1 FROM team_ai_ledger WHERE thread_id = ?1 AND state = 'running')";
+    if c.query_row(auto, [thread_id], |r| r.get(0)).map_err(err)? {
+        return Ok(());
+    }
     let (kind, title) = match status {
         "complete" => ("run_done", "AI hoàn tất"),
         "failed" => ("run_failed", "AI gặp lỗi"),
@@ -53,6 +58,16 @@ pub fn run_end(c: &Connection, thread_id: &str, message_id: &str, status: &str) 
     record(c, &Notification {
         dedupe_key: format!("run:{message_id}"), kind: kind.into(), title: title.into(),
         body: body.unwrap_or_default(), thread_id: thread_id.into(), message_id: message_id.into(),
+        ..Notification::default()
+    })
+}
+
+/// Lượt tự động khi đi vắng kết thúc; mỗi tin báo một lần.
+pub fn auto_plan(c: &Connection, thread_id: &str, msg_id: &str, failed: bool, body: &str) -> Result<(), AppError> {
+    let (kind, title) = if failed { ("run_failed", "Lượt tự động gặp lỗi") } else { ("run_done", "Kế hoạch chờ duyệt") };
+    record(c, &Notification {
+        dedupe_key: format!("plan:{msg_id}"), kind: kind.into(), title: title.into(),
+        body: body.into(), thread_id: thread_id.into(), message_id: msg_id.into(),
         ..Notification::default()
     })
 }

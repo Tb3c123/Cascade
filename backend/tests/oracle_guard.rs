@@ -48,7 +48,7 @@ fn app() -> TestApp {
 async fn thread(app: &TestApp, n: usize, dir: &Path, cli: &str, id: &str, message: &str) {
     let (dir, cli, id, msg) = (dir.to_string_lossy().into_owned(), cli.to_string(), id.to_string(), message.to_string());
     app.db.run(move |c| {
-        c.execute("INSERT INTO linked_workspaces VALUES (?1, ?1, ?2, 0)", [format!("w{n}"), dir]).unwrap();
+        c.execute("INSERT INTO linked_workspaces (id,name,dir,created_at) VALUES (?1, ?1, ?2, 0)", [format!("w{n}"), dir]).unwrap();
         c.execute("INSERT INTO threads (id,title,workspace_id,created_at,updated_at) VALUES (?1,'T',?2,0,0)",
             [format!("t{n}"), format!("w{n}")]).unwrap();
         c.execute("INSERT INTO messages (id,thread_id,seq,run_id,role,content,status,created_at) VALUES (?1,?2,1,'r','user',?3,'complete',0)",

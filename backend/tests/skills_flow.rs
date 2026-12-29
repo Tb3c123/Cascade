@@ -46,7 +46,7 @@ fn spec(api: &Api, cli: &str) -> RunSpec {
         thread_id: "t_skill".into(), workspace_id: Some("Cascade".into()), cli: cli.into(), model: String::new(),
         effort: String::new(), execution_mode: "edit".into(), cwd: api.app.root.clone(), attach_shared_dir: true,
         native_session_id: None, thread_title: "x".into(), prompt: "x".into(), ephemeral: false, bwrap_ready: true,
-        dispatch_depth: 0, internal_token: "tok".into(), run_id: "r".into(), message_id: "m".into(),
+        dispatch_depth: 0, internal_token: "tok".into(), run_id: "r".into(), message_id: "m".into(), strict_read_only: false,
     }
 }
 

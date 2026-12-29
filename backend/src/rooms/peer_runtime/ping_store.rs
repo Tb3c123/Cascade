@@ -65,7 +65,7 @@ pub fn take(c: &Connection, msg_id: &str) -> Result<PeerPing, AppError> {
     let sql = format!("SELECT {COLS} FROM team_peer_pings p WHERE msg_id = ?1 AND {JOINED}");
     let ping = c.query_row(&sql, [msg_id], row).optional().map_err(err)?
         .ok_or_else(|| AppError::NotFound("Không tìm thấy ping này.".into()))?;
-    let sql = "UPDATE team_peer_pings SET ping_status = 'working' WHERE msg_id = ?1 AND ping_status IN ('sent','acked')";
+    let sql = "UPDATE team_peer_pings SET ping_status = 'working', hold = NULL WHERE msg_id = ?1 AND ping_status IN ('sent','acked')";
     if c.execute(sql, [msg_id]).map_err(err)? == 0 {
         return Err(busy(&ping.ping_status));
     }

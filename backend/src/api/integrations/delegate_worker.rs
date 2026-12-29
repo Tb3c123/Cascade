@@ -93,7 +93,7 @@ async fn run(t: Task) -> Result<Value, AppError> {
         dispatch_depth: 1,
         internal_token: String::new(),
         run_id: String::new(),
-        message_id: String::new(),
+        message_id: String::new(), strict_read_only: false,
     };
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
     let fwd = delegate_forward::spawn(sig_rx, parent.clone(), &req, wid, crew_bridge::LiveSeat::new(&st, seat.clone()));
