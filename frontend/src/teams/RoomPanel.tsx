@@ -2,6 +2,8 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { LocalProject } from "../api/roomProjects";
 import type { WorkspaceInfo } from "../api/types";
 import type { Viewing } from "../notifications/notificationModel";
+import { AiControlBar } from "./ai/AiControlBar";
+import { useAiPolicy } from "./ai/useAiPolicy";
 import { RoomChat } from "./RoomChat";
 import { RoomNodesPane } from "./RoomNodesPane";
 import { RoomSidebar } from "./RoomSidebar";
@@ -48,6 +50,7 @@ export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocal
   const kanboardProjectId = workspaces.find((w) => w.id === workspaceId)?.kanboard_project_id ?? 0;
   const items = inboxItems(snap?.issues ?? [], snap?.runs ?? []);
   const peer = usePeerInbox();
+  const policy = useAiPolicy();
   const selfId = selfMemberId(snap?.members ?? [], room.memberId);
   const pings = useMemo(() => pendingPings(snap?.messages ?? [], selfId), [snap?.messages, selfId]);
   usePingAck(room, pings, apply);
@@ -62,7 +65,7 @@ export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocal
       if (section === "issues") return <div className="tm-scroll"><PeerApprovalList room={room} workspaces={workspaces} peer={peer} onOpenThread={onOpenThread} /></div>;
       return <p role="status" className="tm-empty">{error ? "Không mở được phòng." : "Đang tải phòng…"}</p>;
     }
-    if (section === "nodes") return <RoomNodesPane room={room} snap={snap} localProjects={localProjects} workspaces={workspaces} apply={apply} onLocalChange={onLocalChange} />;
+    if (section === "nodes") return <RoomNodesPane room={room} snap={snap} localProjects={localProjects} workspaces={workspaces} apply={apply} onLocalChange={onLocalChange} policy={policy} />;
     if (!snap.issues) return <p role="status" className="tm-empty">Máy Host đang chạy bản cũ, chưa có Issue. Hãy cập nhật Cascade trên máy Host.</p>;
     return issue
       ? <IssueDetail key={issue.id} room={room} snap={snap} issue={issue} localProjects={localProjects} live={live} selfId={selfId} workspaces={workspaces} workspaceId={workspaceId} apply={apply} onBack={() => setIssueId("")} onOpenNodes={() => { setIssueId(""); setSection("nodes"); }} onOpenThread={onOpenThread} />
@@ -77,6 +80,7 @@ export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocal
         <RoomTabs name={room.name} status={status} live={live} section={section}
           badges={{ general: pings.length, issues: inboxBadge(items, peer.pending) }}
           onSection={(s) => { setSection(s); setIssueId(""); }} />
+        <AiControlBar room={room} halted={snap?.room.ai_halted_at} haltedBy={snap?.room.ai_halted_by} policy={policy} apply={apply} />
         {/* Chat luôn gắn sẵn, chỉ ẩn đi, để đổi tab không mất tin đang soạn. */}
         {snap && (
           <div id="tm-panel-general" role="tabpanel" aria-labelledby="tm-tab-general" className="tm-fill" hidden={section !== "general"}>

@@ -2,6 +2,21 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.42.0] — 29/12/2026
+- **Teams AI 2 tầng — Presence thật, Away Auto-Plan chỉ đọc (Claude cho `@ping`), 6 trạng thái, Phanh cứng & Kill Switch (Kanboard `#188`, bám Stitch Project “Cascade UI”):**
+  - **C1 + C2 (`4116af8`) — Tách tệp nền, Presence thật & Poller song song:**
+    - Tách `runner/claude_parse.rs` và `peer_runtime/ping_launch.rs`; thêm schema `db/schema/rooms_ai.rs` (`runtime_seen_at`, `presence`, `ai_mode`, `ai_halted_at`, `hold`, `team_ai_policy`, `team_ai_ledger`) tương thích ngược 0.41.
+    - `PATCH /api/rooms/:id/presence` (kiêm heartbeat), sự kiện WS `member_updated`, và nâng cấp `poller.rs` kéo song song các phòng (đóng tab trình duyệt không bị báo offline, 1 Host chết không ảnh hưởng phòng khác).
+  - **C3 (`bafd900`) — Sổ cái chạy 1 lần, Phanh cứng cục bộ & Kill Switch API:**
+    - `rooms/auto/{policy,ledger,decide}.rs`: mỗi `msg_id` chỉ tự chạy 1 lần (lỗi/restart không chạy lặp), bỏ qua ping cũ theo mốc từng phòng (`team_ai_marks`), phanh 20 lượt/24h gộp mọi phòng, chuỗi `(phòng, kênh, người gửi)` mốc 5/12, 2 lỗi liên tiếp tự tạm dừng (cooldown/quota không tính lỗi), tối đa 1 lượt tự động cùng lúc.
+    - API cục bộ `GET/PUT /api/rooms/local/ai-policy`, `POST /api/rooms/local/ai-stop` (dừng ngay), và Host `POST/DELETE /api/rooms/:id/ai-halt` (mọi thành viên dừng 1 chạm, chỉ Host bỏ dừng).
+  - **C4 (`eda7b50`) — Away Auto-Plan chỉ đọc Claude, `continue`/`discard` & Chuông:**
+    - Cờ `strict_read_only` cho Claude (`--restricted --tools Read,Grep,Glob --setting-sources user --strict-mcp-config --mcp-config '{"mcpServers":{}}' --permission-mode plan`, đã kiểm chứng chạy thử thật `HOOK_RAN=NO HELLO=NO`), `auto_failover=false`, so `git status`/HEAD trước sau, giới hạn 15 phút/lượt, chặn worker dọn phiên `team_ping` khi đang chờ duyệt.
+    - Kế hoạch giữ riêng trên máy chủ sở hữu (`hold="plan_ready"`, không gửi nội dung ra phòng, không chuyển `replied`), `GET /api/rooms/local/plans`, `POST /api/rooms/local/pings/:mid/{continue,discard}` (kiểm `plan_hash`/HEAD/Git, lệch trả `409`), thông báo chuông *“Kế hoạch chờ duyệt”*; sửa `tests/oracle_guard.rs` khớp cột `ignore_manifest`.
+  - **C5 — Giao diện (`frontend/src/teams/ai/{AiControlBar,AiPolicyPanel,PlanActions,useAiPolicy,api,model,ai.css}`):**
+    - Bám Stitch `screens/31d05ec2fefb466bb7aa7eef90a67b47` & `screens/1590f435cf514c4fb65066567936508d`: thanh điều khiển Presence + Kill Switch 1 chạm, thẻ cấu hình phanh cục bộ, popup `@` & danh sách thành viên đủ chữ trạng thái/chính sách, 6 trạng thái hiển thị & 3 nút duyệt kế hoạch trên ping (*Xem kế hoạch*, *Duyệt & chạy tiếp*, *Bỏ*).
+  - **Kiểm thử:** Rust **314/314** (+ luồng Member chạy trong container có `python3` PASS + kiểm chứng Claude `--restricted` thật), Frontend **113/113** (`typecheck`, `knip`, `build`), Python **54/54**; mọi tệp ≤ 150 dòng.
+
 ## [0.41.0] — 29/12/2026
 - **Clone & tạo Dự án cục bộ từ Teams Room & Gom `1 Issue = 1 Thread` an toàn (Kanboard `#187`, bám Stitch Project “Cascade UI”):**
   - **C1 + C2 (`d93a73f`) — Vá nền cô lập & Bảng `team_issue_threads`:**

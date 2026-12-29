@@ -17,7 +17,7 @@ const msg = (id, extra = {}) => ({ id, member_id: "h", body: id, ...extra });
 test("định dạng trạng thái ping, commit và trích dẫn", () => {
   const state = (ping_status, target_kind, ai = false) => ping.pingState(msg("s", { ping_status, target_kind }), ai, "NAS")?.text ?? "";
   assert.deepEqual(["sent", "acked", "working", "replied", "", undefined].map((s) => state(s, "ai")),
-    ["Chờ máy kia bấm chạy", "Chờ máy kia bấm chạy", "AI của NAS đang làm", "Đã trả lời", "", ""]);
+    ["Đang xếp hàng", "Chờ chủ máy duyệt", "AI của NAS đang làm", "Đã trả lời", "", ""]);
   assert.equal(ping.memberLabel(members[1]), "Minh · Mac");
   assert.equal(ping.shortSha("8a4f2c1d9e"), "8a4f2c1");
   assert.equal(ping.quoteText("một\n  hai"), "một hai");

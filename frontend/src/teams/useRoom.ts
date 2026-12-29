@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { roomApi } from "../api/roomIssues";
 import { type RoomSnapshot, type RoomTarget, type RoomWsEvent, errorText, getSnapshot, openRoomSocket } from "../api/rooms";
+import { fetchHalt } from "./ai/api";
 import { applyRoomEvent } from "./roomEvents";
 
 /** Snapshot + WebSocket của một phòng, tự nối lại và tải bù sau khi rớt mạng. */
@@ -23,6 +24,10 @@ export function useRoom(target: RoomTarget) {
       const fresh = await getSnapshot({ roomId, hostUrl, token });
       // Lấy đủ lịch sử lượt chạy; lỗi ở đây thì dùng tạm phần có trong snapshot.
       if (fresh.issues) fresh.runs = await roomApi.listRuns({ roomId, hostUrl, token }).catch(() => fresh.runs);
+      // Snapshot chưa kèm trạng thái dừng AI thì hỏi thêm, để banner còn sau khi tải lại trang.
+      if (fresh.room.ai_halted_at === undefined && fresh.members.some((m) => m.presence !== undefined)) {
+        fresh.room.ai_halted_at = await fetchHalt({ roomId, hostUrl, token }).catch(() => undefined);
+      }
       if (!alive.current || seq !== latest.current) return;
       known.current = new Set(fresh.members.map((m) => m.id));
       // Sự kiện đến trong lúc tải được áp lại lên bản mới.

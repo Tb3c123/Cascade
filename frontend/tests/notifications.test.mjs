@@ -47,7 +47,7 @@ test("nhãn Người vs AI theo target_kind và tin rep của AI", () => {
   assert.equal(state("acked", "human").text, "Nhắn người");
   assert.equal(state("replied", "human").text, "Đã trả lời");
   assert.equal(state("working", "human").text, "AI của NAS đang làm");
-  assert.deepEqual([state("sent", "").text, state("sent", "").tip, state("acked", "ai").tip], ["Chờ máy kia bấm chạy", "Đã gửi", "Máy đã nhận"]);
+  assert.deepEqual([state("sent", "").text, state("sent", "").tip, state("acked", "ai").tip], ["Đang xếp hàng", "Đã gửi", "Máy đã nhận"]);
   assert.equal(state("replied", "ai", true).text, "AI của NAS đã trả lời");
   assert.equal(state("replied", "ai").text, "Đã trả lời");
   const replies = [{ id: "a", reply_to_id: "p1", kind: "ai" }, { id: "b", reply_to_id: "p2", kind: "" }];

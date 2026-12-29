@@ -18,6 +18,7 @@ import "./teamsCompose.css";
 import "./teamsIssues.css";
 import "./teamsNodes.css";
 import "./teamsPing.css";
+import "./ai/ai.css";
 import "./teamsTabs.css";
 
 export interface RoomEntry extends RoomTarget { key: string; name: string; joinedId?: string; memberId?: string; localWorkspaceId?: string | null }

@@ -1,0 +1,39 @@
+/* Cascade — Teams AI 2 tầng: thanh điều khiển, Kill Switch, chính sách và thẻ duyệt kế hoạch. */
+.ai-bar { --ai-kill: #EF4444; display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.ai-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.tmv select.ai-pill { height: 32px; padding: 0 10px; border-radius: 999px; }
+.tmv select.ai-pill.online { border-color: var(--ok); color: var(--ok); }
+.tmv select.ai-pill:is(.away, .busy) { border-color: var(--warn); color: var(--warn); }
+.ai-switch { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; font-size: var(--fs-sm); text-align: left; }
+.ai-count { padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); font: 500 11px/1.4 var(--font-mono); }
+.ai-warn { border-color: var(--warn); color: var(--warn); }
+.ai-killbox { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
+.ai-killbox small { color: var(--text-3); font-size: 11px; }
+.btn.ai-kill { min-height: 36px; background: var(--ai-kill); color: #fff; font-weight: 600; }
+.ai-halted { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--ai-kill); border-radius: var(--r-md); background: color-mix(in srgb, var(--ai-kill) 14%, transparent); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.ai-full { flex: 1 1 100%; }
+.ai-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-seg .btn { flex: 1 1 90px; }
+.ai-seg .btn[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+.ai-meter { display: flex; flex-direction: column; gap: 4px; font: 500 11px/1.4 var(--font-mono); }
+.ai-meter progress { width: 100%; height: 6px; accent-color: var(--primary); }
+.ai-meter progress.full { accent-color: var(--danger); }
+.ai-tag { font-size: var(--fs-xs); }
+.ai-tag.online { color: var(--ok); }
+.ai-tag:is(.away, .busy, .away_plan) { color: var(--warn); }
+.ai-tag:is(.offline, .paused, .manual) { color: var(--text-2); }
+.tm-dot.ai-dot.online { background: var(--ok); }
+.tm-dot.ai-dot:is(.away, .busy) { background: var(--warn); }
+.tm-ping.stopped { border-color: var(--danger); color: var(--danger); }
+.ai-plan { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--warn); border-radius: var(--r-md); background: var(--card); font-size: var(--fs-sm); }
+.ai-planhead, .ai-planacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.ai-badge { padding: 2px 8px; border: 1px solid var(--warn); border-radius: 999px; color: var(--warn); font-size: var(--fs-xs); }
+.btn.ai-approve { background: var(--ok); color: #fff; }
+
+@media (max-width: 768px) {
+  .ai-bar { padding: 6px 8px; }
+  .ai-switch, .tmv select.ai-pill, .btn.ai-kill, .ai-halted .btn, .ai-seg .btn { min-height: 40px; }
+  .tmv select.ai-pill { height: 40px; }
+  .ai-planacts .btn { flex: 1 1 40%; min-height: 40px; }
+  .ai-planacts .btn:last-child { flex-basis: 100%; }
+}

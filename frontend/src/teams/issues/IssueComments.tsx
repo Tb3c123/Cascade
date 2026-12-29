@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { roomApi } from "../../api/roomIssues";
 import { type RoomMessage, type RoomSnapshot, type RoomWsEvent, errorText, sendMessage } from "../../api/rooms";
+import { composerMembers } from "../ai/model";
 import { MessageForm } from "../MessageForm";
 import { MessageList } from "../MessageList";
 import { channelLabel, defaultChannelId } from "../channelModel";
@@ -31,7 +32,7 @@ export function IssueComments({ room, issueId, code, comments, snap, selfId, liv
       <MessageList messages={comments} members={snap.members} base={room.hostUrl || location.origin} empty="Chưa có bình luận." />
       {note && <p role="status" className="tm-note">{note}</p>}
       <MessageForm workspaceId={workspaceId} placeholder="Viết bình luận… (gõ @ để ping một máy)"
-        members={snap.members} online={snap.online_member_ids} selfId={selfId} onSend={async ({ target_member_id, reply_to_id: _, ...req }) => {
+        members={composerMembers(snap)} online={snap.online_member_ids} selfId={selfId} onSend={async ({ target_member_id, reply_to_id: _, ...req }) => {
           setNote("");
           add(await roomApi.addComment(room, issueId, req));
           if (!target_member_id) return;

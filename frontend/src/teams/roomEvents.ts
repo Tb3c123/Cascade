@@ -38,6 +38,10 @@ export function applyRoomEvent(snap: RoomSnapshot, ev: RoomWsEvent): RoomSnapsho
       const next = [...list, ev.comment].sort((a, b) => a.created_at - b.created_at);
       return { ...snap, comments: { ...snap.comments, [ev.issue_id]: next } };
     }
+    case "member_updated":
+      return { ...snap, members: upsert(snap.members, ev.member) };
+    case "ai_halted":
+      return { ...snap, room: { ...snap.room, ai_halted_at: ev.ai_halted_at, ai_halted_by: ev.ai_halted_by } };
     case "member_revoked":
       return { ...snap, members: snap.members.filter((m) => m.id !== ev.member_id), online_member_ids: snap.online_member_ids.filter((m) => m !== ev.member_id) };
     default:

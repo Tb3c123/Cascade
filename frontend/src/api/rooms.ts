@@ -5,17 +5,20 @@ import type { TeamIssue, TeamIssueRun } from "./roomIssues";
 import type { LocalProject, RoomGroup, RoomProject } from "./roomProjects";
 
 // biome-ignore format: compact
-export interface TeamRoom { id: string; name: string; workspace_id: string | null; host_name: string; invite_code?: string; invite_expires_at: number; created_at: number; git_repo_url?: string; git_base_branch?: string; git_push_mode?: PushMode }
+export interface TeamRoom { id: string; name: string; workspace_id: string | null; host_name: string; invite_code?: string; invite_expires_at: number; created_at: number; git_repo_url?: string; git_base_branch?: string; git_push_mode?: PushMode; ai_halted_at?: number | null; ai_halted_by?: string | null }
 export type PushMode = "branch" | "pr" | "local";
 export type TargetKind = "human" | "ai";
 export type PingStatus = "" | "sent" | "acked" | "working" | "replied";
 // biome-ignore format: compact
 export interface JoinedRoom { id: string; host_url: string; room_id: string; room_name: string; member_id: string; peer_token: string; display_name: string; device_label: string; local_workspace_id?: string | null; joined_at?: number }
+export type Presence = "online" | "away" | "busy";
+export type AiMode = "manual" | "away_plan" | "paused";
+export type PingHold = "" | "plan_ready" | "limit" | "stopped";
 export interface RoomChannelItem { id: string; room_id: string; name: string; created_at: number; description?: string; archived_at?: number | null }
 // biome-ignore format: compact
-export interface RoomMember { id: string; room_id: string; display_name: string; device_label: string; role: "host" | "member"; joined_at: number; last_seen_at: number }
+export interface RoomMember { id: string; room_id: string; display_name: string; device_label: string; role: "host" | "member"; joined_at: number; last_seen_at: number; presence?: Presence; ai_mode?: AiMode; status?: Presence | "offline"; runtime_seen_at?: number | null }
 // biome-ignore format: compact
-export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string; attachments?: AttachmentMeta[]; target_kind?: "" | TargetKind; kind?: "" | "chat" | "ai" | "comment"; reply_to_member_id?: string }
+export interface RoomMessage { id: string; room_id: string; channel_id: string; member_id: string; sender_name: string; device_label: string; body: string; report_url: string; branch: string; created_at: number; issue_id?: string; seq?: number; target_member_id?: string; reply_to_id?: string; ping_status?: PingStatus; commit_sha?: string; attachments?: AttachmentMeta[]; target_kind?: "" | TargetKind; kind?: "" | "chat" | "ai" | "comment"; reply_to_member_id?: string; hold?: PingHold | null; plan_thread_id?: string | null; plan_hash?: string | null }
 // biome-ignore format: compact
 export interface RoomSnapshot { room: TeamRoom; channels: RoomChannelItem[]; members: RoomMember[]; online_member_ids: string[]; messages: RoomMessage[]; protocol_version?: number; issues?: TeamIssue[]; runs?: TeamIssueRun[]; comments?: Record<string, RoomMessage[]>; projects?: RoomProject[]; features?: string[] }
 export type RoomWsEvent =
@@ -30,7 +33,9 @@ export type RoomWsEvent =
   | { type: "project_upserted"; project: RoomProject }
   | { type: "project_deleted"; project_id: string }
   | { type: "message_updated"; message: RoomMessage }
-  | { type: "member_revoked"; member_id: string };
+  | { type: "member_revoked"; member_id: string }
+  | { type: "member_updated"; member: RoomMember }
+  | { type: "ai_halted"; ai_halted_at: number | null; ai_halted_by: string | null };
 /** Phòng đang mở. `hostUrl` rỗng = phòng do máy này làm Host. */
 export interface RoomTarget { roomId: string; hostUrl: string; token: string }
 

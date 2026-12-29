@@ -1,3 +1,4 @@
+import { aiPolicyLabel, memberStatus, presenceLabel } from "./ai/model";
 import { mentionName } from "./pingModel";
 import type { usePing } from "./usePing";
 
@@ -12,7 +13,7 @@ export function PingBar({ ping }: { ping: ReturnType<typeof usePing> }) {
           <span className="tm-chip tm-auto">@{mentionName(target.display_name, targetKind)}
             <button type="button" className="tm-x" aria-label={`Bỏ ping ${target.display_name}`} onClick={clear}>×</button>
           </span>
-          <span className="tm-muted">{targetKind === "ai" ? "Giao AI làm (máy kia vẫn phải bấm chạy)" : "Nhắn người"}</span>
+          <span className="tm-muted">{targetKind === "ai" ? `Giao AI làm · ${aiPolicyLabel(target)}` : `Nhắn người · ${presenceLabel(target, online)}`}</span>
         </div>
       )}
       {open && (
@@ -21,7 +22,8 @@ export function PingBar({ ping }: { ping: ReturnType<typeof usePing> }) {
             <li key={`${o.member.id}:${o.kind}`} ref={i === active ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
               <button type="button" className={i === active ? "tm-active" : undefined} onClick={() => pick(o)}>
                 <b>@{mentionName(o.member.display_name, o.kind)}</b> · {o.kind === "ai" ? "Giao AI làm" : "Nhắn người"}{" "}
-                <span className="tm-muted">{o.member.device_label} · {online.includes(o.member.id) ? "Trực tuyến" : "Ngoại tuyến"}</span>
+                <span className="tm-muted">{o.member.device_label} · </span>
+                <span className={`ai-tag ${o.kind === "ai" ? (o.member.ai_mode ?? "manual") : memberStatus(o.member, online)}`}>{o.kind === "ai" ? aiPolicyLabel(o.member) : presenceLabel(o.member, online)}</span>
               </button>
             </li>
           ))}

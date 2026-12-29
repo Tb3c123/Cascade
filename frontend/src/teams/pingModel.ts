@@ -1,16 +1,20 @@
 // Hàm thuần cho `@ping` đa máy, trích dẫn và lựa chọn chạy mặc định.
 import type { RunChoice } from "../api/roomV2";
 import type { RoomMember, RoomMessage, TargetKind } from "../api/rooms";
+import { AI_STATE_LABEL, aiState, memberStatus } from "./ai/model";
 
-export interface PingState { text: string; tone: "" | "wait" | "working" | "replied"; tip?: string }
+export interface PingState { text: string; tone: "" | "wait" | "working" | "replied" | "stopped"; tip?: string }
 
-/** Nhãn 3 mức của tin có đích: nhắn người, chờ bấm chạy, AI làm / đã trả lời. `aiReplied`: có tin rep `kind = "ai"`. */
+/** Nhãn tin có đích: nhắn người, hoặc 1 trong 6 trạng thái AI. `aiReplied`: có tin rep `kind = "ai"`. */
 export function pingState(m: RoomMessage, aiReplied: boolean, machine: string): PingState | null {
-  if (m.ping_status === "working") return { text: `AI của ${machine} đang làm`, tone: "working" };
-  if (m.ping_status === "replied") return { text: aiReplied ? `AI của ${machine} đã trả lời` : "Đã trả lời", tone: "replied" };
-  if (m.target_kind === "human") return { text: "Nhắn người", tone: "" };
-  if (!m.ping_status) return null;
-  return { text: "Chờ máy kia bấm chạy", tone: "wait", tip: m.ping_status === "sent" ? "Đã gửi" : "Máy đã nhận" };
+  const state = aiState(m);
+  if (m.target_kind === "human" && state !== "working" && state !== "done") return { text: "Nhắn người", tone: "" };
+  if (!state) return null;
+  if (state === "working") return { text: `AI của ${machine} đang làm`, tone: "working" };
+  if (state === "done") return { text: aiReplied ? `AI của ${machine} đã trả lời` : "Đã trả lời", tone: "replied" };
+  if (state === "stopped") return { text: AI_STATE_LABEL.stopped, tone: "stopped" };
+  const text = m.hold === "limit" ? "Chạm mốc phanh · chờ chủ máy" : AI_STATE_LABEL[state];
+  return { text, tone: "wait", tip: m.ping_status === "sent" ? "Đã gửi" : "Máy đã nhận" };
 }
 
 /** ID các tin đã được AI trả lời. */
@@ -37,9 +41,9 @@ export function insertMention(text: string, caret: number, name: string): string
 /** Máy có thể ping: trừ máy mình, khớp tên hoặc thiết bị, máy đang trực tuyến đứng trước. */
 export function suggestMachines(members: RoomMember[], online: string[], selfId: string, query: string): RoomMember[] {
   const needle = query.toLowerCase();
-  const on = new Set(online);
+  const on = (m: RoomMember) => Number(memberStatus(m, online) !== "offline");
   return members.filter((m) => m.id !== selfId && memberLabel(m).toLowerCase().includes(needle))
-    .sort((a, b) => Number(on.has(b.id)) - Number(on.has(a.id)));
+    .sort((a, b) => on(b) - on(a));
 }
 
 export interface MentionOption { member: RoomMember; kind: TargetKind }

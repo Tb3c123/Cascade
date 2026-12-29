@@ -3,6 +3,8 @@ import { ApiError } from "../api/client";
 import { roomApi } from "../api/roomIssues";
 import { type RoomChannelItem, type RoomSnapshot, type RoomWsEvent, errorText, sendMessage } from "../api/rooms";
 import type { WorkspaceInfo } from "../api/types";
+import { PlanActions } from "./ai/PlanActions";
+import { aiState, composerMembers } from "./ai/model";
 import { ChannelBar } from "./ChannelBar";
 import { ChannelPane } from "./ChannelPane";
 import type { Extras } from "./MessageForm";
@@ -86,10 +88,12 @@ export function RoomChat({ room, snap, active, selfId, workspaces, workspaceId, 
       {panes.map((c) => (
         <ChannelPane key={c.id} room={room} hidden={c.id !== currentId} active={active && c.id === currentId}
           messages={multi ? messages.filter((m) => m.channel_id === c.id) : messages} lookup={snap.messages}
-          members={snap.members} online={snap.online_member_ids} selfId={selfId} workspaceId={workspaceId}
+          members={composerMembers(snap)} online={snap.online_member_ids} selfId={selfId} workspaceId={workspaceId}
           placeholder={hint(c)} attach={attach} note={c.id === currentId ? note : ""}
           actions={(m) => !!selfId && m.target_member_id === selfId && m.member_id !== selfId && (
-            <PingRunner room={room} messageId={m.id} body={m.body} git={git} status={m.ping_status} targetKind={m.target_kind} workspaces={workspaces} workspaceId={workspaceId} onOpenThread={onOpenThread} />
+            m.hold === "plan_ready" && aiState(m) === "paused_waiting_human"
+              ? <PlanActions room={room} message={m} onOpenThread={onOpenThread} />
+              : <PingRunner room={room} messageId={m.id} body={m.body} git={git} status={m.ping_status} targetKind={m.target_kind} workspaces={workspaces} workspaceId={workspaceId} onOpenThread={onOpenThread} />
           )}
           onSend={(req) => post(c.id, req)} onCreateIssue={(args, extras) => createIssue(c.id, args, extras)} />
       ))}
