@@ -1,8 +1,9 @@
-/* Cascade — Hạn mức: chip topbar và popover theo từng CLI. */
+/* Cascade — Hạn mức: cụm nút thống nhất trên topbar mở chung 1 hộp Quản lý CLI. */
 /* ---- Quota bar + popover ---- */
-.quota-bar { display: flex; gap: 4px; flex: none; }
-.q-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; font-size: var(--fs-xs); color: var(--text-2); }
-.q-chip:hover, .q-chip[aria-expanded="true"] { background: var(--hover); border-color: var(--border); }
+.quota-bar { position: relative; display: inline-flex; align-items: center; gap: 0; flex: none; border: 1px solid transparent; border-radius: var(--r-sm); transition: background 120ms, border-color 120ms; }
+.quota-bar:hover, .quota-bar[data-open="true"] { background: var(--hover); border-color: var(--border); }
+.q-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 0; background: transparent; font-size: var(--fs-xs); color: var(--text-2); cursor: pointer; }
+.q-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--r-sm); }
 .q-chip .meter { width: 36px; }
 .meter { height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .meter i { display: block; height: 100%; border-radius: inherit; background: var(--s, var(--ok)); }
@@ -17,7 +18,8 @@
 .pop-row .meter { grid-column: 1 / -1; }
 .pop-row small { grid-column: 1 / -1; color: var(--text-3); font-size: var(--fs-xs); }
 .pop-row + .pop-row { border-top: 1px solid var(--border); }
-.q-slot { position: relative; display: flex; }
+.q-slot { position: relative; display: flex; align-items: center; }
+.q-slot + .q-slot::before { content: ""; width: 1px; height: 14px; background: var(--border); flex: none; }
 .q-win { color: var(--text-3); font-size: var(--fs-xs); }
 .pop-group { padding: 10px 0 2px; border-top: 1px solid var(--border); color: var(--text-3); font-size: var(--fs-xs); font-weight: 600; }
 /* Khung chat bị thu hẹp khi kéo rộng cột phải: rút gọn theo bề rộng thanh trên, không theo màn hình. */

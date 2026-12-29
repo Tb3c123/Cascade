@@ -85,7 +85,7 @@ export function Topbar(p: TopbarProps) {
         </span>
         <CrewStatusChip threadId={p.threadId ?? null} running={p.running} onOpen={p.onOpenCrew} />
       </div>
-      <div className="quota-bar" role="group" aria-label={vi.topbar.quota}>
+      <div className="quota-bar" role="group" aria-label={vi.topbar.quota} data-open={openCli ? "true" : undefined}>
         {p.quotas.map((q) => (
           <div className="q-slot" key={q.cli}>
             <QuotaChip
@@ -93,7 +93,7 @@ export function Topbar(p: TopbarProps) {
               hasUpdate={updates.items.some((u) => u.cli === q.cli && u.update_available)}
               loggedOut={auth.items.some((a) => a.cli === q.cli && a.logged_in === false)}
               expanded={openCli !== null}
-              onToggle={() => setOpenCli(openCli === q.cli ? null : q.cli)}
+              onToggle={() => setOpenCli(openCli ? null : q.cli)}
             />
           </div>
         ))}

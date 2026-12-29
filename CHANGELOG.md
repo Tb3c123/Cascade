@@ -2,6 +2,9 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.43.1] — 29/12/2026
+- **Thống nhất cụm nút hạn mức CLI trên Topbar (`Topbar.tsx`, `quota.css`):** gộp 3 chip `agy`, `claude`, `codex` thành 1 cụm liền khối duy nhất (ngăn cách bằng đường kẻ dọc mảnh), hover/mở hộp *Quản lý CLI* nổi liền 1 khung thống nhất thay vì 3 nút nổi tách lẻ; bấm lại vào bất kỳ phần nào trên cụm sẽ đóng hộp.
+
 ## [0.43.0] — 29/12/2026
 - **Tắt/bật MCP riêng theo từng dự án (Kanboard `#107`, bỏ OAuth) & Worktree nâng cao (Kanboard `#108`, bám Stitch `screens/45f1129700d043f3975ba05f7b50ad14`):**
   - **Vá nền Worktree & `MergeError` (`worktree/merge.rs`, `crew_merge.rs`, `workspace_routes.rs`):** tách `merge.rs`, kiểm tra `git merge --abort` thật sự thành công, phát hiện rebase dở & nhánh đã push, trả HTTP `409 merge_conflict` kèm `files`/`base_ref`/`pushed`; vá lỗi đổi thư mục dự án không ghi đè `workspace_path` của thread đang dùng worktree.
