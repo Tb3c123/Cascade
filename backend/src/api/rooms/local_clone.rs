@@ -43,6 +43,8 @@ pub struct CloneReq {
     project_id: String,
     url: String,
     #[serde(default)]
+    branch: String,
+    #[serde(default)]
     name: String,
     #[serde(default)]
     link_existing: bool,
@@ -53,10 +55,11 @@ pub struct CloneReq {
 pub async fn create(State(st): State<AppState>, AuthSession(_): AuthSession, Input(req): Input<CloneReq>) -> Result<Response, AppError> {
     let repo = git::check_url(&req.url)
         .ok_or_else(|| AppError::BadRequest("Chỉ nhận địa chỉ https:// tới máy công khai, không kèm tài khoản hay token.".into()))?;
+    let branch = git::check_branch(&req.branch).map_err(|m| AppError::BadRequest(m.into()))?;
     let (name, slug) = clone::check_name(&req.name, &repo.url)?;
     let project = Some(optional(&req.project_id, "Mã dự án", 64)?).filter(|p| !p.is_empty());
     let bind = st.db.run(move |c| bind(c, &req.room, project)).await?;
-    let plan = job::Plan { bind, name, slug, repo, link_existing: req.link_existing, use_login: req.use_login };
+    let plan = job::Plan { bind, name, slug, repo, branch, link_existing: req.link_existing, use_login: req.use_login };
     Ok(match job::start(&st, plan).await? {
         job::Start::Job(id) => (StatusCode::ACCEPTED, Json(json!({ "job_id": id }))).into_response(),
         job::Start::Existing(dir) => {

@@ -100,6 +100,7 @@ async fn hosts_do_not_collide_done_at_tracks_status_and_delete_unlinks() {
             assert_eq!(it::find_current(c, &key(""))?.unwrap().done_at.is_some(), done, "{status}");
         }
         c.execute_batch("INSERT INTO team_local_projects VALUES ('','r','p','alphaapp');
+            INSERT INTO team_local_agents (agent_id, room_ref, workspace_id) VALUES ('ag1', 'r', 'alphaapp');
             INSERT INTO team_joined_rooms (id,host_url,room_id,room_name,member_id,peer_token,display_name,device_label,local_workspace_id,joined_at)
             VALUES ('j','http://a','r','n','m','t','d','l','alphaapp',1);").unwrap();
         assert_eq!(it::list_open_rooms(c)?, [("http://a".to_string(), "r".to_string())]);
@@ -110,7 +111,8 @@ async fn hosts_do_not_collide_done_at_tracks_status_and_delete_unlinks() {
     assert!(send(&app.router, req).await.0.is_success());
     let left: i64 = app.db.run(|c| Ok(c.query_row(
         "SELECT (SELECT COUNT(*) FROM team_local_projects) + (SELECT COUNT(local_workspace_id) FROM team_joined_rooms)
-              + (SELECT COUNT(workspace_id) FROM team_rooms)", [], |r| r.get(0)).unwrap())).await.unwrap();
+              + (SELECT COUNT(workspace_id) FROM team_rooms) + (SELECT COUNT(*) FROM team_local_agents WHERE workspace_id != '')",
+        [], |r| r.get(0)).unwrap())).await.unwrap();
     assert_eq!(left, 0);
 }
 

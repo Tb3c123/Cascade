@@ -74,6 +74,7 @@ pub fn forget_room(c: &Connection, host_url: &str, room_id: &str) -> Result<(), 
 pub fn forget_workspace(c: &Connection, workspace_id: &str) -> Result<(), AppError> {
     for sql in [
         "DELETE FROM team_local_projects WHERE LOWER(workspace_id) = LOWER(?1)",
+        "UPDATE team_local_agents SET workspace_id = '' WHERE LOWER(workspace_id) = LOWER(?1)",
         "UPDATE team_joined_rooms SET local_workspace_id = NULL WHERE LOWER(local_workspace_id) = LOWER(?1)",
         "UPDATE team_rooms SET workspace_id = NULL WHERE LOWER(workspace_id) = LOWER(?1)",
     ] {

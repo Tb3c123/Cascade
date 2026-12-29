@@ -65,6 +65,11 @@ fn rejects_unsafe_urls_and_reserved_names() {
         assert!(check_name(name, "https://example.com/r").is_err(), "{name}");
     }
     assert_eq!(check_name("", "https://example.com/org/Web.git").unwrap().1, "web");
+    for bad in ["--upload-pack=x", "-b", "a..b", "a@{1}", "a b", "main.lock", "/main", "main/"] {
+        assert!(git::check_branch(bad).is_err(), "{bad}");
+    }
+    assert_eq!(git::check_branch("  ").unwrap(), None);
+    assert_eq!(git::check_branch("release/0.42").unwrap().as_deref(), Some("release/0.42"));
 }
 
 #[tokio::test]

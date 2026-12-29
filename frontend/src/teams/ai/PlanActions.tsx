@@ -1,28 +1,26 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { RoomMessage } from "../../api/rooms";
-import type { RoomEntry } from "../TeamsView";
 import { useAction } from "../useAction";
-import { type PlanRef, continuePlan, discardPlan, listPeerPlans } from "./api";
+import { type PlanRef, continuePlan, discardPlan, listLocalPlans } from "./api";
+import { resolvePlanRef } from "./model";
 
-interface Props { room: RoomEntry; message: RoomMessage; onOpenThread: (id: string) => void }
+interface Props { message: RoomMessage; onOpenThread: (id: string) => void }
 
 /** Kế hoạch máy này tự lập khi vắng: xem, duyệt chạy tiếp (kèm `plan_hash`) hoặc bỏ. */
-export function PlanActions({ room, message, onOpenThread }: Props) {
-  const [local, setLocal] = useState<PlanRef>();
+export function PlanActions({ message, onOpenThread }: Props) {
+  const [plans, setPlans] = useState<PlanRef[]>([]);
   const [handled, setHandled] = useState("");
   const [threadId, setThreadId] = useState("");
   const [round, setRound] = useState(0);
   const { busy, error, run } = useAction();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` buộc tải lại sau khi mã kế hoạch đổi.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` và trạng thái ping buộc tải lại sau khi mã kế hoạch đổi.
   useEffect(() => {
-    if (!room.joinedId) return;
     let alive = true;
-    listPeerPlans().then(({ items }) => { if (alive) setLocal(items.find((p) => p.msg_id === message.id)); }).catch(() => {});
+    listLocalPlans().then(({ items }) => { if (alive) setPlans(items); }).catch(() => {});
     return () => { alive = false; };
-  }, [room.joinedId, message, round]);
-  const planThread = local?.plan_thread_id || message.plan_thread_id || "";
-  const hash = local?.plan_hash || message.plan_hash || "";
+  }, [message.id, message.ping_status, message.hold, round]);
+  const { planThread, hash } = resolvePlanRef(plans, message);
   const approve = () => void run(async () => {
     try {
       const res = await continuePlan(message.id, hash, "edit");

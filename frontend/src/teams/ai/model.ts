@@ -46,3 +46,15 @@ export function aiPolicyLabel(m: Pick<RoomMember, "ai_mode" | "presence">): stri
 /** Phòng đang dừng AI thì mọi máy hiện như tạm dừng trong ô soạn và danh sách. */
 export const composerMembers = (snap: RoomSnapshot): RoomMember[] =>
   snap.room.ai_halted_at ? snap.members.map((m) => ({ ...m, ai_mode: "paused" as const })) : snap.members;
+
+/** Hợp nhất mã phiên & `plan_hash` từ `/api/rooms/local/plans` với dữ liệu tin (dùng cho cả Host và Member). */
+export function resolvePlanRef(
+  items: { msg_id: string; thread_id?: string | null; plan_thread_id?: string | null; plan_hash?: string | null }[],
+  message: { id: string; plan_thread_id?: string | null; plan_hash?: string | null },
+) {
+  const local = items.find((p) => p.msg_id === message.id);
+  return {
+    planThread: local?.thread_id || local?.plan_thread_id || message.plan_thread_id || "",
+    hash: local?.plan_hash || message.plan_hash || "",
+  };
+}

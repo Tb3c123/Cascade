@@ -2,6 +2,14 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.42.1] — 29/12/2026
+- **Đánh bóng cuối cho Teams AI & Clone Dự án (đóng Kanboard `#148`):**
+  - **Nối `GET /api/rooms/local/plans` cho cả Host và Member (`frontend/src/teams/ai/{api,model,PlanActions}.tsx`, `RoomChat.tsx`):** bỏ giới hạn chỉ Member mới tải danh sách kế hoạch, hợp nhất `thread_id` & `plan_hash` từ API cục bộ qua `resolvePlanRef` để 3 nút *Xem kế hoạch*, *Duyệt & chạy tiếp*, *Bỏ* luôn hoạt động trên cả Host lẫn Member sau khi tải lại trang.
+  - **Truyền `branch` khi clone Dự án cục bộ (`backend/src/api/rooms/local_clone.rs`, `rooms/clone/{job,git}.rs`):** kiểm tra tên nhánh an toàn (`git::check_branch`, chặn cờ `-…`, `..`, `@{`, ký tự điều khiển) và truyền `--branch <branch>` vào `git clone` khi người dùng/phòng chỉ định nhánh gốc (`git_base_branch`), kèm thông báo lỗi thân thiện khi nhánh không tồn tại.
+  - **Dọn `team_local_agents.workspace_id` khi xóa Dự án (`backend/src/db/rooms/local.rs`):** `forget_workspace` đặt lại `workspace_id = ''` cho các agent cục bộ trỏ vào thư mục vừa xóa, bổ sung kiểm tra trong `tests/teams_foundation_041.rs`.
+  - **Đóng Kanboard `#148`:** xác nhận `session::title::next_part` giữ nguyên tên gốc khi chat tiếp nối (bỏ hoàn toàn hậu tố `(phần N)` / `(Tiếp nối)`).
+  - **Worker dọn phiên `0.40.0`:** giữ nguyên chế độ an toàn `dry_run = true` theo quyết định của PO.
+
 ## [0.42.0] — 29/12/2026
 - **Teams AI 2 tầng — Presence thật, Away Auto-Plan chỉ đọc (Claude cho `@ping`), 6 trạng thái, Phanh cứng & Kill Switch (Kanboard `#188`, bám Stitch Project “Cascade UI”):**
   - **C1 + C2 (`4116af8`) — Tách tệp nền, Presence thật & Poller song song:**

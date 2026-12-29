@@ -8,7 +8,15 @@ export interface AiUsage { used_24h: number; daily_budget: number; soft_limit: n
 export interface AiPolicyView { policy: AiPolicy; usage: AiUsage }
 export type AiPolicyPatch = Partial<Pick<AiPolicy, "presence" | "away_plan" | "paused" | "daily_budget" | "soft_limit" | "hard_cap">>;
 export interface HaltState { ai_halted_at: number | null; ai_halted_by: string | null }
-export interface PlanRef { msg_id: string; plan_thread_id?: string | null; plan_hash?: string | null }
+export interface PlanRef {
+  msg_id: string;
+  room_id?: string;
+  host_url?: string;
+  hold?: string;
+  thread_id?: string | null;
+  plan_thread_id?: string | null;
+  plan_hash?: string | null;
+}
 
 const LOCAL = "/api/rooms/local";
 const ping = (mid: string) => `${LOCAL}/pings/${encodeURIComponent(mid)}`;
@@ -22,8 +30,8 @@ export const resumeRoom = (t: RoomTarget) => peer<HaltState>(t, "/ai-halt", "DEL
 /** `undefined` = Host bản cũ, không có dừng AI cả phòng. */
 export const fetchHalt = async (t: RoomTarget) => (await peer<{ ai_halted_at?: number | null }>(t, "/messages?after_seq=0&limit=1")).ai_halted_at;
 
-/** Máy Member giữ mã kế hoạch trong hộp ping cục bộ, Host không có. */
-export const listPeerPlans = () => apiFetch<{ items: PlanRef[] }>("/api/rooms/peer/pings");
+/** Kế hoạch chờ duyệt trên máy này (dùng chung cho cả Host và Member, giữ sau khi tải lại trang). */
+export const listLocalPlans = () => apiFetch<{ items: PlanRef[] }>(`${LOCAL}/plans`);
 export const continuePlan = (mid: string, plan_hash: string, execution_mode: RunMode) =>
   apiFetch<Partial<StartedRun> | null>(`${ping(mid)}/continue`, { method: "POST", body: jsonBody({ plan_hash, execution_mode }) });
 export const discardPlan = (mid: string) => apiFetch<void>(`${ping(mid)}/discard`, { method: "POST" });

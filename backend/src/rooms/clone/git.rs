@@ -12,11 +12,7 @@ use tokio::sync::Notify;
 const LIMIT: Duration = Duration::from_secs(180);
 
 #[derive(Clone, Debug)]
-pub struct RepoUrl {
-    pub url: String,
-    host: String,
-    port: u16,
-}
+pub struct RepoUrl { pub url: String, host: String, port: u16 }
 
 fn internal_v4(ip: Ipv4Addr) -> bool {
     let [a, b, c, _] = ip.octets();
@@ -27,14 +23,11 @@ fn internal_v4(ip: Ipv4Addr) -> bool {
 fn internal_v6(ip: Ipv6Addr) -> bool {
     let s = ip.segments();
     let v4 = |hi: u16, lo: u16| internal_v4(Ipv4Addr::from((u32::from(hi) << 16) | u32::from(lo)));
-    // `::a.b.c.d`, `::ffff:a.b.c.d`, NAT64 và 6to4 đều mang một địa chỉ IPv4 bên trong.
     ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() || (s[0] & 0xfe00) == 0xfc00 || (s[0] & 0xff80) == 0xfe80
         || ((s[..5] == [0; 5] || s[..6] == [0x64, 0xff9b, 0, 0, 0, 0]) && v4(s[6], s[7])) || (s[0] == 0x2002 && v4(s[1], s[2]))
 }
 
-fn internal(ip: IpAddr) -> bool {
-    match ip { IpAddr::V4(v) => internal_v4(v), IpAddr::V6(v) => internal_v6(v) }
-}
+fn internal(ip: IpAddr) -> bool { match ip { IpAddr::V4(v) => internal_v4(v), IpAddr::V6(v) => internal_v6(v) } }
 
 /// Chỉ `https://` tới máy công khai, không kèm tài khoản, query hay fragment.
 pub fn check_url(raw: &str) -> Option<RepoUrl> {
@@ -95,12 +88,26 @@ fn command(cfg: &AppConfig, use_login: bool) -> Command {
     cmd
 }
 
+/// Nhánh git tùy chọn: rỗng thì dùng nhánh mặc định của kho; chặn cờ (`-…`) và ký tự điều khiển.
+pub fn check_branch(raw: &str) -> Result<Option<String>, &'static str> {
+    let b = raw.trim();
+    if b.is_empty() { return Ok(None); }
+    let bad = |c: char| c.is_whitespace() || c.is_control() || "~^:?*[\\".contains(c);
+    if b.len() > 128 || b.starts_with('-') || b.starts_with('/') || b.ends_with('/') || b.ends_with('.')
+        || b.ends_with(".lock") || b.contains("..") || b.contains("@{") || b.contains("//") || b.contains(bad) {
+        return Err("Tên nhánh không hợp lệ.");
+    }
+    Ok(Some(b.to_string()))
+}
+
 /// Clone vào `dest`; hủy hoặc quá hạn thì dừng cả nhóm tiến trình. `Ok(false)` = đã hủy.
-pub async fn clone(cfg: &AppConfig, repo: &RepoUrl, dest: &Path, use_login: bool, cancel: &Notify) -> Result<bool, String> {
+pub async fn clone(cfg: &AppConfig, repo: &RepoUrl, dest: &Path, branch: Option<&str>, use_login: bool, cancel: &Notify) -> Result<bool, String> {
     let resolved = tokio::select! { r = pin(repo) => r?, _ = cancel.notified() => return Ok(false) };
     let mut cmd = command(cfg, use_login);
     if let Some(conf) = resolved { cmd.args(["-c", &conf]); }
-    cmd.args(["clone", "--quiet", "--"]).arg(&repo.url).arg(dest);
+    cmd.args(["clone", "--quiet"]);
+    if let Some(b) = branch { cmd.args(["--branch", b]); }
+    cmd.arg("--").arg(&repo.url).arg(dest);
     cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).kill_on_drop(true);
     own_group(&mut cmd);
     let mut child = cmd.spawn().map_err(|_| "Không chạy được git.".to_string())?;
@@ -118,28 +125,21 @@ pub async fn clone(cfg: &AppConfig, repo: &RepoUrl, dest: &Path, use_login: bool
     match done {
         Some((Ok(status), _)) if status.success() => Ok(true),
         Some((Ok(_), err)) => Err(explain(&String::from_utf8_lossy(&err))),
-        Some((Err(_), _)) => {
-            kill_and_reap(&mut child).await;
-            Err(format!("Clone quá {} giây nên đã dừng.", LIMIT.as_secs()))
-        }
-        None => {
-            kill_and_reap(&mut child).await;
-            Ok(false)
-        }
+        Some((Err(_), _)) => { kill_and_reap(&mut child).await; Err(format!("Clone quá {} giây nên đã dừng.", LIMIT.as_secs())) }
+        None => { kill_and_reap(&mut child).await; Ok(false) }
     }
 }
 
-/// Đổi stderr thành thông báo cố định, vì stderr có thể chứa token.
 fn explain(stderr: &str) -> String {
     let has = |s: &str| stderr.contains(s);
-    let msg = if has("Authentication failed") || has("could not read Username") || has("terminal prompts disabled") {
+    if has("Authentication failed") || has("could not read Username") || has("terminal prompts disabled") {
         "Kho cần đăng nhập hoặc đăng nhập không đúng. Với kho riêng, hãy bật “Dùng đăng nhập Git của máy này”."
     } else if has("returned error: 30") || has("redirect") {
         "Địa chỉ kho chuyển hướng nên bị chặn. Hãy dùng địa chỉ cuối cùng của kho."
+    } else if has("Remote branch") && has("not found") {
+        "Không tìm thấy nhánh yêu cầu trong kho."
     } else if has("not found") {
         "Không tìm thấy kho ở địa chỉ này."
-    } else {
-        "git clone thất bại. Hãy kiểm tra địa chỉ kho và kết nối mạng."
-    };
-    msg.to_string()
+    } else { "git clone thất bại. Hãy kiểm tra địa chỉ kho và kết nối mạng." }
+    .to_string()
 }

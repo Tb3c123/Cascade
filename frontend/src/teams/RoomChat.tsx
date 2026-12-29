@@ -92,7 +92,7 @@ export function RoomChat({ room, snap, active, selfId, workspaces, workspaceId, 
           placeholder={hint(c)} attach={attach} note={c.id === currentId ? note : ""}
           actions={(m) => !!selfId && m.target_member_id === selfId && m.member_id !== selfId && (
             m.hold === "plan_ready" && aiState(m) === "paused_waiting_human"
-              ? <PlanActions room={room} message={m} onOpenThread={onOpenThread} />
+              ? <PlanActions message={m} onOpenThread={onOpenThread} />
               : <PingRunner room={room} messageId={m.id} body={m.body} git={git} status={m.ping_status} targetKind={m.target_kind} workspaces={workspaces} workspaceId={workspaceId} onOpenThread={onOpenThread} />
           )}
           onSend={(req) => post(c.id, req)} onCreateIssue={(args, extras) => createIssue(c.id, args, extras)} />

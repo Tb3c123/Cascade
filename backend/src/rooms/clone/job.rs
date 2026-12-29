@@ -16,6 +16,7 @@ pub struct Plan {
     pub name: String,
     pub slug: String,
     pub repo: git::RepoUrl,
+    pub branch: Option<String>,
     pub link_existing: bool,
     pub use_login: bool,
 }
@@ -89,7 +90,7 @@ async fn fetch(st: &AppState, id: &str, plan: &Plan, target: &Path, cancel: &Not
     let tmp = target.with_file_name(format!("{TMP_PREFIX}{id}"));
     let made = fs::create_dir(&tmp).and_then(|()| fs::write(tmp.join("target"), &plan.slug));
     let mut done = match made {
-        Ok(()) => git::clone(&st.config, &plan.repo, &tmp.join("repo"), plan.use_login, cancel).await,
+        Ok(()) => git::clone(&st.config, &plan.repo, &tmp.join("repo"), plan.branch.as_deref(), plan.use_login, cancel).await,
         Err(_) => Err("Không tạo được thư mục tạm.".to_string()),
     };
     if matches!(done, Ok(true)) {

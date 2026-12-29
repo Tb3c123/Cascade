@@ -59,3 +59,13 @@ test("sự kiện WS member_updated và ai_halted", () => {
   const halted = applyRoomEvent(snap, { type: "ai_halted", ai_halted_at: 9, ai_halted_by: "Lead" });
   assert.deepEqual(halted.room, { id: "r", ai_halted_at: 9, ai_halted_by: "Lead" });
 });
+
+test("resolvePlanRef hợp nhất GET /api/rooms/local/plans cho cả Host và Member", () => {
+  const fromLocal = ai.resolvePlanRef(
+    [{ msg_id: "m1", thread_id: "thr_plan", plan_hash: "sha256:abc" }],
+    { id: "m1" },
+  );
+  assert.deepEqual(fromLocal, { planThread: "thr_plan", hash: "sha256:abc" });
+  const fallback = ai.resolvePlanRef([], { id: "m2", plan_thread_id: "thr_msg", plan_hash: "h2" });
+  assert.deepEqual(fallback, { planThread: "thr_msg", hash: "h2" });
+});
