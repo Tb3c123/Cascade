@@ -77,6 +77,7 @@ pub async fn create(
         role: "host".into(),
         joined_at: now,
         last_seen_at: now,
+        ..Member::default()
     };
     let room_id = room.id.clone();
     st.db

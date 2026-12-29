@@ -27,15 +27,19 @@ struct Wire {
     reply_to_id: String,
     reply_to_member_id: String,
     ping_status: String,
+    hold: String,
     created_at: i64,
 }
 
 fn ping(room: &JoinedRoom, m: &Wire) -> PeerPing {
+    let id = |s: &String| Some(s.clone()).filter(|s| safe_id(s)).unwrap_or_default();
     PeerPing {
         msg_id: m.id.clone(), joined_room_id: room.id.clone(), room_id: room.room_id.clone(),
         room_name: room.room_name.clone(), host_url: room.host_url.clone(), seq: m.seq,
         sender_name: m.sender_name.clone(), device_label: m.device_label.clone(),
         body: m.body.chars().take(20_000).collect(), ping_status: "acked".into(), created_at: m.created_at,
+        sender_member_id: id(&m.member_id), channel_id: id(&m.channel_id),
+        hold: Some(m.hold.clone()).filter(|h| ["plan_ready", "limit", "stopped"].contains(&h.as_str())).unwrap_or_default(),
     }
 }
 

@@ -30,7 +30,7 @@ pub struct Channel {
     pub archived_at: Option<i64>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Member {
     pub id: String,
     pub room_id: String,
@@ -39,6 +39,14 @@ pub struct Member {
     pub role: String,
     pub joined_at: i64,
     pub last_seen_at: i64,
+    /// Người dùng tự chọn: `online` | `away` | `busy`.
+    pub presence: String,
+    /// `manual` | `away_plan` | `paused`. Host chỉ hiển thị.
+    pub ai_mode: String,
+    /// Nhịp tim gần nhất của máy chạy AI (không phụ thuộc tab trình duyệt).
+    pub runtime_seen_at: Option<i64>,
+    /// Trạng thái hiển thị, tính lúc trả API: `presence` hoặc `offline`.
+    pub status: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -69,6 +77,8 @@ pub struct Message {
     /// Rỗng, hoặc `sent` | `acked` | `working` | `replied`.
     pub ping_status: String,
     pub commit_sha: String,
+    /// Rỗng, hoặc `plan_ready` | `limit` | `stopped`.
+    pub hold: String,
     /// Ảnh gắn kèm tin; byte tải riêng qua API đính kèm.
     #[serde(default)]
     pub attachments: Vec<AttachmentMeta>,

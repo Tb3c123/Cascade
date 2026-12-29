@@ -9,7 +9,7 @@ const CHANNEL_LIMIT: i64 = 100;
 const COLS: &str = "id, room_id, channel_id, member_id, sender_name, device_label, body, report_url, branch, \
     created_at, issue_id, kind, seq, target_member_id, reply_to_id, ping_status, commit_sha, target_kind";
 const REPLY_TO: &str = "COALESCE((SELECT o.member_id FROM team_messages o
-    WHERE o.room_id = team_messages.room_id AND o.id = team_messages.reply_to_id), '')";
+    WHERE o.room_id = team_messages.room_id AND o.id = team_messages.reply_to_id), ''), COALESCE(hold, '')";
 
 /// Chỉ ghi khi kênh thuộc đúng phòng; cấp `seq` trong cùng câu lệnh rồi điền vào `m`.
 pub fn insert(conn: &Connection, m: &mut Message) -> Result<(), AppError> {
@@ -67,14 +67,23 @@ pub fn get(conn: &Connection, room_id: &str, id: &str) -> Result<Message, AppErr
 
 /// Chỉ đổi trạng thái của tin có `@ping`; trả `false` nếu không có tin như vậy.
 pub fn set_ping_status(conn: &Connection, room_id: &str, id: &str, status: &str) -> Result<bool, AppError> {
-    let sql = "UPDATE team_messages SET ping_status = ?3 WHERE id = ?2 AND room_id = ?1 AND target_member_id != ''";
+    // Đã chạy hoặc đã trả lời thì hết lý do giữ.
+    let sql = "UPDATE team_messages SET ping_status = ?3, hold = CASE WHEN ?3 IN ('working','replied') THEN NULL ELSE hold END
+               WHERE id = ?2 AND room_id = ?1 AND target_member_id != ''";
     Ok(conn.execute(sql, [room_id, id, status]).map_err(err)? > 0)
 }
 
 /// Giữ chỗ nguyên tử trước khi chạy; `false` nếu ping đã có lượt khác làm hoặc đã trả lời.
 pub fn take_ping(conn: &Connection, room_id: &str, id: &str) -> Result<bool, AppError> {
-    let sql = "UPDATE team_messages SET ping_status = 'working' WHERE id = ?2 AND room_id = ?1 AND ping_status IN ('sent','acked')";
+    let sql = "UPDATE team_messages SET ping_status = 'working', hold = NULL WHERE id = ?2 AND room_id = ?1 AND ping_status IN ('sent','acked')";
     Ok(conn.execute(sql, [room_id, id]).map_err(err)? > 0)
+}
+
+/// Chuỗi rỗng = bỏ giữ.
+pub fn set_hold(conn: &Connection, room_id: &str, id: &str, hold: &str) -> Result<(), AppError> {
+    let sql = "UPDATE team_messages SET hold = NULLIF(?3, '') WHERE id = ?2 AND room_id = ?1 AND target_member_id != ''";
+    conn.execute(sql, [room_id, id, hold]).map_err(err)?;
+    Ok(())
 }
 
 pub fn comments(conn: &Connection, room_id: &str, issue_id: &str) -> Result<Vec<Message>, AppError> {
@@ -88,7 +97,7 @@ fn row(r: &Row<'_>) -> rusqlite::Result<Message> {
         sender_name: r.get(4)?, device_label: r.get(5)?, body: r.get(6)?, report_url: r.get(7)?,
         branch: r.get(8)?, created_at: r.get(9)?, issue_id: r.get(10)?, kind: r.get(11)?,
         seq: r.get(12)?, target_member_id: r.get(13)?, reply_to_id: r.get(14)?,
-        ping_status: r.get(15)?, commit_sha: r.get(16)?, target_kind: r.get(17)?, reply_to_member_id: r.get(18)?,
+        ping_status: r.get(15)?, commit_sha: r.get(16)?, target_kind: r.get(17)?, reply_to_member_id: r.get(18)?, hold: r.get(19)?,
         attachments: Vec::new(),
     })
 }

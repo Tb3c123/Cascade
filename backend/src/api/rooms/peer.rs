@@ -88,6 +88,7 @@ pub async fn join(
         role: "member".into(),
         joined_at: now,
         last_seen_at: now,
+        ..Member::default()
     };
     let scope = format!("room_join:{room_id}:{}", crate::terminal::client_ip(&headers));
     let (hash, row, code) = (sha256_hex(&token), member.clone(), req.invite_code.trim().to_ascii_uppercase());

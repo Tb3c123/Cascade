@@ -15,6 +15,7 @@ mod notifications;
 mod peer;
 mod ping_run;
 mod posts;
+pub(crate) mod presence;
 mod projects;
 mod snapshot;
 pub(crate) mod work;
@@ -37,6 +38,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/:id/snapshot", shared(get(snapshot::snapshot)))
         .route("/api/rooms/:id/channels", shared(post(channels::create)))
         .route("/api/rooms/:id/channels/:cid", shared(patch(channels::update)))
+        .route("/api/rooms/:id/presence", shared(patch(presence::update)))
         .route("/api/rooms/:id/messages", shared(get(chat::list).post(posts::message)))
         .route("/api/rooms/:id/messages/:mid/status", shared(patch(chat::status)))
         .route("/api/rooms/:id/messages/:mid/run", shared(post(ping_run::run)))

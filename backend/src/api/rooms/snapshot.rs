@@ -36,12 +36,14 @@ pub async fn load_snapshot(st: &AppState, room_id: String, is_host: bool) -> Res
                 // Tên thư mục cục bộ của Host không phải việc của máy khác.
                 room.workspace_id = None;
             }
+            let mut people = members::list_for(c, &room_id)?;
+            super::presence::fill(&mut people, &online);
             Ok(Snapshot {
                 protocol_version: 2,
                 features: ["attachments", "channels"],
                 room,
                 channels: channels::list_for(c, &room_id)?,
-                members: members::list_for(c, &room_id)?,
+                members: people,
                 online_member_ids: online,
                 messages: messages::recent(c, &room_id)?,
                 issues: work::list_for(c, &room_id)?,

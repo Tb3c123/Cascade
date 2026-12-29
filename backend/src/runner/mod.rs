@@ -4,6 +4,7 @@ pub mod agy;
 pub mod agy_project;
 mod cancel;
 pub mod claude;
+mod claude_parse;
 pub mod codex;
 pub mod process;
 pub mod question;

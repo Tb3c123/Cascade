@@ -5,6 +5,7 @@ mod config;
 pub mod http;
 pub mod issue_sync;
 pub(crate) mod job;
+mod ping_launch;
 pub(crate) mod ping_store;
 mod pings;
 pub mod poller;
@@ -33,6 +34,20 @@ async fn room_of(st: &AppState, joined_id: &str) -> Result<JoinedRoom, AppError>
         .ok_or_else(|| AppError::NotFound("Máy này không còn ở trong phòng đó.".into()))
 }
 
+async fn pull_loop(st: AppState) {
+    let busy = poller::InFlight::default();
+    let mut tick = tokio::time::interval(POLL_EVERY);
+    loop {
+        tick.tick().await;
+        if let Err(e) = crate::api::rooms::presence::host_heartbeat(&st).await {
+            tracing::warn!("Không ghi được nhịp tim Host: {e}");
+        }
+        if let Err(e) = poller::spawn_round(&st, &busy).await {
+            tracing::warn!("Không kéo được hàng đợi phòng nhóm: {e}");
+        }
+    }
+}
+
 /// API cục bộ: chỉ phiên đăng nhập của máy này, không mở CORS.
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -52,6 +67,8 @@ pub fn spawn(st: AppState) {
             tracing::warn!("Không mở lại được ping dang dở: {e}");
             Vec::new()
         });
+        // Vòng kéo đứng riêng: đồng bộ Issue hay mở lại ping có chờ lâu cũng không làm trễ nhịp tim.
+        tokio::spawn(pull_loop(poll.clone()));
         let mut tick = tokio::time::interval(POLL_EVERY);
         let mut round = 0u32;
         loop {
@@ -63,9 +80,6 @@ pub fn spawn(st: AppState) {
             }
             round = round.wrapping_add(1);
             pings::release_stale(&poll, &mut stale).await;
-            if let Err(e) = poller::poll_once(&poll).await {
-                tracing::warn!("Không kéo được hàng đợi phòng nhóm: {e}");
-            }
         }
     });
     tokio::spawn(async move {

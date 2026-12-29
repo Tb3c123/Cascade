@@ -18,25 +18,30 @@ pub struct PeerPing {
     pub body: String,
     pub ping_status: String,
     pub created_at: i64,
+    pub sender_member_id: String,
+    pub channel_id: String,
+    /// Rỗng, hoặc `plan_ready` | `limit` | `stopped`.
+    pub hold: String,
 }
 
 const COLS: &str = "msg_id, joined_room_id, room_id, room_name, host_url, seq, sender_name, device_label, body,
-    ping_status, created_at";
+    ping_status, created_at, sender_member_id, channel_id, hold";
 const JOINED: &str = "EXISTS (SELECT 1 FROM team_joined_rooms j WHERE j.id = p.joined_room_id)";
 
 fn row(r: &Row<'_>) -> rusqlite::Result<PeerPing> {
     Ok(PeerPing {
         msg_id: r.get(0)?, joined_room_id: r.get(1)?, room_id: r.get(2)?, room_name: r.get(3)?, host_url: r.get(4)?,
         seq: r.get(5)?, sender_name: r.get(6)?, device_label: r.get(7)?, body: r.get(8)?, ping_status: r.get(9)?,
-        created_at: r.get(10)?,
+        created_at: r.get(10)?, sender_member_id: r.get(11)?, channel_id: r.get(12)?,
+        hold: r.get::<_, Option<String>>(13)?.unwrap_or_default(),
     })
 }
 
 /// Đã có thì giữ nguyên, nên Host khác không ghi đè được.
 pub fn insert(c: &Connection, p: &PeerPing) -> Result<(), AppError> {
-    let sql = format!("INSERT OR IGNORE INTO team_peer_pings ({COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)");
+    let sql = format!("INSERT OR IGNORE INTO team_peer_pings ({COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,NULLIF(?14, ''))");
     c.execute(&sql, params![p.msg_id, p.joined_room_id, p.room_id, p.room_name, p.host_url, p.seq, p.sender_name,
-        p.device_label, p.body, p.ping_status, p.created_at]).map_err(err)?;
+        p.device_label, p.body, p.ping_status, p.created_at, p.sender_member_id, p.channel_id, p.hold]).map_err(err)?;
     Ok(())
 }
 
