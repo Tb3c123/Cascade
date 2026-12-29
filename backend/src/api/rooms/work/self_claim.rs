@@ -70,7 +70,7 @@ async fn launch(st: &AppState, me: Member, run: &mut Run, claimed: &Claimed, opt
     let git = directive(&target.git, &room.id, &issue.code, &local_origin(st, opts.workspace_id.as_deref()).await);
     let text = prompt(issue, &comments, &git);
     let title = format!("[{}] {}", issue.code, issue.title);
-    let thread = job::open(st, Task { title, workspace_id: opts.workspace_id, cli, mode, remote, ..Task::default() }).await?;
+    let thread = job::open(st, Task { title, workspace_id: opts.workspace_id, cli, mode, remote, base: target.git.git_base_branch.clone(), ..Task::default() }).await?;
     run.thread_id = thread.id.clone();
     run.branch = thread.worktree_branch.clone().unwrap_or_default();
     let row = run.clone();

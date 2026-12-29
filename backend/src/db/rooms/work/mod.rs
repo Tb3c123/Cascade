@@ -104,16 +104,23 @@ pub fn insert(conn: &Connection, i: &mut Issue) -> Result<(), AppError> {
     tx.commit().map_err(err)
 }
 
+/// Ghi Issue; `done_at` đặt khi vào `done`, xóa khi mở lại, và đồng bộ sang các chat của Issue.
 pub fn update(conn: &Connection, i: &Issue) -> Result<(), AppError> {
-    conn.execute(
+    let tx = conn.is_autocommit().then(|| conn.unchecked_transaction()).transpose().map_err(err)?;
+    let done_at: Option<i64> = conn.query_row(
         "UPDATE team_issues SET title = ?2, description = ?3, status = ?4, priority = ?5,
            assignee_member_id = ?6, assignee_agent_id = ?7, assignee_label = ?8, branch = ?9,
-           report_url = ?10, updated_at = ?11, external_content = ?12, project_id = ?13 WHERE id = ?1",
+           report_url = ?10, updated_at = ?11, external_content = ?12, project_id = ?13,
+           done_at = CASE WHEN ?4 = 'done' THEN COALESCE(done_at, ?14) END WHERE id = ?1 RETURNING done_at",
         params![i.id, i.title, i.description, i.status, i.priority, i.assignee_member_id,
-            i.assignee_agent_id, i.assignee_label, i.branch, i.report_url, i.updated_at, i.external_content, i.project_id],
+            i.assignee_agent_id, i.assignee_label, i.branch, i.report_url, i.updated_at, i.external_content, i.project_id, crate::auth::unix_now()],
+        |r| r.get(0),
     )
-    .map_err(err)?;
-    Ok(())
+    .optional()
+    .map_err(err)?
+    .flatten();
+    super::issue_threads::set_done_at(conn, "", &i.room_id, &i.id, done_at)?;
+    tx.map_or(Ok(()), |t| t.commit().map_err(err))
 }
 
 /// Đưa Issue theo kết quả lượt: Agent không tự chốt `done`; người đã chốt thì giữ nguyên.

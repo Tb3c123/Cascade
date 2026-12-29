@@ -40,7 +40,7 @@ async fn launch(st: &AppState, room_id: &str, claim: &Value, opts: &RunOpts, cli
         field("title"), field("description"), directive(&git, &room_id, &code, &origin)
     );
     let title = format!("[{code}] {}", field("title"));
-    let task = Task { title, workspace_id: opts.workspace_id.clone(), cli, mode, remote: true, ..Task::default() };
+    let task = Task { title, workspace_id: opts.workspace_id.clone(), cli, mode, remote: true, base: git.git_base_branch, ..Task::default() };
     job::start(st, task, record, prompt).await
 }
 

@@ -11,7 +11,9 @@ pub struct Created {
     pub base_ref: String,
 }
 
-pub fn create(repo: &Path, root: &Path, ws: &str, thread_id: &str, title: &str) -> Result<Created, String> {
+/// `start_point`: điểm tách khác nhánh đang checkout (`base_ref` vẫn là đích để gộp).
+/// `remote`: lượt của máy khác, tuyệt đối không nối tệp riêng của máy này vào worktree.
+pub fn create(repo: &Path, root: &Path, ws: &str, thread_id: &str, title: &str, start_point: Option<&str>, remote: bool) -> Result<Created, String> {
     if !repo.join(".git").is_dir() {
         return Err("Dự án chưa là kho git nên không tạo được nhánh riêng.".into());
     }
@@ -26,11 +28,13 @@ pub fn create(repo: &Path, root: &Path, ws: &str, thread_id: &str, title: &str) 
     fs::create_dir_all(path.parent().unwrap_or(root)).map_err(|e| format!("không tạo được thư mục worktree: {e}"))?;
     let branch = branch_name(title, thread_id);
     let p = path.to_string_lossy().into_owned();
-    run(repo, &["worktree", "add", "--no-track", "-b", &branch, &p, &base_ref])
+    run(repo, &["worktree", "add", "--no-track", "-b", &branch, &p, start_point.unwrap_or(&base_ref)])
         .map_err(|e| format!("git worktree add lỗi: {e}"))?;
     // Khóa để `git worktree prune` chạy từ nơi không thấy thư mục dữ liệu không xóa mất worktree.
     let _ = run(repo, &["worktree", "lock", "--reason", "Cascade chat", &p]);
-    share::link_shared(repo, &path);
+    if !remote {
+        share::link_shared(repo, &path);
+    }
     Ok(Created { path, branch, base_ref })
 }
 
@@ -46,6 +50,8 @@ pub fn safe_to_drop(repo: &Path, path: &Path, branch: &str, base_ref: &str) -> R
     }
     if run(repo, &["rev-parse", "--verify", "-q", branch]).is_ok()
         && run(repo, &["merge-base", "--is-ancestor", branch, base_ref]).is_err()
+        // Nhánh tách từ `origin/…` mà chưa có commit riêng: mọi commit vẫn còn trên ref từ xa.
+        && run(repo, &["for-each-ref", "--count=1", "--contains", branch, "refs/remotes"]).map_or(true, |s| s.is_empty())
     {
         return Err(format!("Nhánh {branch} có commit chưa gộp vào {base_ref}."));
     }

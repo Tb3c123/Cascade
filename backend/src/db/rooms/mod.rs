@@ -1,6 +1,7 @@
 //! Kho dữ liệu Teams Room: phòng và kênh; các phần khác ở module con.
 pub mod attachments;
 pub mod channels;
+pub mod issue_threads;
 pub mod joined;
 pub mod local;
 pub mod members;

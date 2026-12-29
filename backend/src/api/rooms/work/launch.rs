@@ -76,6 +76,7 @@ pub async fn prepare(st: &AppState, job: &Job) -> Result<(ThreadRow, String), Ap
         worktree: Some(worktree),
         is_remote_run: job.external,
         kind: "team_issue".into(),
+        base_branch: Some(job.room.git_base_branch.clone()),
         ..CreateThreadReq::default()
     })
     .await?;

@@ -63,6 +63,8 @@ pub async fn execute_rollover(
                 thread_repo::transfer_pin(&tx, &tid_reset, &nt.id, unix_now())?;
                 // Chat tiếp nối làm tiếp trên cùng worktree, nên nhận luôn quyền sở hữu nó.
                 crate::worktree::store::transfer(&tx, &tid_reset, &nt.id)?;
+                // Mapping Issue → chat đi cùng worktree.
+                crate::db::rooms::issue_threads::transfer_on_rollover(&tx, &tid_reset, &nt.id, unix_now())?;
             }
             let reset = crate::db::cli_session_repo::reset_app_cli_sessions(&tx, &tid_reset, filter_owned.as_deref())?;
             tx.commit().map_err(|e| AppError::Internal(format!("commit rollover: {e}")))?;

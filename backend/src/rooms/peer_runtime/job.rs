@@ -31,6 +31,8 @@ pub struct Task {
     pub remote: bool,
     /// `@ping`; còn lại là việc của Issue.
     pub ping: bool,
+    /// Nhánh gốc Git của phòng/dự án.
+    pub base: String,
 }
 
 /// Dòng `team_local_runs` gắn lượt cục bộ với việc của phòng.
@@ -75,6 +77,7 @@ pub async fn open(st: &AppState, task: Task) -> Result<ThreadRow, AppError> {
         worktree: Some(worktree),
         is_remote_run: task.remote,
         kind: if task.ping { "team_ping" } else { "team_issue" }.into(),
+        base_branch: Some(task.base),
         ..CreateThreadReq::default()
     })
     .await

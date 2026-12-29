@@ -48,7 +48,7 @@ fn branch_names_are_ascii_slugs() {
 #[test]
 fn create_links_ignored_files_and_stays_clean() {
     let (repo, root) = setup("create");
-    let made = ops::create(&repo, &root, "ws", "thr_1", "Thử nhánh").unwrap();
+    let made = ops::create(&repo, &root, "ws", "thr_1", "Thử nhánh", None, false).unwrap();
     assert_eq!((made.branch.as_str(), made.base_ref.as_str()), ("cascade/thu-nhanh-thr_1", "main"));
     let wt = &made.path;
     assert!(wt.join(".ai").is_symlink() && wt.join("frontend/node_modules").is_symlink());
@@ -58,14 +58,14 @@ fn create_links_ignored_files_and_stays_clean() {
     assert_eq!(git::git_dir(wt).unwrap(), fs::canonicalize(repo.join(".git")).unwrap());
     assert_eq!(git::main_ai_dir(wt).map(PathBuf::from), Some(fs::canonicalize(repo.join(".ai")).unwrap()));
     assert!(git::main_ai_dir(&repo).is_none());
-    assert!(ops::create(&repo, &root, "ws", "thr_1", "lại").is_err(), "không ghi đè worktree cũ");
+    assert!(ops::create(&repo, &root, "ws", "thr_1", "lại", None, false).is_err(), "không ghi đè worktree cũ");
     let _ = fs::remove_dir_all(repo.parent().unwrap());
 }
 
 #[test]
 fn drop_check_then_merge_fast_forward() {
     let (repo, root) = setup("ff");
-    let m = ops::create(&repo, &root, "ws", "thr_2", "ff").unwrap();
+    let m = ops::create(&repo, &root, "ws", "thr_2", "ff", None, false).unwrap();
     assert!(ops::safe_to_drop(&repo, &m.path, &m.branch, "main").is_ok(), "chưa làm gì thì xóa được");
     fs::write(m.path.join("a.txt"), "dở\n").unwrap();
     assert!(ops::safe_to_drop(&repo, &m.path, &m.branch, "main").unwrap_err().contains("chưa commit"));
@@ -89,11 +89,11 @@ fn drop_check_then_merge_fast_forward() {
 #[test]
 fn diverged_merges_and_conflict_aborts() {
     let (repo, root) = setup("conflict");
-    let a = ops::create(&repo, &root, "ws", "thr_3", "a").unwrap();
+    let a = ops::create(&repo, &root, "ws", "thr_3", "a", None, false).unwrap();
     commit(&a.path, "b.txt", "b\n");
     commit(&repo, "c.txt", "c\n");
     assert_eq!(ops::merge(&repo, &a.path, &a.branch, "main"), Ok("merge"));
-    let b = ops::create(&repo, &root, "ws", "thr_4", "b").unwrap();
+    let b = ops::create(&repo, &root, "ws", "thr_4", "b", None, false).unwrap();
     commit(&b.path, "a.txt", "nhánh\n");
     commit(&repo, "a.txt", "main\n");
     let err = ops::merge(&repo, &b.path, &b.branch, "main").unwrap_err();
@@ -110,6 +110,6 @@ fn diverged_merges_and_conflict_aborts() {
 fn not_a_repo_is_refused() {
     let dir = std::env::temp_dir().join(format!("cascade_wt_norepo_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
-    assert!(ops::create(&dir, &dir.join("w"), "ws", "thr_5", "x").unwrap_err().contains("kho git"));
+    assert!(ops::create(&dir, &dir.join("w"), "ws", "thr_5", "x", None, false).unwrap_err().contains("kho git"));
     let _ = fs::remove_dir_all(&dir);
 }

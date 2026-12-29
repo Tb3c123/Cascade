@@ -15,7 +15,7 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
 }
 
 /// Lưu thread; `want` thì tạo worktree trước và cho CLI chạy trong đó. Lưu lỗi thì gỡ worktree vừa tạo.
-pub async fn create_with(st: &AppState, mut row: ThreadRow, want: bool) -> Result<ThreadRow, AppError> {
+pub async fn create_with(st: &AppState, mut row: ThreadRow, want: bool, base_branch: Option<String>) -> Result<ThreadRow, AppError> {
     let mut wt = None;
     if want {
         let ws = row.workspace_id.clone()
@@ -23,7 +23,11 @@ pub async fn create_with(st: &AppState, mut row: ThreadRow, want: bool) -> Resul
         let repo = PathBuf::from(row.workspace_path.clone().unwrap_or_default());
         let root = st.config.data_dir.join("worktrees");
         let (id, title, r) = (row.id.clone(), row.title.clone(), repo.clone());
-        let made = blocking(move || ops::create(&r, &root, &ws, &id, &title)).await?.map_err(AppError::BadRequest)?;
+        let remote = row.is_remote_run;
+        let made = blocking(move || {
+            let start = base_branch.and_then(|b| crate::rooms::git_target::start_point(&r, &b));
+            ops::create(&r, &root, &ws, &id, &title, start.as_deref(), remote)
+        }).await?.map_err(AppError::BadRequest)?;
         row.workspace_path = Some(made.path.to_string_lossy().into_owned());
         row.worktree_branch = Some(made.branch.clone());
         wt = Some(Worktree {

@@ -121,11 +121,14 @@ pub async fn delete_workspace(
         for tid in &tids {
             all_sess.extend(crate::db::ledger_repo::owned_sessions(conn, tid)?);
         }
+        let tx = conn.unchecked_transaction().map_err(|e| AppError::Internal(format!("delete project: {e}")))?;
         for tid in &tids {
             thread_repo::delete_thread(conn, tid)?;
             crate::db::rooms::notifications::delete_for_thread(conn, tid)?;
         }
         if is_linked { let _ = linked_ws::delete(conn, &pid); }
+        crate::db::rooms::local::forget_workspace(conn, &pid)?;
+        tx.commit().map_err(|e| AppError::Internal(format!("delete project: {e}")))?;
         Ok((tids.len(), all_sess))
     }).await?;
     crate::worktree::api::remove_all(&st, worktrees).await;

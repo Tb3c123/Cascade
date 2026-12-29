@@ -52,7 +52,13 @@ fn prompt(item: &PeerInboxItem) -> String {
 }
 
 async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: ApproveReq) -> Result<Started, AppError> {
+    // Hộp chờ không lưu Git của phòng: hỏi Host; không trả lời được thì dùng `main`.
+    let base = match http::call(&url(room, "messages?limit=1")?, &room.peer_token, None).await {
+        Ok((200, body)) => body["git"]["git_base_branch"].as_str().unwrap_or("").to_string(),
+        _ => String::new(),
+    };
     let task = Task {
+        base,
         title: format!("[{}] {}", item.issue_code, item.title),
         workspace_id: req.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.local_workspace_id.clone()),
         cli: req.cli,

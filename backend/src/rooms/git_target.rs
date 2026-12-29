@@ -74,6 +74,12 @@ pub fn valid_branch(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric() || "._/-".contains(c))
 }
 
+/// Điểm tách worktree Teams: `origin/<nhánh gốc>` (rỗng = `main`); `None` thì tách từ `HEAD`.
+pub fn start_point(repo: &std::path::Path, base: &str) -> Option<String> {
+    let base = if base.is_empty() { "main" } else { base };
+    valid_branch(base).then(|| git::remote_start(repo, base)).flatten()
+}
+
 /// `host/đường-dẫn` để so hai cách viết (ssh, https) của cùng một kho.
 fn repo_key(url: &str) -> String {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);

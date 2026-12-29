@@ -13,6 +13,16 @@ pub fn run(dir: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// Fetch `branch` từ `origin` (không hỏi mật khẩu; lỗi mạng thì dùng ref đã có). Trả ref nếu tồn tại.
+pub fn remote_start(dir: &Path, branch: &str) -> Option<String> {
+    let full = format!("refs/remotes/origin/{branch}");
+    let spec = format!("+refs/heads/{branch}:{full}");
+    let _ = Command::new("git").arg("-C").arg(dir).env("GIT_TERMINAL_PROMPT", "0")
+        .args(["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15", "fetch", "--quiet", "--no-tags", "origin", &spec])
+        .output();
+    run(dir, &["rev-parse", "--verify", "-q", &full]).ok().map(|_| full)
+}
+
 /// Thư mục `.git` thật của kho: với worktree, `.git` là tệp `gitdir: <kho>/.git/worktrees/<tên>`.
 pub fn git_dir(cwd: &Path) -> Option<PathBuf> {
     let dot = cwd.join(".git");

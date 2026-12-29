@@ -8,6 +8,8 @@ mod projects;
 mod attachments;
 #[path = "rooms_notifications.rs"]
 mod notifications;
+#[path = "rooms_issue_threads.rs"]
+mod issue_threads;
 
 const DDL: &str = "
 CREATE TABLE IF NOT EXISTS team_rooms (
@@ -80,6 +82,7 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     super::rooms_v2::init(conn)?;
     super::rooms_chat::init(conn)?;
     projects::init(conn)?;
+    issue_threads::init(conn)?;
     attachments::init(conn)?;
     notifications::init(conn)
 }

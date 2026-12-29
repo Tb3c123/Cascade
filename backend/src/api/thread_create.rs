@@ -25,6 +25,9 @@ pub struct CreateThreadReq {
     /// Loại chat, rỗng = `personal`; chỉ mã máy chủ đặt được.
     #[serde(skip)]
     pub kind: String,
+    /// `Some` = chat Teams: worktree tách từ `origin/<nhánh>`; chỉ mã máy chủ đặt được.
+    #[serde(skip)]
+    pub base_branch: Option<String>,
 }
 
 pub fn validate_mode(mode: &str) -> Result<(), AppError> {
@@ -92,5 +95,5 @@ pub async fn create_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow
         archived_at: None,
         pinned_at: None,
     };
-    crate::worktree::api::create_with(st, row, req.worktree.unwrap_or(false)).await
+    crate::worktree::api::create_with(st, row, req.worktree.unwrap_or(false), req.base_branch).await
 }

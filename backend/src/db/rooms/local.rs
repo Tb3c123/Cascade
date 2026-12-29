@@ -69,3 +69,15 @@ pub fn forget_room(c: &Connection, host_url: &str, room_id: &str) -> Result<(), 
     }
     Ok(())
 }
+
+/// Xóa Dự án: gỡ mọi liên kết phòng còn trỏ vào thư mục đó.
+pub fn forget_workspace(c: &Connection, workspace_id: &str) -> Result<(), AppError> {
+    for sql in [
+        "DELETE FROM team_local_projects WHERE LOWER(workspace_id) = LOWER(?1)",
+        "UPDATE team_joined_rooms SET local_workspace_id = NULL WHERE LOWER(local_workspace_id) = LOWER(?1)",
+        "UPDATE team_rooms SET workspace_id = NULL WHERE LOWER(workspace_id) = LOWER(?1)",
+    ] {
+        c.execute(sql, [workspace_id]).map_err(err)?;
+    }
+    Ok(())
+}
