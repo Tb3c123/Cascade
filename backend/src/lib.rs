@@ -50,6 +50,9 @@ pub async fn serve(
         Ok(n) => tracing::warn!("Đóng thẻ worker bị kẹt trong {n} tin nhắn"),
         Err(e) => tracing::error!("Không dọn được thẻ worker bị kẹt: {e}"),
     }
+    if let Err(e) = db.run(worktree::state::fail_interrupted).await {
+        tracing::error!("Không dọn được nhánh riêng tạo dở: {e}");
+    }
     if let Err(e) = db.run(db::worker_cleanup::reset_working_seats).await {
         tracing::error!("Không dọn được ghế Bàn tròn bị kẹt: {e}");
     }

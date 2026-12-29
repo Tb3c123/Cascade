@@ -2,6 +2,14 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.43.0] — 29/12/2026
+- **Tắt/bật MCP riêng theo từng dự án (Kanboard `#107`, bỏ OAuth) & Worktree nâng cao (Kanboard `#108`, bám Stitch `screens/45f1129700d043f3975ba05f7b50ad14`):**
+  - **Vá nền Worktree & `MergeError` (`worktree/merge.rs`, `crew_merge.rs`, `workspace_routes.rs`):** tách `merge.rs`, kiểm tra `git merge --abort` thật sự thành công, phát hiện rebase dở & nhánh đã push, trả HTTP `409 merge_conflict` kèm `files`/`base_ref`/`pushed`; vá lỗi đổi thư mục dự án không ghi đè `workspace_path` của thread đang dùng worktree.
+  - **MCP theo từng dự án (`mcp/{project,project_routes}.rs`, `ProjectMcpPanel.tsx`, `ProjectMcpList.tsx`):** lưu ghi đè `projects[ws_id][mcp_id]` trong `CASCADE_DATA_DIR/mcp.json` (kế thừa toàn cục + *Bật riêng / Tắt riêng*), áp dụng cho `claude` & `codex` (lọc trước `codex_usable`, dùng `entry_of`, không vượt cổng duyệt plugin/khóa bắt buộc, giữ cách ly tuyệt đối `is_remote_run`), `agy` giữ toàn cục kèm ghi chú rõ; dọn override khi xóa dự án / xóa MCP tùy chỉnh / gỡ plugin; 2 mục hệ thống `cascade_context` & `mcp-stitch` khóa không đổi.
+  - **Hỗ trợ mẫu `*`/`**` trong `.worktreeinclude` (`worktree/{pattern,share}.rs`):** dùng 1 lệnh `git ls-files --others --ignored --exclude-standard --directory -z` khớp glob trong bộ nhớ (mẫu có `*` không có `/` khớp mọi cấp), trần 50 mẫu / 200 symlink, bỏ mục con khi đã nối cha, qua `is_oracle_path` và giữ nguồn trong repo.
+  - **Nút “Nhờ agent rebase” khi gộp xung đột (`WorktreeChip.tsx`, `worktreeModel.ts`, `textSender.ts`):** hiện ngay cạnh danh sách tệp xung đột, ẩn với thread Teams, khóa khi đang chạy hoặc chế độ Plan; gửi `git rebase <base_ref>` (hoặc `git merge <base_ref>` nếu nhánh đã push) vào chính thread hiện tại.
+  - **Tạo worktree chạy nền có tiến độ (`worktree/{state,prepare,routes}.rs`, `WorktreeProgress.tsx`, `useWorktreeState.ts`):** REST `POST /api/threads` (`worktree: true`) trả ngay ở trạng thái `preparing`, lưu sẵn đường dẫn worktree dự kiến, khóa theo repo, báo tiến độ 3 bước (*Tạo nhánh → Nối tệp → Sẵn sàng*), chặn chạy sớm tại `run_repo::begin_turn`, hỗ trợ 1 tin chờ (`202 queued` / `409` giữ bản nháp), tự dọn nếu xóa giữa chừng, chuyển `failed` không tự gửi khi khởi động lại, có nút *Thử lại / Xóa chat* và cập nhật `scripts/deploy_when_idle.py` đếm `preparing`.
+
 ## [0.42.1] — 29/12/2026
 - **Đánh bóng cuối cho Teams AI & Clone Dự án (đóng Kanboard `#148`):**
   - **Nối `GET /api/rooms/local/plans` cho cả Host và Member (`frontend/src/teams/ai/{api,model,PlanActions}.tsx`, `RoomChat.tsx`):** bỏ giới hạn chỉ Member mới tải danh sách kế hoạch, hợp nhất `thread_id` & `plan_hash` từ API cục bộ qua `resolvePlanRef` để 3 nút *Xem kế hoạch*, *Duyệt & chạy tiếp*, *Bỏ* luôn hoạt động trên cả Host lẫn Member sau khi tải lại trang.

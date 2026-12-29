@@ -9,13 +9,21 @@ import { ExternalMcp } from "./ExternalMcp";
 import { McpCard } from "./McpCard";
 import { McpImportModal } from "./McpImportModal";
 import { PluginMcpList } from "./PluginMcpList";
+import { ProjectMcpPanel } from "./ProjectMcpPanel";
 import { withProbe } from "./probeState";
 import { mcpVi as t } from "./text";
 import "./mcp.css";
 import "./mcp-cards.css";
 
-/** Tab MCP trong Cài đặt: lưu ngay từng thay đổi, không dùng nút Lưu chung của hộp. */
-export function McpTab({ onJump }: { onJump?: (tab: "skills") => void }) {
+type Jump = { onJump?: (tab: "skills") => void };
+
+/** Tab MCP trong Cài đặt: chọn phạm vi toàn cục hoặc theo dự án. */
+export function McpTab({ onJump }: Jump) {
+  return <ProjectMcpPanel><GlobalMcp onJump={onJump} /></ProjectMcpPanel>;
+}
+
+/** Danh mục toàn cục: lưu ngay từng thay đổi, không dùng nút Lưu chung của hộp. */
+function GlobalMcp({ onJump }: Jump) {
   const [view, setView] = useState<McpView | null>(null);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState<McpCustom | "new" | null>(null);

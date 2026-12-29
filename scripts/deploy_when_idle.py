@@ -40,7 +40,10 @@ def workers_running():
 
 def busy():
     db = sqlite3.connect(f"file:{DATA}/cascade.db?mode=ro", uri=True)
-    try: turns = db.execute("SELECT COUNT(*) FROM messages WHERE role='assistant' AND status IN ('pending','streaming')").fetchone()[0]
+    try:
+        turns = db.execute("SELECT COUNT(*) FROM messages WHERE role='assistant' AND status IN ('pending','streaming')").fetchone()[0]
+        try: turns += db.execute("SELECT COUNT(*) FROM thread_worktrees WHERE state = 'preparing'").fetchone()[0]
+        except sqlite3.OperationalError: pass  # DB cũ chưa có cột state
     finally: db.close()
     return turns + workers_running()
 

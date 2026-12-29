@@ -23,7 +23,24 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
            repo_path TEXT NOT NULL, path TEXT NOT NULL, branch TEXT NOT NULL,
            base_ref TEXT NOT NULL, created_at INTEGER NOT NULL);",
     )
-    .map_err(err("init thread_worktrees"))
+    .map_err(err("init thread_worktrees"))?;
+    super::state::migrate(conn)
+}
+
+/// Dòng cho job tạo nền; `insert` thường dùng mặc định `ready`.
+pub fn insert_preparing(conn: &Connection, w: &Worktree, base_sha: &str, now: i64) -> Result<(), AppError> {
+    insert(conn, w, now)?;
+    conn.execute("UPDATE thread_worktrees SET state = 'preparing', step = 'branch', base_sha = ?2 WHERE thread_id = ?1",
+        params![w.thread_id, base_sha]).map(|_| ()).map_err(err("insert preparing"))
+}
+
+/// Chuyển `failed → preparing` một lần duy nhất; trả `(lần thử mới, base_sha)`.
+pub fn claim_retry(conn: &Connection, thread_id: &str) -> Result<Option<(i64, String)>, AppError> {
+    conn.query_row(
+        "UPDATE thread_worktrees SET state = 'preparing', step = 'branch', error = '', attempt = attempt + 1
+         WHERE thread_id = ?1 AND state = 'failed' RETURNING attempt, base_sha",
+        [thread_id], |r| Ok((r.get(0)?, r.get(1)?)),
+    ).optional().map_err(err("retry worktree"))
 }
 
 pub fn insert(conn: &Connection, w: &Worktree, now: i64) -> Result<(), AppError> {

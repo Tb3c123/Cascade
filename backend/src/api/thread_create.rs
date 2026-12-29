@@ -50,7 +50,23 @@ pub fn validate_cli_pref(cli: &str, tier: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Lịch chạy, Teams, peer: tạo xong worktree rồi mới trả về.
 pub async fn create_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow, AppError> {
+    let (want, base) = (req.worktree.unwrap_or(false), req.base_branch.clone());
+    let row = build_row(st, req).await?;
+    crate::worktree::api::create_with(st, row, want, base).await
+}
+
+/// REST: chat trên nhánh riêng trả về ngay, worktree được tạo nền.
+pub async fn create_row_rest(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow, AppError> {
+    if req.worktree != Some(true) {
+        return create_row(st, req).await;
+    }
+    let row = build_row(st, req).await?;
+    crate::worktree::prepare::create_background(st, row).await
+}
+
+async fn build_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow, AppError> {
     let title = req.title.trim();
     if title.is_empty() {
         return Err(AppError::BadRequest("Tiêu đề Thread không được để trống.".into()));
@@ -71,7 +87,7 @@ pub async fn create_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow
     let cat = crate::skills::selectable(&st.config)?;
     let skills = catalog::validate_skills(&req.skills.unwrap_or_default(), &cat)?;
     let now = unix_now();
-    let row = ThreadRow {
+    Ok(ThreadRow {
         id,
         title: title.to_string(),
         workspace_id: ws_id,
@@ -94,6 +110,5 @@ pub async fn create_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow
         kind: Some(req.kind).filter(|k| !k.is_empty()).unwrap_or_else(|| "personal".into()),
         archived_at: None,
         pinned_at: None,
-    };
-    crate::worktree::api::create_with(st, row, req.worktree.unwrap_or(false), req.base_branch).await
+    })
 }

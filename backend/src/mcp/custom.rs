@@ -104,6 +104,7 @@ pub fn delete(cfg: &AppConfig, id: &str) -> Result<(), AppError> {
         let n = s.custom.len();
         s.custom.retain(|c| c.id() != id);
         if s.custom.len() == n { return Err(AppError::NotFound(format!("Không có MCP {id}."))); }
+        super::project::drop_server(s, id);
         Ok(())
     })
 }

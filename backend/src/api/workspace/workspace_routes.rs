@@ -64,7 +64,8 @@ pub async fn update_workspace(
     let (pid, pid_thr, dir_str, dir_thr) = (proj.id.clone(), proj.id.clone(), canon.to_string_lossy().into_owned(), canon.to_string_lossy().into_owned());
     st.db.run(move |c| {
         crate::storage::linked_ws::upsert(c, &pid, &name, &dir_str, crate::auth::unix_now())?;
-        c.execute("UPDATE threads SET workspace_path = ?1 WHERE LOWER(workspace_id) = LOWER(?2)", rusqlite::params![dir_thr, pid_thr])
+        c.execute("UPDATE threads SET workspace_path = ?1 WHERE LOWER(workspace_id) = LOWER(?2) \
+            AND id NOT IN (SELECT thread_id FROM thread_worktrees)", rusqlite::params![dir_thr, pid_thr])
             .map_err(|e| AppError::Internal(format!("update thread workspace_path: {e}")))?;
         Ok(())
     }).await?;

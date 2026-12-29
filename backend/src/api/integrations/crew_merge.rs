@@ -3,7 +3,7 @@ use crate::auth::middleware::AuthSession;
 use crate::db::{cli_session_repo, crew_repo, thread_repo};
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::worktree::{ops, store};
+use crate::worktree::{ops::{self, MergeError}, store};
 use axum::extract::{Path, State};
 use axum::Json;
 use serde::Deserialize;
@@ -23,6 +23,7 @@ pub async fn merge(State(st): State<AppState>, AuthSession(_): AuthSession, Path
         if cli_session_repo::has_active_run(c, &id)? {
             return Err(AppError::Conflict("Chat đang chạy, chờ xong lượt rồi hãy gộp.".into()));
         }
+        crate::worktree::state::ensure_ready(c, &id)?;
         let mut seats: Vec<String> = crew_repo::get_latest(c, &id)?.into_iter()
             .flat_map(|s| s.members).filter_map(|m| m.worktree_branch).filter(|b| !b.is_empty()).collect();
         seats.sort();
@@ -47,7 +48,7 @@ pub async fn merge(State(st): State<AppState>, AuthSession(_): AuthSession, Path
         _ => {
             // Nhánh của ghế gộp vào nhánh đang mở của chat (worktree riêng nếu có, không thì dự án).
             let repo = PathBuf::from(dir);
-            let base = ops::target_of(&repo, &name)?;
+            let base = ops::target_of(&repo, &name).map_err(MergeError::Blocked)?;
             match ops::worktree_of(&repo, &name) {
                 Some(path) => ops::merge(&repo, &path, &name, &base),
                 None => ops::merge_into(&repo, &name, &base),
@@ -73,18 +74,12 @@ pub(super) fn spawn_kb_comment(config: std::sync::Arc<crate::config::AppConfig>,
     });
 }
 
-fn report(branch: &str, result: Result<&'static str, String>) -> Value {
+fn report(branch: &str, result: Result<&'static str, MergeError>) -> Value {
     match result {
         Ok("nothing") => json!({ "ok": true, "merged": false, "message": format!("Nhánh {branch} không có commit mới.") }),
         Ok(how) => json!({ "ok": true, "merged": true, "message": format!("Đã gộp {branch} ({how}).") }),
-        Err(why) => {
-            let files: Option<Vec<&str>> = why.strip_prefix("Xung đột ở: ")
-                .and_then(|rest| rest.split(". Đã hủy").next()).map(|list| list.split(", ").collect());
-            let mut out = json!({ "ok": false, "merged": false, "message": why });
-            if let Some(files) = files {
-                out["conflicts"] = json!(files);
-            }
-            out
-        }
+        Err(MergeError::Blocked(why)) => json!({ "ok": false, "merged": false, "message": why }),
+        Err(MergeError::Conflict { files, base_ref, pushed, message }) => json!({ "ok": false, "merged": false,
+            "message": message, "conflicts": files, "base_ref": base_ref, "pushed": pushed }),
     }
 }

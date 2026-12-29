@@ -2,7 +2,7 @@
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::orchestrator::rollover_guard::rollover_once;
-use crate::orchestrator::turn_start::{start_turn, StartedTurn, TurnReq};
+use crate::orchestrator::turn_start::TurnReq;
 use crate::runner::stream::StopStatus;
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
@@ -29,8 +29,8 @@ pub struct RolloverReq {
 }
 pub async fn send_message(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<TurnReq>,
-) -> Result<(StatusCode, Json<StartedTurn>), AppError> {
-    Ok((StatusCode::ACCEPTED, Json(start_turn(st, id, req).await?)))
+) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
+    Ok((StatusCode::ACCEPTED, Json(crate::worktree::prepare::send(st, id, req).await?)))
 }
 pub async fn stream_events(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,

@@ -24,6 +24,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/mcp/:id/test", post(post_test))
         .route("/api/mcp/import/preview", post(post_preview))
         .route("/api/mcp/import/apply", post(post_apply))
+        .merge(super::project_routes::routes())
 }
 
 /// Server `id` có đang (hoặc sẽ) nằm trong cấu hình agy không.

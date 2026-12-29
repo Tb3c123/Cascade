@@ -16,6 +16,8 @@ pub mod presets;
 pub mod probe;
 pub mod probe_cache;
 mod probe_run;
+pub mod project;
+mod project_routes;
 pub mod routes;
 pub mod stitch_key;
 pub mod store;
@@ -51,6 +53,8 @@ pub struct Stored {
     pub agy_synced: Vec<String>,
     /// MCP người dùng tự thêm (xem `custom`).
     pub custom: Vec<custom::Custom>,
+    /// Ghi đè bật/tắt theo dự án: `workspace_id` (chữ thường) → `mcp_id` → bật (xem `project`).
+    pub projects: BTreeMap<String, BTreeMap<String, bool>>,
 }
 
 pub fn fill(cfg: &AppConfig, s: &str) -> String {
@@ -115,16 +119,22 @@ pub fn resolve(cfg: &AppConfig, p: &Preset, e: &Entry) -> Active {
     }
 }
 
-/// Các server bật cho `cli`: preset đủ khóa bắt buộc và đủ tệp cần có, cộng MCP tùy chỉnh đang bật và MCP plugin đã duyệt.
-pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> {
+/// Các server bật toàn cục cho `cli`.
+pub fn active(cfg: &AppConfig, cli: &str) -> Vec<Active> { active_for_workspace(cfg, cli, None) }
+
+/// Preset đủ khóa bắt buộc và đủ tệp cần có, cộng MCP tùy chỉnh đang bật và MCP plugin đã duyệt.
+/// `ws`: ghi đè của dự án chỉ thay cờ `enabled`, mọi điều kiện còn lại vẫn giữ.
+pub fn active_for_workspace(cfg: &AppConfig, cli: &str, ws: Option<&str>) -> Vec<Active> {
     let s = load(cfg);
-    let on = |e: &Entry| e.enabled && e.clis.iter().any(|c| c == cli);
+    let over = project::overrides(&s, cli, ws);
+    let on = |id: &str, e: &Entry| over.get(id).copied().unwrap_or(e.enabled) && e.clis.iter().any(|c| c == cli);
     let mut out: Vec<Active> = PRESETS.iter().filter_map(|p| {
-        let e = s.servers.get(p.id)?;
-        let a = resolve(cfg, p, e);
-        (on(e) && available(cfg, p) && (!p.secret_required || a.secret.is_some())).then_some(a)
+        let e = entry_of(&s, p.id);
+        if !on(p.id, &e) { return None; }
+        let a = resolve(cfg, p, &e);
+        (available(cfg, p) && (!p.secret_required || a.secret.is_some())).then_some(a)
     }).collect();
-    out.extend(s.custom.iter().filter(|c| on(&c.entry)).filter_map(|c| c.resolve(cfg).map_err(|e| tracing::warn!("{e}")).ok()));
-    out.extend(crate::plugins::mcp::active_for(cfg, cli));
+    out.extend(s.custom.iter().filter(|c| on(c.id(), &c.entry)).filter_map(|c| c.resolve(cfg).map_err(|e| tracing::warn!("{e}")).ok()));
+    out.extend(crate::plugins::mcp::active_with(cfg, cli, &over));
     out
 }

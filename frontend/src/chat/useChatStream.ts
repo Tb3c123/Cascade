@@ -4,7 +4,7 @@ import type { StreamHandle } from "../api/stream";
 // biome-ignore format: Keep the type imports within the file line cap.
 import type { MessageRow, QuestionPrompt, SendMessageReq, SwitchBannerInfo, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
-import { optimisticTurn } from "./optimisticTurn";
+import { keepQueued, optimisticTurn } from "./optimisticTurn";
 import { mergeTool } from "./tools/toolTiming";
 import { cancelWorkers, updateWorkers } from "./workerRuns";
 
@@ -127,6 +127,7 @@ export function useChatStream() {
     try {
       const result = await sendMessage(thread, req);
       if (generation.current !== epoch) return true;
+      if ("queued" in result) { set((s) => ({ ...s, messages: keepQueued(s.messages, temp) })); finish(); return true; }
       set((s) => ({ ...s, activeRunId: result.run_id, streamingMsgId: result.message_id,
         modelByMsg: { ...s.modelByMsg, [result.message_id]: `${result.model} · ${result.effort}` },
         messages: s.messages.map((m) => m.id === temp ? { ...m, id: result.message_id, run_id: result.run_id,
@@ -145,6 +146,5 @@ export function useChatStream() {
     catch { if (run.current === target) set((s) => ({ ...s, streamError: vi.errors.network })); }
   };
   useEffect(() => () => { ++generation.current; stream.current?.close(); }, []);
-  return { ...state, activeRunThreadId, loadMessages, sendTurn, stop,
-    clearStreamError: () => set((s) => ({ ...s, streamError: "" })) };
+  return { ...state, activeRunThreadId, loadMessages, sendTurn, stop, clearStreamError: () => set((s) => ({ ...s, streamError: "" })) };
 }

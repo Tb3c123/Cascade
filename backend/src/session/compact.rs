@@ -50,6 +50,7 @@ async fn run(st: AppState, id: String, cli: String) -> Result<Value, AppError> {
         if sessions::has_active_run(conn, &tid)? {
             return Err(AppError::Conflict("Phiên đang có lượt chạy, hãy đợi hoặc bấm Stop.".into()));
         }
+        crate::worktree::state::ensure_ready(conn, &tid)?;
         Ok((thread, row.native_id, row.ctx_tokens, load_settings(conn)?))
     }).await?;
     let tokens = parse(&spawn(&st, &thread, &cli, &native_id, &settings).await?, &native_id)?;

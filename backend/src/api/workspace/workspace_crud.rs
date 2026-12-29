@@ -104,7 +104,7 @@ pub async fn delete_workspace(
     // Guard chạy trước mọi thao tác DB hay tệp.
     let (cfg, gid, gdir) = (st.config.clone(), proj.id.clone(), proj.dir.clone());
     st.db.run(move |conn| protect::check_workspace(conn, &cfg, &gid, Some(&gdir))).await?;
-    let worktrees = crate::worktree::api::list_for_workspace(&st, &proj.id).await;
+    let worktrees = crate::worktree::api::list_for_workspace(&st, &proj.id).await?;
     let (thread_count, sessions) = st.db.run(move |conn| {
         let mut stmt = conn.prepare("SELECT id FROM threads WHERE LOWER(workspace_id) = LOWER(?1)")
             .map_err(|e| AppError::Internal(format!("list project threads: {e}")))?;
@@ -132,6 +132,7 @@ pub async fn delete_workspace(
         Ok((tids.len(), all_sess))
     }).await?;
     crate::worktree::api::remove_all(&st, worktrees).await;
+    crate::mcp::project::forget_workspace(&st.config, &proj.id);
     let report = native_cleanup::cleanup_thread_sessions(
         &st.db, &st.config, &sessions, q.include_imported.unwrap_or(false),
     ).await;

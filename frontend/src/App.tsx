@@ -2,6 +2,7 @@ import { type CSSProperties, Suspense, useCallback, useEffect, useState } from "
 import { attachSession, createWorkspace, updateWorkspaceFolder } from "./api";
 import { AuthGate } from "./auth/AuthGate";
 import { ChatPane } from "./chat/ChatPane";
+import { textSender } from "./chat/textSender";
 import { composerProps } from "./composer/composerProps";
 import { useChatStream } from "./chat/useChatStream";
 import { KanboardView } from "./kanboard/KanboardView";
@@ -14,9 +15,9 @@ import { useIdeShortcuts } from "./shared/hooks/useIdeShortcuts";
 import { useThreadAlerts } from "./shared/hooks/useThreadAlerts";
 import { useTheme } from "./shared/theme";
 import { oracleNotice } from "./shared/oracle"; import { vi } from "./shared/vi";
-import { AppRail } from "./sidebar/AppRail";
-import { Sidebar } from "./sidebar/Sidebar";
+import { AppRail } from "./sidebar/AppRail"; import { Sidebar } from "./sidebar/Sidebar";
 import { Topbar } from "./topbar/Topbar";
+import { worktreeHooks } from "./topbar/worktreeHooks";
 import { useAppData } from "./useAppData";
 import { useKanboardRunner } from "./useKanboardRunner";
 import { useRevert } from "./useRevert";
@@ -82,6 +83,7 @@ export function App() {
     setActionError("");
     return job.then(() => {}).catch((e) => setActionError(oracleNotice(e) ?? vi.errors.generic));
   };
+  const sendText = textSender({ chat, activeId, busy: wrap.busy, cli: rawCli, tier, perform });
   const onRevert = useRevert(chat, activeId, perform, inject, controller.refreshSessions);
   const loggedOut = () => {
     setAuthenticated(false);
@@ -113,8 +115,9 @@ export function App() {
         <BwrapBanner needed={!!data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit")} />
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
-            selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch,
+            selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch, worktree: worktreeHooks({ controller, chat, thread, perform }),
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
+            worktreeAgent: { thread, running: !!chat.streamingMsgId || wrap.busy, plan: mode === "plan", send: sendText },
             onInjectTask: inject, kanboardTaskId: thread?.kanboard_task_id, onOpenKanboard: (taskId: number) => runner.openTask(taskId, thread?.kanboard_project_id),
             nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns, remindTokens: data.settings.context_guard.manual_remind ? data.settings.context_guard.remind_tokens : undefined,
             wrapUpBusy: wrap.busy || !!chat.streamingMsgId, wrapUpRunning: wrap.busy, compactBusy: wrap.compactBusy,
@@ -128,10 +131,7 @@ export function App() {
           list={{ ...chat, session: sessions.find((s) => s.cli === cli), rollingOver: wrap.busy, activeThread: thread, onRollover: wrap.start,
             onOpenFile: openRight,
             onRevert, continuation: activeId ? data.threads.find((t) => t.parent_thread_id === activeId) : undefined, onOpenThread: (id: string) => perform(controller.selectThread(id)) }}
-          onAnswerQuestion={(qCli, content) => {
-            if (!activeId || chat.streamingMsgId || wrap.busy) return Promise.resolve(false);
-            const sent = chat.sendTurn(activeId, { content, cli: qCli, tier, auto_failover: true }); void perform(sent); return sent;
-          }}
+          onAnswerQuestion={(qCli, content) => sendText(content, qCli)}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId,
             quotas: data.quotas, worktree: controller.draftWorktree, onWorktree: controller.setDraftWorktree, onQuickTask: inject }}

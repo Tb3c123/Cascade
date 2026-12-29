@@ -1,13 +1,15 @@
 //! Nối worktree vào các route chat: tạo chat, xóa chat, xóa dự án và nút "Gộp vào main".
-use super::{ops, store::{self, Worktree}};
+use super::{ops, state, store::{self, Worktree}};
 use crate::auth::{middleware::AuthSession, unix_now};
 use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
 use crate::runner::agy_project;
 use crate::state::AppState;
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum::Json;
-use serde_json::{json, Value};
+use serde_json::json;
 use std::path::PathBuf;
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, AppError> {
@@ -49,8 +51,10 @@ pub async fn create_with(st: &AppState, mut row: ThreadRow, want: bool, base_bra
 /// Đọc worktree trước khi xóa chat; chưa được phép bỏ nhánh mà còn việc chưa gộp thì từ chối (409).
 pub async fn before_delete(st: &AppState, id: &str, discard: bool) -> Result<Option<Worktree>, AppError> {
     let t = id.to_string();
-    let Some(w) = st.db.run(move |c| store::get(c, &t)).await? else { return Ok(None) };
-    if !discard {
+    let found = st.db.run(move |c| Ok((store::get(c, &t)?, state::status(c, &t)?))).await?;
+    let (Some(w), status) = found else { return Ok(None) };
+    // Đang tạo hoặc tạo hỏng: chưa lượt nào chạy trong đó nên không có việc để mất.
+    if !discard && status.is_none_or(|s| s.state == "ready") {
         let w2 = w.clone();
         blocking(move || ops::safe_to_drop(w2.repo_path.as_ref(), w2.path.as_ref(), &w2.branch, &w2.base_ref)).await?
             .map_err(|why| AppError::Conflict(format!("{why} Xóa chat sẽ xóa luôn nhánh này.")))?;
@@ -72,9 +76,13 @@ pub async fn remove_after(st: &AppState, w: Option<Worktree>) -> bool {
     }
 }
 
-pub async fn list_for_workspace(st: &AppState, ws_id: &str) -> Vec<Worktree> {
+/// Dùng khi xóa dự án: còn nhánh đang tạo thì từ chối (409).
+pub async fn list_for_workspace(st: &AppState, ws_id: &str) -> Result<Vec<Worktree>, AppError> {
     let ws = ws_id.to_string();
-    st.db.run(move |c| store::by_workspace(c, &ws)).await.unwrap_or_default()
+    st.db.run(move |c| {
+        state::ensure_none_preparing(c, &ws)?;
+        store::by_workspace(c, &ws)
+    }).await
 }
 
 /// Xóa dự án: gỡ thư mục worktree nhưng giữ nhánh, để việc chưa gộp vẫn còn trong git.
@@ -88,15 +96,23 @@ pub async fn merge_thread(
     State(st): State<AppState>,
     AuthSession(_): AuthSession,
     Path(id): Path<String>,
-) -> Result<Json<Value>, AppError> {
+) -> Result<Response, AppError> {
     let w = st.db.run(move |c| {
         if cli_session_repo::has_active_run(c, &id)? {
             return Err(AppError::Conflict("Chat đang chạy, chờ xong lượt rồi hãy gộp.".into()));
         }
+        state::ensure_ready(c, &id)?;
         store::get(c, &id)?.ok_or_else(|| AppError::NotFound("Chat này không làm trên nhánh riêng.".into()))
     }).await?;
     let w2 = w.clone();
-    let result = blocking(move || ops::merge(w2.repo_path.as_ref(), w2.path.as_ref(), &w2.branch, &w2.base_ref)).await?
-        .map_err(AppError::Conflict)?;
-    Ok(Json(json!({ "result": result, "branch": w.branch, "base_ref": w.base_ref })))
+    match blocking(move || ops::merge(w2.repo_path.as_ref(), w2.path.as_ref(), &w2.branch, &w2.base_ref)).await? {
+        Ok(result) => Ok(Json(json!({ "result": result, "branch": w.branch, "base_ref": w.base_ref })).into_response()),
+        Err(ops::MergeError::Blocked(why)) => Err(AppError::Conflict(why)),
+        Err(ops::MergeError::Conflict { files, base_ref, pushed, message }) => {
+            // FE đọc `message` làm nội dung `ApiError`; `error` giữ cho nơi chỉ đọc trường này.
+            let body = json!({ "code": "merge_conflict", "error": message, "message": message,
+                "files": files, "base_ref": base_ref, "pushed": pushed });
+            Ok((StatusCode::CONFLICT, Json(body)).into_response())
+        }
+    }
 }

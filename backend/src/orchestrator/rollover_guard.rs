@@ -43,6 +43,7 @@ pub async fn rollover_once(st: &AppState, id: String, cli: Option<&str>, create:
         if create && cli_session_repo::has_active_run(conn, &id)? {
             return Err(AppError::Conflict("Thread đang có lượt chạy, hãy đợi hoặc bấm Stop.".into()));
         }
+        crate::worktree::state::ensure_ready(conn, &id)?;
         let child = match existing_child(conn, &id)? {
             Some(child) if create => {
                 let unused = run_repo::recent_messages(conn, &child.id, None, 1)?.is_empty();

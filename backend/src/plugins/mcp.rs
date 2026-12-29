@@ -26,7 +26,9 @@ pub struct McpState {
 impl McpState {
     pub fn approved(&self, d: &Def) -> bool { d.hash.is_some() && self.approved_hash == d.hash }
     fn stale(&self, d: &Def) -> bool { self.needs_reapprove || (self.approved_hash.is_some() && !self.approved(d)) }
-    fn live(&self, p: &store::Plugin, d: &Def) -> bool { p.enabled && self.enabled && self.approved(d) }
+    fn live(&self, p: &store::Plugin, d: &Def) -> bool { self.live_as(p, d, self.enabled) }
+    /// `on`: cờ bật sau ghi đè theo dự án; không vượt qua được cổng duyệt.
+    fn live_as(&self, p: &store::Plugin, d: &Def, on: bool) -> bool { p.enabled && on && !self.needs_reapprove && self.approved(d) }
     /// Giá trị rõ; mục không giải mã được coi như chưa nhập.
     pub fn open(&self, cfg: &AppConfig) -> BTreeMap<String, String> {
         self.inputs.iter().filter_map(|(k, v)| Some((k.clone(), env_enc::open(cfg, v)?))).collect()
@@ -68,13 +70,14 @@ pub fn rows(cfg: &AppConfig) -> Vec<Value> {
 }
 
 /// So hash mỗi lần dựng. Lượt remote không tới đây (`prepare_mcp_and_env` dừng sớm).
-pub fn active_for(cfg: &AppConfig, cli: &str) -> Vec<Active> {
+pub fn active_with(cfg: &AppConfig, cli: &str, over: &BTreeMap<String, bool>) -> Vec<Active> {
     if !CLIS.contains(&cli) { return vec![]; }
     let mut out = Vec::new();
     for (id, p) in store::load(cfg).plugins.iter().filter(|(_, p)| p.enabled) {
         for (m, d, s) in each(cfg, id, p) {
-            if !s.live(p, &d) || !s.clis.iter().any(|c| c == cli) { continue; }
-            match mcp_build::build(&d, &mcp_id(id, &m.name), &m.name, &s.open(cfg)) {
+            let mid = mcp_id(id, &m.name);
+            if !s.live_as(p, &d, over.get(&mid).copied().unwrap_or(s.enabled)) || !s.clis.iter().any(|c| c == cli) { continue; }
+            match mcp_build::build(&d, &mid, &m.name, &s.open(cfg)) {
                 Ok(a) => out.push(a),
                 Err(e) => tracing::warn!("Bỏ qua MCP {} của plugin {id}: {e}", m.name),
             }

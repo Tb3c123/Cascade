@@ -11,7 +11,7 @@ use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-#[derive(Default, Deserialize)]
+#[derive(Default, Deserialize, Serialize)]
 pub struct TurnReq {
     pub content: String,
     pub cli: Option<String>,
@@ -89,6 +89,7 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
         let atts = if att_ids.is_empty() { Vec::new() } else {
             settings_repo::link_attachments(conn, &tid, user_seq, &att_ids)?
         };
+        crate::worktree::state::clear_pending(conn, &tid)?; // lượt đã mở thì tin chờ (nếu có) hết hiệu lực
         Ok((msg_id, asst_seq, atts))
     }).await?;
     let user_prompt = content + &settings_repo::format_attachment_prompt(&st.config.attachments_dir(), &atts);

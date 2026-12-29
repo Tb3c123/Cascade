@@ -97,10 +97,24 @@ fn diverged_merges_and_conflict_aborts() {
     commit(&b.path, "a.txt", "nhánh\n");
     commit(&repo, "a.txt", "main\n");
     let err = ops::merge(&repo, &b.path, &b.branch, "main").unwrap_err();
-    assert!(err.contains("a.txt") && err.contains("rebase"), "{err}");
+    let ops::MergeError::Conflict { files, base_ref, pushed, message } = err else { panic!("{err}") };
+    assert_eq!((files, base_ref.as_str(), pushed), (vec!["a.txt".to_string()], "main", false));
+    assert!(message.contains("a.txt") && message.contains("rebase"), "{message}");
     assert_eq!(sh(&repo, &["status", "--porcelain", "--untracked-files=no"]), "", "đã hủy gộp");
     fs::write(repo.join("a.txt"), "dở\n").unwrap();
-    assert!(ops::merge(&repo, &b.path, &b.branch, "main").unwrap_err().contains("Thư mục chính"));
+    assert!(ops::merge(&repo, &b.path, &b.branch, "main").unwrap_err().to_string().contains("Thư mục chính"));
+    sh(&repo, &["checkout", "-q", "a.txt"]);
+    // Nhánh đã có trên remote thì gợi ý merge thay vì rebase.
+    sh(&repo, &["update-ref", "refs/remotes/origin/b", &b.branch]);
+    let err = ops::merge(&repo, &b.path, &b.branch, "main").unwrap_err();
+    assert!(matches!(&err, ops::MergeError::Conflict { pushed: true, .. }) && err.to_string().contains("git merge"), "{err}");
+    // Rebase dở (xung đột) thì từ chối gọn, kể cả khi không biết thư mục worktree.
+    assert!(git::run(&b.path, &["-c", "user.name=t", "-c", "user.email=t@localhost", "rebase", "main"]).is_err());
+    for err in [ops::merge(&repo, &b.path, &b.branch, "main"), ops::merge_into(&repo, &b.branch, "main")] {
+        let err = err.unwrap_err();
+        assert!(matches!(err, ops::MergeError::Blocked(_)) && err.to_string().contains("rebase dở"), "{err}");
+    }
+    sh(&b.path, &["rebase", "--abort"]);
     ops::remove(&repo, &b.path, &b.branch, false).unwrap();
     assert_ne!(sh(&repo, &["branch", "--list", &b.branch]), "", "giữ nhánh khi không yêu cầu xóa");
     let _ = fs::remove_dir_all(repo.parent().unwrap());

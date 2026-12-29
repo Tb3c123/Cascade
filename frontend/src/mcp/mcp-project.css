@@ -1,0 +1,23 @@
+/* Cascade — MCP theo dự án (thanh phạm vi + nút 3 trạng thái). */
+.mcpp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.mcpp-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text-2); font-size: var(--fs-xs); }
+.mcpp-scope select {
+  min-width: 0; max-width: 100%; flex: 0 1 320px; height: 32px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font-size: var(--fs-sm);
+}
+.mcpp-banner {
+  margin: 0; padding: 8px 12px; border: 1px solid var(--primary); border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--text); font-size: var(--fs-xs);
+}
+.mcpp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mcpp-name { min-width: 0; overflow-wrap: anywhere; }
+.mcpp-badge { padding: 0 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-3); font: 500 11px/1.8 var(--font-mono); }
+.mcpp-badge.on { border-color: var(--ok); color: var(--ok); }
+.mcpp-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.mcpp-seg button {
+  min-width: 0; min-height: 30px; padding: 2px 4px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--text-2); font-size: var(--fs-xs); cursor: pointer;
+}
+.mcpp-seg button[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); }
+.mcpp-seg button:disabled { opacity: 0.6; cursor: default; }
+@media (max-width: 600px) { .mcpp-scope select, .mcpp-seg button { min-height: 40px; } }

@@ -118,7 +118,8 @@ pub fn patch(cfg: &AppConfig, id: &str, enabled: Option<bool>, clis: Option<&[St
 }
 
 pub fn remove(cfg: &AppConfig, id: &str) -> Result<(), AppError> {
-    store::modify(cfg, |st| st.plugins.remove(id).map(drop).ok_or_else(|| missing(id)))?;
+    let gone = store::modify(cfg, |st| st.plugins.remove(id).ok_or_else(|| missing(id)))?;
+    for m in &gone.manifest.mcp { crate::mcp::project::forget_server(cfg, &super::mcp::mcp_id(id, &m.name)); }
     // Đã dựng lại `active-skills/` nên không còn ai đọc thư mục này; sót lại thì dọn lúc khởi động.
     if let Err(e) = fs::remove_dir_all(store::plugin_dir(cfg, id)) { tracing::warn!("Không xóa được thư mục plugin {id}: {e}"); }
     Ok(())

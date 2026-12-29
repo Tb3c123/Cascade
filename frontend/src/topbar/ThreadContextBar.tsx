@@ -5,7 +5,9 @@ import { IconLink } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { AttachSessionModal } from "./AttachSessionModal";
 import { ThreadContextPopover } from "./ThreadContextPopover";
-import { WorktreeChip } from "./WorktreeChip";
+import type { WorktreeAgent } from "./WorktreeChip";
+import type { WorktreeHooks } from "./worktreeHooks";
+import { WorktreeProgress } from "./WorktreeProgress";
 const KanboardDrawer = lazy(() => import("./KanboardDrawer").then((m) => ({ default: m.KanboardDrawer })));
 
 export interface ThreadContextBarProps {
@@ -15,6 +17,8 @@ export interface ThreadContextBarProps {
   roles: AgentRoleInfo[];
   selectedRole: string;
   branch?: string | null;
+  worktreeAgent?: WorktreeAgent;
+  worktree?: WorktreeHooks;
   nativeSessions: CliSessionRow[];
   activeCli?: CliName;
   rolloverTurns?: number;
@@ -77,7 +81,7 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
         {p.threadId && p.kanboardTaskId != null && (
           <button type="button" className="att kb-chip" style={chip} title={vi.context.kanboardTip} onClick={() => p.onOpenKanboard?.(p.kanboardTaskId as number)}>KB #{p.kanboardTaskId}</button>
         )}
-        {p.threadId && p.branch && <WorktreeChip key={p.threadId} threadId={p.threadId} branch={p.branch} />}
+        {p.threadId && (p.branch || (p.worktree?.state ?? "ready") !== "ready") && <WorktreeProgress key={p.threadId} threadId={p.threadId} branch={p.branch} agent={p.worktreeAgent} hooks={p.worktree} />}
         <button type="button" className="ctl ctx-more-btn" aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Thao tác ngữ cảnh" onClick={() => setMoreOpen((o) => !o)}>
           {p.wrapUpRunning && <span className="spin" aria-hidden="true" />}⋯
         </button>

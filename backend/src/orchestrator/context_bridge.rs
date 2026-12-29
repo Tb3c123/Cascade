@@ -97,7 +97,7 @@ pub fn prepare_mcp_and_env(
             if !stitch_key.is_empty() {
                 servers["mcp-stitch"] = json!({"type": "http", "url": "https://stitch.googleapis.com/mcp", "headers": {"X-Goog-Api-Key": stitch_key}});
             }
-            if let Some(map) = servers.as_object_mut() { map.extend(crate::mcp::attach::claude_servers(config)); }
+            if let Some(map) = servers.as_object_mut() { map.extend(crate::mcp::attach::claude_servers_for(config, spec.workspace_id.as_deref())); }
             if write_private(&path, &json!({"mcpServers": servers}).to_string()).is_err() {
                 return McpTempGuard(None);
             }
@@ -120,7 +120,7 @@ pub fn prepare_mcp_and_env(
                 // Codex đọc khóa từ biến môi trường, nên khóa không lộ trong danh sách tiến trình.
                 overrides.push("mcp_servers.mcp-stitch.env_http_headers={\"X-Goog-Api-Key\"=\"STITCH_API_KEY\"}".to_string());
             }
-            overrides.extend(crate::mcp::attach::codex_overrides(config, cmd));
+            overrides.extend(crate::mcp::attach::codex_overrides_for(config, cmd, spec.workspace_id.as_deref()));
             for (i, o) in overrides.into_iter().enumerate() {
                 args.insert(at + i * 2, "-c".into());
                 args.insert(at + i * 2 + 1, o);

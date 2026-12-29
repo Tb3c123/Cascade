@@ -146,3 +146,4 @@ button.ctl:hover:not(:disabled) { background: var(--hover); color: var(--text); 
 .wt-chip .wt-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs); padding-right: 8px; }
 .wt-ok, .wt-err { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--ok); }
 .wt-err { color: var(--danger); }
+button.ctl.wt-ask { border-color: var(--primary); color: var(--primary); white-space: nowrap; }

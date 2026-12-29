@@ -21,6 +21,7 @@ pub fn begin_turn(
     if cli_session_repo::has_active_run(conn, thread_id)? {
         return Err(AppError::Conflict("Thread đang có lượt chạy, hãy đợi hoặc bấm Stop.".into()));
     }
+    crate::worktree::state::ensure_ready(conn, thread_id)?;
     let user_id = format!("msg_{}", random_hex::<8>()?);
     let asst_id = format!("msg_{}", random_hex::<8>()?);
     let max_seq: i64 = conn

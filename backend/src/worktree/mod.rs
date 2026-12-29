@@ -3,6 +3,11 @@
 //! tệp chỉ có trên máy (luật agent, `.ai/`, `node_modules`) được nối symlink từ thư mục chính.
 pub mod api;
 pub mod git;
+pub mod merge;
 pub mod ops;
+pub mod pattern;
+pub mod prepare;
+pub mod routes;
 pub mod share;
+pub mod state;
 pub mod store;

@@ -63,6 +63,8 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     getThread(id).then(({ native_sessions }) => { if (current.current === id) setDetail((d) => d && { ...d, native_sessions }); })
       .catch(() => { /* Giữ số cũ, lượt sau đọc lại. */ });
   }, []);
+  /** Đọc lại chat đang mở mà không xóa màn hình; đã chuyển chat thì trả `null`. */
+  const reloadThread = useCallback((id: string) => getThread(id).then((d) => { if (current.current !== id) return null; upsert(d.thread); setDetail(d); return d; }, () => null), [upsert]);
   const wasStreaming = useRef(streaming);
   useEffect(() => {
     const ended = wasStreaming.current && !streaming;
@@ -142,5 +144,5 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
     draftRole, setDraftRole, draftWorktree, setDraftWorktree,
     roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread, removeProject,
-    refreshSessions, updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
+    refreshSessions, reloadThread, updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

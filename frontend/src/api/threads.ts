@@ -1,3 +1,4 @@
+import type { WorktreeStatus } from "../topbar/worktreeModel";
 import { ApiError, apiFetch, getCsrfToken, jsonBody } from "./client";
 import type {
   AttachmentRow,
@@ -90,9 +91,12 @@ export async function listMessages(id: string, cursor?: number | null, limit = 1
   const page = await apiFetch<Res>(`${tp(id)}/messages${qs({ cursor, limit })}`);
   return { ...page, items: page.items.map((m) => ({ ...m, attachments: page.attachments?.[String(m.seq)] })) };
 }
-export function sendMessage(id: string, req: SendMessageReq): Promise<SendMessageResp> {
-  return apiFetch<SendMessageResp>(`${tp(id)}/messages`, post(req));
+/** Worktree còn đang chuẩn bị thì máy chủ trả 202 `queued` và tự gửi tin khi xong. */
+export function sendMessage(id: string, req: SendMessageReq) {
+  return apiFetch<SendMessageResp | { queued: true; worktree_state: "preparing" }>(`${tp(id)}/messages`, post(req));
 }
+export const getWorktreeStatus = (id: string) => apiFetch<WorktreeStatus>(`${tp(id)}/worktree`);
+export const retryWorktree = (id: string) => apiFetch<WorktreeStatus>(`${tp(id)}/worktree/retry`, post());
 export function stopRun(id: string, runId: string): Promise<void> {
   return apiFetch<void>(`${tp(id)}/stop`, post({ run_id: runId }));
 }

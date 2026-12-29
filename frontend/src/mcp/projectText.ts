@@ -1,0 +1,18 @@
+export const projectMcpVi = {
+  scope: "Phạm vi dự án",
+  global: "Toàn cục",
+  workspacesFailed: "Không tải được danh sách dự án.",
+  banner: "Áp dụng cho Claude & Codex · agy dùng cấu hình MCP toàn cục (khi failover sang agy vẫn dùng danh mục toàn cục); MCP cài riêng ngoài Cascade vẫn có thể nạp ở lượt cục bộ.",
+  loading: "Đang tải MCP của dự án…",
+  loadFailed: "Không tải được MCP của dự án.",
+  saveFailed: "Không lưu được thay đổi.",
+  retry: "Thử lại",
+  empty: "Chưa có MCP nào trong danh mục.",
+  overrides: (n: number) => (n ? `${n} mục ghi đè riêng cho dự án này.` : "Dự án đang kế thừa toàn bộ cấu hình toàn cục."),
+  source: { preset: "có sẵn", custom: "tùy chỉnh", plugin: "plugin", system: "hệ thống" },
+  agyPill: "agy: toàn cục",
+  locked: "Hệ thống · không đổi được",
+  state: (cli: string, on: boolean) => `${cli}: ${on ? "bật" : "tắt"}`,
+  idle: "Đã bật riêng nhưng chưa CLI nào nạp: kiểm tra CLI được chọn, khóa bắt buộc hoặc phê duyệt plugin.",
+  modeGroup: (name: string) => `Chế độ ${name} cho dự án`,
+};

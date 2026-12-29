@@ -1,7 +1,7 @@
 //! Gắn MCP đã bật vào một lượt chạy. claude: thêm vào tệp `--mcp-config` tạm (quyền 600, xóa khi xong);
 //! codex: `-c mcp_servers...`, khóa và env đi qua biến môi trường nên không nằm trong dòng lệnh. agy: xem agy_sync.
 
-use super::{active, attach_headers, Active, Key};
+use super::{active_for_workspace, attach_headers, Active, Key};
 use crate::config::AppConfig;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -53,9 +53,11 @@ pub fn header(a: &Active) -> Option<(String, String)> {
     }
 }
 
-pub fn claude_servers(cfg: &AppConfig) -> Map<String, Value> {
+pub fn claude_servers(cfg: &AppConfig) -> Map<String, Value> { claude_servers_for(cfg, None) }
+
+pub fn claude_servers_for(cfg: &AppConfig, ws: Option<&str>) -> Map<String, Value> {
     let mut out = Map::new();
-    for a in active(cfg, "claude") {
+    for a in active_for_workspace(cfg, "claude", ws) {
         let v = if a.is_http() {
             let mut headers = Map::new();
             if let Some((h, val)) = header(&a) { headers.insert(h, val.into()); }
@@ -75,10 +77,13 @@ fn toml_str(s: &str) -> String { json!(s).to_string() }
 
 /// codex nhận env và khóa qua biến môi trường của cả tiến trình: server sau dùng cùng tên biến với
 /// giá trị khác thì bị bỏ. Trả `(server dùng được, cảnh báo)`; cảnh báo không chứa giá trị.
-pub fn codex_usable(cfg: &AppConfig) -> (Vec<Active>, Vec<String>) {
+pub fn codex_usable(cfg: &AppConfig) -> (Vec<Active>, Vec<String>) { codex_usable_for(cfg, None) }
+
+/// Lọc theo dự án trước khi xét trùng biến: tắt riêng một MCP cũng gỡ xung đột nó gây ra.
+pub fn codex_usable_for(cfg: &AppConfig, ws: Option<&str>) -> (Vec<Active>, Vec<String>) {
     let mut taken: HashMap<String, String> = HashMap::new();
     let (mut usable, mut warnings) = (Vec::new(), Vec::new());
-    for a in active(cfg, "codex") {
+    for a in active_for_workspace(cfg, "codex", ws) {
         let (vars, blocked) = codex_vars(&a);
         if let Some((name, _)) = vars.iter().find(|(k, v)| taken.get(*k).is_some_and(|x| x != *v)) {
             warnings.push(format!("codex bỏ qua MCP {}: biến {name} trùng với MCP khác nhưng khác giá trị. Đổi tên biến để dùng cả hai.", a.name));
@@ -93,8 +98,10 @@ pub fn codex_usable(cfg: &AppConfig) -> (Vec<Active>, Vec<String>) {
     (usable, warnings)
 }
 
-pub fn codex_overrides(cfg: &AppConfig, cmd: &mut Command) -> Vec<String> {
-    let (usable, warnings) = codex_usable(cfg);
+pub fn codex_overrides(cfg: &AppConfig, cmd: &mut Command) -> Vec<String> { codex_overrides_for(cfg, cmd, None) }
+
+pub fn codex_overrides_for(cfg: &AppConfig, cmd: &mut Command, ws: Option<&str>) -> Vec<String> {
+    let (usable, warnings) = codex_usable_for(cfg, ws);
     warnings.iter().for_each(|w| tracing::warn!("{w}"));
     usable.iter().flat_map(|a| codex_server(a, cmd)).collect()
 }
