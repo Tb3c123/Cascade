@@ -8,6 +8,7 @@ use crate::db::rooms::work::{self, claim, claim::Claimed, peer::LEASE_SECS, runs
 use crate::db::rooms::{self, local, Member, Message};
 use crate::error::AppError;
 use crate::rooms::git_target::{directive, head, local_origin};
+use crate::rooms::issue_thread::{ensure_idle_host, Scope};
 use crate::rooms::peer_runtime::job::{self, RunOpts, Task};
 use crate::rooms::peer_runtime::watch::{headline, Done};
 use crate::state::AppState;
@@ -70,7 +71,8 @@ async fn launch(st: &AppState, me: Member, run: &mut Run, claimed: &Claimed, opt
     let git = directive(&target.git, &room.id, &issue.code, &local_origin(st, opts.workspace_id.as_deref()).await);
     let text = prompt(issue, &comments, &git);
     let title = format!("[{}] {}", issue.code, issue.title);
-    let thread = job::open(st, Task { title, workspace_id: opts.workspace_id, cli, mode, remote, base: target.git.git_base_branch.clone(), ..Task::default() }).await?;
+    let scope = Scope { room_id: room.id.clone(), issue_id: run.issue_id.clone(), ..Scope::default() };
+    let thread = job::open(st, Task { issue: Some(scope), title, workspace_id: opts.workspace_id, cli, mode, remote, base: target.git.git_base_branch.clone(), ..Task::default() }).await?;
     run.thread_id = thread.id.clone();
     run.branch = thread.worktree_branch.clone().unwrap_or_default();
     let row = run.clone();
@@ -99,6 +101,7 @@ pub async fn create(
         }).await?;
         opts.workspace_id = mapped.or_else(|| opts.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.workspace_id.clone()));
         opts.check(&st, "auto").await?;
+        ensure_idle_host(&st, &room_id, &issue_id, opts.workspace_id.as_deref()).await?;
     }
     let now = unix_now();
     let mut run = Run {

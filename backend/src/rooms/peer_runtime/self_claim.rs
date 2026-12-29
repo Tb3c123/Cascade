@@ -8,6 +8,7 @@ use crate::auth::middleware::AuthSession;
 use crate::db::rooms::{local, JoinedRoom};
 use crate::error::AppError;
 use crate::rooms::git_target::{directive, local_origin, GitTarget, Seen};
+use crate::rooms::issue_thread::{ensure_idle, Scope};
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -26,7 +27,8 @@ pub struct ClaimReq {
     opts: RunOpts,
 }
 
-async fn launch(st: &AppState, room_id: &str, claim: &Value, opts: &RunOpts, cli: String, mode: String, record: Record) -> Result<Started, AppError> {
+async fn launch(st: &AppState, scope: Scope, claim: &Value, opts: &RunOpts, cli: String, mode: String, record: Record) -> Result<Started, AppError> {
+    let room_id = scope.room_id.clone();
     let field = |k: &str| claim["issue"][k].as_str().unwrap_or("").to_string();
     let code = field("code");
     if !safe_id(&code) {
@@ -40,7 +42,7 @@ async fn launch(st: &AppState, room_id: &str, claim: &Value, opts: &RunOpts, cli
         field("title"), field("description"), directive(&git, &room_id, &code, &origin)
     );
     let title = format!("[{code}] {}", field("title"));
-    let task = Task { title, workspace_id: opts.workspace_id.clone(), cli, mode, remote: true, base: git.git_base_branch, ..Task::default() };
+    let task = Task { title, workspace_id: opts.workspace_id.clone(), cli, mode, remote: true, base: git.git_base_branch, issue: Some(scope), ..Task::default() };
     job::start(st, task, record, prompt).await
 }
 
@@ -77,6 +79,9 @@ pub async fn create(
         Some(st.db.run(move |c| local::require_workspace(c, &host, &rid, &pid)).await?)
     };
     let (cli, mode) = opts.check(&st, "edit").await?;
+    // Chat của Issue đang bận thì dừng trước khi giữ việc trên Host.
+    let scope = Scope { host_url: room.host_url.clone(), room_id: room.room_id.clone(), issue_id: req.issue_id.clone(), agent_id: String::new() };
+    ensure_idle(&st, &scope, opts.workspace_id.as_deref(), true).await?;
     let expected = req.seen.map(|s| s.content_hash("issue", &room.room_id, &req.issue_id));
     let target = url(&room, &format!("issues/{}/self-claim", req.issue_id))?;
     let (status, claim) = http::call(&target, &room.peer_token, Some(json!({ "expected_hash": expected }))).await?;
@@ -96,7 +101,7 @@ pub async fn create(
         return Err(AppError::Conflict("Nội dung Issue hoặc Git của phòng đã thay đổi, hãy tải lại rồi nhận việc.".into()));
     }
     let record = Record { key: host_run, room_ref: room.room_id.clone(), content_hash: got, agent_id: String::new() };
-    let run = match launch(&st, &room.room_id, &claim, &opts, cli, mode, record).await {
+    let run = match launch(&st, scope, &claim, &opts, cli, mode, record).await {
         Ok(run) => run,
         Err(e) => {
             watch::report(&base, &room.peer_token, json!({ "status": "failed", "error": "Máy nhận không mở được lượt chạy." })).await;

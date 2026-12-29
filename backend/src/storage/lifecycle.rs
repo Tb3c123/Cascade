@@ -40,6 +40,18 @@ pub(super) fn ttl(kind: &str) -> Option<i64> {
     }
 }
 
+/// Mốc dọn. Phiên Issue tính từ `max(done_at, last_used_at)`; chưa Done hoặc không truy ra Issue thì `None`.
+/// Dòng `deleting` đã gỡ liên kết nên vẫn dọn cho xong dù Issue được mở lại sau đó.
+pub(super) fn deadline(row: &Lifecycle) -> Option<i64> {
+    let secs = ttl(&row.kind)?;
+    let from = match row.issue_done {
+        _ if row.kind != "team_issue" || row.state == "deleting" => row.last_used_at,
+        Some(Some(done)) => done.max(row.last_used_at),
+        _ => return None,
+    };
+    Some(from + secs)
+}
+
 fn threads(conn: &Connection) -> Result<HashMap<String, Thread>, AppError> {
     let err = |e: rusqlite::Error| AppError::Internal(format!("lifecycle threads: {e}"));
     let mut stmt = conn.prepare("SELECT id, title, workspace_id, kind, pinned_at IS NOT NULL FROM threads").map_err(err)?;
@@ -60,11 +72,14 @@ fn classify(c: Conversation, row: Option<&Lifecycle>, thread: Option<&Thread>, n
             _ if busy => ("active", None, "Đang chạy hoặc đang khóa.".into()),
             _ if row.kind != "worker" && thread.is_some_and(|t| t.pinned) => ("active", None, "Chat đang được ghim.".into()),
             None => ("active", None, "Loại này không tự dọn.".into()),
-            Some(secs) => {
-                let due = row.last_used_at + secs;
-                let why = if due <= now { "Đã quá hạn, sẽ được dọn." } else { "Chờ tới hạn dọn." };
-                ("scheduled", Some(due), why.into())
-            }
+            Some(_) => match deadline(row) {
+                Some(due) => {
+                    let why = if due <= now { "Đã quá hạn, sẽ được dọn." } else { "Chờ tới hạn dọn." };
+                    ("scheduled", Some(due), why.into())
+                }
+                None if row.issue_done.is_none() => ("frozen", None, "Không truy ra Issue: không tự dọn.".into()),
+                None => ("active", None, "Issue chưa hoàn thành.".into()),
+            },
         }
     } else {
         ("frozen", None, "Phiên cũ, gắn tay hoặc từ bên ngoài: không tự dọn.".into())

@@ -3,6 +3,7 @@ mod approve;
 mod chat_poll;
 mod config;
 pub mod http;
+pub mod issue_sync;
 pub(crate) mod job;
 pub(crate) mod ping_store;
 mod pings;
@@ -23,6 +24,8 @@ use std::time::Duration;
 
 const POLL_EVERY: Duration = Duration::from_secs(12);
 const SWEEP_EVERY: Duration = Duration::from_secs(30);
+/// Đồng bộ trạng thái Issue mỗi 25 vòng kéo (khoảng 5 phút).
+const SYNC_ROUNDS: u32 = 25;
 
 async fn room_of(st: &AppState, joined_id: &str) -> Result<JoinedRoom, AppError> {
     let id = joined_id.to_string();
@@ -50,8 +53,15 @@ pub fn spawn(st: AppState) {
             Vec::new()
         });
         let mut tick = tokio::time::interval(POLL_EVERY);
+        let mut round = 0u32;
         loop {
             tick.tick().await;
+            if round % SYNC_ROUNDS == 0 {
+                if let Err(e) = issue_sync::sync_once(&poll).await {
+                    tracing::warn!("Không đồng bộ được trạng thái Issue: {e}");
+                }
+            }
+            round = round.wrapping_add(1);
             pings::release_stale(&poll, &mut stale).await;
             if let Err(e) = poller::poll_once(&poll).await {
                 tracing::warn!("Không kéo được hàng đợi phòng nhóm: {e}");

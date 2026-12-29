@@ -6,6 +6,7 @@ use crate::db::rooms::err;
 use crate::db::thread_repo::ThreadRow;
 use crate::error::AppError;
 use crate::orchestrator::turn_start::{start_turn, TurnReq};
+use crate::rooms::issue_thread::{resolve_or_create, Scope};
 use crate::rooms::git_target::head;
 use crate::state::AppState;
 use rusqlite::params;
@@ -33,6 +34,8 @@ pub struct Task {
     pub ping: bool,
     /// Nhánh gốc Git của phòng/dự án.
     pub base: String,
+    /// Việc của một Issue: dùng lại chat theo khóa. `None` thì luôn mở chat mới.
+    pub issue: Option<Scope>,
 }
 
 /// Dòng `team_local_runs` gắn lượt cục bộ với việc của phòng.
@@ -66,7 +69,8 @@ impl RunOpts {
 
 pub async fn open(st: &AppState, task: Task) -> Result<ThreadRow, AppError> {
     let worktree = is_repo(st, task.workspace_id.as_deref()).await?;
-    create_row(st, CreateThreadReq {
+    let scope = task.issue.filter(|s| !s.issue_id.is_empty());
+    let req = CreateThreadReq {
         title: task.title.chars().take(120).collect(),
         workspace_id: task.workspace_id,
         execution_mode: Some(task.mode),
@@ -79,8 +83,11 @@ pub async fn open(st: &AppState, task: Task) -> Result<ThreadRow, AppError> {
         kind: if task.ping { "team_ping" } else { "team_issue" }.into(),
         base_branch: Some(task.base),
         ..CreateThreadReq::default()
-    })
-    .await
+    };
+    match scope {
+        Some(scope) => resolve_or_create(st, &scope, req).await,
+        None => create_row(st, req).await,
+    }
 }
 
 /// Mở Thread rồi ghi `team_local_runs`: lỗi ghi CSDL thì chưa có CLI nào chạy mồ côi.

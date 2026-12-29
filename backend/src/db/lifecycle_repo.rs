@@ -10,6 +10,8 @@ pub struct Lifecycle {
     pub last_used_at: i64,
     /// `active` | `deleting` | `deleted`.
     pub state: String,
+    /// `None` = chat không gắn Issue; `Some(None)` = Issue chưa Done; `Some(Some(t))` = Done từ `t`.
+    pub issue_done: Option<Option<i64>>,
 }
 
 fn map_err(e: rusqlite::Error) -> AppError {
@@ -51,10 +53,15 @@ pub fn freeze_thread(conn: &Connection, thread_id: &str) -> Result<(), AppError>
 
 pub fn all(conn: &Connection) -> Result<HashMap<(String, String), Lifecycle>, AppError> {
     let mut stmt = conn
-        .prepare("SELECT cli, native_id, thread_id, kind, last_used_at, state FROM native_session_lifecycle")
+        .prepare(
+            "SELECT l.cli, l.native_id, l.thread_id, l.kind, l.last_used_at, l.state, i.thread_id IS NOT NULL, i.done_at
+             FROM native_session_lifecycle l LEFT JOIN team_issue_threads i ON i.thread_id = l.thread_id",
+        )
         .map_err(map_err)?;
     let rows = stmt.query_map([], |r| {
-        Ok(((r.get(0)?, r.get(1)?), Lifecycle { thread_id: r.get(2)?, kind: r.get(3)?, last_used_at: r.get(4)?, state: r.get(5)? }))
+        let done_at: Option<i64> = r.get(7)?;
+        let issue_done = r.get::<_, bool>(6)?.then_some(done_at);
+        Ok(((r.get(0)?, r.get(1)?), Lifecycle { thread_id: r.get(2)?, kind: r.get(3)?, last_used_at: r.get(4)?, state: r.get(5)?, issue_done }))
     }).map_err(map_err)?;
     rows.collect::<Result<_, _>>().map_err(map_err)
 }

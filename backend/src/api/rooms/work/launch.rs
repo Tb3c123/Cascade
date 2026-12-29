@@ -1,10 +1,11 @@
 //! Tạo Thread cục bộ và lời giao việc cho một lượt Agent.
-use crate::api::thread_create::{create_row, CreateThreadReq};
+use crate::api::thread_create::CreateThreadReq;
 use crate::db::rooms::work::agents::{Agent, Local};
 use crate::db::rooms::work::Issue;
 use crate::db::rooms::{Message, Room};
 use crate::db::thread_repo::ThreadRow;
 use crate::error::AppError;
+use crate::rooms::issue_thread::{resolve_or_create, Scope};
 use crate::state::AppState;
 
 const PROMPT_COMMENTS: usize = 20;
@@ -62,7 +63,10 @@ pub async fn prepare(st: &AppState, job: &Job) -> Result<(ThreadRow, String), Ap
         .or_else(|| job.room.workspace_id.clone());
     let worktree = is_repo(st, workspace_id.as_deref()).await?;
     let title: String = format!("[{}] {}", job.issue.code, job.issue.title).chars().take(120).collect();
-    let thread = create_row(st, CreateThreadReq {
+    let scope = Scope {
+        room_id: job.room.id.clone(), issue_id: job.issue.id.clone(), agent_id: job.agent.id.clone(), ..Scope::default()
+    };
+    let thread = resolve_or_create(st, &scope, CreateThreadReq {
         title,
         workspace_id,
         execution_mode: Some(local.execution_mode.clone()),

@@ -1,5 +1,5 @@
 //! Phần DB của worker dọn phiên: thread liên quan, kiểm lại điều kiện và đánh dấu trong một giao dịch.
-use super::lifecycle::ttl;
+use super::lifecycle::deadline;
 use crate::db::{cli_session_repo, lifecycle_repo};
 use crate::error::AppError;
 use rusqlite::{params, Connection};
@@ -10,7 +10,7 @@ fn err(e: rusqlite::Error) -> AppError {
 
 /// Còn thuộc diện worker xét và đã quá hạn; trả mốc hết hạn.
 pub(super) fn due_at(row: &lifecycle_repo::Lifecycle, now: i64) -> Option<i64> {
-    let due = row.last_used_at + ttl(&row.kind)?;
+    let due = deadline(row)?;
     (matches!(row.state.as_str(), "active" | "deleting") && due <= now).then_some(due)
 }
 

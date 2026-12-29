@@ -77,6 +77,7 @@ pub fn delete_room(conn: &Connection, id: &str) -> Result<bool, AppError> {
         conn.execute(sql, [id]).map_err(err)?;
     }
     local::forget_room(conn, "", id)?;
+    issue_threads::mark_room_done(conn, "", id, crate::auth::unix_now())?;
     notifications::delete_for_room(conn, "", id)?;
     Ok(conn.execute("DELETE FROM team_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
 }

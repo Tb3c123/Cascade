@@ -9,6 +9,7 @@ use crate::auth::middleware::AuthSession;
 use crate::db::rooms::work::peer::issue_content_hash;
 use crate::db::rooms::{joined, JoinedRoom};
 use crate::error::AppError;
+use crate::rooms::issue_thread::{ensure_idle, Scope};
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -51,6 +52,13 @@ fn prompt(item: &PeerInboxItem) -> String {
     )
 }
 
+fn scope(item: &PeerInboxItem) -> Scope {
+    Scope {
+        host_url: item.host_url.clone(), room_id: item.room_id.clone(),
+        issue_id: item.issue_id.clone(), agent_id: item.agent_id.clone(),
+    }
+}
+
 async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: ApproveReq) -> Result<Started, AppError> {
     // Hộp chờ không lưu Git của phòng: hỏi Host; không trả lời được thì dùng `main`.
     let base = match http::call(&url(room, "messages?limit=1")?, &room.peer_token, None).await {
@@ -60,12 +68,13 @@ async fn launch(st: &AppState, item: &PeerInboxItem, room: &JoinedRoom, req: App
     let task = Task {
         base,
         title: format!("[{}] {}", item.issue_code, item.title),
-        workspace_id: req.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.local_workspace_id.clone()),
+        workspace_id: req.workspace_id,
         cli: req.cli,
         tier: req.tier,
         mode: req.execution_mode.unwrap_or_else(|| "auto".into()),
         remote: true,
         ping: false,
+        issue: Some(scope(item)),
     };
     let record = Record {
         key: item.run_id.clone(), room_ref: item.room_id.clone(), content_hash: req.content_hash,
@@ -87,7 +96,7 @@ pub async fn approve(
 }
 
 /// Nhận việc trên Host rồi chạy đúng bản người dùng đã duyệt.
-async fn approve_peer_run(st: &AppState, run_id: String, req: ApproveReq) -> Result<Value, AppError> {
+async fn approve_peer_run(st: &AppState, run_id: String, mut req: ApproveReq) -> Result<Value, AppError> {
     validate_cli_pref(&req.cli, req.tier.as_deref().unwrap_or("balanced"))?;
     validate_mode(req.execution_mode.as_deref().unwrap_or("auto"))?;
     let (item, rooms) = st.db.run(move |c| Ok((store::get_pending(c, &run_id)?, joined::list_all(c)?))).await?;
@@ -96,6 +105,11 @@ async fn approve_peer_run(st: &AppState, run_id: String, req: ApproveReq) -> Res
     }
     let room = rooms.into_iter().find(|r| r.host_url == item.host_url && r.room_id == item.room_id)
         .ok_or_else(|| AppError::NotFound("Máy này không còn ở trong phòng đó.".into()))?;
+    req.workspace_id = req.workspace_id.filter(|w| !w.is_empty()).or_else(|| room.local_workspace_id.clone());
+    // Chat của Issue đang bận thì dừng trước khi giữ việc trên Host.
+    if !item.issue_id.is_empty() {
+        ensure_idle(st, &scope(&item), req.workspace_id.as_deref(), true).await?;
+    }
     let base = url(&room, &format!("runs/{}", item.run_id))?;
     let (status, body) = http::call(&format!("{base}/claim"), &room.peer_token, Some(json!({}))).await?;
     if status != 200 {

@@ -56,6 +56,8 @@ pub fn delete(conn: &Connection, id: &str) -> Result<bool, AppError> {
     let found = conn.query_row(sql, [id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).optional().map_err(err)?;
     if let Some((host_url, room_id)) = found {
         super::local::forget_room(conn, &host_url, &room_id)?;
+        // Issue chưa Done của phòng đã rời: tính hạn dọn chat từ lúc này.
+        super::issue_threads::mark_room_done(conn, &host_url, &room_id, crate::auth::unix_now())?;
         super::notifications::delete_for_room(conn, &host_url, &room_id)?;
     }
     Ok(conn.execute("DELETE FROM team_joined_rooms WHERE id = ?1", [id]).map_err(err)? > 0)
