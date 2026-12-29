@@ -48,5 +48,5 @@ test("gỡ Wrap-up, giữ nút Nén /compact", () => {
   assert.equal(existsSync(src("useWrapUp.ts")), false);
   assert.doesNotMatch(read("api/threads.ts"), /rolloverThread|\/rollover/);
   assert.match(read("chat/useCompact.ts"), /compactThread\(/);
-  assert.match(read("topbar/ThreadContextPopover.tsx"), /p\.onCompact\?\.\(target\.cli\)/);
+  assert.match(read("context/CliCard.tsx"), /p\.onCompact\?\.\(d\.cli\)/);
 });

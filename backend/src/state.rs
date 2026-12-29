@@ -5,7 +5,7 @@ use crate::auth::flows::AuthFlows;
 use crate::config::AppConfig;
 use crate::db::Db;
 use crate::rooms::clone::CloneJobs;
-use crate::session::locks::RolloverLocks;
+use crate::session::{inspector::cache::MeasureCache, locks::RolloverLocks};
 use crate::quota::collector::QuotaCollector;
 use crate::rooms::RoomHub;
 use crate::runner::stream::RunHub;
@@ -30,6 +30,8 @@ pub struct AppState {
     pub rooms: Arc<RoomHub>,
     pub delegates: Arc<DelegateJobs>,
     pub clones: Arc<CloneJobs>,
+    /// Kết quả đo `/context`, chỉ giữ trong bộ nhớ.
+    pub inspector: Arc<MeasureCache>,
 }
 
 impl AppState {
@@ -52,6 +54,7 @@ impl AppState {
             rooms: Arc::new(RoomHub::default()),
             delegates: Arc::default(),
             clones: Arc::default(),
+            inspector: Arc::default(),
         }
     }
 }

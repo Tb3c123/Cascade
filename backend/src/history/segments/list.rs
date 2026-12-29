@@ -13,7 +13,7 @@ pub struct ThreadSegment {
     pub started_at: i64,
     pub ended_at: Option<i64>,
     pub cli: Option<String>,
-    /// Vì sao chặng này được mở: `first` | `after_revert` | `new_session` | `heavy` | `stale` | `turns`.
+    /// Vì sao chặng này được mở: `first` | `after_revert` | `new_session` | `heavy` | `turns` (`stale`: chỉ còn ở chặng cũ của 0.44).
     pub reason: Option<String>,
     pub title: Option<String>,
     /// Chuỗi JSON `{"files": [...], "commits": [...]}`.
@@ -31,4 +31,14 @@ pub fn list_recent(conn: &Connection, thread_id: &str, max: usize) -> Result<Vec
         cli: r.get(5)?, reason: r.get(6)?, title: r.get(7)?, meta_json: r.get(8)?,
     })).map_err(db_err)?;
     rows.collect::<Result<_, _>>().map_err(db_err)
+}
+
+/// Thứ tự (từ 1) của chặng gần nhất mà `cli` giữ mạch trong chat; `None` nếu chưa có.
+pub fn number_of(conn: &Connection, thread_id: &str, cli: &str) -> Result<Option<i64>, AppError> {
+    let n: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM thread_segments WHERE thread_id = ?1
+           AND start_seq <= (SELECT MAX(start_seq) FROM thread_segments WHERE thread_id = ?1 AND cli = ?2)",
+        params![thread_id, cli], |r| r.get(0),
+    ).map_err(db_err)?;
+    Ok((n > 0).then_some(n))
 }

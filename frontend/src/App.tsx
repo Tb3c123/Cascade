@@ -117,8 +117,7 @@ export function App() {
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             worktreeAgent: { thread, running: !!chat.streamingMsgId, plan: mode === "plan", send: sendText },
             onInjectTask: inject, kanboardTaskId: thread?.kanboard_task_id, onOpenKanboard: (taskId: number) => runner.openTask(taskId, thread?.kanboard_project_id),
-            nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns, remindTokens: data.settings.context_guard.manual_remind ? data.settings.context_guard.remind_tokens : undefined,
-            busy: !!chat.streamingMsgId, compactBusy: compaction.busy, onCompact: (c) => void compaction.compact(c),
+            nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns,
             onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {
               const id = activeId ?? await controller.ensureThreadForSend(`Gắn phiên ${sessionCli}`);
@@ -132,7 +131,7 @@ export function App() {
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId,
             quotas: data.quotas, worktree: controller.draftWorktree, onWorktree: controller.setDraftWorktree, onQuickTask: inject }}
-          composer={composerProps({ controller, chat, data, thread, activeId, activeWsId, mode, cli, tier, draftInject, disabled: !ready || chat.loading, perform })} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
+          composer={composerProps({ controller, chat, data, thread, activeId, activeWsId, mode, cli, tier, draftInject, disabled: !ready || chat.loading, compaction, perform })} /> : <div className="chat" aria-live="polite">{vi.app.loading}</div>}
       </main>
       {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
         onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={openAdmin} />}

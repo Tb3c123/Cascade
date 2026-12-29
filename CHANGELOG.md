@@ -2,6 +2,13 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.45.0] — 29/12/2026
+- **Bộ đếm Context chi tiết — Tổng quan 3 CLI cùng lúc, Phân rã MCP / Skills / Plugins / Memory & Nút dưới thanh chat (Kanboard `#196`, bám Stitch v2 `screens/f9880296737441feabfa99d229f38666` & `screens/feb55c2920d947508a9d39c52e5f4dc3`):**
+  - **C0 + C1 · Chống bẩn phiên & Vá race tệp MCP tạm (`orchestrator/context_bridge/temp_file.rs`):** xác minh chạy thật `claude -p -r <id> --fork-session --no-session-persistence --output-format json "/context"` giữ `.jsonl` gốc không đổi 1 byte, 0 file fork trên đĩa, 0 LLM turn; gắn `run_id` vào tên tệp MCP tạm để lượt đo và lượt chat không xóa tệp của nhau.
+  - **C2 · Ngưỡng xoay phiên `rotate_tokens` & Bỏ luật nghỉ 6 giờ (`session/rotate.rs`, `context_size/rotate_tokens.rs`, `api/settings_routes.rs`, `target_dispatch.rs`):** gỡ hẳn điều kiện nghỉ 6 giờ + 100K (`stale`) để không cắt ngang việc đang làm dở qua đêm; thêm `rotate_tokens` (`0 = tự động` hoặc `100K–1M`, kẹp trần 85% cửa sổ thật, tương thích ngược `0.44`) và route `PATCH /api/settings/context-threshold`; nạp settings cho cả `target_dispatch.rs`; giữ nguyên không truyền `--autocompact`.
+  - **C3 + C4 · Context Inspector Backend (`session/inspector/{mod,attached,estimate,measure,parse,cache,detail,merge,compacted,routes}.rs`):** thêm `GET /api/threads/:id/context-detail` (trả đủ 3 CLI tức thì, 0 spawn; ước lượng phần nền agy/codex minh bạch không vượt tổng `ctx_tokens`; đọc `last_compacted_at` từ `.jsonl` của Claude) và `POST /api/threads/:id/context-detail/measure` (CSRF, single-flight, tối đa 2 lượt/máy, timeout 45s kill process group, cache 64 mục TTL 15p theo `ctx_tokens` + cấu hình, xóa cache tường minh sau `/compact`).
+  - **C5 + C6 · Giao diện nút dưới thanh chat & Popup Tổng quan 3 CLI (`frontend/src/context/*`, `Composer.tsx`, `GuardLimits.tsx`):** đặt 1 nút gọn ngay thanh đáy ô nhập hiển thị `%` ngữ cảnh CLI đang dùng; bấm mở Popup ~460px (Mobile ngăn kéo đáy) hiển thị đồng thời 3 thẻ CLI (`Claude`, `agy`, `Codex`) kèm thanh phân đoạn nhiều màu, tóm tắt `MCP · Skills · Plugins · Memory`, dropdown ngưỡng tự làm mới dùng chung với Cài đặt (`GuardLimits.tsx`), nút *Dùng* / *Nén phiên* và nút *Chi tiết ⌄* bung phân rã + 5 accordion.
+
 ## [0.44.1] — 29/12/2026
 - **Tự động xoay phiên CLI ngầm 0-token, Dải mốc chặng UI & Gỡ hẳn Wrap-up đẻ chat mới (Kanboard `#194`, hoàn tất C8–C9):**
   - **C8 · Tự động xoay phiên CLI ngầm & Dải mốc chặng (`session/{rotate,locks,legacy}.rs`, `history/segments/list.rs`, `failover.rs`, `target_dispatch.rs`, `frontend/src/chat/{SegmentDivider.tsx,segmentModel.ts,segment.css}`):**

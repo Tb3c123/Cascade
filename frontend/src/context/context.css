@@ -1,0 +1,38 @@
+/* Nút ngữ cảnh dưới ô soạn + bảng tổng quan 3 CLI. */
+.ctxi-wrap { position: relative; flex: none; }
+.ctxi-chip { padding: 0 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ctxi-chip.warn, .ctxi-num.warn { color: var(--warn); }
+.ctxi-chip.danger, .ctxi-num.danger { color: var(--danger); }
+.ctxi-chip.warn { border-color: var(--warn); }
+.ctxi-chip.danger { border-color: var(--danger); }
+.ctxi-chip-label:not(:last-child)::after { content: " ·"; }
+.ctxi-scrim { display: none; }
+.popover.ctxi-pop { position: absolute; top: auto; padding: 0; bottom: calc(100% + 12px); right: -44px; z-index: 60; width: min(460px, calc(100vw - 24px)); max-height: min(70dvh, 640px); display: flex; flex-direction: column; overflow: hidden; }
+.ctxi-top { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
+.ctxi-top strong { flex: 1; min-width: 0; }
+.ctxi-body { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow-y: auto; overscroll-behavior: contain; }
+.ctxi-card { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); background: var(--bg); min-width: 0; }
+.ctxi-card.active { border-color: #2B7DE9; }
+.ctxi-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); }
+.ctxi-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ctxi-badge { padding: 0 8px; border: 1px solid #2B7DE9; border-radius: 999px; color: #2B7DE9; font-size: 11px; line-height: 18px; }
+.ctxi-badge.off { border-color: var(--border-strong); color: var(--text-3); }
+.ctxi-num { margin-left: auto; font: var(--fs-xs) var(--font-mono); font-variant-numeric: tabular-nums; }
+.ctxi-summary { font: var(--fs-xs) var(--font-mono); color: var(--text-2); }
+.ctxi-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ctxi-actions .btn { min-height: 30px; font-size: var(--fs-xs); white-space: nowrap; }
+.ctxi-actions .btn:not(.primary) { border: 1px solid var(--border-strong); }
+.ctxi-spacer { flex: 1; }
+.ctxi-select { height: 30px; min-width: 0; max-width: 100%; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--card); color: var(--text-2); font-size: var(--fs-xs); }
+.ctxi-muted { margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
+.ctxi-error { margin: 0; color: var(--danger); font-size: var(--fs-xs); }
+@media (max-width: 640px) {
+  .ctxi-chip-label:not(:last-child) { display: none; }
+  .ctxi-chip { min-height: 40px; min-width: 40px; }
+  .ctxi-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: var(--scrim); }
+  .popover.ctxi-pop { position: fixed; inset: auto 0 0 0; width: auto; max-height: 82dvh; border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .ctxi-top .btn.icon { min-width: 40px; min-height: 40px; }
+  .ctxi-actions .btn, .ctxi-select, .ctxi-groups summary { min-height: 40px; }
+  .ctxi-actions .btn { flex: 1; justify-content: center; }
+  .ctxi-spacer { display: none; }
+}

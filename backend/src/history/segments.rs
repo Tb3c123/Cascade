@@ -1,7 +1,7 @@
 //! Mục lục chặng của một chat. Chặng = đoạn chat nằm trong một mạch ngữ cảnh CLI; mỗi chat có nhiều nhất một chặng mở.
 mod list;
 mod outline;
-pub use list::{list_recent, ThreadSegment};
+pub use list::{list_recent, number_of, ThreadSegment};
 pub use outline::{outline, record_changes, Outline};
 
 use super::{atomic, db_err, normalize};

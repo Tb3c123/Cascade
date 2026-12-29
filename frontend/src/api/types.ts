@@ -29,7 +29,7 @@ export interface TierTarget { model: string; effort: EffortLevel }
 // biome-ignore format: compact
 export interface RoleRoute { cli: CliName; tier: TierName }
 // biome-ignore format: compact
-export interface ContextGuardConfig { warn_turns: number; rollover_turns: number; remind_pct: number; manual_remind: boolean; remind_tokens: { claude: number; codex: number; agy: number } }
+export interface ContextGuardConfig { warn_turns: number; rollover_turns: number; remind_pct: number; manual_remind: boolean; remind_tokens: { claude: number; codex: number; agy: number }; rotate_tokens?: import("../context/types").RotateTokens }
 // biome-ignore format: compact
 export interface TaskRoute { tier: TierName; cli_order: CliName[] }
 // biome-ignore format: compact

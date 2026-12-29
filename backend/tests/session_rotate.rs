@@ -7,24 +7,23 @@ use axum::http::StatusCode;
 use cascade_server::auth::unix_now;
 use cascade_server::db::{cli_session_repo::{list_cli_sessions, CliSessionRow}, thread_repo};
 use cascade_server::history::segments;
-use cascade_server::session::rotate::{apply, due, Rotation};
+use cascade_server::session::{context_size::ContextGuardConfig, rotate::{apply, due, Rotation}};
 use cascade_server::storage::scan;
 use rotate_rig::{rig, turn, Rig};
 use serde_json::{json, Value};
 use std::fs;
 
-const NOW: i64 = 1_000_000;
-
-fn row(cli: &str, turns: i64, ctx_tokens: Option<i64>, idle: i64) -> CliSessionRow {
+/// Phiên nghỉ rất lâu: thời gian nghỉ không còn là lý do làm mới.
+fn row(cli: &str, turns: i64, ctx_tokens: Option<i64>) -> CliSessionRow {
     CliSessionRow {
         thread_id: "t".into(), cli: cli.into(), native_id: "n".into(), created_by_app: true, last_message_seq: None,
-        turn_count: turns, est_bytes: 0, updated_at: NOW - idle, ctx_tokens, ctx_hash: None, ctx_turn: 0,
+        turn_count: turns, est_bytes: 0, updated_at: 0, ctx_tokens, ctx_hash: None, ctx_turn: 0,
     }
 }
 
 #[test]
 fn thresholds() {
-    let (heavy, stale, turns) = (Some("heavy"), Some("stale"), Some("turns"));
+    let (heavy, turns) = (Some("heavy"), Some("turns"));
     for (cli, model, window, tokens, want) in [
         ("claude", "sonnet[1m]", None, 249_999, None), ("claude", "sonnet[1m]", None, 250_000, heavy),
         ("claude", "opus", None, 139_999, None), ("claude", "opus", None, 140_000, heavy),
@@ -33,15 +32,21 @@ fn thresholds() {
         ("codex", "", Some(272_000), 163_199, None), ("codex", "", Some(272_000), 163_200, heavy),
         ("agy", "", None, 399_999, None), ("agy", "", None, 400_000, heavy),
     ] {
-        assert_eq!(due(&row(cli, 6, Some(tokens), 0), model, window, NOW), want, "{cli} {model} {tokens}");
+        assert_eq!(due(&row(cli, 6, Some(tokens)), model, window, 0), want, "{cli} {model} {tokens}");
     }
-    for (tokens, idle, want) in [(100_000, 21_600, stale), (100_000, 21_599, None), (99_999, 90_000, None), (400_000, 90_000, heavy)] {
-        assert_eq!(due(&row("agy", 6, Some(tokens), idle), "", None, NOW), want, "{tokens} {idle}");
+    // Ngưỡng tự đặt: lấy số nhỏ hơn giữa cài đặt và 85% cửa sổ.
+    for (cli, model, window, setting, limit) in [
+        ("claude", "opus", None, 100_000, 100_000), ("claude", "opus", None, 1_000_000, 170_000),
+        ("claude", "sonnet[1m]", None, 600_000, 600_000), ("agy", "", None, 1_000_000, 850_000),
+        ("codex", "", Some(272_000), 200_000, 200_000), ("codex", "", Some(272_000), 500_000, 231_200), ("codex", "", None, 500_000, 170_000),
+    ] {
+        let at = |tokens| due(&row(cli, 6, Some(tokens)), model, window, setting);
+        assert_eq!((at(limit - 1), at(limit)), (None, heavy), "{cli} {model} {setting}");
     }
     for (n, tokens, want) in [(40, None, turns), (39, None, None), (90, Some(1_000), None), (5, Some(900_000), None)] {
-        assert_eq!(due(&row("agy", n, tokens, 0), "", None, NOW), want, "{n} lượt");
+        assert_eq!(due(&row("agy", n, tokens), "", None, 0), want, "{n} lượt");
     }
-    assert_eq!(due(&CliSessionRow { created_by_app: false, ..row("agy", 90, Some(900_000), 90_000) }, "", None, NOW), None);
+    assert_eq!(due(&CliSessionRow { created_by_app: false, ..row("agy", 90, Some(900_000)) }, "", None, 0), None);
 }
 
 #[test]
@@ -105,7 +110,7 @@ async fn dispatch_into_a_role_chat_rotates_too() {
 
 async fn rotation(r: &Rig, seq: i64, strict: bool) -> Option<Rotation> {
     let (t, mut sessions) = r.app.db.run(|c| Ok((thread_repo::get_thread(c, "t")?.unwrap(), list_cli_sessions(c, "t")?))).await.unwrap();
-    let got = apply(&r.app.db, &r.cfg, &t, ("claude", "sonnet"), seq, strict, &mut sessions).await;
+    let got = apply(&r.app.db, (&r.cfg, &ContextGuardConfig::default()), &t, ("claude", "sonnet"), seq, strict, &mut sessions).await;
     assert_eq!(sessions.is_empty(), got.is_some());
     got
 }

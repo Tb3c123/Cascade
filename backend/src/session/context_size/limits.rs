@@ -1,8 +1,9 @@
 //! Cài đặt bảo vệ ngữ cảnh: giới hạn lượt và ngưỡng nhắc token theo cửa sổ của model.
 
+use super::rotate_tokens::RotateTokens;
 use serde::{Deserialize, Serialize};
 
-const LARGE_WINDOW: u64 = 1_000_000;
+pub(super) const LARGE_WINDOW: u64 = 1_000_000;
 
 /// Cài đặt cũ còn các ngưỡng MB và token kiểu 0.15; serde bỏ qua chúng.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -17,6 +18,9 @@ pub struct ContextGuardConfig {
     pub remind_pct: u8,
     #[serde(default)]
     pub manual_remind: bool,
+    /// Ngưỡng tự làm mới phiên do người dùng đặt.
+    #[serde(default)]
+    pub rotate_tokens: RotateTokens,
 }
 
 /// Mức nhắc ghi đè theo từng CLI; 0 = không nhắc.
@@ -38,7 +42,7 @@ impl Default for ContextGuardConfig {
     fn default() -> Self {
         Self {
             warn_turns: 10, rollover_turns: 15, remind_tokens: RemindTokens::default(),
-            remind_pct: default_remind_pct(), manual_remind: false,
+            remind_pct: default_remind_pct(), manual_remind: false, rotate_tokens: RotateTokens::default(),
         }
     }
 }
@@ -55,6 +59,7 @@ pub fn model_context_window(cli: &str, model: &str) -> u64 {
 impl ContextGuardConfig {
     pub fn is_valid(&self) -> bool {
         self.warn_turns > 0 && self.rollover_turns >= self.warn_turns && (10..=100).contains(&self.remind_pct)
+            && self.rotate_tokens.is_valid()
     }
 
     /// Ngưỡng nhắc đang áp dụng; 0 = không nhắc.
@@ -92,6 +97,7 @@ mod tests {
         let cfg: ContextGuardConfig = serde_json::from_value(old).unwrap();
         assert_eq!((cfg.warn_turns, cfg.rollover_turns, cfg.is_valid()), (20, 30, true));
         assert_eq!((cfg.remind_pct, cfg.manual_remind, cfg.remind_tokens), (70, false, RemindTokens::default()));
+        assert_eq!(cfg.rotate_tokens, RotateTokens::default());
     }
 
     #[test]

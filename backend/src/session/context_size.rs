@@ -8,7 +8,9 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 mod limits;
+mod rotate_tokens;
 pub use limits::{model_context_window, ContextGuardConfig, RemindTokens};
+pub use rotate_tokens::RotateTokens;
 
 /// Số token model đọc ở một lần gọi; `None` nếu dòng không phải câu trả lời chính (sub-agent, lỗi tự sinh).
 pub fn of_claude(line: &Value) -> Option<i64> {

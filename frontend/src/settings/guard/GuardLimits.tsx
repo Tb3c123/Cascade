@@ -1,5 +1,7 @@
 import { useRef } from "react";
 import type { ContextGuardConfig } from "../../api";
+import { ThresholdSelect } from "../../context/ThresholdSelect";
+import { CLI_ORDER, CLI_TITLE } from "../../context/model";
 import { cliLabel } from "../../shared/format";
 import { vi } from "../../shared/vi";
 import type { EditorProps } from "../editorShared";
@@ -34,7 +36,7 @@ export function Num(p: {
   );
 }
 
-/** Giới hạn lượt (mốc làm mới phiên CLI) và mức nhắc ngữ cảnh. */
+/** Giới hạn lượt, ngưỡng tự làm mới phiên CLI và ngưỡng nhắc ngữ cảnh. */
 export function GuardLimits({ draft, onChange }: EditorProps) {
   const turns = useRef<HTMLDivElement>(null);
   const g = draft.context_guard;
@@ -77,7 +79,21 @@ export function GuardLimits({ draft, onChange }: EditorProps) {
         />
       </div>
       <p className="guard-hint">{vi.settings.autoRefreshHint}</p>
-      <div className="guard-sub">
+      <div className="guard-sub">{vi.settings.rotateTitle}</div>
+      {CLI_ORDER.map((c) => (
+        <div key={c} className="field-inline">
+          <span className={`dot c-${c}`} />
+          <span style={{ flex: 1 }}>{CLI_TITLE[c]}</span>
+          <ThresholdSelect
+            cli={c}
+            value={g.rotate_tokens?.[c] ?? 0}
+            onChange={(n) => guard({ rotate_tokens: { claude: 0, codex: 0, agy: 0, ...g.rotate_tokens, [c]: n } })}
+          />
+        </div>
+      ))}
+      <p className="guard-hint">{vi.settings.rotateHint}</p>
+      <div className="guard-sub">{vi.settings.remindTitle}</div>
+      <div>
         <Num
           label={vi.settings.remindPct}
           min={10}

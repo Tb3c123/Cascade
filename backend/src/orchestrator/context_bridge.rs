@@ -6,29 +6,12 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 use tokio::process::Command;
 
-/// Removes the temporary MCP config file when the run ends.
-pub struct McpTempGuard(Option<PathBuf>);
+mod temp_file;
+use temp_file::{mcp_path, write_private};
+pub use temp_file::McpTempGuard;
 
-impl Drop for McpTempGuard {
-    fn drop(&mut self) {
-        if let Some(p) = self.0.take() {
-            let _ = std::fs::remove_file(p);
-        }
-    }
-}
-
-/// Tệp cấu hình tạm chứa khóa: chỉ chủ tiến trình đọc được.
-fn write_private(path: &std::path::Path, body: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    #[cfg(unix)]
-    use std::os::unix::fs::OpenOptionsExt;
-    let mut o = std::fs::OpenOptions::new();
-    o.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    o.mode(0o600);
-    o.open(path)?.write_all(body.as_bytes())
-}
-fn find_script() -> Option<PathBuf> {
+/// `None` = máy này không gắn được `cascade_context`.
+pub fn find_script() -> Option<PathBuf> {
     let env = std::env::var("CASCADE_MCP_SCRIPT").ok();
     let n = "cascade_context_mcp.py";
     env.into_iter().chain([format!("/app/scripts/{n}"), format!("backend/scripts/{n}")])
@@ -92,7 +75,7 @@ pub fn prepare_mcp_and_env(
             McpTempGuard(None)
         }
         "claude" => {
-            let path = std::env::temp_dir().join(format!("cascade-mcp-{}.json", spec.thread_id));
+            let path = mcp_path(&spec.thread_id, &spec.run_id);
             let mut servers = json!({"cascade_context": {"command": "python3", "args": [script], "env": env}});
             if !stitch_key.is_empty() {
                 servers["mcp-stitch"] = json!({"type": "http", "url": "https://stitch.googleapis.com/mcp", "headers": {"X-Goog-Api-Key": stitch_key}});

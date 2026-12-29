@@ -56,12 +56,7 @@ export const vi = {
   context: {
     role: "Vai trò", skills: "Kỹ năng", noSkills: "Chưa chọn kỹ năng", attachSession: "Gắn phiên CLI",
     turns: (n: number) => `${n} lượt`, activeBadge: "đang dùng",
-    ctxTokens: (n: string) => `${n} token`, ctxTokensTip: "Số token CLI này đọc lại ở lần gọi gần nhất, tính riêng từng CLI. Bấm để mở bảng ngữ cảnh.",
-    restNote: (rest: string) => `Đã nghỉ ${rest} · lượt tới có thể nạp lại ngữ cảnh 1 lần.`,
-    popTitle: "Ngữ cảnh đoạn chat này", popUnmeasured: "chưa đo token",
-    compactBtn: "Nén tại chỗ (/compact)", compactBusy: "Đang nén ngữ cảnh…", compactDone: (cli: string) => `Đã nén ngữ cảnh ${cli}.`,
-    compactNoReason: "CLI này chưa hỗ trợ nén trực tiếp.",
-    cold: (rest: string, n: string) => `Đã nghỉ ${rest}. Gửi tiếp sẽ nạp lại khoảng ${n} token.`, coldNew: "Mở chat mới", coldKeep: "Vẫn gửi ở đây",
+    ctxTokens: (n: string) => `${n} token`, ctxTokensTip: "Số token CLI này đọc lại ở lần gọi gần nhất, tính riêng từng CLI.",
     ctxTurns: (n: number, max: number) => `${n}/${max} lượt`,
     activeTip: (cli: string) => `Phiên ${cli} trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${cli}.`,
     idleTip: (cli: string, next: string) => `Phiên ${cli} đã dùng trong luồng này. Tin nhắn kế tiếp sẽ gửi cho ${next}.`,

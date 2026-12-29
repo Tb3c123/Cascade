@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FileSearchItem } from "../api";
 import type { AttachmentRow, ExecutionMode, MessageRow, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
+import { ContextButton, type ContextButtonProps } from "../context/ContextButton";
 import { IconFolder, IconPaperclip } from "../shared/icons";
 import { modeHint } from "../shared/modeFlags";
 import { vi } from "../shared/vi";
@@ -21,7 +22,7 @@ export interface ComposerProps extends CliModelPickerProps {
   onSelectWorkspace?: (id: string | null) => void;
   droppedFiles?: { key: number; files: FileList } | null;
   draftInject?: { key: number; text: string } | null;
-  mode: ExecutionMode; busy: boolean; disabled?: boolean;
+  mode: ExecutionMode; busy: boolean; disabled?: boolean; context?: ContextButtonProps;
   onChangeMode: (mode: ExecutionMode) => void;
   ensureThread: (content: string) => Promise<string>;
   onSend: (threadId: string, req: SendMessageReq, attachments?: MessageRow["attachments"]) => Promise<boolean>;
@@ -34,9 +35,7 @@ export function Composer(p: ComposerProps) {
   const slash = useSlashMenu(p.workspaceId, p.cli, text, cursor);
   const mention = useMentionMenu(p.workspaceId, text, cursor);
   const [autoFailover, setAutoFailover] = useState(true); const [items, setItems] = useState<AttachmentRow[]>([]);
-  const [pending, setPending] = useState<PendingUpload[]>([]);
-  const [uploading, setUploading] = useState(false); const [sending, setSending] = useState(false);
-  const [error, setError] = useState(""); const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<PendingUpload[]>([]); const [uploading, setUploading] = useState(false); const [sending, setSending] = useState(false); const [error, setError] = useState(""); const [previews, setPreviews] = useState<Record<string, string>>({});
   const previewUrls = useRef<Record<string, string>>({}); const mounted = useRef(true);
   const clearPreviews = () => { Object.values(previewUrls.current).forEach(URL.revokeObjectURL); previewUrls.current = {}; setPreviews({}); };
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; Object.values(previewUrls.current).forEach(URL.revokeObjectURL); }; }, []);
@@ -143,6 +142,7 @@ export function Composer(p: ComposerProps) {
       <CliModelPicker {...p} />
       <button type="button" className="switch-wrap" role="switch" aria-checked={autoFailover} onClick={() => setAutoFailover(!autoFailover)}><span className="switch" />{vi.composer.failover}</button>
     </div><div className="spacer" />
+      {p.context && <ContextButton {...p.context} />}
       <button type="button" id="attach-btn" className="btn icon ghost" aria-label={vi.composer.attach} aria-busy={uploading} disabled={uploading || sending || p.busy || p.disabled} onClick={() => input.current?.click()}><IconPaperclip /></button>
       <SendStopButton running={p.busy} sending={sending} disabled={uploading || sending || !!p.disabled || (!text.trim() && !items.length)} onSend={() => void send()} onStop={p.onStop} />
     </div>

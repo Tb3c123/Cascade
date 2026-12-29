@@ -40,7 +40,7 @@ async fn run_turn_loop(st: AppState, job: TurnJob) {
     for (idx, cand) in candidates.into_iter().enumerate() {
         let lost = store::drop_lost(&st.db, &st.config, &cand.cli, &mut sessions).await;
         if lost { ch.emit("token", json!({ "message_id": msg_id, "text": store::LOST_NOTE }), &run_id); }
-        let rotated = rotate::apply(&st.db, &st.config, &thread, (&cand.cli, &cand.model), asst_seq - 1, strict_read_only, &mut sessions).await;
+        let rotated = rotate::apply(&st.db, (&st.config, &guard_cfg), &thread, (&cand.cli, &cand.model), asst_seq - 1, strict_read_only, &mut sessions).await;
         // Lượt chỉ đọc gửi đúng lời giao việc: khối ngữ cảnh đòi viết báo cáo, giao việc, dùng skill.
         let (mut prompt, handoff) = if strict_read_only { (user_prompt.clone(), None) } else {
             build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt)

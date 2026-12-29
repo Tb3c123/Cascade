@@ -141,7 +141,7 @@ fn pipe_lines<R: AsyncRead + Unpin + Send + 'static>(r: R, is_err: bool, tx: mps
         while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((is_err, l)); }
     });
 }
-fn spawn_kill_group(pid: u32) {
+pub(crate) fn spawn_kill_group(pid: u32) {
     #[cfg(unix)] tokio::spawn(async move {
         let pgid = -(pid as libc::pid_t); unsafe { libc::kill(pgid, libc::SIGTERM); }
         tokio::time::sleep(Duration::from_millis(1500)).await; unsafe { libc::kill(pgid, libc::SIGKILL); }

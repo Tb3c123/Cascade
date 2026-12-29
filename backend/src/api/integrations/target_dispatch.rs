@@ -4,7 +4,7 @@ use crate::auth::{random_hex, unix_now};
 use crate::db::thread_repo::ThreadRow;
 use crate::db::{cli_session_repo, run_repo};
 use crate::error::AppError;
-use crate::orchestrator::handshake;
+use crate::orchestrator::{handshake, settings::load_settings};
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::{stream::RunChannel, RunSpec};
 use crate::session::{forward, gate, rotate, store};
@@ -43,10 +43,12 @@ pub async fn run_in_target_thread(
     let base = json!({"worker_id": worker_id, "cli": eff_cli, "role": req.role, "prompt": req.prompt, "model": model, "target_thread_id": target.id});
     let (tid, rid, ut, cli, ticket) = (target.id.clone(), target_run_id.clone(), user_text.clone(), eff_cli.clone(), st.rollovers.acquire(&target.id));
     let begun = st.db.run(move |conn| ticket.and_then(|_held| {
+        // Đọc trước khi mở lượt: lỗi ở đây không để lại tin treo.
+        let guard = load_settings(conn)?.context_guard;
         let (user_seq, asst_id, asst_seq) = run_repo::begin_turn(conn, &tid, &rid, &ut, &cli, now)?;
-        Ok((asst_id, asst_seq, cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, Some(user_seq), handshake::RECENT)?))
+        Ok((asst_id, asst_seq, cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, Some(user_seq), handshake::RECENT)?, guard))
     })).await;
-    let (asst_id, asst_seq, mut sessions, recent) = match begun {
+    let (asst_id, asst_seq, mut sessions, recent, guard) = match begun {
         Ok(v) => v,
         Err(e) => {
             finish_worker(st, req, caller_ch, &base, "error", "", &e.to_string()).await;
@@ -61,7 +63,7 @@ pub async fn run_in_target_thread(
     }
     job.channel.attach_child(&target_ch);
     store::drop_lost(&st.db, &st.config, &eff_cli, &mut sessions).await;
-    let rotated = rotate::apply(&st.db, &st.config, &target, (&eff_cli, &model), asst_seq - 1, false, &mut sessions).await;
+    let rotated = rotate::apply(&st.db, (&st.config, &guard), &target, (&eff_cli, &model), asst_seq - 1, false, &mut sessions).await;
     let (mut prompt, _) = handshake::build_turn_prompt(&target, &st.config, &eff_cli, &sessions, &recent, &user_text);
     let ctx = gate::sent_hash(&prompt);
     prompt.push_str(&delegate_scope::prompt_note(req.scope.as_deref(), req.async_mode));
