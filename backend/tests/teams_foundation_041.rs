@@ -1,4 +1,4 @@
-//! 0.41.0: vá nền A4–A6, bảng `team_issue_threads`, `done_at` và rollover.
+//! 0.41.0: vá nền A4–A6, bảng `team_issue_threads`, `done_at`.
 #[allow(dead_code)]
 mod common;
 
@@ -6,7 +6,6 @@ use axum::body::Body;
 use axum::http::{header, Request};
 use cascade_server::api::thread_create::{create_row, CreateThreadReq};
 use cascade_server::db::rooms::{self, issue_threads as it, work, Room};
-use cascade_server::orchestrator::rollover::execute_rollover;
 use cascade_server::state::AppState;
 use common::{new_test_app, send, setup_active_session, TestApp};
 use serde_json::json;
@@ -35,7 +34,7 @@ fn repo(app: &TestApp) {
 }
 
 #[tokio::test]
-async fn teams_worktree_is_isolated_and_follows_rollover() {
+async fn teams_worktree_is_isolated() {
     let app = new_test_app();
     repo(&app);
     let st = AppState::new(app.config.clone(), app.db.clone());
@@ -53,13 +52,6 @@ async fn teams_worktree_is_isolated_and_follows_rollover() {
     let dir = app.config.workspace_root.join("HomeNas");
     let branch = remote.worktree_branch.clone().unwrap();
     cascade_server::worktree::ops::safe_to_drop(&dir, &wt, &branch, "rieng").unwrap();
-
-    let key = it::IssueThreadKey { room_id: "r".into(), issue_id: "i".into(), ..Default::default() };
-    let (k, tid) = (key.clone(), remote.id.clone());
-    app.db.run(move |c| { it::bind_current(c, &tid, &k, 1)?; it::set_done_at(c, "", "r", "i", Some(5)) }).await.unwrap();
-    let child = execute_rollover(&st, &remote, None, true, true).await.unwrap().new_thread.unwrap();
-    let cur = app.db.run(move |c| it::find_current(c, &key)).await.unwrap().unwrap();
-    assert_eq!((cur.thread_id, cur.done_at), (child.id, Some(5)));
 }
 
 #[tokio::test]

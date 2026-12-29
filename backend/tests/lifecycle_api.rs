@@ -96,7 +96,7 @@ async fn lifecycle_preview_classifies_sessions() {
     sql(&app.db, add("ping", "team_ping", 1) + &add("chat", "personal", 2) + &add("manual", "team_ping", 3)).await;
     // 1, 3 do Cascade mở mới; 2 là lượt nối phiên cũ; 4 mở mới rồi bị người dùng gắn tay.
     for (n, thread, fresh) in [(1, "ping", true), (2, "chat", false), (3, "ping", true), (4, "manual", true)] {
-        let turn = Turn { thread_id: thread.into(), cli: "claude".into(), seq: 0, fresh };
+        let turn = Turn { thread_id: thread.into(), cli: "claude".into(), seq: 0, fresh, rotated: None };
         forward::bind(&app.db, &turn, id(n)).await;
     }
     let four = id(4);

@@ -16,7 +16,7 @@ fn write_exec_script(path: &std::path::Path, body: &str) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 #[tokio::test]
-async fn sse_failover_handshake_stop_rollover_and_quota() {
+async fn sse_failover_handshake_stop_and_quota() {
     let base = new_test_app();
     let bin_dir = base.root.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
@@ -108,38 +108,18 @@ async fn sse_failover_handshake_stop_rollover_and_quota() {
     assert!(sse2_txt.contains("event: handoff") && sse2_txt.contains("cancelled"));
     let codex_args = fs::read_to_string(codex_sh.with_file_name("codex.args")).unwrap();
     assert!(codex_args.contains("Cross-CLI Handoff") && codex_args.contains("Hello Claude!"));
-    // 4. Rollover writes checkpoint.md and resets app-owned cl_s1 session
-    let (rst, _, rbody) = send(&router, Request::post(format!("/api/threads/{tid}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from("{}")).unwrap()).await;
-    assert_eq!(rst, StatusCode::OK);
-    assert!(rbody["reset_clis"].as_array().unwrap().iter().any(|v| v == "claude"));
-    assert!(base.root.join("data").join(rbody["checkpoint_ref"].as_str().unwrap()).is_file());
-    let nt = &rbody["new_thread"];
-    assert_ne!(nt["id"], tid);
-    assert_eq!(nt["title"], "Test SSE");
-    assert_eq!(nt["parent_thread_id"], tid);
-    assert_eq!(nt["checkpoint_summary"], rbody["summary_lines"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect::<Vec<_>>().join("\n"));
-    for key in ["workspace_id", "workspace_path", "execution_mode", "agent_role", "skills", "preferred_cli", "preferred_tier"] {
-        assert_eq!(nt[key], thr[key]);
-    }
+    // 4. Wrap-up đã bỏ; chat tiếp nối cũ trong DB vẫn mang theo bàn giao của chat trước.
+    let (rst, _, _) = send(&router, Request::post(format!("/api/threads/{tid}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from("{}")).unwrap()).await;
+    assert_eq!(rst, StatusCode::GONE);
     let context = fs::read_to_string(context_dir.join("context.md")).unwrap();
     assert!(!context.contains("# Checkpoint") && context.contains("Hello Claude!"));
-    let new_id = nt["id"].as_str().unwrap();
-    let (_, _, detail) = send(&router, Request::get(format!("/api/threads/{new_id}")).header(header::COOKIE, &cookie).body(Body::empty()).unwrap()).await;
-    assert_eq!(detail["thread"], *nt);
-    assert!(detail["native_sessions"].as_array().unwrap().is_empty());
     let conn = rusqlite::Connection::open(&cfg.db_path).unwrap();
-    assert!(cascade_server::db::cli_session_repo::list_cli_sessions(&conn, tid).unwrap().is_empty());
-    let mut linked = cascade_server::db::thread_repo::get_thread(&conn, new_id).unwrap().unwrap();
+    assert!(!cascade_server::db::cli_session_repo::list_cli_sessions(&conn, tid).unwrap().is_empty(), "phiên cũ còn nguyên");
+    let mut linked = cascade_server::db::thread_repo::get_thread(&conn, tid).unwrap().unwrap();
+    linked.checkpoint_summary = Some("Bàn giao: Hello Claude!".into());
     linked.skills = vec!["rust-pro".into()];
     let (prompt, _) = cascade_server::orchestrator::handshake::build_turn_prompt(&linked, &cfg, "agy", &[], &[], "Continue");
     assert!(prompt.contains("[Cascade Context]") && prompt.contains("dev_skills/rust-pro/SKILL.md"));
     assert!(prompt.contains("Hello Claude!") && prompt.contains(context_dir.join("context.md").to_str().unwrap()));
     assert!(prompt.contains(context_dir.join("checkpoint.md").to_str().unwrap()));
-    let listed = cascade_server::db::thread_repo::list_threads(&conn, Default::default(), None, None, 100).unwrap();
-    assert!(listed.iter().any(|t| t.id == new_id && t.parent_thread_id.as_deref() == Some(tid)));
-    let (_, _, same) = send(&router, Request::post(format!("/api/threads/{new_id}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(r#"{"create_new_thread":false}"#)).unwrap()).await;
-    assert!(same["new_thread"].is_null());
-    let (_, _, chained) = send(&router, Request::post(format!("/api/threads/{new_id}/rollover")).header(header::CONTENT_TYPE, "application/json").header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from("{}")).unwrap()).await;
-    assert_eq!(chained["new_thread"]["title"], "Test SSE");
-    assert_eq!(chained["new_thread"]["parent_thread_id"], new_id);
 }

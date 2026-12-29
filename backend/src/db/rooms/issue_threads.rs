@@ -70,22 +70,6 @@ pub fn bind_current(c: &Connection, thread_id: &str, k: &IssueThreadKey, now: i6
     })
 }
 
-/// Wrap-up: chat con nhận vai trò hiện hành, giữ nguyên khóa và `done_at`.
-pub fn transfer_on_rollover(c: &Connection, old: &str, new: &str, now: i64) -> Result<(), AppError> {
-    atomic(c, || {
-        let sql = "UPDATE team_issue_threads SET is_current = 0 WHERE thread_id = ?1 AND is_current = 1";
-        if c.execute(sql, [old]).map_err(err)? == 0 {
-            return Ok(());
-        }
-        let sql = format!(
-            "INSERT INTO team_issue_threads ({COLS}) SELECT ?2, host_url, room_id, issue_id, workspace_id, agent_id,
-               is_remote_run, 1, done_at, ?3 FROM team_issue_threads WHERE thread_id = ?1"
-        );
-        c.execute(&sql, params![old, new, now]).map_err(err)?;
-        Ok(())
-    })
-}
-
 /// `Some` giữ mốc đã có (đồng bộ lặp lại không đẩy lùi hạn dọn); `None` = Issue được mở lại.
 pub fn set_done_at(c: &Connection, host_url: &str, room_id: &str, issue_id: &str, done_at: Option<i64>) -> Result<(), AppError> {
     let sql = "UPDATE team_issue_threads SET done_at = CASE WHEN ?4 IS NULL THEN NULL ELSE COALESCE(done_at, ?4) END

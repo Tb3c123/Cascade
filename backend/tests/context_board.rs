@@ -1,14 +1,12 @@
-//! Bảng ngữ cảnh: đo token agy, mức nhắc và khả năng nén theo CLI, chat mới 0 token, mặc định Wrap-up.
+//! Bảng ngữ cảnh: đo token agy, mức nhắc và khả năng nén theo CLI, cài đặt Wrap-up cũ vẫn đọc được.
 mod common;
 
-use axum::body::Body;
-use axum::http::{header, Request};
-use cascade_server::db::{cli_session_repo as repo, run_repo};
-use cascade_server::orchestrator::{handoff_prompt::MARKER, settings::{load_settings, OrchestratorSettings}};
+use cascade_server::db::cli_session_repo as repo;
+use cascade_server::orchestrator::settings::{load_settings, OrchestratorSettings};
 use cascade_server::runner::RunSpec;
 use cascade_server::session::context_size::{measure, measure_agy, with_levels, ContextGuardConfig};
 use cascade_server::storage::preview::transcript_path;
-use common::{new_test_app, send, setup_active_session};
+use common::new_test_app;
 use serde_json::{json, Value};
 use std::{fs, path::PathBuf};
 
@@ -75,35 +73,4 @@ async fn auto_wrap_up_is_off_unless_the_user_saved_it() {
         }
         Ok(())
     }).await.unwrap();
-}
-
-#[tokio::test]
-async fn zero_cost_opens_a_chat_without_asking_the_cli() {
-    let app = new_test_app();
-    let (cookie, csrf, _) = setup_active_session(&app.router).await;
-    let post = |uri: String, body: Value| Request::post(uri).header(header::CONTENT_TYPE, "application/json")
-        .header(header::COOKIE, &cookie).header("x-csrf-token", &csrf).body(Body::from(body.to_string())).unwrap();
-    let (_, _, thread) = send(&app.router, post("/api/threads".into(), json!({ "title": "Gốc" }))).await;
-    let id = thread["id"].as_str().unwrap().to_string();
-    let dir = PathBuf::from(thread["workspace_path"].as_str().unwrap());
-    assert!(std::process::Command::new("git").args(["init", "-q"]).current_dir(&dir).status().unwrap().success());
-    for n in 0..30 { fs::write(dir.join(format!("tep{n:02}.txt")), "x").unwrap(); }
-    let runs = app.config.data_dir.join("runs").join(&id);
-    fs::create_dir_all(&runs).unwrap();
-    let long = |tag: &str| (0..80).map(|n| format!("{tag} {n}\n\n")).collect::<String>();
-    fs::write(runs.join("handoff_note.md"), long("ghi chú")).unwrap();
-    let tid = id.clone();
-    app.db.run(move |c| {
-        for (n, (ask, reply)) in [("làm việc A".to_string(), long("đáp")), ("[Wrap-up] viết".into(), "~~~handoff\nkhối của CLI\n~~~".into())].into_iter().enumerate() {
-            let (_, mid, _) = run_repo::begin_turn(c, &tid, &format!("r{n}"), &ask, "claude", 1)?;
-            run_repo::finish_assistant_message(c, &mid, "claude", &reply, "complete", 1)?;
-        }
-        Ok(())
-    }).await.unwrap();
-    let (_, _, done) = send(&app.router, post(format!("/api/threads/{id}/rollover"), json!({ "prepare": true, "zero_cost": true }))).await;
-    assert!(done["new_thread"]["id"].is_string() && done["needs_handoff"].is_null(), "{done}");
-    let prompt = done["handoff_prompt"].as_str().unwrap();
-    assert!(prompt.starts_with(MARKER) && prompt.lines().count() <= 60, "{prompt}");
-    for part in ["làm việc A", "ghi chú 79", "git status --short", "?? tep"] { assert!(prompt.contains(part), "thiếu {part}: {prompt}"); }
-    assert!(!prompt.starts_with(&format!("{MARKER}\nkhối của CLI")), "phải dùng bản ghép sẵn: {prompt}");
 }

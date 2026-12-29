@@ -25,6 +25,7 @@ pub struct RoleRoute {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct OrchestratorSettings {
+    /// Không còn tác dụng từ 0.44.1, giữ lại để lùi về 0.43 không mất cài đặt.
     #[serde(default)]
     pub auto_wrap_up: bool,
     pub rotation_order: Vec<String>,

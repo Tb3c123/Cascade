@@ -85,11 +85,7 @@ async fn lost_agy_conversation_is_unlinked_only_when_directory_is_readable() {
 }
 
 #[test]
-fn titles_are_prefixed_once_and_continuations_keep_the_name() {
+fn titles_are_prefixed_once() {
     assert_eq!(title::line(&thread("[Demo] Lead"), "x"), "[Demo] Lead");
     assert_eq!(title::line(&thread("Hội thoại mới"), "sửa\nlỗi"), "[demo] sửa lỗi");
-    for old in [" X ", "X (phần 2)", "X (Tiếp nối)", "X (Tiếp nối) (phần 3)"] {
-        assert_eq!(title::next_part(old), "X");
-    }
-    assert_eq!(title::next_part("X (phần cuối)"), "X (phần cuối)");
 }

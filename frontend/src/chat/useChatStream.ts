@@ -43,7 +43,7 @@ export function useChatStream() {
       if (generation.current !== epoch) return;
       const messages = page.items;
       const msg = messages.find((m) => m.run_id === resumeRunId && m.role === "assistant");
-      set({ ...initial, messages, hasOlder: page.has_older, totalCount: page.total_count, activeRunId: resumeRunId ?? null, streamingMsgId: msg?.id ?? null });
+      set({ ...initial, messages, segments: page.segments ?? [], hasOlder: page.has_older, totalCount: page.total_count, activeRunId: resumeRunId ?? null, streamingMsgId: msg?.id ?? null });
       if (resumeRunId && msg) connect(thread, resumeRunId, msg.id, epoch);
     } catch (err) { if (generation.current === epoch) set((s) => ({ ...s, loading: false, streamError: err instanceof ApiError && err.status === 404 ? "" : vi.errors.network })); }
   }, [connect, older.reset]);

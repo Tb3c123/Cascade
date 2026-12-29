@@ -108,10 +108,8 @@ async fn preparing_thread_blocks_turns_merge_and_project_delete() {
         Ok((err, cli_session_repo::has_active_run(c, &tid)?))
     }).await.unwrap();
     assert!(err.unwrap().contains("đang được chuẩn bị") && !active);
-    for path in ["merge", "rollover"] {
-        let (st, out) = r.call("POST", &format!("/api/threads/{id}/{path}"), Some(json!({}))).await;
-        assert_eq!(st, StatusCode::CONFLICT, "{path}: {out}");
-    }
+    let (st, out) = r.call("POST", &format!("/api/threads/{id}/merge"), Some(json!({}))).await;
+    assert_eq!(st, StatusCode::CONFLICT, "{out}");
     assert_eq!(r.call("DELETE", "/api/workspaces/cascade", None).await.0, StatusCode::CONFLICT);
     let (_, list) = r.call("GET", "/api/threads", None).await;
     assert_eq!(list["items"][0]["worktree_state"], "preparing", "{list}");

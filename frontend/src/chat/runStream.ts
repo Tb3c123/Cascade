@@ -4,6 +4,7 @@ import type { SwitchBannerInfo } from "../api/types";
 import { vi } from "../shared/vi";
 import type { ChatState } from "./chatState";
 import { mergeLatest } from "./messagePaging";
+import { mergeSegments } from "./segmentModel";
 import { mergeTool } from "./tools/toolTiming";
 import { updateWorkers } from "./workerRuns";
 
@@ -67,6 +68,10 @@ export function openRunStream({ thread, id, msg, set, finish, current, viewing }
       const switched = failure;
       if (switched && switched.from !== e.cli) set((s) => ({ ...s, banners: [...s.banners, { ...switched, to: e.cli }] }));
       finish();
+      // Phiên CLI có thể vừa được làm mới trong lượt này: chỉ lấy lại mốc chặng.
+      void listMessages(thread).then((page) => {
+        if (current() && viewing()) set((s) => ({ ...s, segments: mergeSegments(s.segments, page.segments) }));
+      }).catch(() => {});
       if (hasRunning) setTimeout(() => {
         if (current() && viewing()) void listMessages(thread).then((page) => {
           if (current() && viewing()) set((s) => {

@@ -1,8 +1,7 @@
 //! Cross-CLI Structured Handshake & Delta-Sync prompt builder (token-budget safe).
 use crate::db::cli_session_repo::CliSessionRow;
 use crate::db::thread_repo::{MessageRow, ThreadRow};
-use crate::orchestrator::handoff_prompt;
-use crate::session::{bridge, gate, header, title, visible::visible};
+use crate::session::{bridge, gate, header, legacy, title, visible::visible};
 pub use crate::session::header::HTML_HINT;
 use crate::workspace::slash;
 use serde::Serialize;
@@ -59,7 +58,7 @@ pub fn build_turn_prompt(
                 kind: "delta".into(),
             });
         }
-    } else if let Some(b) = bridge::build(thread, config, target_cli, recent_msgs, !user_prompt.contains(handoff_prompt::MARKER)) {
+    } else if let Some(b) = bridge::build(thread, config, target_cli, recent_msgs, !user_prompt.contains(legacy::MARKER)) {
         blocks.push(b.text);
         handoff = (b.messages > 0).then(|| HandoffInfo {
             from_cli: last_other,

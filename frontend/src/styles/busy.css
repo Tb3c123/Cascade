@@ -25,10 +25,6 @@ button[aria-busy="true"]::before {
 .btn.round[aria-busy="true"] > svg {
   display: none;
 }
-/* Wrap-up đã có vòng xoay riêng. */
-.wrapup-btn[aria-busy="true"]::before {
-  display: none;
-}
 select[aria-busy="true"] {
   cursor: progress;
   animation: busy-pulse 0.8s ease-in-out infinite alternate;

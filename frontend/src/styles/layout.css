@@ -71,7 +71,6 @@
 .ctx-bar > i.warn { background: var(--warn); }
 .ctx-pop-note { font-size: 11px; color: var(--text-3); line-height: 1.4; }
 .ctx-pop-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.ctx-pop-link { align-self: flex-start; border: 0; background: none; padding: 0; font-size: 11px; color: var(--text-3); text-decoration: underline; cursor: pointer; }
 .context-strip .att { max-width: none; border: 1px solid transparent; white-space: nowrap; }
 .context-strip button.att { font: inherit; cursor: pointer; }
 .att.warn { border-color: var(--warn); color: var(--warn); }

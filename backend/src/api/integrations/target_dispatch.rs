@@ -7,7 +7,7 @@ use crate::error::AppError;
 use crate::orchestrator::handshake;
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::{stream::RunChannel, RunSpec};
-use crate::session::{forward, gate, store};
+use crate::session::{forward, gate, rotate, store};
 use crate::state::AppState;
 use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc};
@@ -61,6 +61,7 @@ pub async fn run_in_target_thread(
     }
     job.channel.attach_child(&target_ch);
     store::drop_lost(&st.db, &st.config, &eff_cli, &mut sessions).await;
+    let rotated = rotate::apply(&st.db, &st.config, &target, (&eff_cli, &model), asst_seq - 1, false, &mut sessions).await;
     let (mut prompt, _) = handshake::build_turn_prompt(&target, &st.config, &eff_cli, &sessions, &recent, &user_text);
     let ctx = gate::sent_hash(&prompt);
     prompt.push_str(&delegate_scope::prompt_note(req.scope.as_deref(), req.async_mode));
@@ -77,7 +78,7 @@ pub async fn run_in_target_thread(
     };
     spec.restrict(target.is_remote_run);
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-    let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none() });
+    let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none(), rotated });
     let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id, crew_bridge::LiveSeat::new(st, seat.clone()));
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();

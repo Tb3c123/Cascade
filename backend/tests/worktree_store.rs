@@ -1,4 +1,4 @@
-//! Bảng worktree: tên nhánh đi kèm thread, chuyển sang chat tiếp nối, xóa thread thì dòng tự mất.
+//! Bảng worktree: tên nhánh đi kèm thread, xóa thread thì dòng tự mất.
 
 use cascade_server::db::{schema::init_schema, thread_repo::{self, ThreadRow}};
 use cascade_server::worktree::store::{self, Worktree};
@@ -15,7 +15,7 @@ fn thread(id: &str) -> ThreadRow {
 }
 
 #[test]
-fn branch_follows_thread_and_rollover() {
+fn branch_follows_thread() {
     let conn = Connection::open_in_memory().unwrap();
     conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
     init_schema(&conn).unwrap();
@@ -29,9 +29,7 @@ fn branch_follows_thread_and_rollover() {
     assert_eq!(listed.iter().filter(|t| t.worktree_branch.is_some()).count(), 1);
     assert_eq!(store::by_workspace(&conn, "demo").unwrap().len(), 1, "so khớp không phân biệt hoa thường");
 
-    store::transfer(&conn, "t1", "t2").unwrap();
-    assert!(store::get(&conn, "t1").unwrap().is_none());
-    assert_eq!(store::get(&conn, "t2").unwrap().unwrap().path, "/w");
-    thread_repo::delete_thread(&conn, "t2").unwrap();
-    assert!(store::get(&conn, "t2").unwrap().is_none(), "xóa thread thì xóa luôn dòng worktree");
+    assert_eq!(store::get(&conn, "t1").unwrap().unwrap().path, "/w");
+    thread_repo::delete_thread(&conn, "t1").unwrap();
+    assert!(store::get(&conn, "t1").unwrap().is_none(), "xóa thread thì xóa luôn dòng worktree");
 }

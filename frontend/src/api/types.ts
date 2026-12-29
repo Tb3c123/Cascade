@@ -11,7 +11,6 @@ export interface HealthInfo { ok: boolean; db: string; bwrap_ready: boolean; wor
 export interface AuthMe { setup_required: boolean; stage: AuthStage | null; csrf_token: string | null; passkey_count?: number; recovery_codes_left?: number; linked_providers?: string[]; oauth_configured?: { github: boolean; google: boolean } }
 // biome-ignore format: compact
 export interface AuthStageResp { stage: AuthStage; csrf_token: string; otpauth_uri?: string }
-
 // biome-ignore format: compact
 export interface WorkspaceInfo {
   id: string; name: string; dir: string; kind: "root" | "system" | "homenas_ops" | "standalone_dev" | "linked";
@@ -25,7 +24,6 @@ export interface ModelItem { id: string; label: string; pool: string; heavy: boo
 export interface ModelCatalog { fetched_at: number; agy: ModelItem[]; claude: ModelItem[]; codex: ModelItem[] }
 // biome-ignore format: compact
 export interface NativeSessionItem { cli: CliName; native_id: string; title: string; modified_at: number; status: string; workspace_id?: string | null }
-
 // biome-ignore format: compact
 export interface TierTarget { model: string; effort: EffortLevel }
 // biome-ignore format: compact
@@ -37,7 +35,7 @@ export interface TaskRoute { tier: TierName; cli_order: CliName[] }
 // biome-ignore format: compact
 export interface OrchestratorSettings {
   rotation_order: CliName[]; use_agy_3p_pool: boolean; gemini_low_threshold_pct: number;
-  auto_max_effort: EffortLevel; background_tier: TierName; auto_wrap_up?: boolean;
+  auto_max_effort: EffortLevel; background_tier: TierName;
   tier_map: Record<string, Record<string, TierTarget>>;
   role_routes: Record<string, RoleRoute>; context_guard: ContextGuardConfig;
   quota_rotate_pct: number; task_routes: Record<string, TaskRoute>;
@@ -59,6 +57,8 @@ export interface ThreadRow {
   created_at: number; updated_at: number; parent_thread_id: string | null; checkpoint_summary: string | null;
   has_active_run?: boolean; worktree_branch?: string | null; worktree_state?: import("../topbar/worktreeModel").WorktreeState | null; kanboard_task_id?: number | null; kanboard_project_id?: number | null; kind?: "personal" | "schedule" | "team_ping" | "team_issue"; archived_at?: number | null; pinned_at?: number | null; is_remote_run?: boolean;
 }
+// biome-ignore format: compact
+export interface ThreadSegment { id: number; start_seq: number; end_seq: number | null; started_at: number; ended_at: number | null; cli?: CliName | null; reason?: string | null; title?: string | null; meta_json?: string | null }
 // biome-ignore format: compact
 export interface CliSessionRow {
   thread_id: string; cli: CliName; native_id: string; created_by_app: boolean;

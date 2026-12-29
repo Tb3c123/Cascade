@@ -3,11 +3,15 @@ use crate::api::attachment_routes::by_message_between;
 use crate::auth::middleware::AuthSession;
 use crate::db::{settings_repo, thread_repo};
 use crate::error::AppError;
+use crate::history::segments;
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
+
+/// Số chặng gần nhất gửi kèm để vẽ dải mốc.
+const MAX_SEGMENTS: usize = 50;
 
 #[derive(Deserialize)]
 pub struct MessagesQuery {
@@ -49,11 +53,12 @@ pub async fn list_messages(
             Some((from, to)) => by_message_between(conn, &id, from, to)?,
             None => Default::default(),
         };
+        let segments = segments::list_recent(conn, &id, MAX_SEGMENTS)?;
         let mut items = items;
         items.iter_mut().filter(|m| m.role == "assistant")
             .for_each(|m| m.content = crate::runner::question::normalize_content(&m.content));
         Ok(json!({ "items": items, "next_cursor": next_cursor, "attachments": attachments,
-            "has_older": has_older, "total_count": total_count }))
+            "has_older": has_older, "total_count": total_count, "segments": segments }))
     }).await?;
     Ok(Json(body))
 }

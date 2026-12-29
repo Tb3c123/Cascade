@@ -9,6 +9,7 @@ use rusqlite::{params, Connection};
 pub const LOST_NOTE: &str = "⚠️ Hội thoại agy cũ không còn, Cascade đã mở hội thoại mới kèm tóm tắt gần nhất.\n\n";
 
 /// Lưu mã ngay đầu lượt: khởi động lại hay đổi CLI giữa chừng vẫn nối đúng. Không tính là một lượt.
+/// Thay bằng mã khác thì mọi số đếm về 0. `last_message_seq` để trống: lượt hỏng giữa chừng thì lần sau gửi lại đủ tin.
 pub fn bind(conn: &Connection, thread_id: &str, cli: &str, native_id: &str, seq: i64, now: i64) -> Result<(), AppError> {
     conn.execute(
         "INSERT INTO thread_cli_sessions
@@ -17,6 +18,9 @@ pub fn bind(conn: &Connection, thread_id: &str, cli: &str, native_id: &str, seq:
          ON CONFLICT(thread_id, cli) DO UPDATE SET native_id = excluded.native_id, updated_at = excluded.updated_at,
            ctx_tokens = CASE WHEN native_id = excluded.native_id THEN ctx_tokens END,
            ctx_turn = CASE WHEN native_id = excluded.native_id THEN ctx_turn ELSE 0 END,
+           ctx_hash = CASE WHEN native_id = excluded.native_id THEN ctx_hash END,
+           est_bytes = CASE WHEN native_id = excluded.native_id THEN est_bytes ELSE 0 END,
+           last_message_seq = CASE WHEN native_id = excluded.native_id THEN last_message_seq END,
            turn_count = CASE WHEN native_id = excluded.native_id THEN turn_count ELSE 0 END",
         params![thread_id, cli, native_id, seq, now],
     ).map_err(|e| AppError::Internal(format!("bind session: {e}")))?;

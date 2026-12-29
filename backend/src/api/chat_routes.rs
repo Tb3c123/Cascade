@@ -1,7 +1,6 @@
-//! Chat turn dispatch, SSE streaming, Stop signal, and ephemeral Rollover routes.
+//! Chat turn dispatch, SSE streaming, Stop signal, and the retired Rollover route.
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
-use crate::orchestrator::rollover_guard::rollover_once;
 use crate::orchestrator::turn_start::TurnReq;
 use crate::runner::stream::StopStatus;
 use crate::state::AppState;
@@ -17,16 +16,6 @@ use tokio::sync::broadcast::error::RecvError;
 pub struct StreamQuery { pub run_id: String }
 #[derive(Deserialize)]
 pub struct StopReq { pub run_id: String }
-#[derive(Deserialize)]
-pub struct RolloverReq {
-    pub cli: Option<String>,
-    #[serde(default)]
-    pub create_new_thread: Option<bool>,
-    #[serde(default)]
-    pub prepare: bool,
-    #[serde(default)]
-    pub zero_cost: bool,
-}
 pub async fn send_message(
     State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<TurnReq>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
@@ -78,9 +67,7 @@ pub async fn stop_run(
         StopStatus::NotFound => Err(AppError::NotFound("Không tìm thấy lượt chạy.".into())),
     }
 }
-pub async fn rollover_thread(
-    State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>, Json(req): Json<RolloverReq>,
-) -> Result<Json<serde_json::Value>, AppError> {
-    let create = req.create_new_thread.unwrap_or(true);
-    Ok(Json(rollover_once(&st, id, req.cli.as_deref(), create, req.prepare, req.zero_cost).await?))
+/// Bỏ từ 0.44.1. Giữ đường dẫn để tab còn mở bản cũ nhận được lời giải thích.
+pub async fn rollover_thread(AuthSession(_): AuthSession) -> AppError {
+    AppError::Gone("Tính năng Wrap-up tạo chat mới đã được thay bằng tự động làm mới ngữ cảnh trong cùng chat.".into())
 }

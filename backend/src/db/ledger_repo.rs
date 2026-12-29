@@ -61,7 +61,7 @@ pub fn forget(conn: &Connection, cli: &str, native_id: &str) -> Result<(), AppEr
 }
 
 /// Phiên cần dọn khi xoá thread: phiên đang gắn, cộng phiên sổ ghi cho thread mà không còn gắn ở đâu
-/// (bị Tiếp nối hoặc Revert gỡ). Phiên đang gắn với thread khác thì giữ.
+/// (đã được làm mới tự động hoặc bị Revert gỡ). Phiên đang gắn với thread khác thì giữ.
 pub fn owned_sessions(conn: &Connection, thread_id: &str) -> Result<Vec<CliSessionRow>, AppError> {
     let mut out = list_cli_sessions(conn, thread_id)?;
     let mut stmt = conn.prepare(

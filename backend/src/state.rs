@@ -5,7 +5,7 @@ use crate::auth::flows::AuthFlows;
 use crate::config::AppConfig;
 use crate::db::Db;
 use crate::rooms::clone::CloneJobs;
-use crate::orchestrator::rollover_guard::RolloverLocks;
+use crate::session::locks::RolloverLocks;
 use crate::quota::collector::QuotaCollector;
 use crate::rooms::RoomHub;
 use crate::runner::stream::RunHub;

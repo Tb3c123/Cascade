@@ -23,7 +23,7 @@ async fn session(app: &TestApp, n: u8, cwd: &str, fresh: bool) -> PathBuf {
         c.execute("INSERT INTO threads (id,title,kind,created_at,updated_at) VALUES (?1,?1,'team_ping',0,0)", [row]).unwrap();
         Ok(())
     }).await.unwrap();
-    forward::bind(&app.db, &Turn { thread_id: thread, cli: "claude".into(), seq: 0, fresh }, id(n)).await;
+    forward::bind(&app.db, &Turn { thread_id: thread, cli: "claude".into(), seq: 0, fresh, rotated: None }, id(n)).await;
     file
 }
 

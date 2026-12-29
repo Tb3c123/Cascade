@@ -92,9 +92,9 @@ async fn compact_never_overlaps_other_work() {
     let ctx = setup(&boundary("n1"), "2").await;
     let (first, other) = tokio::join!(ctx.post("compact", json!({ "cli": "claude" })), async {
         tokio::time::sleep(Duration::from_millis(700)).await;
-        (ctx.post("compact", json!({ "cli": "claude" })).await.0, ctx.post("rollover", json!({ "zero_cost": true })).await.0)
+        ctx.post("compact", json!({ "cli": "claude" })).await.0
     });
-    assert_eq!((first.0, other), (StatusCode::OK, (StatusCode::CONFLICT, StatusCode::CONFLICT)));
+    assert_eq!((first.0, other), (StatusCode::OK, StatusCode::CONFLICT));
     ctx.app.db.run(|c| run_repo::begin_turn(c, "t", "r", "hỏi", "claude", 1).map(|_| ())).await.unwrap();
     assert_eq!(ctx.post("compact", json!({ "cli": "claude" })).await.0, StatusCode::CONFLICT);
 }

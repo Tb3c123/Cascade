@@ -1,0 +1,15 @@
+/* Dải mốc chặng giữa dòng tin. */
+.seg-mark { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.seg-mark-btn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; width: 100%; min-height: 32px; padding: 4px 0; }
+.seg-mark-btn { border: 0; background: none; color: var(--text-3); font-size: var(--fs-xs); text-align: center; cursor: pointer; }
+.seg-mark-btn::before, .seg-mark-btn::after { content: ""; flex: 1 1 16px; height: 1px; background: var(--border-strong); }
+.seg-mark-btn:hover { color: var(--text-2); }
+.seg-mark-btn > span { min-width: 0; }
+.seg-mark-act { color: var(--accent, #2B7DE9); font-weight: 600; white-space: nowrap; }
+.seg-mark-card { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); color: var(--text-2); font-size: var(--fs-xs); }
+.seg-mark-card dl { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.seg-mark-card dl > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
+.seg-mark-card dt { color: var(--text-3); }
+.seg-mark-card dd { margin: 0; overflow-wrap: anywhere; }
+.seg-mark-card p { margin: 8px 0 0; color: var(--text-3); overflow-wrap: anywhere; }
+@media (max-width: 768px) { .seg-mark-btn { min-height: 40px; } .seg-mark-btn::before, .seg-mark-btn::after { display: none; } }

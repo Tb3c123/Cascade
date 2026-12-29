@@ -101,11 +101,22 @@ pub fn scan_codex(config: &AppConfig, projects: &[WorkspaceInfo]) -> Vec<Convers
 
 /// Ngữ cảnh ở lần gọi model gần nhất của một phiên codex.
 pub fn codex_context(sessions_dir: &Path, native_id: &str) -> Option<i64> {
+    lines(&codex_file(sessions_dir, native_id)?).filter_map(|v| of_codex(&v)).last()
+}
+
+/// Cửa sổ ngữ cảnh codex tự ghi trong tệp phiên (kèm số token, hoặc lúc mở lượt).
+pub fn codex_window(sessions_dir: &Path, native_id: &str) -> Option<i64> {
+    lines(&codex_file(sessions_dir, native_id)?).filter_map(|v| {
+        ["/payload/info/model_context_window", "/payload/model_context_window"].iter()
+            .find_map(|p| v.pointer(p).and_then(Value::as_i64)).filter(|n| *n > 0)
+    }).last()
+}
+
+fn codex_file(sessions_dir: &Path, native_id: &str) -> Option<PathBuf> {
     let mut files = Vec::new();
     walk(sessions_dir, 0, &mut files);
     let tail = format!("-{native_id}.jsonl");
-    let file = files.into_iter().filter(|p| p.to_string_lossy().ends_with(&tail)).max_by_key(|p| mtime(p))?;
-    lines(&file).filter_map(|v| of_codex(&v)).last()
+    files.into_iter().filter(|p| p.to_string_lossy().ends_with(&tail)).max_by_key(|p| mtime(p))
 }
 
 fn entries(dir: &Path) -> Vec<PathBuf> {

@@ -1,4 +1,4 @@
-//! SQLite persistence for active chat turns, session turn counters, and rollover.
+//! SQLite persistence for active chat turns, and session turn counters.
 
 use crate::auth::random_hex;
 use crate::db::cli_session_repo;

@@ -1,12 +1,14 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 // biome-ignore format: Keep the type imports within the file line cap.
-import type { CliName, CliSessionRow, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ToolLogEntry, WorkerRunEntry } from "../api/types";
+import type { CliName, MessageRow, QuestionPrompt, SwitchBannerInfo, ThreadRow, ThreadSegment, ToolLogEntry, WorkerRunEntry } from "../api/types";
 import { vi } from "../shared/vi";
 import { MessageItem } from "./MessageItem";
 import { OlderButton, type OlderProps } from "./OlderButton";
+import { SegmentDivider } from "./SegmentDivider";
 import { SwitchBanner } from "./SwitchBanner";
 import { QaGroup } from "./reply/QaGroup";
 import { groupMessages, replyCli } from "./reply/groupMessages";
+import { segmentDividers } from "./segmentModel";
 import { useOlderScroll } from "./useOlderScroll";
 
 export interface MessageListProps extends OlderProps {
@@ -16,12 +18,9 @@ export interface MessageListProps extends OlderProps {
   toolsByMsg: Record<string, ToolLogEntry[]>;
   banners: SwitchBannerInfo[];
   modelByMsg: Record<string, string>;
-  /** Phiên của CLI đang chọn; mức cảnh báo do máy chủ tính. */
-  session?: CliSessionRow;
-  rollingOver: boolean;
-  onRollover: () => void;
+  segments?: ThreadSegment[];
   activeThread?: ThreadRow | null;
-  /** Chat tiếp nối của chat đang mở, nếu đã wrap-up. */
+  /** Chat tiếp nối của chat đang mở, nếu có. */
   continuation?: ThreadRow;
   onOpenThread?: (id: string) => unknown;
   thinkingByMsg?: Record<string, string>;
@@ -112,6 +111,7 @@ export function MessageList(props: MessageListProps) {
   const lastUser = props.messages.map((m) => m.role).lastIndexOf("user");
   const openIds = new Set(props.messages.slice(lastUser + 1).filter((m) => m.role === "assistant").map((m) => m.id));
   const handoff = props.activeThread?.checkpoint_summary;
+  const dividers = segmentDividers(props.segments, props.messages);
   return <div className="chat-wrap"><div className="chat" ref={box} onScroll={onScroll}
     onWheel={(e) => { if (e.deltaY < 0) release(); }}
     onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
@@ -123,6 +123,7 @@ export function MessageList(props: MessageListProps) {
       const msg = group[0];
       const idx = props.messages.indexOf(msg);
       return <Fragment key={msg.id}>
+      {group.map((m) => { const d = dividers.get(m.id); return d && <SegmentDivider key={d.segment.id} {...d} />; })}
       {props.banners.filter((banner) => group.some((m) => positions.current.get(banner) === m.id)).map((banner, index) =>
         <SwitchBanner key={`${msg.id}-${index}`} banner={banner} />)}
       {group.length > 1 ? <QaGroup parts={group} openIds={openIds} streamingMsgId={props.streamingMsgId}

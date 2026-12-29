@@ -1,4 +1,4 @@
-//! Giới hạn của một phiên CLI: số lượt quyết định cảnh báo và Wrap-up; số token chỉ để nhắc.
+//! Giới hạn của một phiên CLI: số lượt quyết định mức cảnh báo, số token để nhắc và để `rotate` làm mới phiên.
 //! Mỗi CLI trong chat là một phiên riêng, tính riêng và không cộng dồn.
 
 use crate::{config::AppConfig, db::cli_session_repo::CliSessionRow, runner::RunSpec};

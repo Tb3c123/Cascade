@@ -4,7 +4,7 @@ use crate::db::{cli_session_repo, run_repo, thread_repo::ThreadRow, usage_repo};
 use crate::orchestrator::handshake::{build_turn_prompt, RECENT};
 use crate::orchestrator::router::RouteCandidate;
 use crate::orchestrator::turn_end;
-use crate::session::{context_size::{self, ContextGuardConfig}, forward, gate, store};
+use crate::session::{context_size::{self, ContextGuardConfig}, forward, gate, rotate, store};
 use crate::runner::{process::{run_cli_process, StreamSignal}, stream::RunChannel, RunSpec};
 use crate::state::AppState;
 use serde_json::json;
@@ -40,6 +40,7 @@ async fn run_turn_loop(st: AppState, job: TurnJob) {
     for (idx, cand) in candidates.into_iter().enumerate() {
         let lost = store::drop_lost(&st.db, &st.config, &cand.cli, &mut sessions).await;
         if lost { ch.emit("token", json!({ "message_id": msg_id, "text": store::LOST_NOTE }), &run_id); }
+        let rotated = rotate::apply(&st.db, &st.config, &thread, (&cand.cli, &cand.model), asst_seq - 1, strict_read_only, &mut sessions).await;
         // Lượt chỉ đọc gửi đúng lời giao việc: khối ngữ cảnh đòi viết báo cáo, giao việc, dùng skill.
         let (mut prompt, handoff) = if strict_read_only { (user_prompt.clone(), None) } else {
             build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt)
@@ -60,7 +61,7 @@ async fn run_turn_loop(st: AppState, job: TurnJob) {
         };
         spec.restrict(thread.is_remote_run);
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-        let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none() };
+        let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none(), rotated };
         let fwd = forward::spawn(sig_rx, Arc::clone(&ch), st.db.clone(), turn, run_id.clone(), msg_id.clone());
         let proc_res = run_cli_process(&st.config, &spec, ch.cancel_rx(), sig_tx).await;
         let _ = fwd.await;

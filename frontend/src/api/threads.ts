@@ -93,10 +93,6 @@ export const retryWorktree = (id: string) => apiFetch<WorktreeStatus>(`${tp(id)}
 export function stopRun(id: string, runId: string): Promise<void> {
   return apiFetch<void>(`${tp(id)}/stop`, post({ run_id: runId }));
 }
-export function rolloverThread(id: string, prepare = false, zeroCost = false) {
-  type Res = { needs_handoff?: boolean; new_thread?: ThreadRow | null; handoff_prompt?: string | null };
-  return apiFetch<Res>(`${tp(id)}/rollover`, post({ prepare, zero_cost: zeroCost }));
-}
 export function compactThread(id: string, cli: CliName) {
   type Res = { cli: CliName; compacted: boolean; ctx_tokens: number | null; message?: string };
   return apiFetch<Res>(`${tp(id)}/compact`, post({ cli }));

@@ -13,6 +13,7 @@ import "./styles/composer-extras.css";
 import "./overview/overview.css";
 import "./styles/ide-extras.css";
 import "./styles/markdown.css";
+import "./chat/segment.css";
 import "./styles/busy.css";
 import "./styles/settings.css";
 import "./sidebar/archive.css";

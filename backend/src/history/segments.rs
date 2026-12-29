@@ -1,14 +1,17 @@
 //! Mục lục chặng của một chat. Chặng = đoạn chat nằm trong một mạch ngữ cảnh CLI; mỗi chat có nhiều nhất một chặng mở.
+mod list;
 mod outline;
+pub use list::{list_recent, ThreadSegment};
 pub use outline::{outline, record_changes, Outline};
 
 use super::{atomic, db_err, normalize};
 use crate::error::AppError;
+use crate::session::legacy::REQUEST_PREFIX;
 use rusqlite::{params, Connection, OptionalExtension};
 
 const TITLE_CHARS: usize = 120;
 /// Tin do hệ thống gửi, không phải câu hỏi của người dùng.
-const NOISE: [&str; 3] = ["[Wrap-up]", "[Dispatch", "[Lịch chạy"];
+const NOISE: [&str; 3] = [REQUEST_PREFIX, "[Dispatch", "[Lịch chạy"];
 
 pub fn is_noise(content: &str) -> bool {
     NOISE.iter().any(|p| content.trim_start().starts_with(p))
@@ -67,6 +70,23 @@ pub fn note_session(
             params![thread_id, cli, native_id]).map_err(db_err)?;
     }
     Ok(())
+}
+
+/// Cascade chủ động bỏ phiên `old` của `cli` và đã nhận mã `new`: luôn sang chặng mới, kể cả khi chặng đang ghi tên CLI khác.
+/// Chặng vừa đóng ghi lại phiên bị thay; `reason` nằm ở chặng mới, như mọi chặng khác.
+pub fn note_rotation(
+    conn: &Connection, thread_id: &str, cli: &str, (old, new): (&str, &str), seq: i64, reason: &str, now: i64,
+) -> Result<(), AppError> {
+    let Some(open) = open_segment(conn, thread_id)? else { return Ok(()) };
+    let set = |native_id: &str| conn.execute("UPDATE thread_segments SET cli = ?2, native_id = ?3 WHERE thread_id = ?1 AND end_seq IS NULL",
+        params![thread_id, cli, native_id]).map_err(db_err);
+    atomic(conn, || {
+        if seq > open.start_seq {
+            set(old)?;
+            rotate(conn, thread_id, seq, reason, now)?;
+        }
+        set(new).map(|_| ())
+    })
 }
 
 /// Bỏ các chặng bắt đầu từ `seq`, mở lại chặng chứa mốc đó. Gọi sau khi đã xóa tin.

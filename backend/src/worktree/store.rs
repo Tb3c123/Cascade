@@ -73,10 +73,3 @@ pub fn by_workspace(conn: &Connection, ws_id: &str) -> Result<Vec<Worktree>, App
     let rows = stmt.query_map([ws_id], row).map_err(err("query worktrees"))?;
     rows.collect::<Result<Vec<_>, _>>().map_err(err("collect worktrees"))
 }
-
-/// Chuyển worktree sang chat tiếp nối (wrap-up).
-pub fn transfer(conn: &Connection, from: &str, to: &str) -> Result<(), AppError> {
-    conn.execute("UPDATE thread_worktrees SET thread_id = ?2 WHERE thread_id = ?1", params![from, to])
-        .map(|_| ())
-        .map_err(err("transfer worktree"))
-}

@@ -34,12 +34,11 @@ export function Num(p: {
   );
 }
 
-/** Giới hạn lượt (quyết định Wrap-up) và mức nhắc ngữ cảnh. */
+/** Giới hạn lượt (mốc làm mới phiên CLI) và mức nhắc ngữ cảnh. */
 export function GuardLimits({ draft, onChange }: EditorProps) {
   const turns = useRef<HTMLDivElement>(null);
   const g = draft.context_guard;
   const guard = (patch: Partial<ContextGuardConfig>) => onChange({ ...draft, context_guard: { ...g, ...patch } });
-  const wrapOn = draft.auto_wrap_up === true;
   const preset = PRESETS.find((s) => g.warn_turns === s.warn && g.rollover_turns === s.roll);
   return (
     <section className="settings-card">
@@ -77,16 +76,7 @@ export function GuardLimits({ draft, onChange }: EditorProps) {
           onChange={(n) => guard({ rollover_turns: Math.round(n) })}
         />
       </div>
-      <button
-        type="button"
-        role="switch"
-        className="switch-wrap"
-        aria-checked={wrapOn}
-        onClick={() => onChange({ ...draft, auto_wrap_up: !wrapOn })}
-      >
-        <span className="switch" />
-        {vi.autoWrapUp}
-      </button>
+      <p className="guard-hint">{vi.settings.autoRefreshHint}</p>
       <div className="guard-sub">
         <Num
           label={vi.settings.remindPct}

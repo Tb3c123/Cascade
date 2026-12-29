@@ -19,18 +19,3 @@ pub fn import_pin(conn: &Connection, id: &str, now: i64) -> Result<usize, AppErr
     )
     .map_err(|e| map_err("import_pin", e))
 }
-
-/// Tạo chat tiếp nối: ghim đi theo chat mới.
-pub fn transfer_pin(conn: &Connection, from: &str, to: &str, now: i64) -> Result<(), AppError> {
-    let moved = conn
-        .execute(
-            "UPDATE threads SET pinned_at = (SELECT pinned_at FROM threads WHERE id = ?1), pin_changed_at = ?3
-             WHERE id = ?2 AND (SELECT pinned_at FROM threads WHERE id = ?1) IS NOT NULL",
-            params![from, to, now],
-        )
-        .map_err(|e| map_err("transfer_pin", e))?;
-    if moved > 0 {
-        set_pinned(conn, from, false, now)?;
-    }
-    Ok(())
-}

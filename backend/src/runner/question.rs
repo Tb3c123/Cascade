@@ -26,7 +26,7 @@ pub struct QuestionPrompt {
 
 pub const SHAPE_HINT: &str = r#"{"questions":[{"question":"...","options":[{"label":"...","description":"..."}],"multiSelect":false}]}"#;
 
-const Q_START: &str = "[CASCADE_QUESTION]";
+pub const Q_START: &str = "[CASCADE_QUESTION]";
 const Q_END: &str = "[/CASCADE_QUESTION]";
 
 fn text_of(v: &Value, keys: &[&str]) -> Option<String> {

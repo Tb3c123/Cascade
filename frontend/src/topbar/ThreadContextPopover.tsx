@@ -13,8 +13,6 @@ export interface ThreadContextPopoverProps {
   busy?: boolean;
   compactBusy?: boolean;
   onCompact?: (cli: CliName) => void;
-  onZeroCostRollover?: () => void;
-  onWrapUp?: () => void;
   onClose: () => void;
 }
 
@@ -81,28 +79,8 @@ export function ThreadContextPopover(p: ThreadContextPopoverProps) {
             >
               {p.compactBusy ? vi.context.compactBusy : vi.context.compactBtn}
             </button>
-            {p.onZeroCostRollover && (
-              <button
-                type="button"
-                className="btn outline"
-                disabled={p.busy || p.compactBusy}
-                onClick={() => { p.onClose(); p.onZeroCostRollover?.(); }}
-              >
-                {vi.context.zeroCostBtn}
-              </button>
-            )}
           </div>
           {reason && <span className="ctx-pop-note">{reason}</span>}
-          {p.onWrapUp && (
-            <button
-              type="button"
-              className="ctx-pop-link"
-              disabled={p.busy || p.compactBusy}
-              onClick={() => { p.onClose(); p.onWrapUp?.(); }}
-            >
-              {vi.context.wrapLegacy}
-            </button>
-          )}
         </>
       )}
     </div>

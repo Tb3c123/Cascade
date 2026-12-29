@@ -116,7 +116,7 @@ async fn cleanup_follows_done_at_and_sync_uses_local_time() {
 
     let thread = resolve_or_create(&st, &scope(&url, ""), want("plan", true, None)).await.unwrap();
     sql(&app.db, joined("j", &url)).await;
-    let turn = Turn { thread_id: thread.id.clone(), cli: "claude".into(), seq: 0, fresh: true };
+    let turn = Turn { thread_id: thread.id.clone(), cli: "claude".into(), seq: 0, fresh: true, rotated: None };
     forward::bind(&app.db, &turn, native.into()).await;
     sql(&app.db, "UPDATE native_session_lifecycle SET last_used_at = 1000".into()).await;
     let due = || async { !run_round(&st, true).await.unwrap().is_empty() };

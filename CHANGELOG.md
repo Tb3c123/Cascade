@@ -2,6 +2,16 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.44.1] — 29/12/2026
+- **Tự động xoay phiên CLI ngầm 0-token, Dải mốc chặng UI & Gỡ hẳn Wrap-up đẻ chat mới (Kanboard `#194`, hoàn tất C8–C9):**
+  - **C8 · Tự động xoay phiên CLI ngầm & Dải mốc chặng (`session/{rotate,locks,legacy}.rs`, `history/segments/list.rs`, `failover.rs`, `target_dispatch.rs`, `frontend/src/chat/{SegmentDivider.tsx,segmentModel.ts,segment.css}`):**
+    - Bật tự động xoay phiên CLI ngầm ngay trong cùng chat tại cả `failover.rs` và `target_dispatch.rs` theo ngưỡng an toàn (*Nặng:* Claude ≥ 250k / 140k cho cửa sổ 200k, Codex ≥ 60% cửa sổ thật đọc từ tệp phiên, agy ≥ 400k; *Nguội:* nghỉ ≥ 6 giờ & ≥ 100k token; *Dự phòng:* ≥ 40 lượt khi chưa đo được token); bỏ qua phiên gắn tay (`created_by_app=0`), `< 6` lượt, lượt trước lỗi/dừng, câu hỏi chờ `[CASCADE_QUESTION]`, `strict_read_only`, `team_ping`, và có công tắc khẩn `CASCADE_ROTATE=0`.
+    - Không xóa phiên cũ trước khi phiên mới mở thành công (an toàn khi gặp 429); reset `ctx_hash`/`est_bytes`/`last_message_seq` khi gắn `native_id` mới; đóng chặng cũ & mở chặng mới trong `thread_segments`.
+    - `GET /api/threads/:id/messages` trả thêm `segments` (tối đa 50 chặng gần nhất); giao diện hiển thị **Dải mốc phân đoạn** gọn giữa dòng chat, bấm bung thẻ tóm tắt 0-token (lý do làm mới, CLI, thời gian, chủ đề, tệp/commit & ghi chú `search_chat_history`).
+  - **C9 · Gỡ hẳn Wrap-up đẻ chat mới & Giữ nút Nén Claude (`/compact`):**
+    - `POST /api/threads/:id/rollover` trả `410 Gone`; gỡ bỏ `rollover.rs`, `rollover_guard.rs`, `handoff_prompt.rs`, `useWrapUp.ts`, `handoffPrompt.ts`, `rolloverThread`, banner/nút Wrap-up và CSS `.wrapup-btn`.
+    - Tách riêng `frontend/src/chat/useCompact.ts` giữ nguyên nút Nén `/compact` của Claude; giữ `warn_turns`/`rollover_turns`/`auto_wrap_up` trong JSON cài đặt và liên kết `parent_thread_id` để tương thích dữ liệu & lùi phiên bản về `0.43`.
+
 ## [0.44.0] — 29/12/2026
 - **Nền tảng Chat liên tục, Tải dần cuộn ngược, Cất kho (Archive) & Kho trí nhớ FTS5 0-token (Kanboard `#192`, bám Stitch `screens/a04cbf5435114fd0b14c4a233fb5ee40` & `screens/e287a03c112e4f538af7b45b3b701635`):**
   - **C1 + C2 · Sửa `seq` thật & Tải dần cuộn ngược (`api/thread_messages.rs`, `orchestrator/turn_start.rs`, `frontend/src/chat/{messagePaging,useOlderMessages,useOlderScroll,OlderButton}.*`):** `StartedTurn` trả `user_seq`/`assistant_seq` thật (vá lỗi Revert xóa nhầm tin khi chỉ tải trang cuối); `GET /api/threads/:id/messages` hỗ trợ `before_seq`, `limit`, `has_older`, `total_count` và lọc `attachments` theo trang; UI mở chat tải 40 tin gần nhất, cuộn ngược hoặc bấm *Tải tin cũ hơn* giữ nguyên vị trí cuộn, gộp trang theo `id` khi reload sau worker.

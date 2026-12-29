@@ -98,7 +98,7 @@ async fn rate_limited_cli_later_sees_the_answer_another_cli_gave() {
 }
 
 #[tokio::test]
-async fn interrupted_turn_and_wrap_up() {
+async fn interrupted_turn_is_sent_again() {
     let c = chat().await;
     c.say("agy", "XONG-ROI", false).await;
     let tid = c.tid.clone();
@@ -109,9 +109,4 @@ async fn interrupted_turn_and_wrap_up() {
     }).await.unwrap();
     let p = c.say("agy", "TIEP-TUC", false).await;
     assert!(p.contains("BI-NGAT") && !p.contains("XONG-ROI"), "tin của lượt bị ngắt được nhắc lại: {p}");
-
-    let (_, r) = c.post(format!("/api/threads/{}/rollover", c.tid), json!({})).await;
-    let c = Chat { tid: r["new_thread"]["id"].as_str().unwrap().into(), ..c };
-    let p = c.say("agy", "CHAT-MOI", false).await;
-    assert!(p.contains("[Bàn giao Cascade]") && !p.contains("Handoff") && !p.contains("NGHI-THAM"), "{p}");
 }

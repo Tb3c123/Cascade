@@ -23,16 +23,13 @@ export interface ThreadContextBarProps {
   activeCli?: CliName;
   rolloverTurns?: number;
   remindTokens?: ContextGuardConfig["remind_tokens"];
-  wrapUpBusy?: boolean;
-  wrapUpRunning?: boolean;
+  busy?: boolean;
   compactBusy?: boolean;
   kanboardProjectId?: number | null;
   onInjectTask?: (text: string) => void;
   kanboardTaskId?: number | null;
   onOpenKanboard?: (taskId: number) => void;
   onCompact?: (cli: CliName) => void;
-  onZeroCostRollover?: () => void;
-  onWrapUp?: () => void;
   onChangeRole: (roleId: string) => void;
   onAttachSession?: (cli: CliName, nativeId: string) => Promise<void>;
 }
@@ -83,13 +80,13 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
         )}
         {p.threadId && (p.branch || (p.worktree?.state ?? "ready") !== "ready") && <WorktreeProgress key={p.threadId} threadId={p.threadId} branch={p.branch} agent={p.worktreeAgent} hooks={p.worktree} />}
         <button type="button" className="ctl ctx-more-btn" aria-haspopup="menu" aria-expanded={moreOpen} aria-label="Thao tác ngữ cảnh" onClick={() => setMoreOpen((o) => !o)}>
-          {p.wrapUpRunning && <span className="spin" aria-hidden="true" />}⋯
+          ⋯
         </button>
       </div>
       {popCli && p.nativeSessions.length > 0 && (
         <ThreadContextPopover sessions={p.nativeSessions} initialCli={popCli} activeCli={p.activeCli}
-          rolloverTurns={p.rolloverTurns} remindTokens={p.remindTokens} busy={p.wrapUpBusy} compactBusy={p.compactBusy}
-          onCompact={p.onCompact} onZeroCostRollover={p.onZeroCostRollover} onWrapUp={p.onWrapUp} onClose={() => setPopCli(null)} />
+          rolloverTurns={p.rolloverTurns} remindTokens={p.remindTokens} busy={p.busy} compactBusy={p.compactBusy}
+          onCompact={p.onCompact} onClose={() => setPopCli(null)} />
       )}
       {moreOpen && (
         <div className="popover ctx-more-pop" role="menu">
@@ -99,11 +96,6 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
           <button type="button" role="menuitem" className="btn ghost" style={ITEM} onClick={() => { setMoreOpen(false); setKanboardOpen(true); }}>
             Kanboard
           </button>
-          {p.threadId !== null && p.onWrapUp && (
-            <button type="button" role="menuitem" className="btn ghost" style={ITEM} disabled={p.wrapUpBusy} aria-busy={p.wrapUpRunning} onClick={() => { setMoreOpen(false); p.onWrapUp?.(); }}>
-              {p.wrapUpRunning ? vi.wrapUpRunning : vi.wrapUpBtn}
-            </button>
-          )}
         </div>
       )}
       <Suspense fallback={null}>{kanboardOpen && <KanboardDrawer key={p.kanboardProjectId ?? 0} projectId={p.kanboardProjectId ?? 0} workspaces={p.workspaces} onClose={closeKanboard} onInjectTask={p.onInjectTask} />}</Suspense>
