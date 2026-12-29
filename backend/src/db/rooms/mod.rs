@@ -92,6 +92,12 @@ pub fn set_invite(conn: &Connection, id: &str, code: &str, expires_at: i64) -> R
     Ok(n > 0)
 }
 
+/// Thư mục mặc định của phòng mình làm Host; `None` để bỏ gắn.
+pub fn set_workspace(conn: &Connection, id: &str, workspace_id: Option<&str>) -> Result<(), AppError> {
+    conn.execute("UPDATE team_rooms SET workspace_id = ?2 WHERE id = ?1", params![id, workspace_id]).map_err(err)?;
+    Ok(())
+}
+
 pub fn set_git(conn: &Connection, id: &str, url: &str, base: &str, mode: &str) -> Result<(), AppError> {
     let sql = "UPDATE team_rooms SET git_repo_url = ?2, git_base_branch = ?3, git_push_mode = ?4 WHERE id = ?1";
     conn.execute(sql, params![id, url, base, mode]).map_err(err)?;

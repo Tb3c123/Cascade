@@ -62,6 +62,7 @@ pub async fn serve(
             tracing::error!("Không tạo được chat giới thiệu: {e}");
         }
     }
+    rooms::clone::job::cleanup_leftovers(&cfg.workspace_root);
     let ip = if is_local_desktop() { [127, 0, 0, 1] } else { [0, 0, 0, 0] };
     let addr = SocketAddr::from((ip, cfg.port));
     let state = AppState::new(cfg, db);
@@ -71,6 +72,7 @@ pub async fn serve(
     crate::storage::lifecycle_worker::spawn(state.clone());
     crate::scheduler::worker::spawn_scheduler(state.clone());
     crate::rooms::peer_runtime::spawn(state.clone());
+    let clones = state.clones.clone();
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind(addr)
         .await
@@ -80,10 +82,11 @@ pub async fn serve(
         let _ = tx.send(actual_port);
     }
     tracing::info!("Cascade server listening on http://{}:{actual_port}", addr.ip());
-    axum::serve(listener, app)
+    let served = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
-        .await
-        .map_err(|e| AppError::Internal(format!("Server error: {e}")))
+        .await;
+    clones.stop_all().await;
+    served.map_err(|e| AppError::Internal(format!("Server error: {e}")))
 }
 
 async fn shutdown_signal() {

@@ -59,7 +59,9 @@ pub fn discover_with_linked(
         if seen.contains(&real) { continue; }
         seen.push(real);
         linked_ids.push(lw.id.to_lowercase());
-        let kanboard_project_id = parse_project_manifest(&lw.id, &lw.dir, &lw.dir.join("project.yaml"))
+        let kanboard_project_id = (!lw.ignore_manifest)
+            .then(|| parse_project_manifest(&lw.id, &lw.dir, &lw.dir.join("project.yaml")))
+            .flatten()
             .and_then(|i| i.kanboard_project_id);
         found.push(WorkspaceInfo {
             id: lw.id.clone(), name: lw.name.clone(), dir: lw.dir.clone(),

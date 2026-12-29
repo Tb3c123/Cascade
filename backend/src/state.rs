@@ -4,6 +4,7 @@ use crate::api::integrations::delegate_jobs::DelegateJobs;
 use crate::auth::flows::AuthFlows;
 use crate::config::AppConfig;
 use crate::db::Db;
+use crate::rooms::clone::CloneJobs;
 use crate::orchestrator::rollover_guard::RolloverLocks;
 use crate::quota::collector::QuotaCollector;
 use crate::rooms::RoomHub;
@@ -28,6 +29,7 @@ pub struct AppState {
     pub auth_flows: Arc<AuthFlows>,
     pub rooms: Arc<RoomHub>,
     pub delegates: Arc<DelegateJobs>,
+    pub clones: Arc<CloneJobs>,
 }
 
 impl AppState {
@@ -49,6 +51,7 @@ impl AppState {
             auth_flows: Arc::new(AuthFlows::new()),
             rooms: Arc::new(RoomHub::default()),
             delegates: Arc::default(),
+            clones: Arc::default(),
         }
     }
 }

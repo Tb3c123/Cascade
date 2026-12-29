@@ -11,6 +11,8 @@ pub struct LinkedWorkspace {
     pub name: String,
     pub dir: PathBuf,
     pub created_at: i64,
+    /// Repo do Cascade clone: không tin `project.yaml` của nó.
+    pub ignore_manifest: bool,
 }
 
 pub fn init(conn: &Connection) -> Result<(), AppError> {
@@ -22,12 +24,15 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
           created_at INTEGER NOT NULL
         );",
     )
-    .map_err(|e| AppError::Internal(format!("init linked_workspaces: {e}")))
+    .map_err(|e| AppError::Internal(format!("init linked_workspaces: {e}")))?;
+    // Lỗi = cột đã có.
+    let _ = conn.execute("ALTER TABLE linked_workspaces ADD COLUMN ignore_manifest INTEGER NOT NULL DEFAULT 0", []);
+    Ok(())
 }
 
 pub fn list(conn: &Connection) -> Result<Vec<LinkedWorkspace>, AppError> {
     let mut stmt = conn
-        .prepare("SELECT id, name, dir, created_at FROM linked_workspaces ORDER BY LOWER(name) ASC")
+        .prepare("SELECT id, name, dir, created_at, ignore_manifest FROM linked_workspaces ORDER BY LOWER(name) ASC")
         .map_err(|e| AppError::Internal(format!("prepare list linked_workspaces: {e}")))?;
     let rows = stmt
         .query_map([], |r| {
@@ -36,6 +41,7 @@ pub fn list(conn: &Connection) -> Result<Vec<LinkedWorkspace>, AppError> {
                 name: r.get(1)?,
                 dir: PathBuf::from(r.get::<_, String>(2)?),
                 created_at: r.get(3)?,
+                ignore_manifest: r.get(4)?,
             })
         })
         .map_err(|e| AppError::Internal(format!("query linked_workspaces: {e}")))?;

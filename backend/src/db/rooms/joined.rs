@@ -34,6 +34,13 @@ pub fn list_all(conn: &Connection) -> Result<Vec<JoinedRoom>, AppError> {
     })
 }
 
+/// Đổi thư mục mặc định, giữ nguyên `id` và các mốc đã đọc.
+pub fn set_workspace(conn: &Connection, host_url: &str, room_id: &str, workspace_id: Option<&str>) -> Result<(), AppError> {
+    let sql = "UPDATE team_joined_rooms SET local_workspace_id = ?3 WHERE host_url = ?1 AND room_id = ?2";
+    conn.execute(sql, params![host_url, room_id, workspace_id]).map_err(err)?;
+    Ok(())
+}
+
 /// Mốc tin chat cuối đã kéo về của phòng này.
 pub fn last_seen_seq(conn: &Connection, id: &str) -> Result<i64, AppError> {
     conn.query_row("SELECT last_seen_seq FROM team_joined_rooms WHERE id = ?1", [id], |r| r.get(0)).map_err(err)

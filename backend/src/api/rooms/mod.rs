@@ -8,6 +8,7 @@ mod git;
 pub(crate) mod input;
 mod joined;
 mod local;
+mod local_clone;
 mod local_threads;
 mod members;
 mod notifications;
@@ -51,6 +52,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/rooms/local/projects", put(local::put_project))
         .route("/api/rooms/local/group", put(local::put_group))
         .route("/api/rooms/local/issue-threads", get(local_threads::list))
+        .route("/api/rooms/local/clone", post(local_clone::create))
+        .route("/api/rooms/local/clone/:job", get(local_clone::status).delete(local_clone::cancel))
+        .route("/api/rooms/local/workspace", put(local_clone::put_workspace))
         .route("/api/notifications", get(notifications::list))
         .route("/api/notifications/read", post(notifications::read))
         .route("/api/rooms/:id/members/:mid", shared(delete(members::revoke)))

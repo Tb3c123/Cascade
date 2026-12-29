@@ -33,7 +33,7 @@ fn resolve(cwd: &Path, raw: &str) -> Option<PathBuf> {
 
 fn build(config: &AppConfig, mut linked: Vec<LinkedWorkspace>, cwd: PathBuf, file: &Path) -> Result<String, AppError> {
     // Worktree nằm ngoài Workspace gốc nên khai thêm làm vùng được đọc.
-    linked.push(LinkedWorkspace { id: String::new(), name: String::new(), dir: cwd, created_at: 0 });
+    linked.push(LinkedWorkspace { id: String::new(), name: String::new(), dir: cwd, created_at: 0, ignore_manifest: false });
     let html = sanitize_html(&pack(config, &linked, &file.to_string_lossy(), None)?);
     if html.len() > MAX_HTML {
         return Err(AppError::PayloadTooLarge("Báo cáo vượt quá 4 MB.".into()));

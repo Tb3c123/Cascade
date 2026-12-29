@@ -36,7 +36,7 @@ pub struct ProjectReq {
 }
 
 /// Thư mục phải là một dự án có thật trên máy này; rỗng để bỏ map.
-async fn workspace(st: &AppState, raw: &str) -> Result<String, AppError> {
+pub(super) async fn workspace(st: &AppState, raw: &str) -> Result<String, AppError> {
     let ws = optional(raw, "Thư mục dự án", 200)?;
     if ws.is_empty() {
         return Ok(ws);

@@ -81,7 +81,7 @@ pub fn start_point(repo: &std::path::Path, base: &str) -> Option<String> {
 }
 
 /// `host/đường-dẫn` để so hai cách viết (ssh, https) của cùng một kho.
-fn repo_key(url: &str) -> String {
+pub(crate) fn repo_key(url: &str) -> String {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
     let rest = rest.rsplit_once('@').map_or(rest, |(_, r)| r).replacen(':', "/", 1);
     rest.trim_end_matches('/').trim_end_matches(".git").to_ascii_lowercase()
