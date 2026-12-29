@@ -4,6 +4,7 @@ import type { WorkspaceInfo } from "../api/types";
 import { GitTargetForm } from "./GitTargetForm";
 import { MemberList } from "./MemberList";
 import { ProjectList } from "./ProjectList";
+import { RoomWorkspaceField } from "./RoomWorkspaceField";
 import type { RoomEntry } from "./TeamsView";
 
 interface Props {
@@ -18,7 +19,9 @@ export function RoomNodesPane({ room, snap, localProjects, workspaces, apply, on
     <div className="tm-scroll tm-nodes">
       <MemberList room={room} snap={snap} apply={apply} />
       {/* Đổi cấu hình từ nơi khác thì dựng lại form theo giá trị mới. */}
-      <GitTargetForm key={`${git_repo_url}|${git_base_branch}|${git_push_mode}`} target={room} room={snap.room} readOnly={!!room.joinedId} apply={apply} />
+      <GitTargetForm key={`${git_repo_url}|${git_base_branch}|${git_push_mode}`} target={room} room={snap.room} readOnly={!!room.joinedId} apply={apply}>
+        <RoomWorkspaceField room={room} url={git_repo_url ?? ""} branch={git_base_branch ?? ""} workspaces={workspaces} />
+      </GitTargetForm>
       <ProjectList room={room} projects={snap.projects ?? []} localProjects={localProjects} workspaces={workspaces} apply={apply} onLocalChange={onLocalChange} />
     </div>
   );

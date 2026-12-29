@@ -9,10 +9,12 @@ import {
 } from "../api/roomProjects";
 import type { RoomWsEvent } from "../api/rooms";
 import type { WorkspaceInfo } from "../api/types";
+import { CloneProject } from "./CloneProject";
 import { ProjectForm } from "./ProjectForm";
 import type { RoomEntry } from "./TeamsView";
 import { pushModeLabel } from "./gitModes";
 import { useAction } from "./useAction";
+import { cloneKey, forgetClone } from "./useClone";
 
 interface Props {
   room: RoomEntry;
@@ -42,6 +44,7 @@ export function ProjectList({ room, projects, localProjects, workspaces, apply, 
         project_id: projectId,
         workspace_id: workspaceId,
       });
+      forgetClone(cloneKey(room.hostUrl, room.roomId, projectId));
       onLocalChange();
     });
 
@@ -93,7 +96,8 @@ export function ProjectList({ room, projects, localProjects, workspaces, apply, 
                   </div>
                 )}
               </div>
-              <p className="tm-muted">{p.git_repo_url ? <code>{p.git_repo_url}</code> : "Chưa có kho Git"}</p>
+              <CloneProject hostUrl={room.hostUrl} roomId={room.roomId} projectId={p.id} url={p.git_repo_url} branch={p.git_base_branch}
+                workspaceId={mappedWorkspace(localProjects, room.hostUrl, room.roomId, p.id)} />
               <label className="tm-field">
                 <span>Thư mục trên máy này</span>
                 <select value={mappedWorkspace(localProjects, room.hostUrl, room.roomId, p.id)} disabled={busy} onChange={(e) => mapLocal(p.id, e.target.value)}>

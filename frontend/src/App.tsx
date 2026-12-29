@@ -60,7 +60,7 @@ export function App() {
   const runner = useKanboardRunner({ controller, ready, workspaces: data.workspaces, activeWsId, sendTurn: chat.sendTurn, upsert: data.upsertThread, inject, openCrew, onError: setActionError });
   const notes = useNotifications(authenticated, runner.view === "chat" ? activeId : null);
   const alerts = useThreadAlerts(activeId, chat.activeRunThreadId, data.threads, notes.readThread);
-  const nav = useRoomNav(runner.setView, () => setMenuOpen(false));
+  const nav = useRoomNav(runner.setView, () => setMenuOpen(false), data.refresh, controller);
   const wrap = useWrapUp({ chat, activeId, cli, tier, autoWrap: data.settings?.auto_wrap_up === true,
     upsert: data.upsertThread, select: controller.selectThread, isActive: controller.isActiveThread,
     inject, onError: setActionError, refreshSessions: controller.refreshSessions });
@@ -139,7 +139,7 @@ export function App() {
       </main>
       {runner.view === "kanboard" && <KanboardView workspaces={data.workspaces} wsId={runner.wsId} taskId={runner.taskId} starting={runner.starting}
         onSelectWorkspace={runner.setWsId} onSelectTask={runner.setTaskId} onOpenThread={selectThread} onRun={(input) => void runner.runTask(input)} onOpenSettings={openAdmin} />}
-      <Suspense fallback={null}>{runner.view === "teams" && <TeamsView bell={bell} onView={notes.view} workspaces={data.workspaces} request={nav.request} onClose={() => runner.setView("chat")} onOpenThread={selectThread} />}</Suspense>
+      <Suspense fallback={null}>{runner.view === "teams" && <TeamsView bell={bell} onView={notes.view} workspaces={data.workspaces} request={nav.request} onClose={() => runner.setView("chat")} onOpenThread={selectThread} onOpenWorkspace={nav.openWorkspace} />}</Suspense>
       <Suspense fallback={null}>{runner.view === "schedules" && <SchedulesPage onOpenThread={selectThread} onClose={() => runner.setView("chat")} />}</Suspense>
       <Suspense fallback={null}>{overviewOpen && <OverviewHost open={overviewOpen} width={rightWidth} workspaceId={activeWsId} workspaces={data.workspaces} kanboardProjectId={activeWs?.kanboard_project_id ?? 0} workers={Object.values(workersByMsg).flat()} externalFile={rightFile} crewKey={crewKey} running={!!chat.streamingMsgId} threadId={activeId} onResize={(w) => { setRightWidth(w); try { localStorage.setItem("cascade_right_w", String(w)); } catch { /* ignore */ } }} onClose={() => { setCrewKey(0); setOverviewOpen(false); }} onInsertPrompt={inject} onOpenSchedules={() => runner.setView("schedules")} onOpenThread={selectThread} />}</Suspense>
       <Suspense fallback={null}>{runner.view === "admin" && <AdminView settings={data.settings} models={data.models} onSaved={(next) => { data.setSettings(next); controller.refreshSessions(); }} onModelsRefreshed={data.setModels} onClose={() => runner.setView("chat")} />}</Suspense>

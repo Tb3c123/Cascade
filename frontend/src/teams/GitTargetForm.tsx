@@ -1,13 +1,13 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { type GitTargetInput, updateGit } from "../api/roomV2";
 import type { RoomTarget, RoomWsEvent, TeamRoom } from "../api/rooms";
 import { GitFields } from "./GitFields";
 import { useAction } from "./useAction";
 
-interface Props { target: RoomTarget; room: TeamRoom; readOnly: boolean; apply: (ev: RoomWsEvent) => void }
+interface Props { target: RoomTarget; room: TeamRoom; readOnly: boolean; apply: (ev: RoomWsEvent) => void; children?: ReactNode }
 
 /** Git mặc định của phòng: nơi các máy đẩy mã. Host sửa, Member chỉ xem. */
-export function GitTargetForm({ target, room, readOnly, apply }: Props) {
+export function GitTargetForm({ target, room, readOnly, apply, children }: Props) {
   const saved: GitTargetInput = {
     git_repo_url: room.git_repo_url ?? "",
     git_base_branch: room.git_base_branch || "main",
@@ -39,6 +39,7 @@ export function GitTargetForm({ target, room, readOnly, apply }: Props) {
           <button type="submit" className="btn primary" disabled={busy || !dirty}>{busy ? "Đang lưu…" : "Lưu cấu hình"}</button>
         </div>
       )}
+      {children}
     </form>
   );
 }

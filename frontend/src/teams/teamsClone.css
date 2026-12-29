@@ -1,0 +1,22 @@
+/* Cascade — Teams 0.41.0: clone Dự án cục bộ và phiên của Issue. */
+.tm-clone { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; font-size: var(--fs-sm); }
+.tm-clone > :is(.tm-panelrow, .tm-clone-progress, .tm-clone-warn) { align-self: stretch; }
+.tm-clone p { margin: 0; overflow-wrap: anywhere; }
+.tm-clone-url { min-width: 0; max-width: 100%; }
+.tm-clone-check { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.tm-clone-check input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--primary); }
+.tm-clone-progress { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.tm-clone-progress progress { width: 100%; height: 4px; accent-color: var(--primary); }
+.tm-clone-warn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: var(--r-md); color: var(--warn); }
+.tm-pill { max-width: 100%; padding: 1px 10px; border: 1px solid var(--border); border-radius: 999px; font: 500 11px/1.8 var(--font-mono); overflow-wrap: anywhere; }
+.tm-pill.trusted { border-color: var(--ok); color: var(--ok); }
+.tm-pill.limited { border-color: var(--warn); color: var(--warn); }
+.tm-card.tm-thread { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.tm-threadinfo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+@media (max-width: 768px) {
+  .tm-clone { align-items: stretch; }
+  .tm-clone .btn, .tm-thread .btn { height: auto; min-height: 40px; }
+  .tm-clone-check { min-height: 40px; }
+  .tm-card.tm-thread { flex-direction: column; align-items: stretch; }
+}

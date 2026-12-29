@@ -2,6 +2,20 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.41.0] — 29/12/2026
+- **Clone & tạo Dự án cục bộ từ Teams Room & Gom `1 Issue = 1 Thread` an toàn (Kanboard `#187`, bám Stitch Project “Cascade UI”):**
+  - **C1 + C2 (`d93a73f`) — Vá nền cô lập & Bảng `team_issue_threads`:**
+    - Bỏ `link_shared` (`.env`, `AGENTS.local.md`, `.worktreeinclude`) khi `is_remote_run`; tách worktree Teams từ `origin/<git_base_branch>` thay vì `HEAD` cá nhân; dọn sạch liên kết phòng Teams (`team_local_projects`, `team_joined_rooms`, `team_rooms`) trong 1 giao dịch khi xóa Dự án.
+    - Tạo bảng `team_issue_threads` (khóa 6 trường `(host_url, room_id, issue_id, workspace_id, agent_id, is_remote_run)` + unique `is_current=1`), thêm `done_at` trong `work::update`, chuyển `is_current` sang thread con khi rollover.
+  - **C3 + C4 (`5bcd5d2`) — Gom `1 Issue = 1 Thread` trên 4 đường & Vòng đời `done_at`:**
+    - Luồng chung `rooms/issue_thread.rs` nối cả 4 đường (Host dispatch, Host tự nhận, Member duyệt, Member tự nhận): ghi lại `execution_mode`/CLI/tier/role/skills trước mỗi lượt (chống giữ quyền cũ), kiểm bận trả `409` trước khi claim Host, thêm `GET /api/rooms/local/issue-threads`.
+    - Hạn dọn `team_issue` = `max(done_at, last_used_at) + 7 ngày` (chưa Done không dọn; mở lại hủy dọn; rời/xóa phòng đánh dấu Done; backend Member định kỳ đồng bộ `done_at` bằng giờ máy mình qua `issue_sync.rs`).
+  - **C5 (`727ed65`) — Backend Clone an toàn & API liên kết (`rooms/clone/{mod,git,job}.rs`, `api/rooms/local_clone.rs`, `storage/linked_ws.rs`):**
+    - `POST/GET/DELETE /api/rooms/local/clone`, `PUT /api/rooms/local/workspace` (không đổi `joined.id` / `last_seen_seq`): chỉ nhận `https://` (chặn IP nội bộ/`100.64/10`/userinfo, ghim IP), hỗ trợ repo private HTTPS bật tay (`use_login`), chặn tên `shared`/`cascade`/`sandbox`/`__root__`/`*oracle*`, trả `409 existing_repo` khi thư mục cùng `origin` cho phép liên kết có sẵn, `linked_workspaces.ignore_manifest` chống repo clone tự nhận `project.yaml`/Kanboard, phát hiện tệp cấu hình agent trả `default_plan: true`.
+  - **C6 — Giao diện (`frontend/src/teams/{CloneProject,RoomWorkspaceField,useClone,cloneApi,cloneModel,issues/IssueThreads}.tsx`):**
+    - Bám Stitch `screens/11a8f24a42004f3489e1c2c190a47a1d` & `screens/e98056527b1949c39c6fac5af9f8d0fe`: `CloneProject` dùng chung ở Git mặc định phòng, Project phụ & bước 2 `JoinRoomModal` (có nút *Mở Dự án →* tải lại Sidebar & đặt Plan khi `default_plan`), `IssueThreads` hiển thị *Phiên trên máy này* phân tách Tin cậy / Hạn chế cho cả Host & Member.
+  - **Kiểm thử:** Rust (`lib` **91/91**, `teams_foundation_041` **2/2**, `teams_issue_threads` **3/3**, `teams_clone` **4/4** + `rooms_*`), Frontend **107/107** (`typecheck`, `knip`, `build`), Python **54/54**; mọi tệp ≤ 150 dòng.
+
 ## [0.40.0] — 28/12/2026
 - **Vòng đời phiên ẩn 3 CLI (Mô hình C), đồng bộ Ghim DB, ẩn phiên Teams khỏi Sidebar cá nhân & Guard OracleAgent cứng (4 commit, bám Stitch Project “Cascade UI”):**
   - **Commit 1 (`c1254b4`) — Guard OracleAgent cứng (`storage/{protect,delete,native_cleanup,inventory,agy,scan,mod}.rs`, `api/thread_actions.rs`, `api/workspace/workspace_crud.rs`, `worktree/{api,ops}.rs`):**

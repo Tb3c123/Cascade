@@ -43,7 +43,8 @@ export function RoomPanel({ room, workspaces, localProjects, groupLabel, onLocal
     else onView(section === "issues" && issueId ? { ...at, issueId } : null);
     return () => onView(null);
   }, [room.hostUrl, room.roomId, section, channelId, issueId, onView]);
-  const workspaceId = room.joinedId ? room.localWorkspaceId : snap?.room.workspace_id;
+  // Lấy từ danh sách phòng (Host lẫn Member) để đổi ngay sau khi clone/liên kết.
+  const workspaceId = room.localWorkspaceId;
   const kanboardProjectId = workspaces.find((w) => w.id === workspaceId)?.kanboard_project_id ?? 0;
   const items = inboxItems(snap?.issues ?? [], snap?.runs ?? []);
   const peer = usePeerInbox();

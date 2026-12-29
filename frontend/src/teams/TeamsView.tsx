@@ -8,10 +8,12 @@ import type { RoomRequest } from "../useRoomNav";
 import { CreateRoomModal } from "./CreateRoomModal";
 import { JoinRoomModal } from "./JoinRoomModal";
 import { RoomPanel } from "./RoomPanel";
+import { ProjectActionsContext } from "./projectActions";
 import { useRoomRequest } from "./useRoomRequest";
 import "./teams.css";
 import "./teamsChannels.css";
 import "./teamsChat.css";
+import "./teamsClone.css";
 import "./teamsCompose.css";
 import "./teamsIssues.css";
 import "./teamsNodes.css";
@@ -27,9 +29,11 @@ interface Props {
   workspaces: WorkspaceInfo[]; request?: RoomRequest | null; onClose: () => void; onOpenThread: (id: string) => void;
   /** Chuông thông báo (Topbar bị che khi mở Teams) và nơi báo kênh đang xem. */
   bell: ReactNode; onView: (room: Viewing["room"]) => void;
+  /** Tải lại danh sách Dự án; có id thì mở luôn Dự án đó. */
+  onOpenWorkspace: (id?: string, plan?: boolean) => void;
 }
 
-export function TeamsView({ workspaces, request, onClose, onOpenThread, bell, onView }: Props) {
+export function TeamsView({ workspaces, request, onClose, onOpenThread, bell, onView, onOpenWorkspace }: Props) {
   const [rooms, setRooms] = useState<RoomEntry[] | null>(null);
   const [groups, setGroups] = useState<RoomGroup[]>([]);
   const [localProjects, setLocalProjects] = useState<LocalProject[]>([]);
@@ -101,7 +105,10 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread, bell, on
     </div>
   );
 
+  const projectActions = { linked: () => { onOpenWorkspace(); void reload(); }, open: onOpenWorkspace };
+
   return (
+    <ProjectActionsContext.Provider value={projectActions}>
     <section className="tmv" aria-label="Teams Room">
       <header className="tm-head">
         <h1>Teams Room</h1>
@@ -124,5 +131,6 @@ export function TeamsView({ workspaces, request, onClose, onOpenThread, bell, on
       {modal === "create" && <CreateRoomModal key={preset?.nonce} workspaces={workspaces} initialWorkspaceId={preset?.workspaceId} onClose={closeModal} onDone={(id) => { closeModal(); void reload(`h:${id}`); }} />}
       {modal === "join" && <JoinRoomModal workspaces={workspaces} onClose={closeModal} onDone={(id) => { closeModal(); void reload(`j:${id}`); }} />}
     </section>
+    </ProjectActionsContext.Provider>
   );
 }

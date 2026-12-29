@@ -8,6 +8,7 @@ import { ArtifactLink } from "./ArtifactLink";
 import { IssueComments } from "./IssueComments";
 import { IssueProps } from "./IssueProps";
 import { IssueRuns } from "./IssueRuns";
+import { IssueThreads } from "./IssueThreads";
 import { SelfClaim } from "./SelfClaim";
 import { artifactId, runsOf } from "./issueModel";
 
@@ -41,6 +42,8 @@ export function IssueDetail({ room, snap, issue, localProjects, live, selfId, wo
         <IssueProps issue={issue} snap={snap} busy={busy} save={save} />
         {error && <p role="alert" className="tm-error">{error}</p>}
         <SelfClaim room={room} issue={issue} git={git} projectName={proj?.name} mappedWs={mappedWs} active={active} workspaces={workspaces} workspaceId={mappedWs || workspaceId} apply={apply} onOpenNodes={onOpenNodes} onOpenThread={onOpenThread} />
+        <IssueThreads room={room} issueId={issue.id} onOpenThread={onOpenThread}
+          signal={`${issue.status}|${runsOf(snap.runs ?? [], issue.id).map((r) => `${r.id}:${r.status}`).join()}`} />
         <IssueRuns room={room} snap={snap} issue={issue} apply={apply} onOpenThread={onOpenThread} />
         <IssueComments room={room} issueId={issue.id} code={issue.code} comments={snap.comments?.[issue.id] ?? []} snap={snap} selfId={selfId} live={live} workspaceId={workspaceId} apply={apply} />
       </div>

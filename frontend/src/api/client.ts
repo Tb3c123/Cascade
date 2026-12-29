@@ -7,6 +7,8 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly retryAfter: number | null;
+  /** Thân JSON của lỗi, cho API trả thêm trường ngoài `code`/`message`. */
+  body?: unknown;
   constructor(status: number, code: string, message: string, retryAfter: number | null = null) {
     super(message);
     this.name = "ApiError";
@@ -53,7 +55,9 @@ function toApiError(res: Response, body: ErrorBody | null): ApiError {
   const code = nested?.code ?? body?.code ?? (typeof body?.error === "string" ? body.error : "");
   const message = nested?.message ?? body?.message ?? res.statusText ?? "";
   const ra = Number(res.headers.get("Retry-After"));
-  return new ApiError(res.status, code || `http_${res.status}`, message, Number.isFinite(ra) && ra > 0 ? ra : null);
+  const err = new ApiError(res.status, code || `http_${res.status}`, message, Number.isFinite(ra) && ra > 0 ? ra : null);
+  err.body = body;
+  return err;
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
