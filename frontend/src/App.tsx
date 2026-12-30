@@ -128,6 +128,7 @@ export function App() {
             onOpenFile: openRight,
             onRevert, continuation: activeId ? data.threads.find((t) => t.parent_thread_id === activeId) : undefined, onOpenThread: (id: string) => perform(controller.selectThread(id)) }}
           onAnswerQuestion={(qCli, content) => sendText(content, qCli)}
+          onContinue={(content) => sendText(content)}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId,
             quotas: data.quotas, worktree: controller.draftWorktree, onWorktree: controller.setDraftWorktree, onQuickTask: inject }}

@@ -53,7 +53,7 @@ pub fn post_message(conn: &Connection, session_id: &str, from_name: &str, to_nam
     ).map_err(db_err)?;
     if msg.kind == "done" && msg.from_name == LEAD {
         tx.execute(
-            "UPDATE crew_sessions SET status = 'done', updated_at = ?2 WHERE id = ?1 AND status = 'active'",
+            "UPDATE crew_sessions SET status = 'done', updated_at = ?2 WHERE id = ?1 AND status = 'active' AND mode <> 'factory'",
             params![session_id, now],
         ).map_err(db_err)?;
     }

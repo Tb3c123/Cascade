@@ -4,6 +4,7 @@ use rusqlite::Connection;
 mod auth_extra;
 mod columns;
 mod crew;
+mod factory;
 mod history;
 mod lifecycle;
 mod rooms;
@@ -128,6 +129,7 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     crate::storage::linked_ws::init(conn)?;
     auth_extra::init(conn)?;
     crew::init(conn)?;
+    factory::init(conn)?;
     shares::init(conn)?;
     rooms::init(conn)?;
     schedules::init(conn)?;

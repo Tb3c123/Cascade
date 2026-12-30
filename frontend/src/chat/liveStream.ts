@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { LiveHandlers } from "../api/stream";
+import { publishFactory } from "../factory/store";
 import { mergeSkillMaps } from "../shared/messageSkills";
 import { type RunInfo, serverNow, syncServerClock } from "../shared/observability";
 import type { ChatState } from "./chatState";
@@ -17,8 +18,10 @@ export function liveHandlers(msg: string, set: Dispatch<SetStateAction<ChatState
       if (!current()) return;
       snapshotAt = Date.now();
       syncServerClock(e.server_now);
+      publishFactory(e.factory);
       set((s) => ({ ...s, runInfo: e.run_info ?? null, workersByMsg: applySnapshotWorkers(s.workersByMsg, msg, e.workers) }));
     },
+    onFactory: publishFactory,
     onSkill: ({ message_id, ...skill }) => {
       if (current()) set((s) => ({ ...s, skillsByMsg: mergeSkillMaps(s.skillsByMsg, { [message_id]: [skill] }) }));
     },

@@ -19,7 +19,7 @@ pub const ORCH_HINT: &str = "\nĐiều phối (bắt buộc):\
 \n- Ngoại lệ: nếu chính bạn đang nhận việc được giao (tin nhắn mở đầu [Dispatch → …]) thì tự làm, không giao tiếp.";
 pub const UI_GATE_HINT: &str = "\nCổng giao diện (khi làm UI mới/sửa giao diện): TRƯỚC khi viết mã UI, bắt buộc tạo mockup/màn hình mẫu (ưu tiên MCP stitch nếu có hoặc prototype HTML trực quan) gắn vào .ai/PLAN-<việc>.html để PO duyệt giao diện trước. SAU khi xong UI, bắt buộc chụp ảnh thực tế các kích thước chính (Playwright: Desktop/Mobile hoặc TV nếu là app TV) nhúng vào .ai/REPORT-<việc>.html trước khi báo hoàn thành.";
 pub const SCHEDULE_HINT: &str = "\nKhi người dùng yêu cầu đặt lịch định kỳ hoặc hẹn giờ, dùng MCP tool schedule_create/schedule_list/schedule_manage (timer nội bộ của CLI mất khi lượt kết thúc); tin mở đầu [Lịch chạy: …] là lịch đang chạy, cứ làm việc, không đặt lịch lại.";
-pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1 dòng rồi xuống dòng trống: 🎭 Role: <role> (<project>) | 🧩 Skills: <skills | none>.";
+pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1 dòng rồi xuống dòng trống: 🎭 Role: <role> (<project>).";
 
 pub fn build(thread: &ThreadRow, config: &AppConfig, cli: &str) -> String {
     let ws = thread.workspace_id.as_deref().unwrap_or("sandbox");

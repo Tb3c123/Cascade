@@ -1,5 +1,5 @@
 //! Thẻ worker gắn trên lượt của Lead: trạng thái, chữ đã gom và các mốc giờ.
-use super::stream::RunChannel;
+use super::stream::{RunChannel, RunHub};
 use crate::auth::unix_now;
 use serde_json::{json, Value};
 
@@ -62,4 +62,13 @@ fn without_text(card: &Value) -> Value {
         .filter(|(k, _)| !matches!(k.as_str(), "thinking" | "text")).map(|(k, v)| (k.clone(), v.clone())).collect();
     for key in TIMING { out.entry(key).or_insert(Value::Null); }
     Value::Object(out)
+}
+
+impl RunHub {
+    /// Đẩy sự kiện tới mọi lượt đang chạy của một Thread.
+    pub fn emit_to_thread(&self, thread_id: &str, event: &str, data: Value) {
+        for (run_id, ch) in self.all() {
+            if ch.thread_id() == thread_id && !ch.is_finished() { ch.emit(event, data.clone(), &run_id); }
+        }
+    }
 }

@@ -70,6 +70,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/threads/:id/revert", post(integrations::revert::revert_thread))
         .merge(crate::worktree::routes::router())
         .merge(integrations::crew_routes::routes())
+        .merge(crate::factory::routes::routes())
         .merge(integrations::share::routes())
         .merge(integrations::schedules::routes())
         .route("/api/quota", get(quota_routes::get_quota))

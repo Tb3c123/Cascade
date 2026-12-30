@@ -29,7 +29,9 @@ pub async fn stream_events(
     let last_id = headers.get("last-event-id").and_then(|v| v.to_str().ok()).and_then(|s| s.parse::<u64>().ok());
     let (replay, mut rx, done) = st.runs.subscribe(&id, &q.run_id, last_id)?;
     // Đọc sau khi đã nối luồng nên không sót sự kiện nào. Không có `id`, để `Last-Event-ID` vẫn trỏ sự kiện thật.
-    let first = st.runs.get(&q.run_id).map(|c| Event::default().event("run_snapshot").data(c.snapshot(&q.run_id).to_string()));
+    let mut first = st.runs.get(&q.run_id).map(|c| c.snapshot(&q.run_id));
+    if let Some(data) = first.as_mut() { crate::factory::emit::attach(&st, &id, data).await; }
+    let first = first.map(|d| Event::default().event("run_snapshot").data(d.to_string()));
     let events = futures_util::stream::iter(first.map(Ok)).chain(async_stream(replay, &mut rx, done));
     Ok(Sse::new(events).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }

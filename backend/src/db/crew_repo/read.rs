@@ -58,7 +58,7 @@ pub fn get_latest(conn: &Connection, thread_id: &str) -> Result<Option<CrewSnaps
     ).optional().map_err(db_err)?;
     let Some(mut session) = found else { return Ok(None) };
     let now = unix_now();
-    if session.status == "proposed" && now - session.updated_at > PROPOSED_TTL_SECS {
+    if session.status == "proposed" && session.mode != crate::factory::MODE && now - session.updated_at > PROPOSED_TTL_SECS {
         conn.execute("UPDATE crew_sessions SET status = 'cancelled', updated_at = ?2 WHERE id = ?1 AND status = 'proposed'",
             params![session.id, now]).map_err(db_err)?;
         session.status = "cancelled".into();

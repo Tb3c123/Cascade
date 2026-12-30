@@ -1,8 +1,10 @@
+import type { FactorySnapshot } from "../factory/types";
 import type { RunInfo, SseSkillEvent } from "../shared/observability";
 import type { SseHandlers, WorkerRunEntry } from "./types";
 
 export interface LiveHandlers {
-  onRunSnapshot?: (e: { server_now: number; run_info?: RunInfo | null; workers?: WorkerRunEntry[] }) => void;
+  onRunSnapshot?: (e: { server_now: number; run_info?: RunInfo | null; workers?: WorkerRunEntry[]; factory?: FactorySnapshot | null }) => void;
+  onFactory?: (e: FactorySnapshot) => void;
   onSkill?: (e: SseSkillEvent) => void;
 }
 
@@ -37,6 +39,7 @@ export function openThreadStream(threadId: string, runId: string, h: SseHandlers
   };
   on("run_snapshot", h.onRunSnapshot);
   on("skill_used", h.onSkill);
+  on("factory", h.onFactory);
   on("token", h.onToken);
   on("thinking", h.onThinking);
   on("tool", h.onTool);

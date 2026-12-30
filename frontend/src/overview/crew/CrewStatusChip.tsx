@@ -27,7 +27,8 @@ export function CrewStatusChip({ threadId, running, onOpen }: Props) {
   }, [threadId, running]);
 
   const status = snap?.session.status;
-  if (!snap || (status !== "proposed" && status !== "active")) return null;
+  // Phiên dây chuyền đã có Dock trong khung chat, không hiện chip trùng.
+  if (!snap || snap.session.mode === "factory" || (status !== "proposed" && status !== "active")) return null;
   const working = snap.members.filter((m) => m.state === "working").length;
   const label = status === "proposed"
     ? "Bàn tròn chờ duyệt"

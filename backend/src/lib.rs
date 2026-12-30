@@ -6,6 +6,7 @@ pub mod cli_auth;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod factory;
 pub mod history;
 pub mod kit;
 pub mod mcp;
@@ -51,6 +52,9 @@ pub async fn serve(
         Ok(0) => {}
         Ok(n) => tracing::warn!("Đóng thẻ worker bị kẹt trong {n} tin nhắn"),
         Err(e) => tracing::error!("Không dọn được thẻ worker bị kẹt: {e}"),
+    }
+    if let Err(e) = db.run(factory::repo::interrupt_running).await {
+        tracing::error!("Không dọn được bước Factory dở: {e}");
     }
     if let Err(e) = db.run(worktree::state::fail_interrupted).await {
         tracing::error!("Không dọn được nhánh riêng tạo dở: {e}");

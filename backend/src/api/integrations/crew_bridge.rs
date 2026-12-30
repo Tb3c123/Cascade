@@ -105,6 +105,8 @@ pub async fn auto_finish_if_idle(st: &AppState, thread_id: &str) {
     let tid = thread_id.to_string();
     let closed = st.db.run(move |conn| {
         let Some(snap) = crew_repo::get_latest(conn, &tid)? else { return Ok(()) };
+        // Factory có cổng PO riêng, không tự đóng theo lượt chat.
+        if snap.session.mode == crate::factory::MODE { return Ok(()) }
         let busy = snap.members.iter().any(|m| m.state == "working");
         let used = snap.members.iter().any(|m| m.state != "standby") || !snap.messages.is_empty();
         if snap.session.status == "active" && !busy && used {

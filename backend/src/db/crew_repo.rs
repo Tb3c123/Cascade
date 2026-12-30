@@ -73,7 +73,7 @@ pub fn set_status(conn: &Connection, thread_id: &str, session_id: &str, status: 
         "cancelled" => "'proposed','active'",
         _ => return Err(AppError::BadRequest(format!("Trạng thái không hợp lệ: {status}."))),
     };
-    let sql = format!("UPDATE crew_sessions SET status = ?3, updated_at = ?4 WHERE id = ?1 AND thread_id = ?2 AND status IN ({from})");
+    let sql = format!("UPDATE crew_sessions SET status = ?3, updated_at = ?4 WHERE id = ?1 AND thread_id = ?2 AND mode <> 'factory' AND status IN ({from})");
     if conn.execute(&sql, params![session_id, thread_id, status, now]).map_err(db_err)? == 0 {
         return Err(AppError::Conflict("Phiên Bàn tròn không ở trạng thái cho phép thao tác này.".into()));
     }

@@ -44,6 +44,12 @@ pub(super) async fn resolve(st: &AppState, req: &mut DelegateReq, role: Option<&
     if req.cli == "auto" {
         candidates.retain(is_worker);
         candidates = crate::cli_auth::keep_logged_in(&st.config, "auto", candidates).await?;
+        // QC chạy test cần ghi tệp tạm: sandbox chỉ đọc của codex báo lỗi giả. CLI người dùng tự ghim vẫn được giữ.
+        let tester = role.is_some_and(|r| r.pinned_cli().is_none() && (r.id == "dev-qa-tester" || r.def.permission == "verify"));
+        let cooling = quotas.iter().any(|q| q.cli == "claude" && q.cooldown_until.is_some_and(|u| u > unix_now()));
+        if tester && !cooling {
+            candidates.sort_by_key(|c| c.cli != "claude");
+        }
     }
     let chosen = candidates.into_iter().find(is_worker)
         .ok_or_else(|| AppError::BadRequest(UNSUPPORTED.into()))?;

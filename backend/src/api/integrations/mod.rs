@@ -2,7 +2,7 @@ pub mod cli_auth_routes;
 pub mod cli_budget;
 pub mod crew;
 pub mod crew_bridge;
-mod crew_internal;
+pub(crate) mod crew_internal;
 mod crew_merge;
 pub mod crew_routes;
 pub mod delegate;

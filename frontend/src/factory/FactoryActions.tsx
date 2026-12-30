@@ -1,0 +1,38 @@
+import { fx } from "./text";
+import type { FactoryAction, FactorySnapshot } from "./types";
+import type { useFactoryAction } from "./useFactoryAction";
+
+type Choice = [FactoryAction, string, string];
+const GATES: Record<string, Choice[]> = {
+  plan_approval: [["approve", fx.approve, "fx-primary"], ["abort", fx.cancel, ""]],
+  round_limit: [["extend", fx.extend, "fx-primary"], ["accept", fx.accept, ""], ["abort", fx.abort, "fx-danger"]],
+  pre_commit: [["done", fx.done, "fx-primary"]],
+};
+
+interface Props { factory: FactorySnapshot; actions: ReturnType<typeof useFactoryAction>; busy: boolean }
+
+/** Cổng cần người quyết: luôn hiện, kể cả khi Dock đang thu gọn. */
+export function FactoryActions({ factory, actions, busy }: Props) {
+  const { gate, max_rounds } = factory;
+  const choices = gate ? GATES[gate] : undefined;
+  const resume = actions.needsResume && factory.status === "active";
+  if (!choices && !resume && !actions.error) return null;
+  const note = gate === "plan_approval" ? fx.approveNote : gate === "round_limit" ? fx.limitNote(max_rounds)
+    : gate === "pre_commit" ? fx.commitNote : resume ? fx.resumeNote : "";
+  return (
+    <div className="fx-gate" data-gate={gate ?? "resume"}>
+      {note && <p>{note}</p>}
+      <div className="fx-gate-buttons">
+        {choices?.map(([action, label, tone]) => (
+          <button key={action} type="button" className={`fx-btn ${tone}`} disabled={actions.pending !== null}
+            aria-busy={actions.pending === action} onClick={() => void actions.act(action)}>{label}</button>
+        ))}
+        {!choices && resume && (
+          <button type="button" className="fx-btn fx-primary" disabled={busy || actions.pending !== null}
+            onClick={() => void actions.resume()}>{fx.resume}</button>
+        )}
+      </div>
+      {actions.error && <p className="fx-error" role="alert">{actions.error}</p>}
+    </div>
+  );
+}
