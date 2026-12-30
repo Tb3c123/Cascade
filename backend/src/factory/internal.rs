@@ -2,7 +2,7 @@
 pub use step::step;
 use super::write::{self, SessionState};
 use super::{emit, repo, FactorySnapshot};
-use crate::api::integrations::crew_internal::check;
+use crate::api::integrations::internal_auth::check;
 use crate::auth::unix_now;
 use crate::db::thread_repo;
 use crate::error::AppError;
@@ -61,14 +61,17 @@ pub async fn gate(State(st): State<AppState>, headers: HeaderMap, Json(req): Jso
     let snap = st.db.run(move |conn| {
         let cur = repo::owned(conn, &req.thread_id, req.session_id.as_deref())?;
         let (status, gate) = match (req.status.as_deref(), req.gate.as_deref()) {
-            (Some(s @ ("done" | "cancelled")), _) => (s, None),
+            (Some("done"), _) => return Err(AppError::Conflict("Chỉ PO được chốt dây chuyền trên Dock.".into())),
+            (Some(s @ "cancelled"), _) => (s, None),
             (None, g @ (None | Some("pre_commit" | "round_limit"))) => ("active", g),
             _ => return Err(AppError::BadRequest("gate hoặc status không hợp lệ.".into())),
         };
         let open = matches!(cur.status.as_str(), "active" | "waiting_po");
         // Agent được bỏ đề xuất của mình, nhưng không tự duyệt hay tự qua cổng hết vòng.
         let stuck = cur.gate.as_deref() == Some("round_limit") && status != "cancelled" && gate != Some("round_limit");
-        if !(open || (cur.status == "proposed" && status == "cancelled")) || stuck {
+        // Cổng pre_commit chỉ PO mở được; agent chỉ được giữ nguyên hoặc hủy dây chuyền.
+        let locked = cur.gate.as_deref() == Some("pre_commit") && status != "cancelled" && gate != Some("pre_commit");
+        if !(open || (cur.status == "proposed" && status == "cancelled")) || stuck || locked {
             return Err(AppError::Conflict("Phiên Factory đang chờ PO hoặc đã đóng.".into()));
         }
         let next = SessionState { status, gate, stop_reason: cur.stop_reason.as_deref(), max_rounds: cur.max_rounds };
@@ -77,4 +80,15 @@ pub async fn gate(State(st): State<AppState>, headers: HeaderMap, Json(req): Jso
     }).await?;
     emit::publish(&st, &snap);
     Ok(Json(snap))
+}
+
+#[derive(Deserialize)]
+pub struct StatusReq {
+    thread_id: String,
+}
+
+pub async fn status(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<StatusReq>)
+    -> Result<Json<Option<FactorySnapshot>>, AppError> {
+    check(&st, &headers)?;
+    st.db.run(move |conn| repo::get_latest(conn, &req.thread_id)).await.map(Json)
 }

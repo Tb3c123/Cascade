@@ -3,9 +3,10 @@ use super::delegate::DelegateReq;
 use super::delegate_card::{begin, card, close_failed, publish};
 use super::delegate_jobs::Job;
 use super::delegate_scope::{self, ScopeGuard};
-use super::{crew_bridge, delegate_forward, delegate_route, delegate_usage, target_dispatch};
+use super::{delegate_forward, delegate_route, delegate_usage, target_dispatch};
 use crate::db::{lifecycle_repo, thread_repo::ThreadRow};
 use crate::error::AppError;
+use crate::factory::bridge;
 use crate::roles::{verify_guard, worker};
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::stream::RunChannel;
@@ -24,6 +25,8 @@ pub(super) struct Task {
     pub job: Arc<Job>,
     pub parent: Option<Arc<RunChannel>>,
     pub hold: ScopeGuard,
+    /// Bước Factory đã mở cho job này.
+    pub step: Option<bridge::Opened>,
 }
 
 /// Thẻ `running` (kể cả lúc còn xếp hàng) và sự kiện `started`.
@@ -34,27 +37,38 @@ pub(super) async fn announce(t: &Task) {
 
 /// Chạy job trong task riêng để bắt được panic, rồi báo kết quả cho người đang chờ.
 pub(super) async fn supervise(t: Task) -> Result<Value, AppError> {
-    let (st, job, parent) = (t.st.clone(), t.job.clone(), t.parent.clone());
+    let (st, job, parent, step) = (t.st.clone(), t.job.clone(), t.parent.clone(), t.step.clone());
     let meta = card(&t.req, &job.worker_id, "error", "", "");
     let (run_id, message_id) = (t.req.run_id.clone(), t.req.message_id.clone());
     let res = tokio::spawn(run(t)).await.unwrap_or_else(|e| Err(AppError::Internal(format!("Worker bị gián đoạn: {e}"))));
     if let Err(e) = &res {
         close_failed(&st, (&run_id, &message_id), &parent, meta, &e.to_string()).await;
     }
-    let res = res.map(|mut v| {
+    let mut res = res.map(|mut v| {
         v["status"] = json!(if v["cancelled"] == true { "cancelled" } else if v["ok"] == true { "done" } else { "error" });
         v
     });
-    let outcome = match &res {
+    let mut outcome = match &res {
         Ok(v) => v.clone(),
         Err(e) => json!({"ok": false, "cancelled": false, "status": "error", "worker_id": job.worker_id, "text": e.to_string()}),
     };
+    if let Some(step) = &step {
+        let status = match outcome["status"].as_str() { Some("done") => "done", Some("cancelled") => "cancelled", _ => "failed" };
+        let cli = parent.as_ref().and_then(|c| c.snapshot_workers().into_iter().find(|w| w["worker_id"] == outcome["worker_id"]))
+            .and_then(|w| w["cli"].as_str().map(str::to_string));
+        bridge::close(&st, step, status, cli, outcome["text"].as_str().unwrap_or("")).await;
+        // Lead cần `step_id` để báo kết quả QC.
+        if step.stage == "qc" {
+            outcome["step_id"] = json!(step.step_id);
+            if let Ok(v) = &mut res { v["step_id"] = json!(step.step_id); }
+        }
+    }
     job.done.send_replace(Some(outcome));
     res
 }
 
 async fn run(t: Task) -> Result<Value, AppError> {
-    let Task { st, mut req, target, job, parent, hold: _hold } = t;
+    let Task { st, mut req, target, job, parent, hold: _hold, step: _ } = t;
     // Lượt Lead kết thúc thì worker chạy nền không còn ai nhận kết quả: không spawn nữa.
     let orphaned = |req: &DelegateReq| req.async_mode && parent.as_ref().is_some_and(|p| p.is_finished());
     let role = worker::load(&st, &super::delegate::derive_ws_id(&req), &req.role).await;
@@ -76,9 +90,6 @@ async fn run(t: Task) -> Result<Value, AppError> {
     publish(&st, &req, &parent, card(&req, wid, "running", "", "")).await;
     let slot = st.delegates.acquire(&req.cli, &job.channel).await;
     if slot.is_some() { begin(&req, &parent, wid); }
-    let seat = if job.channel.is_cancelled() { None } else {
-        crew_bridge::on_delegate_start(&st, &req.thread_id, &req.role, &req.cli, &req.prompt).await
-    };
     let cwd = req.cwd.as_deref().filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let mode = worker::effective_mode(role.as_ref(), req.execution_mode.clone().unwrap_or_else(|| "auto".into()));
     let mut spec = RunSpec {
@@ -104,7 +115,7 @@ async fn run(t: Task) -> Result<Value, AppError> {
     let owner = Owner { run_id: &req.run_id, message_id: &req.message_id, worker_id: Some(wid) };
     worker::save_skills(&st, parent.as_deref(), owner, &req.cli, role.as_ref()).await;
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-    let fwd = delegate_forward::spawn(sig_rx, parent.clone(), st.db.clone(), &req, wid, crew_bridge::LiveSeat::new(&st, seat.clone()));
+    let fwd = delegate_forward::spawn(sig_rx, parent.clone(), st.db.clone(), &req, wid);
     if orphaned(&req) {
         job.channel.cancel();
     }
@@ -129,9 +140,6 @@ async fn run(t: Task) -> Result<Value, AppError> {
     let dirty = match guard { Some(g) => g.finish().await, None => Vec::new() };
     verify_guard::warn(&mut final_text, &dirty);
     let status = if cancelled { "cancelled" } else if ok { "done" } else { "error" };
-    if let Some((sid, name)) = &seat {
-        crew_bridge::on_delegate_finish(&st, sid, name, status, &final_text).await;
-    }
     publish(&st, &req, &parent, card(&req, wid, status, &think_acc, &final_text)).await;
     let mut out = json!({ "ok": ok, "cancelled": cancelled, "worker_id": wid, "text": final_text });
     verify_guard::mark(&mut out, dirty);

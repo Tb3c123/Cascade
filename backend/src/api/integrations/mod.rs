@@ -1,10 +1,5 @@
 pub mod cli_auth_routes;
 pub mod cli_budget;
-pub mod crew;
-pub mod crew_bridge;
-pub(crate) mod crew_internal;
-mod crew_merge;
-pub mod crew_routes;
 pub mod delegate;
 mod delegate_card;
 mod delegate_forward;
@@ -16,6 +11,7 @@ pub mod delegate_wait;
 mod delegate_worker;
 pub mod files;
 pub mod init_project;
+pub(crate) mod internal_auth;
 pub mod kanboard;
 pub mod kit_routes;
 pub mod overview;

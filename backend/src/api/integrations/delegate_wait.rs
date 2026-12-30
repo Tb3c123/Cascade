@@ -1,6 +1,7 @@
 //! Chờ, hủy job giao việc (nội bộ, cho MCP) và nút Dừng riêng một worker (giao diện).
-use super::delegate::{authorize, delegate_cli};
+use super::delegate::delegate_cli;
 use super::delegate_jobs::{Job, LOST_JOB};
+use super::internal_auth::check;
 use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
@@ -50,7 +51,7 @@ async fn settle(job: &Job, deadline: Instant) -> Value {
 }
 
 pub async fn wait(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<WaitReq>) -> Result<Json<Value>, AppError> {
-    authorize(&st, &headers)?;
+    check(&st, &headers)?;
     let deadline = Instant::now() + Duration::from_secs(req.wait_secs.unwrap_or(MAX_WAIT_SECS).min(MAX_WAIT_SECS));
     let mut jobs = Vec::new();
     for id in &req.job_ids {
@@ -63,7 +64,7 @@ pub async fn wait(State(st): State<AppState>, headers: HeaderMap, Json(req): Jso
 }
 
 pub async fn cancel(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<CancelReq>) -> Result<Json<Value>, AppError> {
-    authorize(&st, &headers)?;
+    check(&st, &headers)?;
     let job = st.delegates.get(&req.job_id, &req.thread_id).ok_or_else(|| AppError::NotFound(LOST_JOB.into()))?;
     job.channel.cancel();
     Ok(Json(settle(&job, Instant::now() + CANCEL_WAIT).await))

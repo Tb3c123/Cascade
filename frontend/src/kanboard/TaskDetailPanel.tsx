@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import type { CliPref, ExecutionMode, KanboardTask, LinkedKanboardThread } from "../api/types";
+import type { CliPref, ExecutionMode, FactorySummary, KanboardTask, LinkedKanboardThread } from "../api/types";
 import { IconX } from "../shared/icons";
-import { CrewChip } from "./CrewChip";
-import type { CrewSummary } from "./filters";
+import { FactoryChip } from "./FactoryChip";
 import { TaskComments } from "./TaskComments";
 import { ThreadChip } from "./ThreadChip";
 import { kb } from "./text";
@@ -14,14 +13,14 @@ interface Props {
   taskId: number;
   task?: KanboardTask;
   threads: LinkedKanboardThread[];
-  crew?: CrewSummary;
+  factory?: FactorySummary;
   starting: boolean;
   onClose: () => void;
   onOpenThread: (id: string) => void;
-  onRun: (task: KanboardTask, cli: CliPref, mode: ExecutionMode, crew?: boolean) => void;
+  onRun: (task: KanboardTask, cli: CliPref, mode: ExecutionMode) => void;
 }
 
-export function TaskDetailPanel({ taskId, task, threads, crew, starting, onClose, onOpenThread, onRun }: Props) {
+export function TaskDetailPanel({ taskId, task, threads, factory, starting, onClose, onOpenThread, onRun }: Props) {
   const [cli, setCli] = useState<CliPref>("auto");
   const [mode, setMode] = useState<ExecutionMode>("auto");
   useEffect(() => {
@@ -37,7 +36,7 @@ export function TaskDetailPanel({ taskId, task, threads, crew, starting, onClose
       </div>
       {task ? <>
         <h2>{task.title}</h2>
-        {crew && <div><CrewChip crew={crew} /></div>}
+        {factory && <div><FactoryChip factory={factory} /></div>}
         <p className="kbv-desc">{task.description || kb.noDesc}</p>
       </> : <p className="kbv-muted">{kb.missing}</p>}
       <section className="kbv-sec">
@@ -59,7 +58,6 @@ export function TaskDetailPanel({ taskId, task, threads, crew, starting, onClose
         {mode === "turbo" && <p className="kbv-warn" role="status">{kb.turboWarn}</p>}
         <div className="kbv-row">
           <button type="button" className="btn primary" aria-busy={starting} disabled={starting} onClick={() => onRun(task, cli, mode)}>{starting ? kb.starting : kb.runBtn}</button>
-          <button type="button" className="btn kbv-runcrew" disabled={starting} onClick={() => onRun(task, cli, mode, true)}>{kb.runCrew}</button>
         </div>
       </section>}
       {task && <TaskComments key={taskId} taskId={taskId} />}

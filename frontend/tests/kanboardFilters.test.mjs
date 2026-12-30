@@ -10,15 +10,16 @@ const { filterTasks, isClosedColumn, limitColumn } = await import(
 );
 
 const task = (id, title, date_modification) => ({ id, title, date_modification });
-const tasks = [task(156, "Bàn tròn MCP"), task(12, "PHÁT HÀNH v0.20.0"), task(7, "Sửa lỗi: phát hành v1 hỏng"), task(8, "Tài liệu")];
+const tasks = [task(156, "Cầu nối MCP"), task(12, "PHÁT HÀNH v0.20.0"), task(7, "Sửa lỗi: phát hành v1 hỏng"), task(8, "Tài liệu")];
 const ids = (list) => list.map((t) => t.id);
 
-test("tìm theo tên hoặc #id, lọc Phát hành và Bàn tròn", () => {
+test("tìm theo tên hoặc #id, lọc Phát hành và dây chuyền", () => {
   assert.deepEqual(ids(filterTasks(tasks, "mcp", "all")), [156]);
   assert.deepEqual(ids(filterTasks(tasks, "#15", "all")), [156]);
   assert.deepEqual(ids(filterTasks(tasks, "8", "all")), [8]);
   assert.deepEqual(ids(filterTasks(tasks, "", "noRelease")), [156, 8]);
-  assert.deepEqual(ids(filterTasks(tasks, "", "crew", { 8: { status: "done" } })), [8]);
+  assert.deepEqual(ids(filterTasks(tasks, "", "factory", { 8: { status: "done" } })), [8]);
+  assert.deepEqual(ids(filterTasks(tasks, "", "factory")), []);
 });
 
 test("nhận ra cột đã đóng không phân biệt hoa thường", () => {

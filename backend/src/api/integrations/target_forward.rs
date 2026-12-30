@@ -1,5 +1,5 @@
 //! Chuyển tiếp luồng của worker chạy trong Thread vai trò: vừa phát ở Thread đích, vừa ở phiên gọi.
-use super::{crew_bridge::LiveSeat, delegate::DelegateReq, delegate_forward::Batch};
+use super::{delegate::DelegateReq, delegate_forward::Batch};
 use crate::db::Db;
 use crate::runner::{process::StreamSignal, stream::RunChannel};
 use crate::session::forward;
@@ -11,7 +11,7 @@ use tokio::sync::mpsc;
 #[allow(clippy::too_many_arguments)]
 pub fn spawn(
     mut rx: mpsc::UnboundedReceiver<StreamSignal>, tch: Arc<RunChannel>, cch: Option<Arc<RunChannel>>,
-    req: &DelegateReq, wid: &str, (db, turn): (Db, forward::Turn), trid: &str, amid: &str, mut live: LiveSeat,
+    req: &DelegateReq, wid: &str, (db, turn): (Db, forward::Turn), trid: &str, amid: &str,
 ) -> tokio::task::JoinHandle<(String, String)> {
     let (trid, amid) = (trid.to_string(), amid.to_string());
     let mut batch = Batch::new(cch, db.clone(), req, wid, &turn.cli);
@@ -36,7 +36,6 @@ pub fn spawn(
                 _ => continue,
             };
             if is_think { think.push_str(&delta) } else { text.push_str(&delta) }
-            if is_think { live.tick(&think).await; }
             batch.push(is_think, &delta);
         }
         batch.flush();

@@ -8,7 +8,7 @@ import type { FactoryAction, FactorySnapshot } from "./types";
 
 export interface ChatBridge { busy: boolean; onContinue: (text: string) => Promise<boolean>; onStopRun: () => unknown }
 
-/** Thao tác cổng duyệt; duyệt xong mà chat đang rảnh thì gửi tin cho Lead chạy tiếp. */
+/** Thao tác cổng duyệt; duyệt hoặc thêm vòng xong mà chat đang rảnh thì gửi tin cho Lead chạy tiếp. */
 export function useFactoryAction(factory: FactorySnapshot, chat: MutableRefObject<ChatBridge>, reload: () => unknown) {
   const [pending, setPending] = useState<FactoryAction | "resume" | null>(null);
   const [failed, setFailed] = useState<{ sid: string; message: string } | null>(null);
@@ -26,7 +26,7 @@ export function useFactoryAction(factory: FactorySnapshot, chat: MutableRefObjec
     setFailed(null);
     try {
       publishFactory(await sendFactoryAction(factory.thread_id, sid, action));
-      if (action === "approve") await resume();
+      if (action === "approve" || action === "extend") await resume();
       if (action === "abort") setResume(null);
     } catch (e) {
       setFailed({ sid, message: e instanceof ApiError && e.status !== 0 && e.message ? e.message : fx.actionFailed });

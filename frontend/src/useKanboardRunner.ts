@@ -6,7 +6,7 @@ import { kb } from "./kanboard/text";
 import type { useThreadController } from "./useThreadController";
 
 export type AppView = "chat" | "kanboard" | "teams" | "schedules" | "admin";
-export interface RunTaskInput { task: KanboardTask; projectId: number; workspaceId: string; cli: CliPref; mode: ExecutionMode; crew?: boolean }
+export interface RunTaskInput { task: KanboardTask; projectId: number; workspaceId: string; cli: CliPref; mode: ExecutionMode }
 
 interface Deps {
   controller: ReturnType<typeof useThreadController>;
@@ -16,7 +16,6 @@ interface Deps {
   sendTurn: (thread: string, req: SendMessageReq) => Promise<boolean>;
   upsert: (row: ThreadRow) => void;
   inject: (text: string) => void;
-  openCrew: () => void;
   onError: (message: string) => void;
 }
 
@@ -54,7 +53,7 @@ export function useKanboardRunner(d: Deps) {
     setTaskId(ws ? id : null);
     setView("kanboard");
   };
-  const runTask = async ({ task, projectId, workspaceId, cli, mode, crew }: RunTaskInput) => {
+  const runTask = async ({ task, projectId, workspaceId, cli, mode }: RunTaskInput) => {
     if (lock.current) return;
     lock.current = true;
     setStarting(true);
@@ -66,10 +65,9 @@ export function useKanboardRunner(d: Deps) {
       });
       if (!d.controller.isActiveThread(id)) return d.onError(kb.notSent);
       const brief = `[Kanboard #${task.id}] ${task.title}${task.description ? `\n\n${task.description}` : ""}`;
-      const content = crew ? `${brief}\n\n${kb.crewPrompt}` : brief;
+      const content = `${brief}\n\n${kb.factoryHint}`;
       setPending({ id, content, cli });
       setView("chat");
-      if (crew) d.openCrew();
     } catch {
       d.onError(kb.runFailed);
     } finally {

@@ -51,6 +51,9 @@ def _result(data):
     if status == "running":
         return _running(data.get("job_id"))
     ok, cancelled = data.get("ok", status in (None, "done")), bool(data.get("cancelled"))
+    if data.get("step_id"):
+        text += (f"\n\n[Factory] Bước QC còn mở: BẮT BUỘC gọi factory_step(step_id='{data['step_id']}', "
+                 "status, defects, summary).")
     if ok:
         return text
     status = status or ("cancelled" if cancelled else "error")

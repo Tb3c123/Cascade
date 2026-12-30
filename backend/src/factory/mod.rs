@@ -1,11 +1,15 @@
 //! Software Factory: phiên `mode='factory'`, các bước `Plan → Dev ↔ QC → Deliver` và cổng chờ PO.
 
+pub mod bridge;
 pub mod emit;
 pub mod internal;
 pub mod repo;
 pub mod routes;
 pub mod state;
+pub mod summary;
 pub mod write;
+
+pub use bridge::interrupt_thread;
 
 use crate::error::AppError;
 use serde::Serialize;

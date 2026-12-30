@@ -1,6 +1,6 @@
 //! Ghi hoặc cập nhật một bước `crew_steps`.
 use super::super::{db_err, emit, repo, state, FactorySnapshot, FactoryStep};
-use crate::api::integrations::crew_internal::check;
+use crate::api::integrations::internal_auth::check;
 use crate::auth::{random_hex, unix_now};
 use crate::error::AppError;
 use crate::state::AppState;
@@ -56,7 +56,7 @@ fn merge(snap: &FactorySnapshot, old: Option<&FactoryStep>, i: &StepInput, now: 
     let text = |new: &Option<String>, cur: &str| new.clone().unwrap_or_else(|| cur.to_string());
     (s.stage, s.role, s.cli) = (text(&i.stage, &s.stage), text(&i.role, &s.role), text(&i.cli, &s.cli));
     (s.permission, s.status) = (text(&i.permission, &s.permission), text(&i.status, &s.status));
-    s.round_no = i.round_no.unwrap_or(s.round_no);
+    s.round_no = i.round_no.unwrap_or_else(|| if old.is_some() { s.round_no } else { state::next_round(snap, &s.stage) });
     s.defects = i.defects.unwrap_or(s.defects);
     s.summary = text(&i.summary, &s.summary).chars().take(MAX_SUMMARY_CHARS).collect();
     s.worker_id = i.worker_id.clone().or(s.worker_id);

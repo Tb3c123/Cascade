@@ -1,7 +1,7 @@
 import type { BoardFilter } from "./filters";
 import { kb } from "./text";
 
-const FILTERS: BoardFilter[] = ["all", "noRelease", "crew"];
+const FILTERS: BoardFilter[] = ["all", "noRelease", "factory"];
 
 interface Props {
   query: string;

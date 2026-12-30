@@ -20,6 +20,12 @@
   gap: 4px;
 }
 .rv-spacer { flex: 1; }
+/* Kết quả gộp nhánh: xuống hàng riêng, dưới các nút. */
+.rv-merge { order: 1; flex-basis: 100%; min-width: 0; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.rv-merge ul { margin: 4px 0; padding-left: 18px; max-height: 120px; overflow-y: auto; }
+.rv-merge-ok { color: var(--ok); }
+.rv-merge-err { color: var(--danger); }
+.rv-pane .rv-btn { border: 1px solid var(--border-strong); }
 .rv-file {
   border: 1px solid var(--border);
   border-radius: var(--r-md);

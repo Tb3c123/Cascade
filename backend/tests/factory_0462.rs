@@ -3,8 +3,7 @@ mod common;
 use axum::body::Body;
 use axum::http::{header, Method, Request, StatusCode};
 use axum::Router;
-use cascade_server::api::integrations::crew_bridge::auto_finish_if_idle;
-use cascade_server::{api::build_router, factory::repo, state::AppState};
+use cascade_server::{api::build_router, factory::{interrupt_thread, repo}, state::AppState};
 use common::{new_test_app, send, setup_active_session, TestApp};
 use serde_json::{json, Value};
 
@@ -99,7 +98,7 @@ async fn repeated_defects_restart_idle_finish_and_evidence() {
     assert_eq!(r.act(&sid, "extend").await.0, StatusCode::OK);
     r.start("dev", 3).await;
     assert_eq!(r.app.db.run(repo::interrupt_running).await.unwrap(), 1);
-    auto_finish_if_idle(&r.st, "t").await;
+    interrupt_thread(&r.st, "t").await;
     let (_, snap) = r.call(Method::GET, "/api/threads/t/factory", Value::Null).await;
     assert_eq!(snap["status"], "active", "factory không tự đóng theo lượt chat");
     let last = snap["steps"].as_array().unwrap().last().unwrap();

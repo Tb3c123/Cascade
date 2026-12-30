@@ -11,6 +11,8 @@ export interface DiffResp {
   skipped_count: number;
   /** Chat làm trên worktree: có thêm phạm vi "Cả nhánh". */
   has_branch: boolean;
+  /** Tên nhánh khi `has_branch`. */
+  branch?: string | null;
 }
 
 export function getDiff(scope: DiffScope, workspaceId?: string | null, threadId?: string | null): Promise<DiffResp> {

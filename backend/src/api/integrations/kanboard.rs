@@ -1,7 +1,8 @@
 //! Kanboard board/task/comment HTTP endpoints backed by JSON-RPC via python3.
 use crate::auth::middleware::AuthSession;
-use crate::db::{cli_session_repo, crew_repo, thread_repo};
+use crate::db::{cli_session_repo, thread_repo};
 use crate::error::AppError;
+use crate::factory;
 use crate::state::AppState;
 use crate::workspace::kanboard::{self, KanboardConfig};
 use axum::extract::{Path, Query, State};
@@ -21,11 +22,11 @@ pub async fn get_tasks(
     Query(q): Query<BoardQuery>,
 ) -> Result<Json<Value>, AppError> {
     let mut board = kanboard::get_board(&st.config, q.project_id).await?;
-    let (threads, crews) = st.db.run(move |conn| {
-        Ok((linked_threads(conn, q.project_id)?, crew_repo::latest_by_task(conn, q.project_id)?))
+    let (threads, factories) = st.db.run(move |conn| {
+        Ok((linked_threads(conn, q.project_id)?, factory::summary::latest_by_task(conn, q.project_id)?))
     }).await?;
     board["linked_threads"] = threads;
-    board["crew_summaries"] = crews;
+    board["factory_summaries"] = factories;
     Ok(Json(board))
 }
 

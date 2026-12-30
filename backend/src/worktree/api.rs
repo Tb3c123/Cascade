@@ -5,6 +5,7 @@ use crate::db::{cli_session_repo, thread_repo::{self, ThreadRow}};
 use crate::error::AppError;
 use crate::runner::agy_project;
 use crate::state::AppState;
+use crate::workspace::kanboard_notify::spawn_kb_comment;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -97,16 +98,23 @@ pub async fn merge_thread(
     AuthSession(_): AuthSession,
     Path(id): Path<String>,
 ) -> Result<Response, AppError> {
-    let w = st.db.run(move |c| {
+    let (w, task) = st.db.run(move |c| {
         if cli_session_repo::has_active_run(c, &id)? {
             return Err(AppError::Conflict("Chat đang chạy, chờ xong lượt rồi hãy gộp.".into()));
         }
         state::ensure_ready(c, &id)?;
-        store::get(c, &id)?.ok_or_else(|| AppError::NotFound("Chat này không làm trên nhánh riêng.".into()))
+        let w = store::get(c, &id)?.ok_or_else(|| AppError::NotFound("Chat này không làm trên nhánh riêng.".into()))?;
+        Ok((w, thread_repo::get_thread(c, &id)?.and_then(|t| t.kanboard_task_id)))
     }).await?;
     let w2 = w.clone();
     match blocking(move || ops::merge(w2.repo_path.as_ref(), w2.path.as_ref(), &w2.branch, &w2.base_ref)).await? {
-        Ok(result) => Ok(Json(json!({ "result": result, "branch": w.branch, "base_ref": w.base_ref })).into_response()),
+        Ok(result) => {
+            if let Some(task_id) = task.filter(|_| result != "nothing") {
+                let note = format!("Đã gộp nhánh {} vào {} ({result}).", w.branch, w.base_ref);
+                spawn_kb_comment(st.config.clone(), task_id, note);
+            }
+            Ok(Json(json!({ "result": result, "branch": w.branch, "base_ref": w.base_ref })).into_response())
+        }
         Err(ops::MergeError::Blocked(why)) => Err(AppError::Conflict(why)),
         Err(ops::MergeError::Conflict { files, base_ref, pushed, message }) => {
             // FE đọc `message` làm nội dung `ApiError`; `error` giữ cho nơi chỉ đọc trường này.

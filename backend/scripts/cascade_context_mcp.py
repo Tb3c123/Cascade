@@ -4,8 +4,8 @@ import json
 import os
 import sys
 
-from cascade_crew_mcp import CREW_CALLS, CREW_TOOLS
 from cascade_delegate_mcp import DELEGATE_TOOLS, delegate_cli, post_internal, wait_delegate
+from cascade_factory_mcp import FACTORY_CALLS, FACTORY_TOOLS
 from cascade_history_mcp import HISTORY_CALLS, HISTORY_TOOLS, read_file, section
 from cascade_schedule_mcp import SCHEDULE_CALLS, SCHEDULE_TOOLS
 
@@ -25,7 +25,7 @@ TOOLS = [
     *DELEGATE_TOOLS,
     {"name": "cascade_ask_question", "description": "Hiển thị QuestionCard trắc nghiệm trên UI Cascade cho cả agy/claude/codex rồi kết thúc lượt chờ người dùng chọn.",
      "inputSchema": {"type": "object", "required": ["questions"], "properties": {"questions": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["question", "options"], "properties": {"question": {"type": "string"}, "header": {"type": "string"}, "multiSelect": {"type": "boolean"},
-             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *HISTORY_TOOLS, *SCHEDULE_TOOLS, *CREW_TOOLS]
+             "options": {"type": "array", "items": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "description": {"type": "string"}}}}}}}}}}, *HISTORY_TOOLS, *SCHEDULE_TOOLS, *FACTORY_TOOLS]
 
 def append_rolling(path, block, max_bytes):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -79,7 +79,7 @@ def call(name, args):
     fn = {"get_workspace_context": lambda _: workspace_context(),
           "save_handoff_note": save_note, "save_workspace_context": save_ws_ctx,
           "get_cli_budget": cli_budget_tool, "delegate_to_cli": delegate_cli, "wait_delegate": lambda a: wait_delegate(a.get("job_id", ""), job_ids=a.get("job_ids")),
-          "cascade_ask_question": ask_question_tool, **CREW_CALLS, **SCHEDULE_CALLS, **HISTORY_CALLS}.get(name)
+          "cascade_ask_question": ask_question_tool, **FACTORY_CALLS, **SCHEDULE_CALLS, **HISTORY_CALLS}.get(name)
     if not fn: raise KeyError(name)
     return fn(args)
 def handle(req):

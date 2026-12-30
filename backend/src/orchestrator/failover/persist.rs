@@ -20,7 +20,7 @@ pub(super) async fn persist_finish(
     let (mid_s, cli_s, mod_s, txt_s, st_s, tid_s, rid_s) = (mid.to_string(), cli.to_string(), model.to_string(), text.to_string(), status.to_string(), tid.to_string(), format!("{mid}-{asst_seq}"));
     let sid_o = sid.map(str::to_string);
     let (add_b, roll_t, gcfg) = (text.len() as i64, i64::from(gcfg.rollover_turns), gcfg.clone());
-    st.db.run(move |conn| {
+    let done = st.db.run(move |conn| {
         let now = unix_now();
         run_repo::finish_assistant_message(conn, &mid_s, &cli_s, &txt_s, &st_s, now)?;
         let _ = crate::db::rooms::notifications::run_end(conn, &tid_s, &mid_s, &st_s);
@@ -36,5 +36,7 @@ pub(super) async fn persist_finish(
             return Ok((context_size::verdict(turns, &gcfg).into(), turns, roll_t));
         }
         Ok(("none".into(), 0, roll_t))
-    }).await.unwrap_or_else(|_| ("none".into(), 0, roll_t))
+    }).await.unwrap_or_else(|_| ("none".into(), 0, roll_t));
+    crate::factory::interrupt_thread(st, tid).await;
+    done
 }

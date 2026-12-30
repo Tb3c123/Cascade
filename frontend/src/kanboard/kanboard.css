@@ -33,10 +33,9 @@
 .kbv-filter { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 .kbv-filter[aria-pressed="true"] { border-color: #2B7DE9; color: var(--text); background: rgba(43, 125, 233, 0.16); }
 .kbv-more { flex: none; }
-.kbv-crew { border: 1px solid #2B7DE9; }
-.kbv-crew.proposed { border-color: var(--warn); color: var(--warn); }
-.kbv-crew.done, .kbv-crew.cancelled { border-color: var(--border); color: var(--text-2); }
-.kbv-runcrew { border: 1px solid #2B7DE9; }
+.kbv-factory { border: 1px solid #2B7DE9; }
+.kbv-factory.proposed, .kbv-factory.waiting_po { border-color: var(--warn); color: var(--warn); }
+.kbv-factory.done, .kbv-factory.cancelled { border-color: var(--border); color: var(--text-2); }
 .att.kb-chip { border-color: var(--primary); color: var(--primary); }
 
 @media (max-width: 768px) {

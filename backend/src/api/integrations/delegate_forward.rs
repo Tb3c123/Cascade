@@ -1,5 +1,5 @@
 //! Chuyển tiếp luồng của worker ephemeral sang thẻ worker trên run của phiên gọi.
-use super::{crew_bridge::LiveSeat, delegate::DelegateReq, delegate_card};
+use super::{delegate::DelegateReq, delegate_card};
 use crate::auth::unix_now;
 use crate::db::Db;
 use crate::runner::{process::StreamSignal, stream::RunChannel, Activity};
@@ -91,7 +91,6 @@ pub fn spawn(
     db: Db,
     req: &DelegateReq,
     worker_id: &str,
-    mut live: LiveSeat,
 ) -> tokio::task::JoinHandle<(String, String)> {
     let mut batch = Batch::new(ch, db, req, worker_id, &req.cli);
     tokio::spawn(async move {
@@ -105,7 +104,6 @@ pub fn spawn(
                 _ => continue,
             };
             if is_think { think_acc.push_str(&delta) } else { text_acc.push_str(&delta) }
-            if is_think { live.tick(&think_acc).await; }
             batch.push(is_think, &delta);
         }
         batch.flush();

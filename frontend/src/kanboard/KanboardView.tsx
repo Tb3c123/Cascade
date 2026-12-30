@@ -49,8 +49,8 @@ function Board(p: Props & { workspace: WorkspaceInfo; picker: React.ReactNode })
   const close = useCallback(() => onSelectTask(null), [onSelectTask]);
   const columns = [...(board?.columns ?? [])].sort((a, b) => a.position - b.position);
   const threadsOf = (id: number) => board?.linked_threads?.[String(id)] ?? [];
-  const crewOf = (id: number) => board?.crew_summaries?.[String(id)];
-  const visible = filterTasks(board?.tasks ?? [], query, filter, board?.crew_summaries);
+  const factoryOf = (id: number) => board?.factory_summaries?.[String(id)];
+  const visible = filterTasks(board?.tasks ?? [], query, filter, board?.factory_summaries);
   return <>
     <header className="kbv-head">
       <h1>{kb.title}</h1>
@@ -78,7 +78,7 @@ function Board(p: Props & { workspace: WorkspaceInfo; picker: React.ReactNode })
               <h2><span>{column.title}</span><span>{tasks.length}</span></h2>
               {tasks.length === 0 && <p className="kbv-muted">{query || filter !== "all" ? kb.noMatch : kb.emptyColumn}</p>}
               {shown.map((t) => (
-                <TaskCard key={t.id} task={t} crew={crewOf(t.id)} columns={columns} threads={threadsOf(t.id)} selected={p.taskId === t.id} disabled={!!busy}
+                <TaskCard key={t.id} task={t} factory={factoryOf(t.id)} columns={columns} threads={threadsOf(t.id)} selected={p.taskId === t.id} disabled={!!busy}
                   onSelect={() => p.onSelectTask(p.taskId === t.id ? null : t.id)}
                   onMove={(columnId) => void run(`move-${t.id}`, () => updateKanboardTask(t.id, { project_id: projectId, column_id: columnId }).then(refresh))} />
               ))}
@@ -88,9 +88,9 @@ function Board(p: Props & { workspace: WorkspaceInfo; picker: React.ReactNode })
         })}
       </div>
       {p.taskId !== null && board?.configured && (
-        <TaskDetailPanel key={p.taskId} taskId={p.taskId} task={board.tasks.find((t) => t.id === p.taskId)} threads={threadsOf(p.taskId)} crew={crewOf(p.taskId)}
+        <TaskDetailPanel key={p.taskId} taskId={p.taskId} task={board.tasks.find((t) => t.id === p.taskId)} threads={threadsOf(p.taskId)} factory={factoryOf(p.taskId)}
           starting={p.starting} onClose={close} onOpenThread={p.onOpenThread}
-          onRun={(task, cli, mode, crew) => p.onRun({ task, cli, mode, crew, projectId, workspaceId: p.workspace.id })} />
+          onRun={(task, cli, mode) => p.onRun({ task, cli, mode, projectId, workspaceId: p.workspace.id })} />
       )}
     </div>
   </>;

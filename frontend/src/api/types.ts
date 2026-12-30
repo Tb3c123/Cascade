@@ -120,8 +120,9 @@ export interface KanboardTask { id: number; title: string; description: string; 
 export interface KanboardComment { id: number; username?: string; comment: string; date_creation: number }
 // biome-ignore format: compact
 export interface LinkedKanboardThread { id: string; title: string; preferred_cli: string; updated_at: number; has_active_run: boolean }
+export interface FactorySummary { session_id: string; title: string; status: "proposed" | "active" | "waiting_po" | "done" | "cancelled"; gate?: string | null; round: number; max_rounds: number; running_count: number }
 // biome-ignore format: compact
-export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; linked_threads?: Record<string, LinkedKanboardThread[]>; crew_summaries?: Record<string, { session_id: string; status: string; working_count: number; member_count: number; title: string }>; error?: string | null }
+export interface KanboardBoardResp { configured: boolean; project_id: number; columns: KanboardColumn[]; tasks: KanboardTask[]; linked_threads?: Record<string, LinkedKanboardThread[]>; factory_summaries?: Record<string, FactorySummary>; error?: string | null }
 // biome-ignore format: compact
 export interface FileReadResp { path: string; name: string; kind: "markdown" | "html" | "code" | "image"; lang: string; content: string; total_lines: number; truncated: boolean; age_secs: number }
 // biome-ignore format: compact

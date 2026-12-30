@@ -1,4 +1,5 @@
 //! Giàn thử cho `delegate_async`: CLI giả, một lượt Lead đang chạy và một Thread vai trò.
+#![allow(dead_code)]
 use crate::common::{new_test_app, send, TestApp};
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
@@ -66,7 +67,6 @@ impl Rig {
         let body = json!({ "job_ids": ids, "thread_id": "goc", "wait_secs": 10 });
         self.post("/internal/delegate/wait", body).await.1["jobs"].as_array().unwrap().clone()
     }
-    #[allow(dead_code)]
     pub async fn cancel(&self, job_id: &str) -> (StatusCode, Value) {
         self.post("/internal/delegate/cancel", json!({ "job_id": job_id, "thread_id": "goc" })).await
     }

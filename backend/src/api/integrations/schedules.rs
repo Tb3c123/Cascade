@@ -1,5 +1,5 @@
 //! REST quản lý lịch chạy (`/api/schedules`) và route nội bộ cho MCP `schedule_*` (`/internal/schedules/*`).
-use super::crew_internal::check;
+use super::internal_auth::check;
 use crate::auth::middleware::AuthSession;
 use crate::db::thread_repo;
 use crate::error::AppError;

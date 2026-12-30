@@ -69,7 +69,6 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/threads/:id/attach-session", post(thread_actions::attach_session))
         .route("/api/threads/:id/revert", post(integrations::revert::revert_thread))
         .merge(crate::worktree::routes::router())
-        .merge(integrations::crew_routes::routes())
         .merge(crate::factory::routes::routes())
         .merge(integrations::share::routes())
         .merge(integrations::schedules::routes())

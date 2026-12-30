@@ -8,7 +8,6 @@ export interface OverviewDrawerProps {
   onOpenDesign: () => void;
   onOpenReview: () => void;
   onOpenKanboard: () => void;
-  onOpenCrew: () => void;
   onOpenSchedules: () => void;
   onOpenFile: (path: string) => void;
 }
@@ -20,7 +19,6 @@ export function OverviewDrawer({
   onOpenDesign,
   onOpenReview,
   onOpenKanboard,
-  onOpenCrew,
   onOpenSchedules,
   onOpenFile,
 }: OverviewDrawerProps) {
@@ -50,10 +48,6 @@ export function OverviewDrawer({
         <button type="button" className="ov-row" onClick={onOpenKanboard}>
           <span>Kanboard</span>
           <span className="ov-badge">Board</span>
-        </button>
-        <button type="button" className="ov-row" onClick={onOpenCrew}>
-          <span>Bàn tròn</span>
-          <span className="ov-badge">Crew</span>
         </button>
         <button type="button" className="ov-row" onClick={onOpenSchedules}>
           <span>Lên kế hoạch</span><span className="ov-badge">AI</span>

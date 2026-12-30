@@ -111,6 +111,7 @@ pub async fn get_diff(
         None => (None, None),
     };
     let has_branch = wt.is_some();
+    let branch = wt.as_ref().map(|w| w.branch.clone());
     let out = tokio::task::spawn_blocking(move || {
         let mut base = turn;
         if let Some(w) = wt {
@@ -123,6 +124,6 @@ pub async fn get_diff(
         .map_err(|e| AppError::Internal(format!("diff: {e}")))?;
     Ok(Json(json!({
         "scope": out.scope, "base": out.base, "diff": out.diff,
-        "truncated": out.truncated, "skipped": out.skipped, "skipped_count": out.skipped_count, "has_branch": has_branch,
+        "truncated": out.truncated, "skipped": out.skipped, "skipped_count": out.skipped_count, "has_branch": has_branch, "branch": branch,
     })))
 }

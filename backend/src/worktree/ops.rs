@@ -105,24 +105,3 @@ pub fn remove(repo: &Path, path: &Path, branch: &str, drop_branch: bool) -> Resu
 pub fn merge_base(path: &Path, base_ref: &str) -> Option<String> {
     run(path, &["merge-base", base_ref, "HEAD"]).ok().filter(|s| !s.is_empty())
 }
-
-/// Thư mục worktree đang checkout `branch`, nếu có.
-pub fn worktree_of(repo: &Path, branch: &str) -> Option<PathBuf> {
-    let list = run(repo, &["worktree", "list", "--porcelain"]).ok()?;
-    let want = format!("branch refs/heads/{branch}");
-    list.split("\n\n").find(|block| block.lines().any(|l| l == want))?
-        .lines().find_map(|l| l.strip_prefix("worktree ")).map(PathBuf::from)
-}
-
-/// Nhánh đang checkout của `repo`, sau khi chắc rằng `branch` là một nhánh cục bộ thật.
-pub fn target_of(repo: &Path, branch: &str) -> Result<String, String> {
-    let full = format!("refs/heads/{branch}");
-    if branch.starts_with('-') || run(repo, &["rev-parse", "--verify", "-q", &full]).is_err() {
-        return Err(format!("Không có nhánh {branch} trong dự án."));
-    }
-    let current = run(repo, &["rev-parse", "--abbrev-ref", "HEAD"])?;
-    if current == "HEAD" {
-        return Err("Thư mục đích đang ở trạng thái detached HEAD.".into());
-    }
-    Ok(current)
-}

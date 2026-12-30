@@ -2,7 +2,6 @@ mod common;
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use cascade_server::api::build_router;
-use cascade_server::db::crew_repo::{self, PlanInput};
 use cascade_server::db::usage_repo::latest_models;
 use cascade_server::state::AppState;
 use common::{new_test_app, send};
@@ -15,7 +14,7 @@ echo '{"type":"result","modelUsage":{"sonnet":{"inputTokens":10,"outputTokens":5
 "#;
 
 #[tokio::test]
-async fn worker_usage_is_counted_in_the_calling_crew_thread() {
+async fn worker_usage_is_counted_in_the_calling_thread() {
     let app = new_test_app();
     let bin = app.root.join("claude-gia");
     fs::write(&bin, FAKE_CLAUDE).unwrap();
@@ -27,9 +26,7 @@ async fn worker_usage_is_counted_in_the_calling_crew_thread() {
             INSERT INTO threads (id, title, workspace_id, agent_role, created_at, updated_at) VALUES ('dich', 'QA', 'ws', 'dev-qa', 1, 1);
             INSERT INTO messages (id, thread_id, seq, run_id, role, content, status, created_at)
               VALUES ('m1', 'goc', 1, 'r', 'assistant', '', 'complete', 1);").unwrap();
-        let plan: PlanInput = serde_json::from_value(json!({ "title": "API",
-            "members": [{ "role": "backend", "cli": "claude" }] })).unwrap();
-        crew_repo::propose(c, "goc", plan, cascade_server::auth::unix_now())
+        Ok(())
     }).await.unwrap();
     let st = AppState::new(cfg, app.db.clone());
     let (token, router) = (st.internal_token.clone(), build_router(st));
@@ -54,8 +51,10 @@ async fn worker_usage_is_counted_in_the_calling_crew_thread() {
     delegate(json!({ "workspace_id": "ws" })).await;
 
     app.db.run(|c| {
-        let usage = crew_repo::get_latest(c, "goc")?.unwrap().usage;
-        assert_eq!((usage.runs, usage.input_tokens, usage.output_tokens, usage.cost_usd), (2, 20, 10, 0.02));
+        let usage = c.query_row("SELECT COUNT(*), SUM(u.input_tokens), SUM(u.output_tokens), SUM(u.cost_micro_usd)
+            FROM cli_usage_events u JOIN messages m ON m.id = u.message_id WHERE m.thread_id = 'goc'", [],
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?))).unwrap();
+        assert_eq!(usage, (2, 20, 10, 20_000));
         let count = |sql: &str| c.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
         assert_eq!(count("SELECT COUNT(*) FROM cli_usage_events WHERE model = 'sonnet' AND source = 'stream'"), 4);
         assert_eq!(count("SELECT COUNT(*) FROM cli_usage_events WHERE message_id IS NULL"), 1);

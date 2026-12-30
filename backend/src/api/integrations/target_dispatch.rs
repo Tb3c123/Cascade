@@ -1,5 +1,5 @@
 //! Hybrid Target-Thread Dispatch: run a delegated task inside an existing role thread.
-use super::{crew_bridge, delegate::DelegateReq, delegate_card, delegate_jobs::Job, delegate_scope, delegate_usage, target_forward};
+use super::{delegate::DelegateReq, delegate_card, delegate_jobs::Job, delegate_scope, delegate_usage, target_forward};
 use crate::auth::{random_hex, unix_now};
 use crate::db::thread_repo::ThreadRow;
 use crate::db::{cli_session_repo, run_repo};
@@ -60,7 +60,6 @@ pub async fn run_in_target_thread(
             return Err(e);
         }
     };
-    let seat = crew_bridge::on_delegate_start(st, &req.thread_id, &req.role, &eff_cli, &req.prompt).await;
     let target_ch = st.runs.create(&target_run_id, &target.id);
     if let Some(c) = caller_ch {
         c.attach_child(&target_ch);
@@ -93,7 +92,7 @@ pub async fn run_in_target_thread(
     worker::save_skills(st, caller_ch.as_deref(), Owner { run_id: &req.run_id, message_id: &req.message_id, worker_id: Some(worker_id) }, &eff_cli, role).await;
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
     let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none(), rotated });
-    let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id, crew_bridge::LiveSeat::new(st, seat.clone()));
+    let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id);
     let guard = verify_guard::begin(&spec.execution_mode, &spec.cwd).await;
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
@@ -125,7 +124,6 @@ pub async fn run_in_target_thread(
         target_ch.emit("error", json!({"message_id": asst_id, "code": "cli_error", "message": final_text, "retryable": false}), &target_run_id);
     }
     target_ch.mark_finished();
-    if let Some((sid, name)) = &seat { crew_bridge::on_delegate_finish(st, sid, name, phase, &final_text).await; }
     finish_worker(st, req, caller_ch, &base, phase, &think_acc, &final_text).await;
     let mut out = json!({ "ok": ok, "cancelled": cancelled, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text });
     verify_guard::mark(&mut out, dirty);

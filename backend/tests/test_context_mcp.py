@@ -48,7 +48,7 @@ class ContextMcpTest(unittest.TestCase):
         self.assertEqual(names, ["get_workspace_context", "get_thread_handoff", "save_handoff_note",
                                  "save_workspace_context", "get_cli_budget", "delegate_to_cli", "wait_delegate", "cascade_ask_question",
                                  "search_chat_history", "read_chat_history", "schedule_create", "schedule_list", "schedule_manage",
-                                 "crew_propose", "crew_send", "crew_status"])
+                                 "factory_propose", "factory_step", "factory_gate", "factory_status"])
 
     def test_delegate_schema_supports_target_dispatch(self):
         tools = self.rpc({"method": "tools/list"})[0]["result"]["tools"]

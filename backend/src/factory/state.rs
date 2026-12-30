@@ -12,6 +12,12 @@ fn conflict<T>(msg: &str) -> Result<T, AppError> { Err(AppError::Conflict(msg.in
 
 pub fn is_terminal(status: &str) -> bool { !matches!(status, "pending" | "running") }
 
+/// Vòng cho bước mới: chạy lại Dev sau khi QC của vòng này còn lỗi thì sang vòng kế.
+pub fn next_round(snap: &FactorySnapshot, stage: &str) -> i64 {
+    let failed = snap.steps.iter().any(|s| s.stage == "qc" && s.round_no == snap.round && s.defects > 0);
+    snap.round + i64::from(stage == "dev" && failed)
+}
+
 /// Kiểm trước khi ghi một bước; `old` là bước đang có (nếu cập nhật).
 pub fn guard(snap: &FactorySnapshot, old: Option<&FactoryStep>, stage: &str, round: i64, status: &str) -> Result<(), AppError> {
     if matches!(snap.status.as_str(), "done" | "cancelled") {

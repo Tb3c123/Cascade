@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type DiffResp, type DiffScope, getDiff } from "./diffApi";
 import { buildNotesPrompt } from "./notePrompt";
 import { DiffFileView } from "./DiffFileView";
+import { ReviewMerge } from "./ReviewMerge";
 import { parseDiff } from "./diffParse";
 import { reviewVi as t } from "./text";
 import { useReviewNotes } from "./useReviewNotes";
@@ -20,11 +21,12 @@ export function ReviewPane({ workspaceId, threadId, running, onInsertPrompt }: R
   const [scope, setScope] = useState<DiffScope>(threadId ? "turn" : "uncommitted");
   const [resp, setResp] = useState<DiffResp | null>(null);
   const [error, setError] = useState(false);
+  const [merged, setMerged] = useState(0);
   const notes = useReviewNotes(threadId ? `t:${threadId}` : `w:${workspaceId ?? ""}`);
   const want = threadId ? scope : scope === "turn" ? "uncommitted" : scope;
 
-  // Lượt bắt đầu hoặc kết thúc làm đổi tệp: đọc lại diff.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `running` chỉ dùng để kích hoạt đọc lại.
+  // Lượt bắt đầu, kết thúc hoặc gộp nhánh làm đổi tệp: đọc lại diff.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `running` và `merged` chỉ dùng để kích hoạt đọc lại.
   useEffect(() => {
     let alive = true;
     setError(false);
@@ -32,7 +34,7 @@ export function ReviewPane({ workspaceId, threadId, running, onInsertPrompt }: R
       .then((r) => alive && setResp(r))
       .catch(() => alive && setError(true));
     return () => { alive = false; };
-  }, [want, workspaceId, threadId, running]);
+  }, [want, workspaceId, threadId, running, merged]);
 
   const files = useMemo(() => parseDiff(resp?.diff ?? ""), [resp]);
   const totals = files.reduce((a, f) => ({ add: a.add + f.add, del: a.del + f.del }), { add: 0, del: 0 });
@@ -54,6 +56,10 @@ export function ReviewPane({ workspaceId, threadId, running, onInsertPrompt }: R
           {t.files(files.length)} <span className="ov-stat-add">+{totals.add}</span> <span className="ov-stat-del">-{totals.del}</span>
         </span>
         <span className="rv-spacer" />
+        {threadId && resp?.has_branch && (
+          <ReviewMerge key={threadId} threadId={threadId} branch={resp.branch ?? ""} running={running}
+            onMerged={() => setMerged((n) => n + 1)} onInsertPrompt={onInsertPrompt} />
+        )}
         {notes.notes.some((n) => n.resolved) && (
           <button type="button" className="btn sm ghost" onClick={notes.clearResolved}>{t.clearDone}</button>
         )}

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ApiError, mergeThread } from "../api";
 import type { ThreadRow } from "../api/types";
 import { vi } from "../shared/vi";
-import { buildRebasePrompt, isTeamThread, type MergeConflict, parseMergeConflict } from "./worktreeModel";
+import { useWorktreeMerge } from "./useWorktreeMerge";
+import { buildRebasePrompt, isTeamThread } from "./worktreeModel";
 
 /** Phần chat hiện tại mà chip cần để nhờ agent xử lý xung đột. */
 export interface WorktreeAgent {
@@ -17,33 +17,15 @@ const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest"
 
 /** Chip nhánh của chat làm trên worktree, kèm nút gộp vào nhánh chính và kết quả ngay bên cạnh. */
 export function WorktreeChip({ threadId, branch, agent }: { threadId: string; branch: string; agent?: WorktreeAgent }) {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [conflict, setConflict] = useState<MergeConflict | null>(null);
+  const { busy, note, conflict, merge, clear } = useWorktreeMerge(threadId);
   const [asking, setAsking] = useState(false);
-  const merge = async () => {
-    setBusy(true);
-    setNote(null);
-    setConflict(null);
-    try {
-      const r = await mergeThread(threadId);
-      setNote({ ok: true, text: vi.worktree.merged[r.result] ?? r.result });
-    } catch (e) {
-      const found = e instanceof ApiError && e.status === 409 ? parseMergeConflict(e.body) : null;
-      setConflict(found);
-      const message = found ? found.error || vi.worktree.conflict : e instanceof ApiError && e.message;
-      setNote({ ok: false, text: message || vi.errors.network });
-    } finally {
-      setBusy(false);
-    }
-  };
   const ask = async () => {
     if (!agent || !conflict) return;
     setAsking(true);
     const { base_ref: baseRef, files, pushed } = conflict;
     const sent = await agent.send(buildRebasePrompt({ branch, baseRef, files, pushed }));
     setAsking(false);
-    if (sent) { setConflict(null); setNote(null); }
+    if (sent) clear();
   };
   const lock = agent?.running ? vi.worktree.lockRunning : agent?.plan ? vi.worktree.lockPlan : "";
   return (

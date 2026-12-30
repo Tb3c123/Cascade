@@ -1,9 +1,11 @@
 //! Internal sub-agent delegation endpoint: đồng bộ (mặc định) hoặc trả `job_id` ngay (`async`).
 use super::delegate_worker::{self, Task};
 use super::delegate_scope;
+use super::internal_auth::check;
 use crate::db::thread_repo::ThreadRow;
 use crate::db::worker_repo::find_thread_by_workspace_role;
 use crate::error::AppError;
+use crate::factory::bridge;
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -44,20 +46,12 @@ pub struct DelegateReq {
     pub wait_secs: Option<u64>,
 }
 
-pub(super) fn authorize(st: &AppState, headers: &HeaderMap) -> Result<(), AppError> {
-    let tok = headers.get("x-internal-token").and_then(|v| v.to_str().ok()).unwrap_or("");
-    if tok != st.internal_token {
-        return Err(AppError::Unauthorized("Invalid internal token".into()));
-    }
-    Ok(())
-}
-
 pub async fn delegate_cli(
     State(st): State<AppState>,
     headers: HeaderMap,
     Json(mut req): Json<DelegateReq>,
 ) -> Result<Json<Value>, AppError> {
-    authorize(&st, &headers)?;
+    check(&st, &headers)?;
     if req.dispatch_depth >= 1 {
         return Err(AppError::Forbidden("Không cho phép delegate lồng nhau ở phiên dispatch.".into()));
     }
@@ -83,13 +77,17 @@ async fn start(st: AppState, req: DelegateReq) -> Result<Json<Value>, AppError> 
     }
     let target = find_target(&st, &req).await?;
     let hold = st.delegates.scopes.hold(write_paths(&req, target.as_ref()), req.async_mode || req.scope.is_some())?;
+    // Cổng Factory chặn (409) trước khi có worker nào chạy.
+    let ws = derive_ws_id(&req);
+    let step = bridge::open(&st, bridge::Assign { thread_id: &req.thread_id, ws: &ws, role: &req.role, cli: &req.cli,
+        prompt: &req.prompt, worker_id: &job.worker_id, message_id: &req.message_id }).await?;
     if let Some(c) = &parent {
         c.attach_child(&job.channel);
     }
     // Cả job đồng bộ cũng vào sổ: để dừng riêng được, và chờ tiếp được khi lời gọi hết giờ.
     st.delegates.register(job.clone());
     let wait = req.wait_secs.map(|s| Duration::from_secs(s.min(MAX_SYNC_SECS)));
-    let task = Task { st: st.clone(), req, target, job: job.clone(), parent, hold };
+    let task = Task { st: st.clone(), req, target, job: job.clone(), parent, hold, step };
     if !task.req.async_mode {
         let work = tokio::spawn(delegate_worker::supervise(task));
         let done = match wait {

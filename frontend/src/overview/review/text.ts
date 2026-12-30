@@ -22,6 +22,8 @@ export const reviewVi = {
   send: (n: number) => `Gửi ${n} ghi chú`,
   sendTitle: "Gộp các ghi chú chưa gửi thành một tin trong ô chat để bạn xem lại rồi gửi",
   clearDone: "Dọn ghi chú đã xong",
+  merge: "Gộp nhánh", mergeLocked: "Chat đang chạy, chờ xong lượt rồi hãy gộp.",
+  insertTitle: "Chèn yêu cầu xử lý xung đột vào ô chat để bạn xem lại rồi gửi",
   lines: (a: string, b: string, old: boolean) => `${old ? "dòng cũ" : "dòng"} ${a === b ? a : `${a}–${b}`}`,
   promptHead: (scope: string) =>
     `Xem lại diff (${scope}) và sửa theo các ghi chú dưới đây. Sửa xong thì tóm tắt đã làm gì cho từng mục.`,

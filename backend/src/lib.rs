@@ -59,9 +59,6 @@ pub async fn serve(
     if let Err(e) = db.run(worktree::state::fail_interrupted).await {
         tracing::error!("Không dọn được nhánh riêng tạo dở: {e}");
     }
-    if let Err(e) = db.run(db::worker_cleanup::reset_working_seats).await {
-        tracing::error!("Không dọn được ghế Bàn tròn bị kẹt: {e}");
-    }
     if let Err(e) = db.run(db::rooms::work::runs::fail_interrupted).await {
         tracing::error!("Không dọn được lượt Agent dở: {e}");
     }
