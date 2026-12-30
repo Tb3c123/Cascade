@@ -102,6 +102,7 @@ export function App() {
         onSelectThread={selectThread}
         onSelectProject={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
         onCreateThread={(wsId) => { setMenuOpen(false); controller.startDraft(wsId); }}
+        onCreateFactory={(wsId) => perform(nav.createFactory(wsId))}
         onRenameThread={(id, title) => perform(controller.renameThread(id, title))}
         onDeleteThread={(id, cleanup) => perform(controller.removeThread(id, cleanup))}
         onCreateProject={async (input) => { const ws = await createWorkspace(input); data.refresh(); controller.startDraft(ws.id); }}

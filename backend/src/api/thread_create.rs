@@ -19,6 +19,8 @@ pub struct CreateThreadReq {
     pub worktree: Option<bool>,
     pub kanboard_task_id: Option<i64>,
     pub kanboard_project_id: Option<i64>,
+    /// Phòng của Thread: `chat` (mặc định) hoặc `factory`.
+    pub workflow: Option<String>,
     /// Chỉ mã máy chủ đặt được, không nhận từ REST.
     #[serde(skip)]
     pub is_remote_run: bool,
@@ -50,6 +52,14 @@ pub fn validate_cli_pref(cli: &str, tier: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+fn parse_workflow(value: Option<String>) -> Result<String, AppError> {
+    match value.as_deref() {
+        None | Some("chat") => Ok("chat".into()),
+        Some("factory") => Ok("factory".into()),
+        Some(other) => Err(AppError::BadRequest(format!("workflow không hợp lệ: {other}"))),
+    }
+}
+
 /// Lịch chạy, Teams, peer: tạo xong worktree rồi mới trả về.
 pub async fn create_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow, AppError> {
     let (want, base) = (req.worktree.unwrap_or(false), req.base_branch.clone());
@@ -76,6 +86,7 @@ async fn build_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow, App
     let cli = req.preferred_cli.unwrap_or_else(|| "auto".into());
     let tier = req.preferred_tier.unwrap_or_else(|| "balanced".into());
     validate_cli_pref(&cli, &tier)?;
+    let workflow = parse_workflow(req.workflow)?;
 
     let id = format!("thr_{}", random_hex::<8>()?);
     let linked = st.db.run(crate::storage::linked_ws::list).await?;
@@ -109,6 +120,6 @@ async fn build_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow, App
         is_remote_run: req.is_remote_run,
         kind: Some(req.kind).filter(|k| !k.is_empty()).unwrap_or_else(|| "personal".into()),
         archived_at: None,
-        pinned_at: None, workflow: "chat".into(),
+        pinned_at: None, workflow,
     })
 }

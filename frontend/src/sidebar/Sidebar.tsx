@@ -19,6 +19,7 @@ export interface SidebarProps {
   onSelectThread: (id: string) => void;
   onSelectProject?: (workspaceId: string) => void;
   onCreateThread: (workspaceId: string | null) => void;
+  onCreateFactory?: (workspaceId: string) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
   onCreateProject?: (input: CreateWorkspaceInput) => Promise<void>;
@@ -95,6 +96,7 @@ export function Sidebar(p: SidebarProps) {
           onSelectThread={select}
           onSelectProject={selectProject}
           onCreateThread={createThread}
+          onCreateFactory={p.onCreateFactory}
           onRenameThread={p.onRenameThread}
           onDeleteThread={p.onDeleteThread}
           onCreateProject={p.onCreateProject}

@@ -21,6 +21,8 @@ export interface Page<T> {
 export interface CreateThreadReq {
   title: string;
   workspace_id: string | null;
+  /** Phòng của thread; máy chủ mặc định `chat`, chỉ đặt lúc tạo. */
+  workflow?: "chat" | "factory";
   execution_mode?: ExecutionMode;
   agent_role?: string;
   skills?: string[];
@@ -34,7 +36,7 @@ export interface CreateThreadReq {
   kanboard_task_id?: number;
   kanboard_project_id?: number;
 }
-export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id" | "worktree" | "kanboard_task_id" | "kanboard_project_id">>;
+export type PatchThreadReq = Partial<Omit<CreateThreadReq, "workspace_id" | "workflow" | "worktree" | "kanboard_task_id" | "kanboard_project_id">>;
 
 function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const u = new URLSearchParams();

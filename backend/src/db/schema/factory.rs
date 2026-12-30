@@ -27,6 +27,16 @@ CREATE TABLE IF NOT EXISTS crew_steps (
 CREATE INDEX IF NOT EXISTS crew_steps_by_session ON crew_steps(session_id, seq);
 ";
 
+/// 0.47.2: Thread cũ đã chạy dây chuyền thuộc phòng Factory. Đề xuất chưa chạy phải ở lại
+/// phòng Trao đổi, vì chỉ từ đó mới điều lệnh được.
+const ADOPT_FACTORY_THREADS: &str = "
+UPDATE threads SET workflow = 'factory'
+WHERE workflow = 'chat' AND EXISTS (
+  SELECT 1 FROM crew_sessions s WHERE s.thread_id = threads.id AND s.mode = 'factory'
+    AND (s.status IN ('active','done') OR s.plan_locked_at IS NOT NULL
+      OR EXISTS (SELECT 1 FROM crew_steps p WHERE p.session_id = s.id)));
+";
+
 pub fn init(conn: &Connection) -> Result<(), AppError> {
     conn.execute_batch(FACTORY_DDL)
         .map_err(|e| AppError::Internal(format!("init factory ddl: {e}")))?;
@@ -45,5 +55,8 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "crew_sessions", "source_seq", "INTEGER")?;
     ensure_column(conn, "crew_sessions", "plan_snapshot_path", "TEXT")?;
     conn.execute_batch("CREATE INDEX IF NOT EXISTS crew_sessions_by_source ON crew_sessions(source_thread_id)")
-        .map_err(|e| AppError::Internal(format!("init factory index: {e}")))
+        .map_err(|e| AppError::Internal(format!("init factory index: {e}")))?;
+    // `crew::init` chạy trước nên `crew_sessions` chắc chắn đã có.
+    conn.execute_batch(ADOPT_FACTORY_THREADS)
+        .map_err(|e| AppError::Internal(format!("chuyển Thread sang Factory: {e}")))
 }

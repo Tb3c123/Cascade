@@ -21,6 +21,7 @@ export interface ProjectTreeProps {
   onSelectThread: (id: string) => void;
   onSelectProject?: (workspaceId: string) => void;
   onCreateThread: (workspaceId: string | null) => void;
+  onCreateFactory?: (workspaceId: string) => void;
   onRenameThread: (id: string, title: string) => Promise<void>;
   onDeleteThread: (id: string, cleanupNative: boolean) => Promise<void>;
   onCreateProject?: (input: CreateWorkspaceInput) => Promise<void>;
@@ -82,7 +83,8 @@ export function ProjectTree(p: ProjectTreeProps) {
         onEditFolder={ws.kind !== "system" && p.onUpdateProjectFolder ? () => setEditingProj(ws) : undefined}
         onDeleteProject={ws.kind !== "system" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
       >
-        <LaneList items={items} row={row} />
+        <LaneList items={items} row={row} searching={!!q} onCreateChat={() => p.onCreateThread(ws.id)}
+          onCreateFactory={p.onCreateFactory && (() => p.onCreateFactory?.(ws.id))} />
       </ProjectGroup>
     );
   };

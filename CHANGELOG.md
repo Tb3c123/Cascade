@@ -2,6 +2,12 @@
 
 Mỗi phiên bản phải có một mục ở đây trước khi deploy. Giờ ghi theo giờ Việt Nam.
 
+## [0.47.2] — 30/12/2026
+- **Hotfix luồng Factory — Luôn hiện 2 nhóm Trao đổi & Factory, thread Factory tạo trực tiếp, dữ liệu cũ tự chuyển làn (Kanboard `#206`):**
+  - **Backend (`api/thread_create.rs`, `db/schema/factory.rs`, `tests/factory_workflow_0472.rs`):** `POST /api/threads` nhận trường `workflow` (`chat|factory`, mặc định `chat`). Migration idempotent tự chuyển sang `workflow='factory'` các thread cũ đã chạy Factory thật (`active`/`done`, đã có `plan_locked_at`, hoặc có bước `crew_steps`); giữ nguyên phòng Trao đổi đang chờ duyệt (`proposed`).
+  - **Sidebar (`sidebar/LaneList.tsx`, `sidebar/useRoomNav.ts`, `tests/laneList.test.mjs`):** bỏ điều kiện ẩn, mọi dự án luôn hiện đủ nhóm **Trao đổi** & **Factory** với trạng thái trống gọn và nút `+ Trao đổi` / `+ Factory` (tạo thẳng thread `workflow: "factory"`); chống bấm đúp; xử lý đúng trạng thái tìm kiếm.
+  - **Quy chuẩn QC E2E:** kiểm chứng giao diện trên server Cascade thật với bản sao DB thật (không mock API), chụp cả trạng thái có dữ liệu lẫn trống.
+
 ## [0.47.1] — 30/12/2026
 - **Nhịp 2/2 Software Factory — Tách 2 nhóm Trao đổi & Factory cho mỗi dự án, Điều lệnh 1 bấm nguyên tử kèm gói chốt ý, Thẻ trạng thái ngược 0-token & Khóa 1 Factory / cây mã (Kanboard `#205`, bám Stitch `screens/e0c0c67ac4994e8d9e677302aa3e1fe2`):**
   - **Backend 2 làn & Điều lệnh nguyên tử (`db/schema/factory.rs`, `db/thread_repo/mod.rs`, `factory/{dispatch,handoff,packet,badge,routes}.rs`, `api/thread_routes.rs`, `session/{bridge,header}.rs`):** thêm cột `threads.workflow` (`chat|factory`) và `crew_sessions.{source_thread_id,source_seq,plan_snapshot_path}`; gắn `factory_badge` vào `GET /api/threads`; thêm `POST /api/threads/:id/factory/dispatch` idempotent, chụp `.ai/PLAN-*.html` vào `CASCADE_DATA_DIR/factory-plans/`, khóa 1 Factory / cây mã (`409 factory_tree_busy`, gợi ý bật worktree) và `GET /api/threads/:id/dispatches`; phân nhánh `ORCH_HINT` giữa phòng Trao đổi và phòng Factory; `session/bridge.rs` giữ nguyên gói điều lệnh `dispatch_*` (không cắt 600 ký tự) và sửa dấu `\` thừa ở `header.rs`.

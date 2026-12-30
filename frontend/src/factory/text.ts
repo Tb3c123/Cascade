@@ -39,6 +39,8 @@ export const fx = {
   treeBusy: "Dự án đang có Factory chạy trên cây mã chính.",
   treeBusyHint: "Đã bật worktree riêng, bấm lại để chạy song song.",
   laneChat: "Trao đổi", laneFactory: "Factory",
+  newChat: "Tạo phòng trao đổi", newFactory: "Tạo Factory",
+  emptyChat: "Chưa có phòng trao đổi", emptyFactory: "Chưa có dây chuyền",
   cards: "Factory đã điều từ phòng này", openFactory: "Mở thread Factory →", zeroToken: "0 token · chỉ đọc",
   cardsFailed: "Không tải được trạng thái các phiên Factory.",
   badge: {

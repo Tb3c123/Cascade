@@ -13,8 +13,11 @@
 .thread-name .fx-pill { display: table; margin-top: 2px; }
 .thread-item .thread:has(.fx-pill) { height: auto; padding-block: 4px; }
 .thread-item:has(.fx-pill) { flex: none; }
-.lane { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.lane-head { padding: 6px 8px 2px; color: var(--text-3); font-size: var(--fs-xs); font-weight: 600; }
+.lane { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0 2px 8px; color: var(--text-3); font-size: var(--fs-xs); font-weight: 600; }
+.lane-add { flex: none; min-height: 24px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: transparent; color: var(--text-2); font: inherit; white-space: nowrap; cursor: pointer; }
+.lane-add:hover { border-color: var(--primary); background: var(--hover); color: var(--text); }
+.lane-empty { padding: 2px 8px 4px; color: var(--text-3); font-size: var(--fs-xs); }
 .fx-worktree { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; cursor: pointer; }
 .fx-cards {
   flex: none; width: min(var(--col-w), calc(100% - 48px)); max-height: 28dvh; overflow-y: auto; margin: 8px auto 0;
@@ -31,6 +34,7 @@
 .fx-card-open { flex: none; min-height: 30px; padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--card); color: var(--text); }
 .fx-card-open:hover { background: var(--hover); }
 @media (max-width: 768px) {
+  .lane-add { min-height: 40px; padding: 0 12px; }
   .fx-cards { width: calc(100% - 16px); margin-top: 6px; }
   .fx-card-open, .fx-worktree { min-height: 44px; }
   .fx-card { flex-wrap: nowrap; padding: 4px 8px 4px 12px; }
