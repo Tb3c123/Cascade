@@ -42,12 +42,14 @@ pub struct ThreadRow {
     pub kind: String,
     pub archived_at: Option<i64>,
     pub pinned_at: Option<i64>,
+    /// `chat` (phòng Trao đổi) | `factory`.
+    pub workflow: String,
 }
 
 const SELECT_THREAD: &str = "SELECT id, title, workspace_id, workspace_path, execution_mode, agent_role,
     skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort,
     (SELECT branch FROM thread_worktrees w WHERE w.thread_id = threads.id), kanboard_task_id, kanboard_project_id, is_remote_run,
-    kind, archived_at, pinned_at FROM threads";
+    kind, archived_at, pinned_at, workflow FROM threads";
 
 fn map_err(ctx: &str, e: rusqlite::Error) -> AppError {
     AppError::Internal(format!("{ctx}: {e}"))
@@ -79,6 +81,7 @@ fn row_to_thread(r: &rusqlite::Row<'_>) -> rusqlite::Result<ThreadRow> {
         kind: r.get(19)?,
         archived_at: r.get(20)?,
         pinned_at: r.get(21)?,
+        workflow: r.get(22)?,
     })
 }
 
@@ -87,12 +90,12 @@ pub fn create_thread(conn: &Connection, t: &ThreadRow) -> Result<(), AppError> {
     conn.execute(
         "INSERT INTO threads
          (id, title, workspace_id, workspace_path, execution_mode, agent_role,
-          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort, kanboard_task_id, kanboard_project_id, is_remote_run, kind)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+          skills_json, preferred_cli, preferred_tier, created_at, updated_at, parent_thread_id, checkpoint_summary, preferred_model, preferred_effort, kanboard_task_id, kanboard_project_id, is_remote_run, kind, workflow)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
         params![
             t.id, t.title, t.workspace_id, t.workspace_path, t.execution_mode,
             t.agent_role, skills_json, t.preferred_cli, t.preferred_tier, t.created_at, t.updated_at, t.parent_thread_id, t.checkpoint_summary,
-            t.preferred_model, t.preferred_effort, t.kanboard_task_id, t.kanboard_project_id, t.is_remote_run, t.kind
+            t.preferred_model, t.preferred_effort, t.kanboard_task_id, t.kanboard_project_id, t.is_remote_run, t.kind, t.workflow
         ],
     )
     .map_err(|e| map_err("create_thread", e))?;

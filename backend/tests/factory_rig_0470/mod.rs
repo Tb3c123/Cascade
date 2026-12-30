@@ -1,4 +1,5 @@
 //! Giàn thử 0.47.0: PO thao tác qua REST có đăng nhập, agent qua route nội bộ.
+#![allow(dead_code)]
 use crate::common::{send, setup_active_session};
 use crate::delegate_rig::{rig, Rig};
 use axum::body::Body;
@@ -49,5 +50,15 @@ impl Po {
     }
     pub async fn sync(&self, role: &str) -> (StatusCode, Value) {
         self.r.delegate(json!({ "role": role, "async": false })).await
+    }
+}
+impl Po {
+    /// Gọi REST bất kỳ bằng phiên đăng nhập của PO.
+    pub async fn api(&self, method: &str, uri: &str, body: Option<Value>) -> (StatusCode, Value) {
+        let req = Request::builder().method(method).uri(uri).header(header::CONTENT_TYPE, "application/json")
+            .header(header::COOKIE, &self.cookie).header("x-csrf-token", &self.csrf)
+            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string()))).unwrap();
+        let (code, _, out) = send(&self.r.router, req).await;
+        (code, out)
     }
 }

@@ -19,6 +19,9 @@ export function publishFactory(next?: FactorySnapshot | null) {
   const prev = readFactory(next.thread_id);
   const merged = mergeSnapshot(prev, next);
   if (merged === prev) return;
+  // Phiên đã chuyển sang Thread Factory: đóng Dock đề xuất còn lại ở phòng nguồn.
+  const from = next.source_thread_id;
+  if (from && from !== next.thread_id && readFactory(from)?.session_id === next.session_id) snapshots.set(from, null);
   snapshots.set(next.thread_id, merged);
   emit();
 }
@@ -26,6 +29,12 @@ export function publishFactory(next?: FactorySnapshot | null) {
 /** REST trả `null`: chỉ xóa nếu từ lúc gọi chưa có ảnh chụp nào mới hơn tới qua SSE. */
 export function clearFactory(threadId: string, before: FactorySnapshot | null) {
   if (!before || readFactory(threadId) !== before) return;
+  snapshots.set(threadId, null);
+  emit();
+}
+
+/** Phòng nguồn vừa điều lệnh xong: bỏ ảnh chụp đề xuất của nó. */
+export function dropFactory(threadId: string) {
   snapshots.set(threadId, null);
   emit();
 }

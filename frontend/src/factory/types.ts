@@ -28,6 +28,7 @@ export interface FactorySnapshot {
   gate: FactoryGate; stop_reason: string | null;
   started_at: number; updated_at: number; steps: FactoryStep[];
   plan?: FactoryPlan | null; deliver_approved_at?: number | null;
+  source_thread_id?: string | null; plan_snapshot_path?: string | null;
 }
 
 export interface StepEvidence {

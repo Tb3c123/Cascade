@@ -55,7 +55,7 @@ impl Rig {
             agent_role: "free".into(), skills: vec![], preferred_cli: "auto".into(), preferred_tier: "balanced".into(),
             preferred_model: String::new(), preferred_effort: "medium".into(), parent_thread_id: None,
             checkpoint_summary: None, worktree_branch: None, created_at: 1, updated_at: 1, kanboard_task_id: None,
-            kanboard_project_id: None, is_remote_run: false, kind: "personal".into(), archived_at: None, pinned_at: None,
+            kanboard_project_id: None, is_remote_run: false, kind: "personal".into(), archived_at: None, pinned_at: None, workflow: "chat".into(),
         };
         prepare::register(&self.state(), row).await.unwrap().1
     }

@@ -1,5 +1,5 @@
 //! REST công khai của Factory Dock, ghép cùng các route nội bộ.
-use super::{closed, crew, db_err, emit, internal, repo, state, FactorySnapshot};
+use super::{closed, crew, db_err, dispatch, emit, internal, repo, state, FactorySnapshot};
 use crate::auth::{middleware::AuthSession, unix_now};
 use crate::error::AppError;
 use crate::state::AppState;
@@ -21,6 +21,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/threads/:id/factory", get(latest))
         .route("/api/threads/:id/factory/steps/:step_id/evidence", get(evidence))
         .route("/api/threads/:id/factory/action", post(action))
+        .route("/api/threads/:id/factory/dispatch", post(dispatch::dispatch))
+        .route("/api/threads/:id/dispatches", get(dispatch::list))
         .route("/internal/factory/propose", post(internal::propose))
         .route("/internal/factory/step", post(internal::step))
         .route("/internal/factory/milestone", post(internal::milestone))

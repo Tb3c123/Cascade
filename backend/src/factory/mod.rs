@@ -1,10 +1,14 @@
 //! Software Factory: phiên `mode='factory'`, các bước `Plan → Dev ↔ QC → Deliver` và cổng chờ PO.
 
+pub mod badge;
 pub mod bridge;
 pub mod closed;
 pub mod crew;
+pub mod dispatch;
 pub mod emit;
+mod handoff;
 pub mod internal;
+mod packet;
 pub mod plan;
 pub mod plan_lock;
 pub mod repo;
@@ -59,6 +63,9 @@ pub struct FactorySnapshot {
     /// `None` = phiên tạo từ bản cũ, không có kế hoạch mốc.
     pub plan: Option<plan::FactoryPlan>,
     pub deliver_approved_at: Option<i64>,
+    /// Phòng Trao đổi đã điều lệnh phiên này sang Factory.
+    pub source_thread_id: Option<String>,
+    pub plan_snapshot_path: Option<String>,
 }
 
 pub(crate) fn db_err(e: rusqlite::Error) -> AppError {

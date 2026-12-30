@@ -2,11 +2,12 @@ import { type MutableRefObject, useState } from "react";
 import { ApiError } from "../api/client";
 import { stopWorker } from "../api/threads";
 import { sendFactoryAction } from "./api";
+import type { OnDispatched } from "./dispatchTypes";
 import { publishFactory } from "./store";
 import { fx } from "./text";
 import type { FactoryAction, FactorySnapshot } from "./types";
 
-export interface ChatBridge { busy: boolean; onContinue: (text: string) => Promise<boolean>; onStopRun: () => unknown }
+export interface ChatBridge { busy: boolean; onContinue: (text: string) => Promise<boolean>; onStopRun: () => unknown; onDispatched?: OnDispatched }
 
 /** Thao tác cổng duyệt; duyệt, thêm vòng, nhận kèm lỗi hoặc chốt Deliver xong mà chat đang rảnh thì gửi tin cho Lead chạy tiếp. */
 export function useFactoryAction(factory: FactorySnapshot, chat: MutableRefObject<ChatBridge>, reload: () => unknown) {

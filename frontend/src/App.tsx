@@ -6,6 +6,7 @@ import { textSender } from "./chat/textSender";
 import { composerProps } from "./composer/composerProps";
 import { useChatStream } from "./chat/useChatStream";
 import { useCompact } from "./chat/useCompact";
+import { useFactoryLaunch } from "./factory/useFactoryLaunch";
 import { KanboardView } from "./kanboard/KanboardView";
 import { AdminView, OverviewHost, SchedulesPage, TeamsView } from "./lazyViews";
 import { NotificationBell, useNotifications } from "./notifications";
@@ -79,6 +80,8 @@ export function App() {
     setActionError("");
     return job.then(() => {}).catch((e) => setActionError(oracleNotice(e) ?? vi.errors.generic));
   };
+  // Sau effect loadMessages: tin khởi chạy Lead chỉ gửi khi Thread Factory đã nạp xong.
+  const launch = useFactoryLaunch({ activeId, ready, messages: chat.messages, sendTurn: chat.sendTurn, upsert: data.upsertThread, open: selectThread, inject });
   const sendText = textSender({ chat, activeId, cli: rawCli, tier, perform });
   const onRevert = useRevert(chat, activeId, perform, inject, controller.refreshSessions);
   const loggedOut = () => {
@@ -127,6 +130,7 @@ export function App() {
             onRevert, continuation: activeId ? data.threads.find((t) => t.parent_thread_id === activeId) : undefined, onOpenThread: (id: string) => perform(controller.selectThread(id)) }}
           onAnswerQuestion={(qCli, content) => sendText(content, qCli)}
           onContinue={(content) => sendText(content)}
+          factoryRoom={{ inFactory: thread?.workflow === "factory", onDispatched: launch, onOpenThread: selectThread }}
           empty={{ workspaces: data.workspaces, selectedWorkspaceId: controller.draftWorkspaceId,
             onSelectWorkspace: controller.setDraftWorkspaceId,
             quotas: data.quotas, worktree: controller.draftWorktree, onWorktree: controller.setDraftWorktree, onQuickTask: inject }}

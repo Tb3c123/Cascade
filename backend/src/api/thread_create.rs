@@ -109,6 +109,6 @@ async fn build_row(st: &AppState, req: CreateThreadReq) -> Result<ThreadRow, App
         is_remote_run: req.is_remote_run,
         kind: Some(req.kind).filter(|k| !k.is_empty()).unwrap_or_else(|| "personal".into()),
         archived_at: None,
-        pinned_at: None,
+        pinned_at: None, workflow: "chat".into(),
     })
 }

@@ -3,6 +3,7 @@ import type { CreateWorkspaceInput, ThreadRow, WorkspaceInfo } from "../api";
 import { IconChevron, IconPlus } from "../shared/icons";
 import { vi } from "../shared/vi";
 import { LinkFolderModal } from "./FolderPickerModal";
+import { LaneList } from "./LaneList";
 import { ProjectGroup } from "./ProjectGroup";
 import { CreateProjectModal, DeleteProjectModal } from "./ProjectModals";
 import { ThreadItem } from "./ThreadRow";
@@ -81,7 +82,7 @@ export function ProjectTree(p: ProjectTreeProps) {
         onEditFolder={ws.kind !== "system" && p.onUpdateProjectFolder ? () => setEditingProj(ws) : undefined}
         onDeleteProject={ws.kind !== "system" && p.onDeleteProject ? () => setDeletingProj(ws) : undefined}
       >
-        {items.map(row)}
+        <LaneList items={items} row={row} />
       </ProjectGroup>
     );
   };

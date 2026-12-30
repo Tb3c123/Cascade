@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { importThreadPins, listThreads, setThreadPin } from "../api/threads";
 import type { ThreadRow } from "../api/types";
+import { watchBadges } from "../factory/badge";
 import { getStored, loadSet } from "../shared/hooks/alertStorage";
 import { mergeThreads, upsertRow } from "./threadList";
 import { useArchive } from "./useArchive";
@@ -37,6 +38,9 @@ export function useThreadList(authenticated: boolean, onError: () => void, refre
       .catch(() => {})
       .finally(() => void load().catch(() => {}));
   }, [authenticated, load, write]);
+
+  // Dây chuyền đổi trạng thái (SSE/poll của Dock) thì nhãn ở Sidebar đổi theo ngay.
+  useEffect(() => watchBadges(setThreads), []);
 
   const pinned = useMemo(() => new Set(threads.filter((t) => t.pinned_at).map((t) => t.id)), [threads]);
   const togglePin = useCallback((id: string) => {

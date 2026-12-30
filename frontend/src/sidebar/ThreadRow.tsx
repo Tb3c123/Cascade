@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ThreadRow } from "../api";
+import { FactoryPill } from "../factory/FactoryPill";
 import { Modal } from "../shared/Modal";
 import { IconArchive } from "../shared/icons";
 import { relTime } from "../shared/format";
@@ -85,7 +86,7 @@ export function ThreadItem(p: ThreadItemProps) {
           aria-current={active ? "true" : undefined}
           onClick={() => onSelect(t.id)}
         >
-          <span className="thread-name">{t.title}{t.worktree_branch && <small className="thread-branch" title={t.worktree_branch}>⎇ {t.worktree_branch}</small>}</span>
+          <span className="thread-name">{t.title}{t.worktree_branch && <small className="thread-branch" title={t.worktree_branch}>⎇ {t.worktree_branch}</small>}{t.workflow === "factory" && t.factory_badge && <FactoryPill badge={t.factory_badge} />}</span>
           {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
           {isRunning && t.run_info ? <RunTimer info={t.run_info} /> : !showMore &&
             (isRunning ? (

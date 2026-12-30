@@ -4,6 +4,7 @@ use crate::api::thread_create::{create_row_rest, CreateThreadReq};
 use crate::auth::{middleware::AuthSession, unix_now};
 use crate::db::{cli_session_repo, thread_repo::{self, Scope, ThreadRow}};
 use crate::error::AppError;
+use crate::factory::badge;
 use crate::{orchestrator::settings::load_settings, session::context_size, state::AppState, worktree::state as wt_state};
 use axum::{extract::{Path, Query, State}, http::StatusCode, Json};
 use serde::Deserialize;
@@ -24,11 +25,11 @@ pub async fn list_threads(
 ) -> Result<Json<Value>, AppError> {
     let limit = q.limit.unwrap_or(40).clamp(1, 100);
     let scope = Scope::parse(q.scope.as_deref())?;
-    let (mut items, pinned, running, states) = st
+    let (mut items, pinned, running, states, badges) = st
         .db
         .run(move |conn| {
             let rows = thread_repo::list_threads(conn, scope, q.q.as_deref(), q.cursor, limit)?;
-            Ok((rows, thread_repo::list_pinned(conn, scope)?, cli_session_repo::active_run_thread_ids(conn)?, wt_state::all_states(conn)?))
+            Ok((rows, thread_repo::list_pinned(conn, scope)?, cli_session_repo::active_run_thread_ids(conn)?, wt_state::all_states(conn)?, badge::all(conn)?))
         })
         .await?;
     let next_cursor = if items.len() > limit {
@@ -46,6 +47,7 @@ pub async fn list_threads(
                 v["has_active_run"] = json!(active);
                 v["run_info"] = json!(live.get(&t.id).filter(|_| active));
                 if let Some(state) = states.get(&t.id) { v["worktree_state"] = json!(state); }
+                if let Some(badge) = badges.get(&t.id) { v["factory_badge"] = json!(badge); }
                 v
             })
             .collect()

@@ -39,7 +39,8 @@ pub fn is_open(conn: &Connection, thread_id: &str) -> Result<bool, AppError> {
 pub fn get(conn: &Connection, session_id: &str) -> Result<FactorySnapshot, AppError> {
     let mut snap = conn.query_row(
         "SELECT id, thread_id, title, mode, rev, status, max_rounds, gate, stop_reason, created_at, updated_at,
-           plan_json, plan_locked_at, deliver_approved_at
+           plan_json, plan_locked_at, deliver_approved_at,
+           source_thread_id, plan_snapshot_path
          FROM crew_sessions WHERE id = ?1 AND mode = 'factory'",
         params![session_id],
         |r| Ok(FactorySnapshot {
@@ -47,6 +48,7 @@ pub fn get(conn: &Connection, session_id: &str) -> Result<FactorySnapshot, AppEr
             status: r.get(5)?, round: 1, max_rounds: r.get(6)?, gate: r.get(7)?, stop_reason: r.get(8)?,
             started_at: r.get(9)?, updated_at: r.get(10)?, steps: Vec::new(),
             plan: plan_of(r.get(11)?, r.get(12)?), deliver_approved_at: r.get(13)?,
+            source_thread_id: r.get(14)?, plan_snapshot_path: r.get(15)?,
         }),
     ).optional().map_err(db_err)?.ok_or_else(|| AppError::NotFound("Không tìm thấy phiên Factory.".into()))?;
     if matches!(snap.status.as_str(), "done" | "cancelled") {

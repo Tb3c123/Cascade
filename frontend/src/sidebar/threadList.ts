@@ -9,6 +9,12 @@ export const isFreeThread = (t: Pick<ThreadRow, "workspace_id">) => t.workspace_
 /** Hội thoại của Teams chỉ mở từ Teams, không nằm trong Sidebar cá nhân. */
 export const isPersonalThread = (t: Pick<ThreadRow, "kind">) => t.kind !== "team_ping" && t.kind !== "team_issue";
 
+/** Hai nhóm trong mỗi dự án: phòng Trao đổi và Thread Factory, giữ nguyên thứ tự. */
+export const splitLanes = <T extends Pick<ThreadRow, "workflow">>(items: T[]) => ({
+  chat: items.filter((t) => t.workflow !== "factory"),
+  factory: items.filter((t) => t.workflow === "factory"),
+});
+
 /** Gộp chat ghim ngoài trang đầu vào danh sách, không trùng id. */
 export function mergeThreads(items: ThreadRow[], pinned: ThreadRow[] = []): ThreadRow[] {
   const seen = new Set(items.map((t) => t.id));
@@ -24,6 +30,8 @@ export function upsertRow(old: ThreadRow[], thread: ThreadRow): ThreadRow[] {
     ...thread,
     has_active_run: thread.has_active_run ?? prev?.has_active_run,
     pinned_at: prev ? prev.pinned_at : thread.pinned_at,
+    // Chỉ danh sách mới kèm nhãn Factory: phản hồi đọc/sửa một chat thì giữ nhãn đang có.
+    factory_badge: thread.factory_badge ?? prev?.factory_badge,
     // Phản hồi sửa/đọc một chat không kèm `run_info`: giữ đồng hồ tới lần tải danh sách kế tiếp.
     run_info: thread.run_info ?? (thread.has_active_run === false ? undefined : prev?.run_info),
   };

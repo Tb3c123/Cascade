@@ -17,7 +17,13 @@ pub const ORCH_HINT: &str = "\nĐiều phối (bắt buộc):\
 \n- Nếu không giao, ghi 1 dòng `Tự làm vì: …`.\
 \n- Việc cần cả Dev và QC, hoặc PO yêu cầu: factory_propose(title, goal, milestones=[{id,title,stage,acceptance}]) rồi kết thúc lượt chờ PO duyệt. Duyệt xong làm tuần tự từng mốc: giao bằng delegate_to_cli (role lấy từ crew_roles), đạt acceptance thì factory_milestone(milestone_id, \"done\", summary) rồi mới sang mốc sau.\
 \n- QC phải là worker độc lập (dev-qa-tester, quyền verify), xong BẮT BUỘC factory_step(step_id, status, defects, summary). Hết lỗi thì factory_gate(pre_commit) và dừng, không tự commit.\
-\n- PO bấm Chốt & Deliver: chạy các vai tầng deliver theo Cài đặt, commit, push, giao deploy, đánh dấu mốc deliver rồi factory_gate(done).\\n- Ngoại lệ: nếu chính bạn đang nhận việc được giao (tin nhắn mở đầu [Dispatch → …]) thì tự làm, không giao tiếp.";
+\n- PO bấm Chốt & Deliver: chạy các vai tầng deliver theo Cài đặt, commit, push, giao deploy, đánh dấu mốc deliver rồi factory_gate(done).\n- Ngoại lệ: nếu chính bạn đang nhận việc được giao (tin nhắn mở đầu [Dispatch → …]) thì tự làm, không giao tiếp.";
+/// Phòng Trao đổi: không chạy dây chuyền tại chỗ, việc lớn thì đề xuất để PO chuyển sang Factory.
+pub const CHAT_HINT: &str = "\nPhòng Trao đổi (bắt buộc):\
+\n- Ở đây để hỏi đáp, /grill-me, chốt ý, sửa việc nhỏ (<=3 tệp mã) hoặc giao SubAgent nhẹ qua MCP tool delegate_to_cli (wait=false thì wait_delegate đủ mọi job trước khi hết lượt; worker không tự commit).\
+\n- Việc lớn, cần cả Dev và QC, hoặc PO yêu cầu: gọi factory_propose(title, goal, milestones=[{id,title,stage,acceptance}]) rồi kết thúc lượt để PO bấm Duyệt & chuyển sang Factory. Không tự triển khai tại phòng này.\
+\n- Chỉ khi factory_status cho thấy chính chat này có dây chuyền đã duyệt đang chạy (phiên tạo từ bản cũ): làm tiếp từng mốc (factory_milestone), QC độc lập quyền verify (factory_step), factory_gate(pre_commit) rồi chờ PO Chốt & Deliver.\
+\n- Ngoại lệ: nếu chính bạn đang nhận việc được giao (tin nhắn mở đầu [Dispatch → …]) thì tự làm, không giao tiếp.";
 pub const UI_GATE_HINT: &str = "\nCổng giao diện (khi làm UI mới/sửa giao diện): TRƯỚC khi viết mã UI, bắt buộc tạo mockup/màn hình mẫu (ưu tiên MCP stitch nếu có hoặc prototype HTML trực quan) gắn vào .ai/PLAN-<việc>.html để PO duyệt giao diện trước. SAU khi xong UI, bắt buộc chụp ảnh thực tế các kích thước chính (Playwright: Desktop/Mobile hoặc TV nếu là app TV) nhúng vào .ai/REPORT-<việc>.html trước khi báo hoàn thành.";
 pub const SCHEDULE_HINT: &str = "\nKhi người dùng yêu cầu đặt lịch định kỳ hoặc hẹn giờ, dùng MCP tool schedule_create/schedule_list/schedule_manage (timer nội bộ của CLI mất khi lượt kết thúc); tin mở đầu [Lịch chạy: …] là lịch đang chạy, cứ làm việc, không đặt lịch lại.";
 pub const ROLE_HINT: &str = "\nĐầu câu trả lời cuối, luôn in riêng 1 dòng rồi xuống dòng trống: 🎭 Role: <role> (<project>).";
@@ -33,7 +39,11 @@ pub fn build(thread: &ThreadRow, config: &AppConfig, cli: &str) -> String {
         "\nĐang chạy trong Cascade UI (thread {}). Khi cần chia việc/review cho claude hoặc codex, gọi MCP tool delegate_to_cli để stream SubAgentCard & ThinkingBox lên UI (nếu trả DELEGATE_RUNNING job_id=..., gọi wait_delegate để chờ tiếp trong cùng lượt, không dùng schedule báo chờ). Khi cần hỏi người dùng (như /grill-me), KHÔNG dùng ask_question/AskUserQuestion nội bộ (trả rỗng ở headless); hãy gọi MCP tool cascade_ask_question (hoặc xuất [CASCADE_QUESTION]{{\"id\":\"q1\",\"questions\":[...]}}[/CASCADE_QUESTION]) rồi kết thúc lượt chờ trả lời.",
         thread.id
     );
-    let orch_hint = if thread.workspace_id.is_some() { ORCH_HINT } else { "" };
+    let orch_hint = match (thread.workspace_id.is_some(), thread.workflow.as_str()) {
+        (false, _) => "",
+        (true, "factory") => ORCH_HINT,
+        (true, _) => CHAT_HINT,
+    };
     let ui_hint = if thread.workspace_id.is_some() { UI_GATE_HINT } else { "" };
     let mut out = format!(
         "{START}\nWorkspace: {ws} | Role: {} | Mode: {}\n\

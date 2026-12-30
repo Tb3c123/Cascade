@@ -38,5 +38,12 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "crew_sessions", "plan_json", "TEXT")?;
     ensure_column(conn, "crew_sessions", "plan_locked_at", "INTEGER")?;
     ensure_column(conn, "crew_sessions", "crew_json", "TEXT")?;
-    ensure_column(conn, "crew_sessions", "deliver_approved_at", "INTEGER")
+    ensure_column(conn, "crew_sessions", "deliver_approved_at", "INTEGER")?;
+    // 0.47.1: hai phòng Trao đổi / Factory. Không đụng `threads.kind` hay `parent_thread_id`.
+    ensure_column(conn, "threads", "workflow", "TEXT NOT NULL DEFAULT 'chat'")?;
+    ensure_column(conn, "crew_sessions", "source_thread_id", "TEXT")?;
+    ensure_column(conn, "crew_sessions", "source_seq", "INTEGER")?;
+    ensure_column(conn, "crew_sessions", "plan_snapshot_path", "TEXT")?;
+    conn.execute_batch("CREATE INDEX IF NOT EXISTS crew_sessions_by_source ON crew_sessions(source_thread_id)")
+        .map_err(|e| AppError::Internal(format!("init factory index: {e}")))
 }

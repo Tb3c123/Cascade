@@ -33,6 +33,18 @@ export const fx = {
   continueText: "Tiếp tục triển khai theo kế hoạch đã duyệt.",
   actionFailed: "Không thực hiện được. Hãy thử lại.",
   loadFailed: "Không tải được trạng thái dây chuyền.", retry: "Thử lại",
+  dispatch: "Duyệt & chuyển sang Factory",
+  dispatchNote: "Kế hoạch chờ bạn duyệt. Duyệt xong sẽ mở thread Factory riêng, phòng này tiếp tục trao đổi.",
+  worktree: "Chạy trên worktree riêng",
+  treeBusy: "Dự án đang có Factory chạy trên cây mã chính.",
+  treeBusyHint: "Đã bật worktree riêng, bấm lại để chạy song song.",
+  laneChat: "Trao đổi", laneFactory: "Factory",
+  cards: "Factory đã điều từ phòng này", openFactory: "Mở thread Factory →", zeroToken: "0 token · chỉ đọc",
+  cardsFailed: "Không tải được trạng thái các phiên Factory.",
+  badge: {
+    proposed: "Chờ duyệt", active: (round: number, max: number) => `Đang chạy · V${round}/${max}`,
+    waiting_po: "Chờ PO", done: "Đã xong", cancelled: "Đã hủy",
+  },
   roundTab: (r: RoundInfo) => {
     const label = { running: r.stage === "qc" ? "Đang kiểm ●" : "Đang làm ●", defects: `${r.defects} lỗi ✕`, passed: "Đạt ✓", stopped: "Đã dừng ‖", pending: "Chờ ○" };
     return `Vòng ${r.round} · ${label[r.state]}`;
