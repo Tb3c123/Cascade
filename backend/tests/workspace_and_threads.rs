@@ -25,7 +25,7 @@ async fn workspace_discovery_roles_skills_models_orchestrator_and_threads() {
     let (_, _, oc_roles) = send(&app.router,
         Request::get("/api/workspaces/cascade/roles").header(header::COOKIE, &cookie).body(Body::empty()).unwrap(),
     ).await;
-    assert_eq!(oc_roles["items"].as_array().unwrap().len(), 11);
+    assert_eq!(oc_roles["items"].as_array().unwrap().len(), 12);
     let (_, _, mods) = send(&app.router,
         Request::get("/api/models").header(header::COOKIE, &cookie).body(Body::empty()).unwrap(),
     ).await;

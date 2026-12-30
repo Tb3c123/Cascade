@@ -113,13 +113,12 @@ export function App() {
         <BwrapBanner needed={!!data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit")} />
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
           live={{ threadId: activeId, listed: data.threads.find((t) => t.id === activeId)?.run_info, streamed: chat.runInfo, skillsByMsg: chat.skillsByMsg }}
-          context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
-            selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch, worktree: worktreeHooks({ controller, chat, thread, perform }),
+          context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces,
+            branch: thread?.worktree_branch, worktree: worktreeHooks({ controller, chat, thread, perform }),
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,
             worktreeAgent: { thread, running: !!chat.streamingMsgId, plan: mode === "plan", send: sendText },
             onInjectTask: inject, kanboardTaskId: thread?.kanboard_task_id, onOpenKanboard: (taskId: number) => runner.openTask(taskId, thread?.kanboard_project_id),
             nativeSessions: sessions, activeCli: cli, rolloverTurns: data.settings.context_guard.rollover_turns,
-            onChangeRole: (role) => thread ? perform(controller.updateThreadPatch({ agent_role: role })) : controller.setDraftRole(role),
             onAttachSession: async (sessionCli, nativeId) => {
               const id = activeId ?? await controller.ensureThreadForSend(`Gắn phiên ${sessionCli}`);
               if (controller.isActiveThread(id)) await controller.attachNativeSession(sessionCli, nativeId);

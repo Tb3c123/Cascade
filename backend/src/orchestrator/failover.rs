@@ -1,10 +1,11 @@
 //! Turn execution loop: Cross-CLI Handshake, Safe 429 Failover & Context Guard.
 use crate::auth::unix_now;
-use crate::db::{cli_session_repo, run_repo, thread_repo::ThreadRow, usage_repo};
+use crate::db::{cli_session_repo, run_repo, thread_repo::ThreadRow};
 use crate::orchestrator::handshake::{build_turn_prompt, RECENT};
 use crate::orchestrator::router::RouteCandidate;
 use crate::orchestrator::turn_end;
-use crate::session::{context_size::{self, ContextGuardConfig}, forward, gate, rotate, store};
+use crate::roles::{mention, worker, RoleItem};
+use crate::session::{context_size::ContextGuardConfig, forward, gate, rotate, store};
 use crate::runner::{process::{run_cli_process, StreamSignal}, stream::RunChannel, RunSpec};
 use crate::skills::record::{save_assigned, Owner};
 use crate::state::AppState;
@@ -12,6 +13,10 @@ use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::mpsc;
+
+mod persist;
+use persist::{halted, persist_finish};
+
 pub struct TurnJob {
     pub thread: ThreadRow,
     pub run_id: String,
@@ -22,6 +27,8 @@ pub struct TurnJob {
     pub guard_cfg: ContextGuardConfig,
     pub ch: Arc<RunChannel>,
     pub strict_read_only: bool,
+    /// Vai được gọi thẳng bằng `@vai` ở đầu tin.
+    pub direct_role: Option<RoleItem>,
 }
 
 pub fn spawn_turn(st: AppState, job: TurnJob) {
@@ -29,7 +36,8 @@ pub fn spawn_turn(st: AppState, job: TurnJob) {
 }
 
 async fn run_turn_loop(st: AppState, job: TurnJob) {
-    let TurnJob { thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg, ch, strict_read_only } = job;
+    let TurnJob { thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg, ch, strict_read_only, direct_role } = job;
+    let direct = direct_role.as_ref().filter(|_| !strict_read_only);
     let tid = thread.id.clone();
     let (mut sessions, recent) = st.db.run(move |conn| {
         Ok((cli_session_repo::list_cli_sessions(conn, &tid)?, run_repo::recent_messages(conn, &tid, Some(asst_seq - 1), RECENT)?))
@@ -46,6 +54,7 @@ async fn run_turn_loop(st: AppState, job: TurnJob) {
         let (mut prompt, handoff) = if strict_read_only { (user_prompt.clone(), None) } else {
             build_turn_prompt(&thread, &st.config, &cand.cli, &sessions, &recent, &user_prompt)
         };
+        if let Some(r) = direct { mention::inject(&mut prompt, &user_prompt, &mention::note("Gọi trực tiếp vai trò", r)); }
         if !carry_text.is_empty() {
             prompt.push_str(&format!("\n\n[Phần đã trả lời trước khi chuyển CLI — hãy tiếp tục hoàn thành phần còn lại, không lặp lại]\n{carry_text}"));
         }
@@ -62,6 +71,7 @@ async fn run_turn_loop(st: AppState, job: TurnJob) {
         };
         spec.restrict(thread.is_remote_run);
         if !strict_read_only { save_assigned(&st, Some(&ch), Owner { run_id: &run_id, message_id: &msg_id, worker_id: None }, &cand.cli, &thread).await; }
+        worker::save_skills(&st, Some(&ch), Owner { run_id: &run_id, message_id: &msg_id, worker_id: None }, &cand.cli, direct).await;
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
         let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none(), rotated };
         let fwd = forward::spawn(sig_rx, Arc::clone(&ch), st.db.clone(), turn, run_id.clone(), msg_id.clone());
@@ -114,36 +124,4 @@ async fn run_turn_loop(st: AppState, job: TurnJob) {
         }
     }
     ch.mark_finished();
-}
-/// Thoát vì lỗi: dừng worker con để không chạy ngầm, giữ thẻ worker (ghi là đã dừng) trong tin trả lời.
-fn halted(ch: &RunChannel, mut text: String) -> String {
-    ch.cancel();
-    turn_end::append_stopped_workers(ch, &mut text);
-    text
-}
-#[allow(clippy::too_many_arguments)]
-async fn persist_finish(
-    st: &AppState, tid: &str, mid: &str, cli: &str, model: &str, text: &str, status: &str, asst_seq: i64,
-    sid: Option<&str>, usage: Option<(i64, i64, i64)>, ctx_tokens: Option<i64>, gcfg: &ContextGuardConfig,
-) -> (String, i64, i64) {
-    let (mid_s, cli_s, mod_s, txt_s, st_s, tid_s, rid_s) = (mid.to_string(), cli.to_string(), model.to_string(), text.to_string(), status.to_string(), tid.to_string(), format!("{mid}-{asst_seq}"));
-    let sid_o = sid.map(str::to_string);
-    let (add_b, roll_t, gcfg) = (text.len() as i64, i64::from(gcfg.rollover_turns), gcfg.clone());
-    st.db.run(move |conn| {
-        let now = unix_now();
-        run_repo::finish_assistant_message(conn, &mid_s, &cli_s, &txt_s, &st_s, now)?;
-        let _ = crate::db::rooms::notifications::run_end(conn, &tid_s, &mid_s, &st_s);
-        if let Some((in_t, out_t, micro)) = usage {
-            usage_repo::record_usage_event(conn, &usage_repo::UsageEventInput {
-                cli: &cli_s, model: &mod_s, source: "stream", source_key: &rid_s, message_id: Some(&mid_s),
-                observed_at: now, input_tokens: in_t, output_tokens: out_t, cost_micro_usd: micro,
-            })?;
-        }
-        if let Some(native_id) = sid_o {
-            let turns = run_repo::upsert_session_progress(conn, &tid_s, &cli_s, &native_id, asst_seq, add_b, now)?;
-            store::record_context_size(conn, &tid_s, &cli_s, ctx_tokens)?;
-            return Ok((context_size::verdict(turns, &gcfg).into(), turns, roll_t));
-        }
-        Ok(("none".into(), 0, roll_t))
-    }).await.unwrap_or_else(|_| ("none".into(), 0, roll_t))
 }

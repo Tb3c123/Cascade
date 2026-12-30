@@ -1,6 +1,5 @@
 import { apiFetch, jsonBody } from "./client";
 import type {
-  AgentRoleInfo,
   CliName,
   CliQuotaView,
   ModelCatalog,
@@ -45,11 +44,6 @@ export function updateWorkspaceFolder(id: string, input: { name?: string; path: 
 export function deleteWorkspace(id: string, deleteFiles = false) {
   const qs = deleteFiles ? "?delete_files=true" : "";
   return apiFetch<{ deleted: boolean; cleanup?: { failed: string[] } }>(`/api/workspaces/${encodeURIComponent(id)}${qs}`, { method: "DELETE" });
-}
-
-export async function listRoles(workspaceId: string): Promise<AgentRoleInfo[]> {
-  const path = `/api/workspaces/${encodeURIComponent(workspaceId)}/roles`;
-  return (await apiFetch<Items<AgentRoleInfo>>(path)).items;
 }
 
 export async function getSlashItems(workspaceId?: string | null, cli?: string): Promise<SlashItem[]> {

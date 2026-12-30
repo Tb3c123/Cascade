@@ -17,7 +17,6 @@ export interface WorkspaceInfo {
   has_agents_md: boolean; kanboard_project_id: number | null;
 }
 // biome-ignore format: compact
-export interface AgentRoleInfo { id: string; display_name: string; group: string; responsibility: string; memory_file: string | null }
 // biome-ignore format: compact
 export interface ModelItem { id: string; label: string; pool: string; heavy: boolean; efforts: EffortLevel[] }
 // biome-ignore format: compact

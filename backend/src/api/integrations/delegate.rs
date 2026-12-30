@@ -130,7 +130,7 @@ fn write_paths(req: &DelegateReq, target: Option<&ThreadRow>) -> Vec<std::path::
 }
 
 /// Workspace id from the request, or the lowercase last segment of `cwd`.
-fn derive_ws_id(req: &DelegateReq) -> String {
+pub(super) fn derive_ws_id(req: &DelegateReq) -> String {
     if !req.workspace_id.is_empty() {
         return req.workspace_id.clone();
     }

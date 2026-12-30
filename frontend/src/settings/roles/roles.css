@@ -1,0 +1,43 @@
+/* Cascade — Cài đặt "Đội hình & Vai trò" (0.46.1): khung, thanh phạm vi, danh sách vai. */
+.roles-tab { max-width: 1160px; margin: 0 auto; display: grid; gap: 14px; color: var(--text); }
+.roles-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.roles-head h2 { margin: 0; font-size: var(--fs-lg); }
+.roles-head p { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
+.roles-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.roles-bar select { height: 34px; max-width: 220px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); }
+.roles-scope { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.roles-scope button { flex: 1; min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+.roles-scope button[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); font-weight: 500; }
+.roles-outline { border: 1px solid var(--border); }
+.roles-msg { margin: 0; font-size: var(--fs-sm); }
+.roles-msg.err { color: var(--danger); }
+.roles-msg.ok { color: var(--ok); }
+.roles-layout { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.roles-panel { min-width: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.roles-list { overflow: hidden; }
+.roles-list-head { padding: 10px 12px; font-size: var(--fs-sm); font-weight: 600; }
+.roles-list h3 { margin: 0; padding: 6px 12px; border-top: 1px solid var(--border); background: var(--bg); color: var(--text-2); font-size: var(--fs-xs); }
+.roles-none { margin: 0; padding: 8px 12px; color: var(--text-3); font-size: var(--fs-xs); }
+.role-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px; border: 0; border-top: 1px solid var(--border); border-left: 3px solid transparent; background: none; text-align: left; }
+.role-row:hover { background: var(--hover); }
+.role-row[aria-current="true"] { background: var(--card); border-left-color: var(--primary); }
+.role-row.off .role-row-main { opacity: 0.55; }
+.role-row-main { display: grid; min-width: 0; }
+.role-row-main strong { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.role-row-main code { color: var(--text-2); font: var(--fs-xs) var(--font-mono); overflow-wrap: anywhere; }
+.role-row-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+.role-pill, .role-cli, .role-override { padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text-2); font: 11px/1.6 var(--font-mono); white-space: nowrap; }
+.role-cli.c-agy { color: var(--agy); border-color: var(--agy-line); }
+.role-cli.c-claude { color: var(--claude); border-color: var(--claude-line); }
+.role-cli.c-codex { color: var(--codex); border-color: var(--codex-line); }
+.role-override { border-color: transparent; color: var(--ok); }
+.role-override::before { content: "● "; }
+.role-pill.perm-verify { color: var(--primary); border-color: var(--primary); }
+.role-pill.perm-write { color: var(--ok); border-color: var(--ok); }
+@media (max-width: 900px) {
+  .roles-layout { grid-template-columns: minmax(0, 1fr); }
+  .roles-list { max-height: 45dvh; overflow-y: auto; }
+  .roles-bar, .roles-bar select { width: 100%; max-width: none; }
+  .roles-bar .roles-scope { width: 100%; }
+  .roles-bar .btn { flex: 1; height: 40px; }
+}

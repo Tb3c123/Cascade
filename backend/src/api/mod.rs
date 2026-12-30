@@ -95,6 +95,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/cli/keys/claude", post(integrations::cli_auth_routes::post_claude_key).delete(integrations::cli_auth_routes::delete_claude_key))
         .route("/api/cli/keys/codex", post(integrations::cli_auth_routes::post_codex_key))
         .merge(crate::mcp::routes::routes())
+        .merge(crate::roles::routes::routes())
         .route("/api/terminal", get(crate::terminal::routes::get_terminal))
         .route("/api/terminal/settings", post(crate::terminal::routes::post_settings))
         .route("/api/terminal/ticket", post(crate::terminal::routes::post_ticket))

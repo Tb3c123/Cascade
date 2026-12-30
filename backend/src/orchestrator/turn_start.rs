@@ -6,6 +6,7 @@ use crate::orchestrator::failover::{spawn_turn, TurnJob};
 use crate::orchestrator::remote_gate;
 use crate::orchestrator::router::{plan_route, RouteRequest};
 use crate::orchestrator::settings::load_settings;
+use crate::roles::{mention, resolve, worker};
 use crate::runner::stream::RunChannel;
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
@@ -52,7 +53,7 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
         return Err(AppError::BadRequest("Nội dung tin nhắn không được trống.".into()));
     }
     let tid = id.clone();
-    let (mut thread, settings) = st.db.run(move |conn| {
+    let (mut thread, mut settings) = st.db.run(move |conn| {
         let t = thread_repo::get_thread(conn, &tid)?
             .ok_or_else(|| AppError::NotFound("Không tìm thấy Thread.".into()))?;
         let s = load_settings(conn)?;
@@ -63,10 +64,22 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
     if thread.execution_mode == "request" {
         return Err(AppError::NotImplemented("Chế độ request 2 chiều chưa mở ở MVP.".into()));
     }
+    // `@vai` đầu tin: vai đó quyết định quyền, CLI và tier cho riêng lượt này (không ghi DB).
+    let direct = (!req.strict_read_only && !thread.is_remote_run).then(|| {
+        let roles = resolve::list(&st.config, thread.workspace_id.as_deref().unwrap_or(""), &settings.role_routes);
+        mention::parse_leading_mention(&content, &roles).cloned()
+    }).flatten();
+    thread.execution_mode = worker::effective_mode(direct.as_ref(), std::mem::take(&mut thread.execution_mode));
+    let role_key = direct.as_ref().map_or_else(|| thread.agent_role.clone(), |r| r.id.clone());
+    let role_cli = direct.as_ref().filter(|r| r.def.cli != "auto" && req.cli.as_deref().is_none_or(|c| c == "auto"));
+    if let Some(r) = role_cli { settings = resolve::prefer(&settings, &r.id, None, &r.def.cli, &r.def.tier); }
     let quotas = st.quota.get_all(&st.db, &st.config, false).await.unwrap_or_default();
     let strict = req.strict_read_only;
-    let req_cli = if strict { "claude" } else { req.cli.as_deref().unwrap_or(&thread.preferred_cli) };
-    let req_tier = req.tier.as_deref().unwrap_or(&thread.preferred_tier);
+    let req_cli = if strict { "claude" } else if role_cli.is_some() { "auto" } else { req.cli.as_deref().unwrap_or(&thread.preferred_cli) };
+    let req_tier = match &direct {
+        Some(r) => req.tier.as_deref().and_then(filled).unwrap_or(&r.def.tier),
+        None => req.tier.as_deref().unwrap_or(&thread.preferred_tier),
+    };
     if !matches!(req_cli, "auto" | "agy" | "claude" | "codex") {
         return Err(AppError::BadRequest(format!("CLI không hợp lệ: {req_cli}")));
     }
@@ -74,7 +87,7 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
     let req_effort = req.effort.as_deref().and_then(filled).or(filled(&thread.preferred_effort).filter(|_| pinned));
     let routed = plan_route(&settings, &quotas, &RouteRequest {
         cli: req_cli, model: req_model, effort: req_effort,
-        tier: req_tier, agent_role: &thread.agent_role,
+        tier: req_tier, agent_role: &role_key,
         auto_failover: !strict && req.auto_failover.unwrap_or(true), now: unix_now(), task_group: None,
     });
     let mut routed = remote_gate::drop_agy(thread.is_remote_run, req_cli, routed)?;
@@ -102,7 +115,7 @@ pub async fn start_turn(st: AppState, id: String, req: TurnReq) -> Result<Starte
         cli: first.cli, model: first.model, effort: first.effort, ch: Arc::clone(&ch),
     };
     spawn_turn(st, TurnJob {
-        thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg: settings.context_guard, ch, strict_read_only: strict,
+        thread, run_id, msg_id, asst_seq, user_prompt, candidates, guard_cfg: settings.context_guard, ch, strict_read_only: strict, direct_role: direct,
     });
     Ok(started)
 }

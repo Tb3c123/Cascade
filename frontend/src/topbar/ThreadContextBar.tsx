@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import type { AgentRoleInfo, CliName, CliSessionRow, WorkspaceInfo } from "../api";
+import type { CliName, CliSessionRow, WorkspaceInfo } from "../api";
 import { cliLabel, formatTokens } from "../shared/format";
 import { IconLink } from "../shared/icons";
 import { vi } from "../shared/vi";
@@ -13,8 +13,6 @@ export interface ThreadContextBarProps {
   threadId: string | null;
   workspaceId?: string | null;
   workspaces?: WorkspaceInfo[];
-  roles: AgentRoleInfo[];
-  selectedRole: string;
   branch?: string | null;
   worktreeAgent?: WorktreeAgent;
   worktree?: WorktreeHooks;
@@ -25,7 +23,6 @@ export interface ThreadContextBarProps {
   onInjectTask?: (text: string) => void;
   kanboardTaskId?: number | null;
   onOpenKanboard?: (taskId: number) => void;
-  onChangeRole: (roleId: string) => void;
   onAttachSession?: (cli: CliName, nativeId: string) => Promise<void>;
 }
 
@@ -50,11 +47,6 @@ export function ThreadContextBar(p: ThreadContextBarProps) {
   return (
     <div className="context-bar-wrap" ref={wrapRef}>
       <div className="context-strip">
-        <label className="ctl">{vi.context.role}
-          <select value={p.selectedRole} onChange={(e) => p.onChangeRole(e.target.value)}>
-            {p.roles.map((r) => <option key={r.id} value={r.id} title={r.responsibility}>{r.display_name}</option>)}
-          </select>
-        </label>
         {p.nativeSessions.map((s) => {
           const on = s.cli === p.activeCli;
           const tone = s.guard === "rollover_due" ? " danger" : s.guard === "warn" || s.over_tokens ? " warn" : "";

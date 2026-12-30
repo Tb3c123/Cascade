@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { type FileSearchItem, searchWorkspaceFiles } from "../api";
+import { type MentionOption, mergeOptions, roleHandle } from "./roleMention";
+import { useRoleOptions } from "./useRoleOptions";
 
 const trigger = /(?:^|\s)@([^\s@]*)$/;
 
@@ -16,6 +18,8 @@ export function useMentionMenu(workspaceId: string | null | undefined, text: str
   const [loaded, setLoaded] = useState<{ key: string; items: FileSearchItem[] }>();
   const [active, setActive] = useState<{ context: string; index: number }>();
   const searching = query !== undefined && dismissed !== context;
+
+  const roles = useRoleOptions(workspaceId, searching);
 
   useEffect(() => {
     if (dismissed !== undefined && dismissed !== context) setDismissed(undefined);
@@ -40,7 +44,8 @@ export function useMentionMenu(workspaceId: string | null | undefined, text: str
     };
   }, [key, query, searching, workspaceId]);
 
-  const options = searching && loaded?.key === key ? loaded.items : [];
+  const files = loaded?.key === key ? loaded.items : [];
+  const options = searching ? mergeOptions(roles, files, query) : [];
   const activeIndex = active?.context === context && active.index < options.length ? active.index : 0;
 
   return {
@@ -54,17 +59,18 @@ export function useMentionMenu(workspaceId: string | null | undefined, text: str
         return { context, index: (index + delta + options.length) % options.length };
       });
     },
-    select(item: FileSearchItem, value: string, position: number) {
+    select(option: MentionOption, value: string, position: number) {
       const token = matchMention(value, position);
       if (!token) return { nextText: value, nextCursor: position };
       const start = position - token[1].length - 1;
       const suffix = value.slice(position);
-      const completion = `@${item.path}`;
+      const target = option.kind === "role" ? roleHandle(option.role) : option.item.path;
+      const completion = `@${target}`;
       const sep = suffix.startsWith(" ") ? "" : " ";
       const nextText = value.slice(0, start) + completion + sep + suffix;
       const nextCursor = start + completion.length + 1;
       setActive(undefined);
-      setDismissed(JSON.stringify([`${workspaceId ?? ""}:${item.path}`, nextText, nextCursor]));
+      setDismissed(JSON.stringify([`${workspaceId ?? ""}:${target}`, nextText, nextCursor]));
       return { nextText, nextCursor };
     },
     close() {

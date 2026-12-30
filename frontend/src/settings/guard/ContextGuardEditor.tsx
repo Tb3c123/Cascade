@@ -3,10 +3,9 @@ import { cliLabel } from "../../shared/format";
 import { vi } from "../../shared/vi";
 import { EFFORTS, type EditorProps } from "../editorShared";
 import { GuardLimits, Num } from "./GuardLimits";
-import { RoleRouteEditor } from "./RoleRouteEditor";
 import { TaskRouteEditor } from "./TaskRouteEditor";
 
-export function ContextGuardEditor({ draft, onChange }: EditorProps) {
+export function ContextGuardEditor({ draft, onChange, onOpenRoles }: EditorProps & { onOpenRoles: () => void }) {
   const set = (patch: Partial<OrchestratorSettings>) => onChange({ ...draft, ...patch });
   const move = (i: number, d: -1 | 1) => {
     const order = [...draft.rotation_order];
@@ -79,12 +78,8 @@ export function ContextGuardEditor({ draft, onChange }: EditorProps) {
       <GuardLimits draft={draft} onChange={onChange} />
       <TaskRouteEditor draft={draft} onChange={onChange} />
       <section className="settings-card" style={{ gridColumn: "1 / -1" }}>
-        <details className="guard-adv" style={{ marginTop: 0 }}>
-          <summary>Nâng cao: Định tuyến theo vai trò (chỉ chạy khi CLI = Auto)</summary>
-          <div style={{ marginTop: 8 }}>
-            <RoleRouteEditor draft={draft} onChange={onChange} />
-          </div>
-        </details>
+        <p className="guard-hint">CLI, tầng model và quyền của từng vai được chỉnh trong tab Đội hình &amp; Vai trò.</p>
+        <button type="button" className="btn ghost" onClick={onOpenRoles}>Mở Đội hình &amp; Vai trò →</button>
       </section>
     </div>
   );

@@ -12,6 +12,7 @@ pub mod mcp;
 pub mod orchestrator;
 pub mod plugins;
 pub mod quota;
+pub mod roles;
 pub mod rooms;
 pub mod runner;
 pub mod scheduler;

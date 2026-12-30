@@ -5,6 +5,7 @@ use crate::db::thread_repo::ThreadRow;
 use crate::db::{cli_session_repo, run_repo};
 use crate::error::AppError;
 use crate::orchestrator::{handshake, settings::load_settings};
+use crate::roles::{mention, verify_guard, worker, RoleItem};
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::{stream::RunChannel, RunSpec};
 use crate::session::{forward, gate, rotate, store};
@@ -28,9 +29,12 @@ pub async fn run_in_target_thread(
     target: ThreadRow,
     job: &Job,
     caller_ch: &Option<Arc<RunChannel>>,
+    role: Option<&RoleItem>,
 ) -> Result<Value, AppError> {
     let worker_id = job.worker_id.as_str();
-    let eff_cli = pick_cli(&req.cli, &target.preferred_cli, target.is_remote_run);
+    // CLI cấu hình cho vai đứng trước CLI của Thread đích (lượt remote không chạy agy).
+    let pinned = role.and_then(RoleItem::pinned_cli).filter(|c| req.cli == "auto" && !(target.is_remote_run && *c == "agy"));
+    let eff_cli = pick_cli(pinned.unwrap_or(&req.cli), &target.preferred_cli, target.is_remote_run);
     if job.channel.is_cancelled() || caller_ch.as_ref().is_some_and(|c| c.is_cancelled()) {
         let base = json!({"worker_id": worker_id, "cli": eff_cli, "role": req.role, "prompt": req.prompt, "model": req.model, "target_thread_id": target.id});
         finish_worker(st, req, caller_ch, &base, "cancelled", "", "").await;
@@ -39,7 +43,7 @@ pub async fn run_in_target_thread(
     let target_run_id = format!("run_{}", random_hex::<8>()?);
     let now = unix_now();
     let user_text = format!("[Dispatch → {}]\n{}", req.role, req.prompt);
-    let model = req.model.clone().filter(|m| !m.trim().is_empty()).unwrap_or_else(|| target.preferred_model.clone());
+    let model = req.model.clone().filter(|m| !m.trim().is_empty()).unwrap_or_else(|| if pinned.is_some_and(|c| c != target.preferred_cli) { String::new() } else { target.preferred_model.clone() });
     let effort = if target.preferred_effort.trim().is_empty() { "medium".to_string() } else { target.preferred_effort.clone() };
     let base = json!({"worker_id": worker_id, "cli": eff_cli, "role": req.role, "prompt": req.prompt, "model": model, "target_thread_id": target.id});
     let (tid, rid, ut, cli, ticket) = (target.id.clone(), target_run_id.clone(), user_text.clone(), eff_cli.clone(), st.rollovers.acquire(&target.id));
@@ -70,6 +74,8 @@ pub async fn run_in_target_thread(
     prompt.push_str(&delegate_scope::prompt_note(req.scope.as_deref(), req.async_mode));
     // `scope: []` là chỉ đọc, kể cả khi Thread đích đang ở chế độ ghi.
     let mode = if req.scope.as_ref().is_some_and(Vec::is_empty) { "plan".into() } else { target.execution_mode.clone() };
+    let mode = worker::effective_mode(role, mode);
+    if let Some(note) = worker::worker_note(role) { mention::inject(&mut prompt, &user_text, &note); }
     let mut spec = RunSpec {
         thread_id: target.id.clone(), workspace_id: target.workspace_id.clone(),
         cli: eff_cli.clone(), model: model.clone(), effort, execution_mode: mode,
@@ -83,19 +89,24 @@ pub async fn run_in_target_thread(
     // Skill gắn ở Thread đích hiện ở cả hai nơi: tin của Thread đó và thẻ worker trên tin của Lead.
     save_assigned(st, Some(&target_ch), Owner { run_id: &target_run_id, message_id: &asst_id, worker_id: None }, &eff_cli, &target).await;
     save_assigned(st, caller_ch.as_deref(), Owner { run_id: &req.run_id, message_id: &req.message_id, worker_id: Some(worker_id) }, &eff_cli, &target).await;
+    worker::save_skills(st, Some(&target_ch), Owner { run_id: &target_run_id, message_id: &asst_id, worker_id: None }, &eff_cli, role).await;
+    worker::save_skills(st, caller_ch.as_deref(), Owner { run_id: &req.run_id, message_id: &req.message_id, worker_id: Some(worker_id) }, &eff_cli, role).await;
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
     let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none(), rotated });
     let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id, crew_bridge::LiveSeat::new(st, seat.clone()));
+    let guard = verify_guard::begin(&spec.execution_mode, &spec.cwd).await;
     let res = run_cli_process(&st.config, &spec, target_ch.cancel_rx(), sig_tx).await;
     let (think_acc, text_acc) = fwd.await.unwrap_or_default();
     let (ctx_tokens, usage) = res.as_ref().map(|o| (o.context_tokens, o.usage)).unwrap_or_default();
     delegate_usage::record(st, req, worker_id, (&eff_cli, &model), Some(&asst_id), usage).await;
     let cancelled = matches!(&res, Ok(out) if out.cancelled);
-    let (ok, final_text, sid) = match res {
+    let (ok, mut final_text, sid) = match res {
         Ok(out) if out.cancelled || (out.fatal.is_none() && out.rate_limited.is_none()) => (!cancelled, if out.full_text.is_empty() { text_acc } else { out.full_text }, out.session_id),
         Ok(out) => (false, out.fatal.or_else(|| out.rate_limited.map(|(_, r)| r)).unwrap_or_else(|| "Worker error".into()), out.session_id),
         Err(e) => (false, e.to_string(), None),
     };
+    let dirty = match guard { Some(g) => g.finish().await, None => Vec::new() };
+    verify_guard::warn(&mut final_text, &dirty);
     let (status, phase) = if cancelled { ("cancelled", "cancelled") } else if ok { ("complete", "done") } else { ("failed", "error") };
     let (mid, cli, txt, tid, add_b) = (asst_id.clone(), eff_cli.clone(), final_text.clone(), target.id.clone(), final_text.len() as i64);
     let _ = st.db.run(move |conn| {
@@ -116,7 +127,9 @@ pub async fn run_in_target_thread(
     target_ch.mark_finished();
     if let Some((sid, name)) = &seat { crew_bridge::on_delegate_finish(st, sid, name, phase, &final_text).await; }
     finish_worker(st, req, caller_ch, &base, phase, &think_acc, &final_text).await;
-    Ok(json!({ "ok": ok, "cancelled": cancelled, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text }))
+    let mut out = json!({ "ok": ok, "cancelled": cancelled, "worker_id": worker_id, "target_thread_id": target.id, "text": final_text });
+    verify_guard::mark(&mut out, dirty);
+    Ok(out)
 }
 fn merge(base: &Value, extra: Value) -> Value {
     let mut v = base.clone();

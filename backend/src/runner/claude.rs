@@ -35,6 +35,11 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
             "--permission-mode".into(), "acceptEdits".into(),
             "--permission-prompts".into(), "none".into(),
         ]),
+        // Chạy được lệnh kiểm thử nhưng không có công cụ sửa tệp.
+        "verify" => args.extend([
+            "--permission-mode".into(), "auto".into(),
+            "--disallowedTools".into(), "Edit,Write,NotebookEdit".into(),
+        ]),
         "turbo" => args.extend([
             "--permission-mode".into(), "bypassPermissions".into(),
             "--dangerously-skip-permissions".into(),

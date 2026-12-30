@@ -1,4 +1,4 @@
-//! Thư viện kit: luật, skill (có hay thiếu SKILL.md), 11 vai trò; không lộ HOST.md.
+//! Thư viện kit: luật, skill (có hay thiếu SKILL.md), 12 vai trò; không lộ HOST.md.
 
 use cascade_server::config::AppConfig;
 use cascade_server::kit::library::{self, Doc};
@@ -41,7 +41,7 @@ fn library_lists_rules_skills_and_roles() {
     let skills: Vec<(&str, bool)> = lib.skills.iter().map(|s| (s.slug.as_str(), s.exists)).collect();
     assert_eq!(skills, vec![("co-that", true), ("thieu", false)]);
     assert_eq!(lib.skills[0].category, "1. Nhóm");
-    assert_eq!(lib.agents.len(), 11);
+    assert_eq!(lib.agents.len(), 12);
     assert_eq!(lib.agents[0].id, "dev-pm-lead");
     assert_eq!(lib.agents_doc.as_deref(), Some("templates/DEV_TEAM_RULES.md"));
 
@@ -55,5 +55,5 @@ fn library_of_missing_kit_is_empty_not_error() {
     let root = PathBuf::from(format!("/tmp/cascade_kit_lib_none_{}", std::process::id()));
     let lib = library::library(&config(&root)).unwrap();
     assert!(lib.rules.is_empty() && lib.skills.is_empty() && lib.agents_doc.is_none());
-    assert_eq!(lib.agents.len(), 11);
+    assert_eq!(lib.agents.len(), 12);
 }

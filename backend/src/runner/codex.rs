@@ -16,7 +16,7 @@ pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Result<Vec<String>, App
     let mut args = vec!["exec".into()];
     // Cờ sandbox thuộc `exec`: đặt sau `resume` thì codex từ chối.
     match spec.execution_mode.as_str() {
-        "plan" => args.extend(["--sandbox".into(), "read-only".into()]),
+        "plan" | "verify" => args.extend(["--sandbox".into(), "read-only".into()]),
         "turbo" => args.push("--dangerously-bypass-approvals-and-sandbox".into()),
         // Auto ngang quyền agy/claude: sandbox của codex chặn mạng, Docker và ghi tệp (PO chọn 16/12).
         "auto" => args.extend(["--sandbox".into(), "danger-full-access".into(), "-c".into(), "approval_policy=\"never\"".into()]),

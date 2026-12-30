@@ -1,4 +1,4 @@
-//! 1:1 Role mapping for HomeNas (departments) vs Standalone Projects (11 Micro-Agents).
+//! 1:1 Role mapping for HomeNas (departments) vs Standalone Projects (12 Micro-Agents).
 
 use crate::config::AppConfig;
 use crate::error::AppError;
@@ -30,6 +30,7 @@ pub const MICRO_AGENTS: &[(&str, &str, &str, &str)] = &[
     ("dev-security-reviewer", "Security Reviewer", "QA, Security & Delivery", "OWASP/STRIDE/Secrets"),
     ("dev-devops", "DevOps", "QA, Security & Delivery", "Docker/CI-CD/Rollback"),
     ("dev-docs-curator", "Docs Curator", "QA, Security & Delivery", "Docs/Mermaid/Changelog"),
+    ("dev-reporter", "Reporter", "QA, Security & Delivery", "Báo cáo HTML & check.py"),
 ];
 
 pub fn list_roles_for_workspace(

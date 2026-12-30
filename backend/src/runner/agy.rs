@@ -8,7 +8,7 @@ use serde_json::Value;
 pub fn build_args(config: &AppConfig, spec: &RunSpec) -> Vec<String> {
     let mut args = vec!["-p".into(), spec.prompt.clone(), "--output-format".into(), "stream-json".into()];
     match spec.execution_mode.as_str() {
-        "plan" => args.extend(["--mode".into(), "plan".into()]),
+        "plan" | "verify" => args.extend(["--mode".into(), "plan".into()]),
         "edit" => args.extend(["--mode".into(), "accept-edits".into()]),
         "turbo" => args.push("--dangerously-skip-permissions".into()),
         _ => args.extend(["--mode".into(), "auto".into()]),

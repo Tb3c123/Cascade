@@ -132,7 +132,7 @@ pub async fn delete_workspace(
         Ok((tids.len(), all_sess))
     }).await?;
     crate::worktree::api::remove_all(&st, worktrees).await;
-    crate::mcp::project::forget_workspace(&st.config, &proj.id);
+    for forget in [crate::mcp::project::forget_workspace, crate::roles::forget_workspace] { forget(&st.config, &proj.id); }
     let report = native_cleanup::cleanup_thread_sessions(
         &st.db, &st.config, &sessions, q.include_imported.unwrap_or(false),
     ).await;

@@ -54,7 +54,7 @@ export const vi = {
     } },
   topbar: { untitled: "Hội thoại mới", themeToggle: "Chuyển giao diện Sáng/Tối", quota: "Hạn mức", workspace: "Workspace", branch: "Nhánh Git" },
   context: {
-    role: "Vai trò", skills: "Kỹ năng", noSkills: "Chưa chọn kỹ năng", attachSession: "Gắn phiên CLI",
+    skills: "Kỹ năng", noSkills: "Chưa chọn kỹ năng", attachSession: "Gắn phiên CLI",
     turns: (n: number) => `${n} lượt`, activeBadge: "đang dùng",
     ctxTokens: (n: string) => `${n} token`, ctxTokensTip: "Số token CLI này đọc lại ở lần gọi gần nhất, tính riêng từng CLI.",
     ctxTurns: (n: number, max: number) => `${n}/${max} lượt`,

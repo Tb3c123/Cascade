@@ -1,5 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { FileSearchItem } from "../api";
 import type { AttachmentRow, ExecutionMode, MessageRow, SendMessageReq, SlashItem, WorkspaceInfo } from "../api/types";
 import { ContextButton, type ContextButtonProps } from "../context/ContextButton";
 import { IconFolder, IconPaperclip } from "../shared/icons";
@@ -10,6 +9,7 @@ import { type PendingUpload, runUploadQueue } from "./uploadQueue";
 import { CliModelPicker, type CliModelPickerProps, baseModel } from "./CliModelPicker";
 import { MentionMenu } from "./MentionMenu";
 import { ModeSegmented } from "./ModeSegmented";
+import type { MentionOption } from "./roleMention";
 import { SendStopButton } from "./SendStopButton";
 import { SlashMenu } from "./slash/SlashMenu";
 import { SlashMirror } from "./slash/SlashText";
@@ -49,9 +49,9 @@ export function Composer(p: ComposerProps) {
     const { nextText, nextCursor } = slash.select(option, text, area.current.selectionStart);
     pendingCursor.current = nextCursor; setText(nextText); setCursor(nextCursor);
   };
-  const selectMention = (item: FileSearchItem) => {
+  const selectMention = (option: MentionOption) => {
     if (!area.current) return;
-    const { nextText, nextCursor } = mention.select(item, text, area.current.selectionStart);
+    const { nextText, nextCursor } = mention.select(option, text, area.current.selectionStart);
     pendingCursor.current = nextCursor; setText(nextText); setCursor(nextCursor);
   };
   const attachmentThread = useRef<string | null>(null); const scope = useRef(p.threadId); scope.current = p.threadId; const locked = useRef(false);

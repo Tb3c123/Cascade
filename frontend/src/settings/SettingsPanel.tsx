@@ -8,6 +8,8 @@ import { vi } from "../shared/vi";
 import { type ConnDraft, ConnectionsEditor, emptyConnDraft, loadConnections, saveConnections } from "./ConnectionsEditor";
 import { SettingsOverview } from "./SettingsOverview";
 import { TierMapEditor } from "./TierMapEditor";
+import { RolesTab } from "./roles/RolesTab";
+import { rolesText } from "./roles/text";
 import { ContextGuardEditor } from "./guard/ContextGuardEditor";
 import { SkillsTab } from "../skills/SkillsTab";
 
@@ -17,7 +19,7 @@ export interface SettingsPanelProps {
   onSaved: (next: OrchestratorSettings) => void;
   onModelsRefreshed: (next: ModelCatalog) => void;
 }
-type Tab = "overview" | "guard" | "tiers" | "connections" | "mcp" | "skills";
+type Tab = "overview" | "guard" | "tiers" | "connections" | "roles" | "mcp" | "skills";
 type Status = "idle" | "saved" | "invalid" | "failed";
 
 function isValid(s: OrchestratorSettings): boolean {
@@ -80,6 +82,7 @@ export function SettingsPanel(p: SettingsPanelProps) {
     ["guard", vi.settings.tabGuard],
     ["tiers", vi.settings.tabTiers],
     ["connections", vi.settings.tabConnections, conn.stitchMasked && conn.kbConfigured ? "ok" : "warn"],
+    ["roles", rolesText.tab],
     ["mcp", "MCP"],
     ["skills", "Skills & Plugin"],
   ];
@@ -99,13 +102,14 @@ export function SettingsPanel(p: SettingsPanelProps) {
       <div className="set-main">
         <div className="set-body" role="tabpanel">
           {tab === "overview" && <SettingsOverview draft={draft} models={p.models} conn={conn} usage={usage} onJump={setTab} />}
-          {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} />}
+          {tab === "guard" && <ContextGuardEditor draft={draft} onChange={change} onOpenRoles={() => setTab("roles")} />}
           {tab === "tiers" && <TierMapEditor draft={draft} onChange={change} models={p.models} usage={usage} onApplySave={applyAndSave} />}
+          {tab === "roles" && <RolesTab />}
           {tab === "mcp" && <McpTab onJump={setTab} />}
           {tab === "skills" && <SkillsTab />}
           {tab === "connections" && <ConnectionsEditor draft={conn} onChange={(next) => { setConn(next); setStatus("idle"); }} />}
         </div>
-        {tab !== "mcp" && tab !== "skills" && <div className="set-foot">
+        {tab !== "mcp" && tab !== "skills" && tab !== "roles" && <div className="set-foot">
           <span className={`set-foot-msg ${msgCls}`} role="status">{msg}</span>
           {dirty && <button type="button" className="btn ghost" disabled={!!busy} onClick={reset}>Hoàn tác</button>}
           <button type="button" className="btn ghost" aria-busy={busy === "refresh"} disabled={!!busy} onClick={refresh} style={{ flex: "none", border: "1px solid var(--border)" }}>

@@ -5,6 +5,7 @@ use crate::error::AppError;
 use crate::orchestrator::router::{plan_route, RouteCandidate, RouteRequest};
 use crate::orchestrator::settings::{load_settings, OrchestratorSettings};
 use crate::quota::CliQuotaView;
+use crate::roles::{resolve::prefer, RoleItem};
 use crate::state::AppState;
 
 const UNSUPPORTED: &str = "Sub-worker chỉ hỗ trợ claude hoặc codex.";
@@ -21,11 +22,18 @@ fn is_worker(c: &RouteCandidate) -> bool {
 }
 
 /// Ghi CLI và model đã chọn vào `req`, trả về effort.
-pub(super) async fn resolve(st: &AppState, req: &mut DelegateReq) -> Result<String, AppError> {
+pub(super) async fn resolve(st: &AppState, req: &mut DelegateReq, role: Option<&RoleItem>) -> Result<String, AppError> {
     if !matches!(req.cli.as_str(), "auto" | "claude" | "codex") {
         return Err(AppError::BadRequest(UNSUPPORTED.into()));
     }
-    let settings = st.db.run(load_settings).await?;
+    let mut settings = st.db.run(load_settings).await?;
+    if let Some(role) = role {
+        if req.tier.as_deref().is_none_or(str::is_empty) { req.tier = Some(role.def.tier.clone()); }
+        // CLI người dùng cấu hình cho vai đứng trước `task_routes`.
+        if let Some(cli) = role.pinned_cli().filter(|_| req.cli == "auto") {
+            settings = prefer(&settings, &req.role, req.task_group.as_deref(), cli, &role.def.tier);
+        }
+    }
     let quotas = st.quota.get_all(&st.db, &st.config, false).await.unwrap_or_default();
     let model = req.model.as_deref().filter(|m| !m.trim().is_empty());
     let mut candidates = plan(&settings, &quotas, req, &req.cli, model);

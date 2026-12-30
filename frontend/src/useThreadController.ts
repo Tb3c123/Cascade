@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, attachSession, createThread, deleteThread, deleteWorkspace, getThread, listRoles, patchThread } from "./api";
+import { ApiError, attachSession, createThread, deleteThread, deleteWorkspace, getThread, patchThread } from "./api";
 import type { CreateThreadReq, PatchThreadReq } from "./api/threads";
 // biome-ignore format: compact
-import type { AgentRoleInfo, CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
+import type { CliName, CliPref, EffortLevel, ExecutionMode, ThreadDetail, ThreadRow, TierName } from "./api/types";
 import { getStored } from "./shared/hooks/alertStorage";
 import { vi } from "./shared/vi";
 
@@ -16,23 +16,12 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   const [draftTier, setDraftTier] = useState<TierName>("balanced");
   const [draftModel, setDraftModel] = useState("gemini-4-hydrogen");
   const [draftEffort, setDraftEffort] = useState<EffortLevel>("medium");
-  const [draftRole, setDraftRole] = useState("dev-pm-lead");
   const [draftWorktree, setDraftWorktree] = useState(false);
-  const [roles, setRoles] = useState<AgentRoleInfo[]>([]);
   const [error, setError] = useState("");
   const selection = useRef(0);
   const current = useRef<string | null>(null);
   const creating = useRef<Promise<string> | null>(null);
   const queue = useRef(Promise.resolve());
-  const wsId = activeDetail ? activeDetail.thread.workspace_id : draftWorkspaceId;
-  useEffect(() => {
-    if (!authenticated) return;
-    let alive = true;
-    setRoles([]);
-    void listRoles(wsId ?? "sandbox").then((items) => { if (alive) setRoles(items); })
-      .catch(() => { if (alive) setError(vi.errors.network); });
-    return () => { alive = false; };
-  }, [wsId, authenticated]);
   const selectThread = useCallback(async (id: string | null) => {
     const version = ++selection.current;
     current.current = id;
@@ -79,7 +68,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
     const version = ++selection.current;
     const row = await createThread({ title, workspace_id: workspaceId, execution_mode: draftMode,
       preferred_cli: draftCli, preferred_tier: draftTier, preferred_model: draftModel, preferred_effort: draftEffort,
-      agent_role: draftRole, skills: [], worktree: draftWorktree && !!workspaceId, ...extra });
+      agent_role: "dev-pm-lead", skills: [], worktree: draftWorktree && !!workspaceId, ...extra });
     setDraftWorktree(false);
     upsert(row);
     if (selection.current === version) {
@@ -143,7 +132,7 @@ export function useThreadController(upsert: (row: ThreadRow) => void, remove: (i
   };
   return { activeThreadId, activeDetail, draftWorkspaceId, setDraftWorkspaceId, draftMode, setDraftMode,
     draftCli, setDraftCli, draftTier, setDraftTier, draftModel, setDraftModel, draftEffort, setDraftEffort,
-    draftRole, setDraftRole, draftWorktree, setDraftWorktree,
-    roles, error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread, removeProject,
+    draftWorktree, setDraftWorktree,
+    error, clearError: () => setError(""), waitForUpdates: () => queue.current, selectThread, startDraft, createAndSelect, renameThread, removeThread, removeProject,
     refreshSessions, reloadThread, markArchived, updateThreadPatch, attachNativeSession, ensureThreadForSend, isActiveThread: (id: string) => current.current === id };
 }

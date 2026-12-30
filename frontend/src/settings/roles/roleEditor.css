@@ -1,0 +1,23 @@
+/* Cascade — Trình chỉnh sửa subagent (cột phải). */
+.role-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+.role-editor-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.role-editor-head h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.role-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.role-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; color: var(--text-2); font-size: var(--fs-sm); }
+.role-field input, .role-field select, .role-field textarea { width: 100%; min-width: 0; min-height: 38px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--text); }
+.role-field textarea { min-height: 240px; resize: vertical; font: var(--fs-code) / 1.55 var(--font-mono); }
+.role-field textarea[aria-invalid="true"] { border-color: var(--danger); }
+.role-perm { margin: 0; padding: 0; border: 0; }
+.role-perm legend { margin-bottom: 6px; padding: 0; }
+.role-perm small { color: var(--text-3); font-size: var(--fs-xs); }
+.role-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.role-chips code { padding: 2px 9px; border: 1px solid var(--border-strong); border-radius: 999px; font: var(--fs-xs) var(--font-mono); overflow-wrap: anywhere; }
+.role-prompt-head { display: flex; justify-content: space-between; gap: 8px; }
+.role-bytes { font: var(--fs-xs) var(--font-mono); font-variant-numeric: tabular-nums; }
+.role-bytes.over { color: var(--danger); font-weight: 600; }
+.role-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.role-danger { margin-right: auto; color: var(--danger); }
+@media (max-width: 600px) {
+  .role-pair { grid-template-columns: minmax(0, 1fr); }
+  .role-actions .btn { flex: 1; height: 40px; margin: 0; }
+}
