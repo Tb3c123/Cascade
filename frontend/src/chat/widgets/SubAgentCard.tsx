@@ -1,5 +1,4 @@
 import type { WorkerRunEntry } from "../../api/types";
-import { useInFactory } from "../../factory/useFactory";
 import { splitMarkdownBlocks } from "../../shared/markdown";
 import type { MessageSkill } from "../../shared/observability";
 import { vi } from "../../shared/vi";
@@ -12,11 +11,9 @@ import "./worker.css";
 
 export function SubAgentCard({ worker, skills = [] }: { worker: WorkerRunEntry; skills?: MessageSkill[] }) {
   const running = worker.status === "running";
-  // Worker của dây chuyền đã có Dock theo dõi: đóng gọn để chat không ngợp sau nhiều vòng.
-  const inFactory = useInFactory(worker.worker_id);
   const meta = `${worker.role} · ${worker.model || worker.cli} · ${worker.cli}`;
   return (
-    <details className="worker-card" open={running && !inFactory}>
+    <details className="worker-card" open={running}>
       <summary>
         <span className={`dot c-${worker.cli}`} />
         <b>{worker.cli}</b>

@@ -1,0 +1,13 @@
+/* Luồng trực tiếp của worker trong ngăn Soi trạm. */
+.fx-step-head .worker-step { order: 1; flex: 1 0 100%; min-width: 0; }
+.fx-live { margin-top: 6px; min-width: 0; }
+.fx-live summary, .fx-others summary { min-height: 30px; padding: 4px 0; cursor: pointer; color: var(--text-2); font-size: var(--fs-xs); }
+.fx-stream { max-height: 180px; overflow: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--code-bg); font-size: var(--fs-xs); line-height: 1.5; overflow-wrap: anywhere; }
+.fx-prompt { white-space: pre-wrap; }
+.fx-thinking { margin: 0 0 6px; white-space: pre-wrap; color: var(--text-2); font: var(--fs-xs) / 1.5 var(--font-mono); }
+.fx-stalled { color: var(--fx-warn); font-weight: 600; }
+.fx-others { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); min-width: 0; }
+.fx-others h3 { margin: 0; font-size: var(--fs-sm); }
+@media (max-width: 768px) {
+  .fx-live summary, .fx-others summary { min-height: 44px; }
+}

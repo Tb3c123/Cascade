@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ApiError } from "../api/client";
 import { getFactory } from "./api";
 import { isFinished } from "./model";
-import { clearFactory, isFactoryWorker, publishFactory, readFactory, subscribe } from "./store";
+import { clearFactory, publishFactory, readFactory, subscribe } from "./store";
+import { isDockHidden } from "./useDockOpen";
 
 const POLL_MS = 5000;
 
@@ -35,5 +36,9 @@ export function useFactory(threadId: string | null, streaming: boolean) {
   return { factory, loadFailed: failedThread !== null && failedThread === threadId, reload };
 }
 
-export const useInFactory = (workerId: string) =>
-  useSyncExternalStore(subscribe, () => isFactoryWorker(workerId));
+/** Phiên mà Dock đang cho xem; người dùng đã ẩn Dock thì trả `null` để thẻ worker hiện lại trong chat. */
+export const useDockFactory = (threadId: string) =>
+  useSyncExternalStore(subscribe, () => {
+    const factory = readFactory(threadId);
+    return factory && isFinished(factory) && isDockHidden(factory.session_id) ? null : factory;
+  });

@@ -1,10 +1,12 @@
 import { type RefObject, useEffect, useState } from "react";
 import { isFinished } from "./model";
+import { emit } from "./store";
 import type { FactorySnapshot } from "./types";
 
 const openKey = (sid: string) => `cascade_factory_open:${sid}`;
 const hideKey = (sid: string) => `cascade_factory_hidden:${sid}`;
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+export const isDockHidden = (sid: string) => read(hideKey(sid)) === "1";
 const write = (key: string, on: boolean) => { try { localStorage.setItem(key, on ? "1" : "0"); } catch { /* Lưu trữ là tùy chọn. */ } };
 
 /** Người đọc đang ở đáy chat thì bung Dock không đẩy mất chỗ đang đọc. */
@@ -43,13 +45,13 @@ export function useDockOpen(factory: FactorySnapshot, dock: RefObject<HTMLElemen
   const open = !typing && (finished ? history === sid : stored);
   return {
     open,
-    hidden: finished && (hiddenSid === sid || read(hideKey(sid)) === "1"),
+    hidden: finished && (hiddenSid === sid || isDockHidden(sid)),
     toggle: () => {
       setTyping(false);
       if (finished) { setHistory(open ? null : sid); return; }
       write(openKey(sid), !open);
       setChosen({ sid, open: !open });
     },
-    hide: () => { write(hideKey(sid), true); setHidden(sid); },
+    hide: () => { write(hideKey(sid), true); setHidden(sid); emit(); },
   };
 }

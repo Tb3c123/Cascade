@@ -1,4 +1,5 @@
 //! Đọc phiên factory và dọn bước dở sau khi khởi động lại.
+use super::plan::FactoryPlan;
 use super::{db_err, FactorySnapshot, FactoryStep};
 use crate::auth::unix_now;
 use crate::error::AppError;
@@ -23,16 +24,29 @@ pub fn steps(conn: &Connection, session_id: &str) -> Result<Vec<FactoryStep>, Ap
     rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_err)
 }
 
+fn plan_of(raw: Option<String>, locked_at: Option<i64>) -> Option<FactoryPlan> {
+    let mut plan: FactoryPlan = serde_json::from_str(&raw?).ok()?;
+    plan.locked_at = locked_at;
+    Some(plan)
+}
+
+/// Thread còn dây chuyền chưa đóng.
+pub fn is_open(conn: &Connection, thread_id: &str) -> Result<bool, AppError> {
+    Ok(get_latest(conn, thread_id)?.is_some_and(|s| !matches!(s.status.as_str(), "done" | "cancelled")))
+}
+
 /// `waiting_po` chỉ có ở JSON: DB giữ 4 giá trị cũ để không vỡ ràng buộc `CHECK` của bản trước.
 pub fn get(conn: &Connection, session_id: &str) -> Result<FactorySnapshot, AppError> {
     let mut snap = conn.query_row(
-        "SELECT id, thread_id, title, mode, rev, status, max_rounds, gate, stop_reason, created_at, updated_at
+        "SELECT id, thread_id, title, mode, rev, status, max_rounds, gate, stop_reason, created_at, updated_at,
+           plan_json, plan_locked_at, deliver_approved_at
          FROM crew_sessions WHERE id = ?1 AND mode = 'factory'",
         params![session_id],
         |r| Ok(FactorySnapshot {
             session_id: r.get(0)?, thread_id: r.get(1)?, title: r.get(2)?, mode: r.get(3)?, rev: r.get(4)?,
             status: r.get(5)?, round: 1, max_rounds: r.get(6)?, gate: r.get(7)?, stop_reason: r.get(8)?,
             started_at: r.get(9)?, updated_at: r.get(10)?, steps: Vec::new(),
+            plan: plan_of(r.get(11)?, r.get(12)?), deliver_approved_at: r.get(13)?,
         }),
     ).optional().map_err(db_err)?.ok_or_else(|| AppError::NotFound("Không tìm thấy phiên Factory.".into()))?;
     if matches!(snap.status.as_str(), "done" | "cancelled") {

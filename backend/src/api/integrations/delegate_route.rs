@@ -10,9 +10,9 @@ use crate::state::AppState;
 
 const UNSUPPORTED: &str = "Sub-worker chỉ hỗ trợ claude hoặc codex.";
 
-fn plan(settings: &OrchestratorSettings, quotas: &[CliQuotaView], req: &DelegateReq, cli: &str, model: Option<&str>) -> Vec<RouteCandidate> {
+fn plan(settings: &OrchestratorSettings, quotas: &[CliQuotaView], (req, agent_role): (&DelegateReq, &str), cli: &str, model: Option<&str>) -> Vec<RouteCandidate> {
     plan_route(settings, quotas, &RouteRequest {
-        cli, model, effort: None, tier: req.tier.as_deref().unwrap_or(""), agent_role: &req.role,
+        cli, model, effort: None, tier: req.tier.as_deref().unwrap_or(""), agent_role,
         auto_failover: true, now: unix_now(), task_group: req.task_group.as_deref(),
     })
 }
@@ -27,19 +27,21 @@ pub(super) async fn resolve(st: &AppState, req: &mut DelegateReq, role: Option<&
         return Err(AppError::BadRequest(UNSUPPORTED.into()));
     }
     let mut settings = st.db.run(load_settings).await?;
+    // Cấu hình tra theo mã vai thật, không theo bí danh người gọi dùng.
+    let name = role.map_or_else(|| req.role.clone(), |r| r.id.clone());
     if let Some(role) = role {
         if req.tier.as_deref().is_none_or(str::is_empty) { req.tier = Some(role.def.tier.clone()); }
         // CLI người dùng cấu hình cho vai đứng trước `task_routes`.
         if let Some(cli) = role.pinned_cli().filter(|_| req.cli == "auto") {
-            settings = prefer(&settings, &req.role, req.task_group.as_deref(), cli, &role.def.tier);
+            settings = prefer(&settings, &name, req.task_group.as_deref(), cli, &role.def.tier);
         }
     }
     let quotas = st.quota.get_all(&st.db, &st.config, false).await.unwrap_or_default();
     let model = req.model.as_deref().filter(|m| !m.trim().is_empty());
-    let mut candidates = plan(&settings, &quotas, req, &req.cli, model);
+    let mut candidates = plan(&settings, &quotas, (req, &name), &req.cli, model);
     // CLI chọn tay đang cooldown: model đi kèm không dùng được cho CLI khác, chọn lại như `auto`.
     if req.cli != "auto" && candidates.first().is_some_and(|c| c.cli != req.cli) {
-        candidates = plan(&settings, &quotas, req, "auto", None);
+        candidates = plan(&settings, &quotas, (req, &name), "auto", None);
     }
     if req.cli == "auto" {
         candidates.retain(is_worker);

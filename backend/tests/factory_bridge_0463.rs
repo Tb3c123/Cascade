@@ -43,8 +43,9 @@ async fn both_paths_close_dev_steps_and_qc_waits_for_the_lead() {
     approve(&r).await;
     r.open_gate();
     assert_eq!(sync(&r, "dev-backend", "").await.0, StatusCode::OK);
+    // Dây chuyền đang mở thì không tái sử dụng Thread cùng vai.
     let (code, out) = sync(&r, "dev-backend", "ws").await;
-    assert_eq!((code, &out["target_thread_id"]), (StatusCode::OK, &json!("dich")), "{out}");
+    assert_eq!((code, out.get("target_thread_id")), (StatusCode::OK, None), "{out}");
     let s = snap(&r).await;
     for step in &s.steps {
         assert_eq!((step.status.as_str(), step.stage.as_str(), step.cli.as_str()), ("done", "dev", "claude"), "{step:?}");

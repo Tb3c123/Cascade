@@ -33,5 +33,10 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     ensure_column(conn, "crew_sessions", "rev", "INTEGER NOT NULL DEFAULT 0")?;
     ensure_column(conn, "crew_sessions", "max_rounds", "INTEGER NOT NULL DEFAULT 3")?;
     ensure_column(conn, "crew_sessions", "gate", "TEXT")?;
-    ensure_column(conn, "crew_sessions", "stop_reason", "TEXT")
+    ensure_column(conn, "crew_sessions", "stop_reason", "TEXT")?;
+    // Chỉ thêm cột nullable: bản cũ vẫn đọc và ghi được khi lùi phiên bản.
+    ensure_column(conn, "crew_sessions", "plan_json", "TEXT")?;
+    ensure_column(conn, "crew_sessions", "plan_locked_at", "INTEGER")?;
+    ensure_column(conn, "crew_sessions", "crew_json", "TEXT")?;
+    ensure_column(conn, "crew_sessions", "deliver_approved_at", "INTEGER")
 }

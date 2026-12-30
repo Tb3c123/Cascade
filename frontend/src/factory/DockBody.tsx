@@ -2,10 +2,13 @@ import { useState } from "react";
 import { formatClock } from "../shared/observability";
 import { useClock } from "../shared/useClock";
 import { FactorySvg } from "./FactorySvg";
-import { activeWorkers, elapsed, isFinished, openDefects, roundDefects, rounds, stageSummary } from "./model";
+import { activeWorkers, autoStage, elapsed, isFinished, openDefects, roundDefects, rounds, stageSummary } from "./model";
+import { OtherWorkers } from "./OtherWorkers";
+import { PlanMilestones } from "./PlanMilestones";
 import { StationInspector } from "./StationInspector";
 import { fx } from "./text";
 import type { FactorySnapshot, FactoryStage, LiveSteps } from "./types";
+import type { StationWorkers } from "./workers";
 import "./factoryInspector.css";
 
 function Kpis({ factory }: { factory: FactorySnapshot }) {
@@ -21,18 +24,21 @@ function Kpis({ factory }: { factory: FactorySnapshot }) {
     <div key={label}><dt>{label}</dt><dd data-tone={tone}>{value}</dd></div>)}</dl>;
 }
 
-export function DockBody({ factory, liveSteps }: { factory: FactorySnapshot; liveSteps: LiveSteps }) {
+export function DockBody({ factory, liveSteps, workers }: { factory: FactorySnapshot; liveSteps: LiveSteps; workers: StationWorkers }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const [selected, setSelected] = useState<FactoryStage | null>(null);
+  // `undefined` = tự theo trạm đang chạy; `null` = người dùng đã đóng.
+  const [selected, setSelected] = useState<FactoryStage | null | undefined>(undefined);
   const list = rounds(factory);
   const current = picked ?? (factory.round || list.at(-1)?.round || 0);
   // Vòng mới chưa có kết quả thì mũi tên vẫn kể lỗi đã trả từ vòng trước.
   const returned = roundDefects(factory, current) || roundDefects(factory, current - 1);
+  const shown = selected === undefined ? autoStage(factory, current) : selected;
   return (
     <div className="fx-body">
+      {factory.plan && <PlanMilestones plan={factory.plan} />}
       <div className="fx-board">
-        <FactorySvg stages={stageSummary(factory, current)} returned={returned} selected={selected}
-          onSelect={(stage) => setSelected(stage === selected ? null : stage)} />
+        <FactorySvg stages={stageSummary(factory, current)} returned={returned} selected={shown}
+          onSelect={(stage) => setSelected(stage === shown ? null : stage)} />
         {list.length > 0 && (
           <fieldset className="fx-rounds">
             <legend className="sr-only">{fx.rounds}</legend>
@@ -44,8 +50,9 @@ export function DockBody({ factory, liveSteps }: { factory: FactorySnapshot; liv
         )}
       </div>
       <Kpis factory={factory} />
-      {selected && <StationInspector factory={factory} stage={selected} round={current} liveSteps={liveSteps}
+      {shown && <StationInspector factory={factory} stage={shown} round={current} liveSteps={liveSteps} workers={workers}
         onClose={() => setSelected(null)} />}
+      <OtherWorkers factory={factory} workers={workers} />
     </div>
   );
 }

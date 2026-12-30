@@ -18,16 +18,19 @@ const load = async (path) => {
 };
 const { useFactoryAction } = await load("../src/factory/useFactoryAction.ts");
 
-const run = async (action) => {
+const run = async (action, busy = false) => {
   const sent = [];
   globalThis.fetch = async () => new Response("null", { headers: { "content-type": "application/json" } });
-  const chat = { current: { busy: false, onContinue: async (text) => sent.push(text) > 0, onStopRun: () => {} } };
+  const chat = { current: { busy, onContinue: async (text) => sent.push(text) > 0, onStopRun: () => {} } };
   await useFactoryAction({ thread_id: "t", session_id: "s", steps: [] }, chat, () => {}).act(action);
   return sent;
 };
 
-test("duyệt và thêm vòng đều gửi tin cho Lead chạy tiếp", async () => {
+test("duyệt, thêm vòng, nhận kèm lỗi và chốt Deliver đều gửi tin cho Lead chạy tiếp", async () => {
   assert.equal((await run("approve")).length, 1);
   assert.equal((await run("extend")).length, 1);
-  assert.equal((await run("accept")).length, 0);
+  assert.match((await run("accept"))[0], /tầng Deliver/);
+  assert.match((await run("deliver"))[0], /commit → push/);
+  assert.equal((await run("abort")).length, 0);
+  assert.equal((await run("deliver", true)).length, 0);
 });

@@ -1,5 +1,5 @@
 //! Ghi hoặc cập nhật một bước `crew_steps`.
-use super::super::{db_err, emit, repo, state, FactorySnapshot, FactoryStep};
+use super::super::{db_err, emit, plan_lock, repo, state, FactorySnapshot, FactoryStep};
 use crate::api::integrations::internal_auth::check;
 use crate::auth::{random_hex, unix_now};
 use crate::error::AppError;
@@ -13,6 +13,7 @@ const MAX_SUMMARY_CHARS: usize = 2000;
 const MAX_EVIDENCE_BYTES: usize = 64 * 1024;
 
 /// `step_id` bỏ trống = bước mới (bắt buộc `stage`, `role`); trường bỏ trống giữ giá trị cũ.
+/// `worker_id` và quyền chỉ cầu nối `delegate_to_cli` ghi được, agent không tự khai worker QC.
 #[derive(Deserialize, Default)]
 pub struct StepInput {
     step_id: Option<String>,
@@ -20,9 +21,6 @@ pub struct StepInput {
     stage: Option<String>,
     role: Option<String>,
     cli: Option<String>,
-    permission: Option<String>,
-    worker_id: Option<String>,
-    message_id: Option<String>,
     status: Option<String>,
     defects: Option<i64>,
     summary: Option<String>,
@@ -55,12 +53,10 @@ fn merge(snap: &FactorySnapshot, old: Option<&FactoryStep>, i: &StepInput, now: 
     }
     let text = |new: &Option<String>, cur: &str| new.clone().unwrap_or_else(|| cur.to_string());
     (s.stage, s.role, s.cli) = (text(&i.stage, &s.stage), text(&i.role, &s.role), text(&i.cli, &s.cli));
-    (s.permission, s.status) = (text(&i.permission, &s.permission), text(&i.status, &s.status));
+    s.status = text(&i.status, &s.status);
     s.round_no = i.round_no.unwrap_or_else(|| if old.is_some() { s.round_no } else { state::next_round(snap, &s.stage) });
     s.defects = i.defects.unwrap_or(s.defects);
     s.summary = text(&i.summary, &s.summary).chars().take(MAX_SUMMARY_CHARS).collect();
-    s.worker_id = i.worker_id.clone().or(s.worker_id);
-    s.message_id = i.message_id.clone().or(s.message_id);
     if !state::STAGES.contains(&s.stage.as_str()) { return bad("stage phải là plan, dev, qc hoặc deliver."); }
     if !state::STATUSES.contains(&s.status.as_str()) { return bad("Trạng thái bước không hợp lệ."); }
     if !state::PERMISSIONS.contains(&s.permission.as_str()) { return bad("Quyền phải là read_only, verify hoặc write."); }
@@ -98,6 +94,13 @@ fn apply(conn: &Connection, session: &FactorySnapshot, input: &StepInput, now: i
     };
     let next = merge(session, old, input, now)?;
     state::guard(session, old, &next.stage, next.round_no, &next.status)?;
+    if next.status == "running" && !old.is_some_and(|o| o.status == "running") {
+        plan_lock::check_stage(session, &next.stage)?;
+    }
+    // Worker QC chưa trả kết quả (`ended_at` trống) thì chưa được chấm đạt.
+    if next.stage == "qc" && next.status == "done" && old.is_some_and(|o| o.worker_id.is_some() && o.ended_at.is_none()) {
+        return Err(AppError::Conflict("Worker QC còn đang chạy, chờ xong rồi mới báo kết quả.".into()));
+    }
     write_step(conn, &session.session_id, &next, input.evidence.as_ref(), now)?;
     // Chỉ xét cổng đúng lúc QC vừa kết thúc, gọi lại để bổ sung bằng chứng không dựng cổng lần nữa.
     let finished = |status: &str| matches!(status, "done" | "failed");

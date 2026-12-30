@@ -14,6 +14,7 @@ const FAKE_CLAUDE: &str = r#"#!/bin/sh
 case "$*" in */usage*) exit 1;; esac
 dir=$(dirname "$0")
 touch "$dir/chay.$$"
+printf '%s\n' "$*" >> "$dir/args"
 i=0
 while [ ! -f "$dir/mo" ] && [ $i -lt 400 ]; do sleep 0.05; i=$((i+1)); done
 echo '{"type":"stream_event","event":{"delta":{"text":"xong"}}}'

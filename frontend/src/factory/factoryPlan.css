@@ -1,0 +1,23 @@
+/* Dải mục tiêu cố định: Goal và checklist mốc. */
+.fx-plan { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); min-width: 0; }
+.fx-plan header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.fx-plan h3 { margin: 0; font-size: var(--fs-sm); color: var(--fx-blue); }
+.fx-lock { padding: 0 10px; border: 1px solid var(--fx-warn); border-radius: 999px; color: var(--fx-warn); font-size: var(--fs-xs); font-weight: 600; }
+.fx-lock[data-locked="true"] { border-color: var(--fx-blue); color: var(--fx-blue); }
+.fx-plan header code { max-width: 100%; overflow-wrap: anywhere; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text-2); font: var(--fs-xs) / 1.6 var(--font-mono); }
+.fx-goal { margin: 6px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.fx-plan ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: start; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.fx-plan li { min-width: 0; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--card); overflow-wrap: anywhere; }
+.fx-plan li[data-status="done"] { border-color: var(--fx-ok); }
+.fx-plan li[data-status="in_progress"] { border-color: #2b7de9; }
+.fx-plan summary { display: block; min-height: 44px; padding: 5px 8px; cursor: pointer; list-style: none; }
+.fx-mhead { display: block; color: var(--text-2); font: var(--fs-xs) var(--font-mono); }
+.fx-plan li[data-status="done"] .fx-mhead { color: var(--fx-ok); }
+.fx-plan li[data-status="in_progress"] .fx-mhead { color: var(--fx-blue); }
+.fx-mtitle { display: block; line-height: 1.5; }
+.fx-plan dl { margin: 0; padding: 0 8px 8px; font-size: var(--fs-xs); line-height: 1.5; }
+.fx-plan dt { color: var(--text-2); font-weight: 600; margin-top: 4px; }
+.fx-plan dd { margin: 0; white-space: pre-wrap; }
+@container (max-width: 520px) {
+  .fx-plan ol { grid-template-columns: minmax(0, 1fr); }
+}

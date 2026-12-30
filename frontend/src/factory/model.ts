@@ -72,5 +72,11 @@ export function edgeStates(statuses: FactoryStepStatus[]): EdgeState[] {
     to === "running" ? "flow" : statuses[i] !== "pending" && statuses[i] !== "running" && to !== "pending" ? "done" : "idle");
 }
 
+/** Trạm nên mở sẵn: trạm đang chạy, không có thì trạm vừa có bước mới nhất. */
+export function autoStage(f: FactorySnapshot, round: number): FactoryStage | null {
+  const steps = STAGES.flatMap((stage) => stageSteps(f, stage, round)).sort((a, b) => a.seq - b.seq);
+  return (steps.filter((s) => s.status === "running").at(-1) ?? steps.at(-1))?.stage ?? null;
+}
+
 export const elapsed = (f: FactorySnapshot, now: number) =>
   Math.max(0, Math.floor((isFinished(f) ? f.updated_at : now) - f.started_at));

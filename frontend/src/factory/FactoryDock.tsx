@@ -8,12 +8,13 @@ import type { FactorySnapshot, LiveSteps } from "./types";
 import { useDockOpen } from "./useDockOpen";
 import { useFactory } from "./useFactory";
 import { type ChatBridge, useFactoryAction } from "./useFactoryAction";
+import type { StationWorkers } from "./workers";
 import "./factory.css";
 
-interface ViewProps { factory: FactorySnapshot; liveSteps: LiveSteps; chat: MutableRefObject<ChatBridge>; busy: boolean; reload: () => unknown }
+interface ViewProps { factory: FactorySnapshot; liveSteps: LiveSteps; workers: StationWorkers; chat: MutableRefObject<ChatBridge>; busy: boolean; reload: () => unknown }
 
 /** Chỉ vẽ lại khi ảnh chụp hoặc bước công cụ đổi, không theo từng token chat. */
-const DockView = memo(function DockView({ factory, liveSteps, chat, busy, reload }: ViewProps) {
+const DockView = memo(function DockView({ factory, liveSteps, workers, chat, busy, reload }: ViewProps) {
   const ref = useRef<HTMLElement>(null);
   const dock = useDockOpen(factory, ref);
   const actions = useFactoryAction(factory, chat, reload);
@@ -23,7 +24,7 @@ const DockView = memo(function DockView({ factory, liveSteps, chat, busy, reload
       <DockHeader factory={factory} open={dock.open} onToggle={dock.toggle} onHide={dock.hide}
         stopping={actions.pending === "abort"} onStop={() => void actions.stop()} />
       <FactoryActions factory={factory} actions={actions} busy={busy} />
-      {dock.open && <DockBody key={factory.session_id} factory={factory} liveSteps={liveSteps} />}
+      {dock.open && <DockBody key={factory.session_id} factory={factory} liveSteps={liveSteps} workers={workers} />}
     </section>
   );
 });
@@ -35,14 +36,14 @@ function useLiveSteps(workersByMsg: Record<string, WorkerRunEntry[]>) {
     .map(([id, step, at]) => [id, { step, step_started_at: at }])), [key]);
 }
 
-interface Props extends ChatBridge { threadId: string | null; workersByMsg: Record<string, WorkerRunEntry[]> }
+interface Props extends ChatBridge { threadId: string | null; workersByMsg: Record<string, WorkerRunEntry[]>; stationWorkers: StationWorkers }
 
-export function FactoryDock({ threadId, workersByMsg, busy, onContinue, onStopRun }: Props) {
+export function FactoryDock({ threadId, workersByMsg, stationWorkers, busy, onContinue, onStopRun }: Props) {
   const { factory, loadFailed, reload } = useFactory(threadId, busy);
   const liveSteps = useLiveSteps(workersByMsg);
   const chat = useRef<ChatBridge>({ busy, onContinue, onStopRun });
   chat.current = { busy, onContinue, onStopRun };
-  if (factory) return <DockView factory={factory} liveSteps={liveSteps} chat={chat} busy={busy} reload={reload} />;
+  if (factory) return <DockView factory={factory} liveSteps={liveSteps} workers={stationWorkers} chat={chat} busy={busy} reload={reload} />;
   if (!loadFailed) return null;
   return (
     <div className="fx-dock fx-load-error" role="alert">

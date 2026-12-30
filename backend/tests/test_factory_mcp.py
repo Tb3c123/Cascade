@@ -1,4 +1,4 @@
-"""Bốn tool factory_* của MCP gọi đúng /internal/factory/* và chặn worker con."""
+"""Năm tool factory_* của MCP gọi đúng /internal/factory/* và chặn worker con."""
 import json
 import os
 import pathlib
@@ -12,7 +12,7 @@ import cascade_context_mcp as mcp
 import cascade_delegate_mcp as delegate
 import cascade_factory_mcp as factory
 
-NAMES = ("factory_propose", "factory_step", "factory_gate", "factory_status")
+NAMES = ("factory_propose", "factory_milestone", "factory_step", "factory_gate", "factory_status")
 SNAP = {"session_id": "crew_1", "title": "API", "status": "proposed", "gate": "plan_approval", "rev": 1,
         "steps": [{"id": "step_1", "stage": "qc", "role": "dev-qa-tester", "status": "running", "summary": "dài"}]}
 
@@ -33,6 +33,17 @@ class FactoryMcpTest(unittest.TestCase):
         post.assert_called_once_with("factory/propose", {"title": "API", "thread_id": "t1"}, 15)
         self.assertIn("chờ PO duyệt", text)
 
+    def test_propose_and_milestone_forward_the_locked_plan(self):
+        args = {"title": "API", "goal": "Khóa mục tiêu", "milestones": [{"id": "M1"}], "plan_path": ".ai/PLAN-x.html"}
+        _, post = self.call("factory_propose", args)
+        self.assertEqual(post.call_args.args[1], {**args, "thread_id": "t1"})
+        snap = {**SNAP, "plan": {"goal": "Khóa mục tiêu"}, "crew_roles": [{"id": "dev-ba", "stage": "plan", "skills": []}]}
+        text, post = self.call("factory_milestone", {"milestone_id": "M1", "status": "done", "summary": "đạt"}, (snap, None))
+        self.assertEqual(post.call_args.args[:2], ("factory/milestone",
+                         {"milestone_id": "M1", "status": "done", "summary": "đạt", "thread_id": "t1"}))
+        self.assertEqual(json.loads(text)["crew_roles"], [{"id": "dev-ba", "stage": "plan", "permission": None}])
+        self.assertEqual(json.loads(text)["plan"]["goal"], "Khóa mục tiêu")
+
     def test_step_drops_server_owned_fields(self):
         args = {"status": "done", "step_id": "step_1", "defects": 0, "round_no": 9, "worker_id": "w", "permission": "write"}
         text, post = self.call("factory_step", args)
@@ -44,7 +55,9 @@ class FactoryMcpTest(unittest.TestCase):
         self.assertEqual(post.call_args.args[:2], ("factory/gate", {"gate": "pre_commit", "thread_id": "t1"}))
         _, post = self.call("factory_gate", {"action": "cancel"})
         self.assertEqual(post.call_args.args[1], {"status": "cancelled", "thread_id": "t1"})
-        text, post = self.call("factory_gate", {"action": "done"})
+        _, post = self.call("factory_gate", {"action": "done"})
+        self.assertEqual(post.call_args.args[1], {"status": "done", "thread_id": "t1"})
+        text, post = self.call("factory_gate", {"action": "approve"})
         self.assertIn("Lỗi", text)
         post.assert_not_called()
         self.assertIn("chưa có", self.call("factory_status", {}, (None, None))[0])

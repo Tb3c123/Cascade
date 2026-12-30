@@ -1,8 +1,8 @@
 //! Cầu nối `delegate_to_cli` → Factory: tự mở và đóng bước của dây chuyền đang mở trên Thread gọi.
-use super::{db_err, emit, repo, state, FactorySnapshot};
+use super::{db_err, emit, plan_lock, repo, state, FactorySnapshot};
 use crate::auth::{random_hex, unix_now};
 use crate::error::AppError;
-use crate::roles::worker;
+use crate::roles::RoleItem;
 use crate::session::visible::visible;
 use crate::state::AppState;
 use rusqlite::{params, Connection};
@@ -22,11 +22,11 @@ fn clip(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(SUMMARY_CHARS).collect()
 }
 
-/// Ai giao việc gì: `thread_id` là Thread của Lead, `ws` để tra vai trong `roles.json`.
+/// Ai giao việc gì: `thread_id` là Thread của Lead, `item` là vai đã tra trong `roles.json` (kể cả vai tắt).
 pub struct Assign<'a> {
     pub thread_id: &'a str,
-    pub ws: &'a str,
     pub role: &'a str,
+    pub item: Option<&'a RoleItem>,
     pub cli: &'a str,
     pub prompt: &'a str,
     pub worker_id: &'a str,
@@ -38,22 +38,24 @@ pub async fn open(st: &AppState, a: Assign<'_>) -> Result<Option<Opened>, AppErr
     if a.thread_id.is_empty() {
         return Ok(None);
     }
-    let mut item = worker::load(st, a.ws, a.role).await;
-    // `dev-qa` không phải id nhưng `qa` là bí danh: thiếu bước này thì QC bị tính là Dev.
-    if let (None, Some(short)) = (&item, a.role.strip_prefix("dev-")) {
-        item = worker::load(st, a.ws, short).await;
-    }
-    let (role, stage, permission) = match item {
-        Some(r) => (r.id, r.def.stage, r.def.permission),
-        None => (a.role.to_string(), "dev".into(), "write".into()),
-    };
     let cli = if a.cli == "auto" { String::new() } else { a.cli.to_string() };
-    // QC để trống tóm tắt: Lead ghi danh sách lỗi, không để lời giao việc làm lệch phép so lỗi lặp.
-    let summary = if stage == "qc" { String::new() } else { clip(a.prompt.lines().find(|l| !l.trim().is_empty()).unwrap_or("")) };
+    let line = clip(a.prompt.lines().find(|l| !l.trim().is_empty()).unwrap_or(""));
+    let (name, item) = (a.role.to_string(), a.item.cloned());
     let (tid, wid, mid) = (a.thread_id.to_string(), a.worker_id.to_string(), a.message_id.to_string());
     let done = st.db.run(move |conn| {
         let Some(snap) = repo::get_latest(conn, &tid)? else { return Ok(None) };
         if matches!(snap.status.as_str(), "done" | "cancelled") { return Ok(None) }
+        // Phiên Factory không cho vai lạ hay vai tắt rơi về quyền ghi mặc định.
+        let message = format!("Vai {name} không tồn tại hoặc đang tắt trong Cài đặt.");
+        let role = match item {
+            Some(r) if r.def.enabled => r,
+            Some(_) => return Err(AppError::Conflict(message)),
+            None => return Err(AppError::BadRequest(message)),
+        };
+        let (role, stage, permission) = (role.id, role.def.stage, role.def.permission);
+        // QC để trống tóm tắt: Lead ghi danh sách lỗi, không để lời giao việc làm lệch phép so lỗi lặp.
+        let summary = if stage == "qc" { String::new() } else { line };
+        plan_lock::check_stage(&snap, &stage)?;
         let round = state::next_round(&snap, &stage);
         state::guard(&snap, None, &stage, round, "running")?;
         let step_id = format!("step_{}", random_hex::<8>()?);
@@ -78,17 +80,18 @@ fn bump(conn: &Connection, session_id: &str, now: i64) -> Result<(), AppError> {
         .map(|_| ()).map_err(db_err)
 }
 
-/// Worker đã dừng: đóng bước còn `running`. Bước QC giữ nguyên để Lead báo số lỗi qua `factory_step`.
+/// Worker đã dừng: đóng bước còn `running`. QC chạy xong giữ `running` (có `ended_at`) để Lead báo số lỗi
+/// qua `factory_step`; QC lỗi hoặc bị dừng thì đóng luôn, không chấm đạt được.
 pub async fn close(st: &AppState, step: &Opened, status: &str, cli: Option<String>, text: &str) {
     let (step, status, summary) = (step.clone(), status.to_string(), clip(&visible(text)));
     let closed = st.db.run(move |conn| {
         let now = unix_now();
-        let qc = step.stage == "qc";
+        let qc = step.stage == "qc" && status == "done";
         let changed = conn.execute(
             "UPDATE crew_steps SET cli = COALESCE(?2, cli), status = CASE WHEN ?3 THEN status ELSE ?4 END,
-               summary = CASE WHEN ?3 OR ?5 = '' THEN summary ELSE ?5 END, ended_at = CASE WHEN ?3 THEN ended_at ELSE ?6 END
+               summary = CASE WHEN ?7 OR ?5 = '' THEN summary ELSE ?5 END, ended_at = ?6
              WHERE id = ?1 AND status = 'running'",
-            params![step.step_id, cli, qc, status, summary, now],
+            params![step.step_id, cli, qc, status, summary, now, step.stage == "qc"],
         ).map_err(db_err)?;
         if changed == 0 { return Ok(None) }
         bump(conn, &step.session_id, now)?;

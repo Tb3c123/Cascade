@@ -7,7 +7,7 @@ use super::{delegate_forward, delegate_route, delegate_usage, target_dispatch};
 use crate::db::{lifecycle_repo, thread_repo::ThreadRow};
 use crate::error::AppError;
 use crate::factory::bridge;
-use crate::roles::{verify_guard, worker};
+use crate::roles::{verify_guard, worker, RoleItem};
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::stream::RunChannel;
 use crate::runner::RunSpec;
@@ -22,6 +22,8 @@ pub(super) struct Task {
     pub st: AppState,
     pub req: DelegateReq,
     pub target: Option<ThreadRow>,
+    /// Vai đang bật, tra một lần lúc nhận việc.
+    pub role: Option<RoleItem>,
     pub job: Arc<Job>,
     pub parent: Option<Arc<RunChannel>>,
     pub hold: ScopeGuard,
@@ -58,7 +60,7 @@ pub(super) async fn supervise(t: Task) -> Result<Value, AppError> {
             .and_then(|w| w["cli"].as_str().map(str::to_string));
         bridge::close(&st, step, status, cli, outcome["text"].as_str().unwrap_or("")).await;
         // Lead cần `step_id` để báo kết quả QC.
-        if step.stage == "qc" {
+        if step.stage == "qc" && status == "done" {
             outcome["step_id"] = json!(step.step_id);
             if let Ok(v) = &mut res { v["step_id"] = json!(step.step_id); }
         }
@@ -68,10 +70,9 @@ pub(super) async fn supervise(t: Task) -> Result<Value, AppError> {
 }
 
 async fn run(t: Task) -> Result<Value, AppError> {
-    let Task { st, mut req, target, job, parent, hold: _hold, step: _ } = t;
+    let Task { st, mut req, target, role, job, parent, hold: _hold, step: _ } = t;
     // Lượt Lead kết thúc thì worker chạy nền không còn ai nhận kết quả: không spawn nữa.
     let orphaned = |req: &DelegateReq| req.async_mode && parent.as_ref().is_some_and(|p| p.is_finished());
-    let role = worker::load(&st, &super::delegate::derive_ws_id(&req), &req.role).await;
     if let Some(target) = target {
         let cli = target_dispatch::pick_cli(&req.cli, &target.preferred_cli, target.is_remote_run);
         let mut queued = card(&req, &job.worker_id, "running", "", "");
@@ -111,7 +112,7 @@ async fn run(t: Task) -> Result<Value, AppError> {
         run_id: String::new(),
         message_id: String::new(), strict_read_only: false,
     };
-    if let Some(note) = worker::worker_note(role.as_ref()) { spec.prompt.insert_str(0, &note); }
+    if let Some(note) = worker::worker_note(&st.config, Some(&req.cli), role.as_ref()) { spec.prompt.insert_str(0, &note); }
     let owner = Owner { run_id: &req.run_id, message_id: &req.message_id, worker_id: Some(wid) };
     worker::save_skills(&st, parent.as_deref(), owner, &req.cli, role.as_ref()).await;
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();

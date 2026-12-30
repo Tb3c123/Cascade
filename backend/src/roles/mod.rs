@@ -10,7 +10,7 @@ pub mod verify_guard;
 pub mod worker;
 
 pub use mention::parse_leading_mention;
-pub use resolve::{list, resolve_one};
+pub use resolve::{list, lookup};
 pub use store::forget_workspace;
 
 use serde::{Deserialize, Serialize};

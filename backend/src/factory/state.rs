@@ -1,6 +1,6 @@
 //! Máy trạng thái vòng lặp `Dev ↔ QC` và các hành động của PO.
 use super::write::{save, SessionState};
-use super::{FactorySnapshot, FactoryStep};
+use super::{plan_lock, FactorySnapshot, FactoryStep};
 use crate::error::AppError;
 use rusqlite::Connection;
 
@@ -68,16 +68,22 @@ pub fn act(conn: &Connection, snap: &FactorySnapshot, action: &str, now: i64) ->
     let limit = snap.gate.as_deref() == Some("round_limit");
     let max = snap.max_rounds;
     let to = |status, stop_reason, max_rounds| SessionState { status, gate: None, stop_reason, max_rounds };
+    let accepted = snap.stop_reason.as_deref().filter(|r| *r == "accepted_with_defects");
     let next = match action {
         "approve" if snap.status == "proposed" => to("active", None, max),
         "extend" if open && limit => to("active", None, max + 1),
-        "accept" if open => to("done", Some(if limit { "accepted_with_defects" } else { "accepted" }), max),
+        // Chấp nhận kèm lỗi ở cổng hết vòng vẫn đi qua tầng Deliver.
+        "accept" if open && limit => to("active", Some("accepted_with_defects"), max),
+        "deliver" if open && snap.gate.as_deref() == Some("pre_commit") => to("active", accepted, max),
+        "accept" if open => to("done", Some("accepted"), max),
         "abort" if open || snap.status == "proposed" => to("cancelled", Some("aborted_by_po"), max),
-        "done" if open => to("done", None, max),
-        "approve" | "extend" | "accept" | "abort" | "done" => {
+        "done" if open => to("done", accepted, max),
+        "approve" | "extend" | "accept" | "abort" | "done" | "deliver" => {
             return conflict("Phiên Factory không ở trạng thái cho phép thao tác này.");
         }
-        _ => return Err(AppError::BadRequest("action phải là approve, extend, accept, abort hoặc done.".into())),
+        _ => return Err(AppError::BadRequest("action phải là approve, extend, accept, abort, deliver hoặc done.".into())),
     };
+    if action == "approve" { plan_lock::lock(conn, snap, now)?; }
+    if action == "deliver" || (action == "accept" && limit) { plan_lock::approve_delivery(conn, snap, now)?; }
     save(conn, &snap.session_id, next, now)
 }

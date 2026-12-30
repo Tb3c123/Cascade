@@ -5,7 +5,8 @@ use super::internal_auth::check;
 use crate::db::thread_repo::ThreadRow;
 use crate::db::worker_repo::find_thread_by_workspace_role;
 use crate::error::AppError;
-use crate::factory::bridge;
+use crate::factory::{bridge, repo};
+use crate::roles::worker;
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -75,11 +76,14 @@ async fn start(st: AppState, req: DelegateReq) -> Result<Json<Value>, AppError> 
     if req.async_mode && !parent.as_ref().is_some_and(|c| !c.is_finished()) {
         return Err(AppError::Conflict("Giao việc song song cần lượt chat đang chạy.".into()));
     }
-    let target = find_target(&st, &req).await?;
+    // Dây chuyền đang mở luôn chạy worker mới để đi qua `roles.json`, router và quyền của vai.
+    let tid = req.thread_id.clone();
+    let factory = st.db.run(move |conn| repo::is_open(conn, &tid)).await?;
+    let target = if factory { None } else { find_target(&st, &req).await? };
     let hold = st.delegates.scopes.hold(write_paths(&req, target.as_ref()), req.async_mode || req.scope.is_some())?;
     // Cổng Factory chặn (409) trước khi có worker nào chạy.
-    let ws = derive_ws_id(&req);
-    let step = bridge::open(&st, bridge::Assign { thread_id: &req.thread_id, ws: &ws, role: &req.role, cli: &req.cli,
+    let found = worker::lookup(&st, &derive_ws_id(&req), &req.role).await;
+    let step = bridge::open(&st, bridge::Assign { thread_id: &req.thread_id, role: &req.role, item: found.as_ref(), cli: &req.cli,
         prompt: &req.prompt, worker_id: &job.worker_id, message_id: &req.message_id }).await?;
     if let Some(c) = &parent {
         c.attach_child(&job.channel);
@@ -87,7 +91,8 @@ async fn start(st: AppState, req: DelegateReq) -> Result<Json<Value>, AppError> 
     // Cả job đồng bộ cũng vào sổ: để dừng riêng được, và chờ tiếp được khi lời gọi hết giờ.
     st.delegates.register(job.clone());
     let wait = req.wait_secs.map(|s| Duration::from_secs(s.min(MAX_SYNC_SECS)));
-    let task = Task { st: st.clone(), req, target, job: job.clone(), parent, hold, step };
+    let role = found.filter(|r| r.def.enabled);
+    let task = Task { st: st.clone(), req, target, role, job: job.clone(), parent, hold, step };
     if !task.req.async_mode {
         let work = tokio::spawn(delegate_worker::supervise(task));
         let done = match wait {

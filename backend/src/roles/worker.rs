@@ -1,16 +1,17 @@
 //! Áp vai vào một lượt chạy: nạp định nghĩa, siết quyền và ghi skill mặc định.
 
-use super::{resolve_one, RoleItem};
+use super::{lookup as resolve, RoleItem};
+use crate::config::AppConfig;
 use crate::orchestrator::settings::OrchestratorSettings;
 use crate::runner::stream::RunChannel;
-use crate::skills::{live::assigned, record::{save, Owner}};
+use crate::skills::{self, live::assigned, record::{save, Owner}};
 use crate::state::AppState;
 
-/// Vai đang bật khớp tên được giao; không khớp thì chạy như cũ.
-pub async fn load(st: &AppState, ws: &str, role: &str) -> Option<RoleItem> {
+/// Vai khớp tên được giao, kể cả đang tắt: nơi gọi quyết định bỏ qua hay từ chối.
+pub async fn lookup(st: &AppState, ws: &str, role: &str) -> Option<RoleItem> {
     let routes = st.db.run(crate::orchestrator::settings::load_settings).await
         .unwrap_or_else(|_| OrchestratorSettings::default()).role_routes;
-    resolve_one(&st.config, ws, role, &routes).filter(|r| r.def.enabled)
+    resolve(&st.config, ws, role, &routes)
 }
 
 /// Quyền của vai chỉ siết thêm: chế độ `plan` của người gọi không bao giờ được nới ra.
@@ -22,9 +23,22 @@ pub fn effective_mode(role: Option<&RoleItem>, base: String) -> String {
     }
 }
 
-/// Lời dặn chèn cho worker; vai không có lời dặn thì bỏ qua.
-pub fn worker_note(role: Option<&RoleItem>) -> Option<String> {
-    role.filter(|r| !r.def.prompt.is_empty()).map(|r| super::mention::note("Vai trò", r))
+/// Đường dẫn `SKILL.md` có thật của các skill đang bật cho CLI này.
+fn skill_paths(cfg: &AppConfig, cli: &str, slugs: &[String]) -> Vec<String> {
+    let managed = skills::effective_skills(cfg);
+    slugs.iter().filter_map(|s| skills::resolve(cfg, &managed, cli, s))
+        .map(|p| cfg.shared_dir.join(p)).filter(|p| p.is_file()).map(|p| p.display().to_string()).collect()
+}
+
+/// Lời dặn chèn cho worker, kèm skill của vai. `skill_cli = None`: lượt từ máy khác, không đưa skill.
+pub fn worker_note(cfg: &AppConfig, skill_cli: Option<&str>, role: Option<&RoleItem>) -> Option<String> {
+    let role = role?;
+    let mut note = if role.def.prompt.is_empty() { String::new() } else { super::mention::note("Vai trò", role) };
+    let paths = skill_cli.map(|cli| skill_paths(cfg, cli, &role.def.skills)).unwrap_or_default();
+    if !paths.is_empty() {
+        note.push_str(&format!("[Skill của vai: đọc và làm theo trước khi bắt đầu]\n- {}\n\n", paths.join("\n- ")));
+    }
+    (!note.is_empty()).then_some(note)
 }
 
 pub async fn save_skills(st: &AppState, ch: Option<&RunChannel>, owner: Owner<'_>, cli: &str, role: Option<&RoleItem>) {

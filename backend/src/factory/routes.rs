@@ -1,10 +1,8 @@
 //! REST công khai của Factory Dock, ghép cùng các route nội bộ.
-use super::{db_err, emit, internal, repo, state, FactorySnapshot};
+use super::{closed, crew, db_err, emit, internal, repo, state, FactorySnapshot};
 use crate::auth::{middleware::AuthSession, unix_now};
-use crate::db::thread_repo;
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::workspace::kanboard_notify::spawn_kb_comment;
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -25,6 +23,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/threads/:id/factory/action", post(action))
         .route("/internal/factory/propose", post(internal::propose))
         .route("/internal/factory/step", post(internal::step))
+        .route("/internal/factory/milestone", post(internal::milestone))
         .route("/internal/factory/gate", post(internal::gate))
         .route("/internal/factory/status", post(internal::status))
 }
@@ -50,17 +49,16 @@ async fn evidence(State(st): State<AppState>, AuthSession(_): AuthSession,
 
 async fn action(State(st): State<AppState>, AuthSession(_): AuthSession, Path(id): Path<String>,
     Json(req): Json<ActionReq>) -> Result<Json<FactorySnapshot>, AppError> {
+    let cfg = st.config.clone();
     let (snap, task) = st.db.run(move |conn| {
         let current = repo::owned(conn, &id, Some(&req.session_id))?;
         state::act(conn, &current, &req.action, unix_now())?;
-        let task = thread_repo::get_thread(conn, &id)?.and_then(|t| t.kanboard_task_id);
-        Ok((repo::get(conn, &current.session_id)?, task))
+        if req.action == "approve" { crew::capture(conn, &cfg, &current.session_id, &id)?; }
+        let snap = repo::get(conn, &current.session_id)?;
+        let task = closed::task_of(conn, &snap)?;
+        Ok((snap, task))
     }).await?;
     emit::publish(&st, &snap);
-    if let Some(task_id) = task.filter(|_| snap.status == "done") {
-        let note = format!("Software Factory đã chốt: {} ({} bước, {} vòng, thread {}).",
-            snap.title, snap.steps.len(), snap.round, snap.thread_id);
-        spawn_kb_comment(st.config.clone(), task_id, note);
-    }
+    closed::notify(&st, &snap, task);
     Ok(Json(snap))
 }

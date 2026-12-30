@@ -26,7 +26,10 @@ export const fx = {
   resumeNote: "Đã duyệt nhưng chưa gửi được tin để chạy tiếp.",
   limitNote: (n: number) => `QC vẫn trượt sau ${n} vòng. Mã đang sửa được giữ nguyên.`,
   extend: "Thêm 1 vòng", accept: "Nhận kèm lỗi", abort: "Bỏ",
-  commitNote: "QC xong. Xem lại thay đổi trước khi commit và triển khai.", done: "Xác nhận hoàn tất",
+  commitNote: "QC xong. Xem lại thay đổi trước khi chốt commit, push và triển khai.", deliver: "Chốt & Deliver (commit, push, deploy)",
+  delivering: "Đang chạy Deliver (Docs/Reporter · commit · push · deploy)…",
+  deliverIdle: "Đã chốt Deliver nhưng Lead đang không chạy.",
+  deliverText: "PO đã chốt Deliver. Hãy chạy trọn gói tầng Deliver theo Cài đặt: Docs/Reporter → commit → push → giao deploy → chốt done dây chuyền.",
   continueText: "Tiếp tục triển khai theo kế hoạch đã duyệt.",
   actionFailed: "Không thực hiện được. Hãy thử lại.",
   loadFailed: "Không tải được trạng thái dây chuyền.", retry: "Thử lại",
@@ -34,6 +37,11 @@ export const fx = {
     const label = { running: r.stage === "qc" ? "Đang kiểm ●" : "Đang làm ●", defects: `${r.defects} lỗi ✕`, passed: "Đạt ✓", stopped: "Đã dừng ‖", pending: "Chờ ○" };
     return `Vòng ${r.round} · ${label[r.state]}`;
   },
+  goalTitle: "Mục tiêu cố định", locked: "Đã khóa", unlocked: "Chờ duyệt",
+  acceptance: "Tiêu chí nghiệm thu", result: "Kết quả đã xác nhận", milestones: "Các mốc theo thứ tự",
+  milestone: { pending: ["○", "Chờ"], in_progress: ["●", "Đang làm"], done: ["✓", "Xong"] },
+  otherWorkers: "Worker khác của phiên", prompt: "Đề bài đã giao", stream: "Suy nghĩ & công cụ trực tiếp",
+  noStream: "Chưa có nội dung.",
   headline: (f: FactorySnapshot, rounds: RoundInfo[]) => {
     if (f.status === "done") return `Hoàn tất · ${rounds.length} vòng`;
     if (f.status === "cancelled") return `Đã hủy · ${rounds.length} vòng`;

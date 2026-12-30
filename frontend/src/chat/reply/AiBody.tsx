@@ -1,4 +1,6 @@
 import { useContext } from "react";
+import { useDockFactory } from "../../factory/useFactory";
+import { inFactory } from "../../factory/workers";
 import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry, WorkerRunEntry } from "../../api/types";
 import { clickedFileRef, extractArtifacts } from "../../shared/fileRefs";
 import { splitMarkdownBlocks } from "../../shared/markdown";
@@ -47,6 +49,7 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
   const cli = msg.cli ?? "agy";
   const { runInfo, skillsByMsg } = useContext(LiveContext);
   const skills = skillsByMsg[msg.id];
+  const factory = useDockFactory(msg.thread_id);
   const { clean: noSolo, soloFiles } = extractSolo(msg.content);
   const { clean: noTag, commits } = extractNoReport(noSolo);
   const { clean: content, workers: savedWorkers } = extractWorkers(noTag);
@@ -66,7 +69,7 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
       const hit = clickedFileRef(e.target);
       if (hit) { e.preventDefault(); if (hit.ref) onOpenFile?.(hit.ref); }
     }}>
-      {workers.map((w) => <SubAgentCard key={w.worker_id} worker={w} skills={skillsFor(skills, w.worker_id)} />)}
+      {workers.filter((w) => !inFactory(factory, w, msg.created_at)).map((w) => <SubAgentCard key={w.worker_id} worker={w} skills={skillsFor(skills, w.worker_id)} />)}
       {splitMarkdownBlocks(text).map((block, index) => block.kind === "html"
         ? <div key={`${msg.id}-${index}`} className="md-body" dangerouslySetInnerHTML={{ __html: block.html }} />
         : <CodeBlock key={`${msg.id}-${index}`} {...block} />)}

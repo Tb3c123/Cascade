@@ -7,6 +7,15 @@ use cascade_server::{api::build_router, factory::{interrupt_thread, repo}, state
 use common::{new_test_app, send, setup_active_session, TestApp};
 use serde_json::{json, Value};
 
+/// Hai mốc dev để các vòng Dev ↔ QC chạy sau khi đánh dấu xong cả hai.
+fn proposal(extra: Value) -> Value {
+    let mut body = json!({ "title": "API", "goal": "API chạy đúng hợp đồng", "milestones": [
+        { "id": "M1", "title": "BE", "stage": "dev", "acceptance": "test xanh" },
+        { "id": "M2", "title": "FE", "stage": "dev", "acceptance": "build xanh" }] });
+    body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    body
+}
+
 struct Rig { app: TestApp, st: AppState, router: Router, cookie: String, csrf: String }
 
 async fn rig() -> Rig {
@@ -52,10 +61,17 @@ impl Rig {
         let (_, qc) = self.start("qc", round).await;
         self.finish(&qc, defects, summary).await
     }
+    async fn milestones(&self) {
+        for id in ["M1", "M2"] {
+            let body = json!({ "milestone_id": id, "status": "done", "summary": "đạt" });
+            assert_eq!(self.internal("milestone", body).await.0, StatusCode::OK);
+        }
+    }
     async fn approved(&self) -> Value {
-        let (_, snap) = self.internal("propose", json!({ "title": "API" })).await;
+        let (_, snap) = self.internal("propose", proposal(json!({}))).await;
         let sid = snap["session_id"].clone();
         assert_eq!(self.act(&sid, "approve").await.0, StatusCode::OK);
+        self.milestones().await;
         sid
     }
 }
@@ -64,12 +80,13 @@ impl Rig {
 async fn approval_gate_qc_rounds_extend_and_accept() {
     let r = rig().await;
     assert_eq!(r.call(Method::GET, "/api/threads/t/factory", Value::Null).await, (StatusCode::OK, Value::Null));
-    let (_, snap) = r.internal("propose", json!({ "title": "API", "steps": [{ "stage": "plan", "role": "dev-architect" }] })).await;
+    let (_, snap) = r.internal("propose", proposal(json!({ "steps": [{ "stage": "plan", "role": "dev-architect" }] }))).await;
     assert_eq!((&snap["gate"], &snap["rev"], &snap["status"]), (&json!("plan_approval"), &json!(2), &json!("proposed")), "{snap}");
     let sid = snap["session_id"].clone();
     assert_eq!(r.start("dev", 1).await.0, StatusCode::CONFLICT, "chưa duyệt thì chưa chạy");
     let (_, ok) = r.act(&sid, "approve").await;
     assert_eq!((&ok["status"], &ok["rev"], &ok["gate"]), (&json!("active"), &json!(3), &Value::Null));
+    r.milestones().await;
     let (_, dev) = r.start("dev", 1).await;
     assert_eq!(r.start("qc", 1).await.0, StatusCode::CONFLICT, "dev còn chạy");
     r.finish(&dev, 0, "xong").await;
@@ -84,7 +101,9 @@ async fn approval_gate_qc_rounds_extend_and_accept() {
     assert_eq!((&more["status"], &more["max_rounds"]), (&json!("active"), &json!(4)));
     assert_eq!(r.round(4, 1, "lỗi D").await["gate"], "round_limit");
     let (_, done) = r.act(&sid, "accept").await;
-    assert_eq!((&done["status"], &done["stop_reason"], &done["gate"]), (&json!("done"), &json!("accepted_with_defects"), &Value::Null));
+    assert_eq!((&done["status"], &done["stop_reason"], &done["gate"]), (&json!("active"), &json!("accepted_with_defects"), &Value::Null));
+    assert!(done["deliver_approved_at"].is_i64(), "{done}");
+    assert_eq!(r.internal("gate", json!({ "status": "done" })).await.0, StatusCode::OK);
     assert_eq!(r.act(&sid, "abort").await.0, StatusCode::CONFLICT);
 }
 

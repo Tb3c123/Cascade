@@ -74,7 +74,7 @@ pub async fn run_in_target_thread(
     // `scope: []` là chỉ đọc, kể cả khi Thread đích đang ở chế độ ghi.
     let mode = if req.scope.as_ref().is_some_and(Vec::is_empty) { "plan".into() } else { target.execution_mode.clone() };
     let mode = worker::effective_mode(role, mode);
-    if let Some(note) = worker::worker_note(role) { mention::inject(&mut prompt, &user_text, &note); }
+    if let Some(note) = worker::worker_note(&st.config, Some(eff_cli.as_str()).filter(|_| !target.is_remote_run), role) { mention::inject(&mut prompt, &user_text, &note); }
     let mut spec = RunSpec {
         thread_id: target.id.clone(), workspace_id: target.workspace_id.clone(),
         cli: eff_cli.clone(), model: model.clone(), effort, execution_mode: mode,

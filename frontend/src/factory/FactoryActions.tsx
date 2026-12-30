@@ -6,22 +6,24 @@ type Choice = [FactoryAction, string, string];
 const GATES: Record<string, Choice[]> = {
   plan_approval: [["approve", fx.approve, "fx-primary"], ["abort", fx.cancel, ""]],
   round_limit: [["extend", fx.extend, "fx-primary"], ["accept", fx.accept, ""], ["abort", fx.abort, "fx-danger"]],
-  pre_commit: [["done", fx.done, "fx-primary"]],
+  pre_commit: [["deliver", fx.deliver, "fx-primary"], ["abort", fx.cancel, ""]],
 };
 
 interface Props { factory: FactorySnapshot; actions: ReturnType<typeof useFactoryAction>; busy: boolean }
 
 /** Cổng cần người quyết: luôn hiện, kể cả khi Dock đang thu gọn. */
 export function FactoryActions({ factory, actions, busy }: Props) {
-  const { gate, max_rounds } = factory;
-  const choices = gate ? GATES[gate] : undefined;
-  const resume = actions.needsResume && factory.status === "active";
-  if (!choices && !resume && !actions.error) return null;
-  const note = gate === "plan_approval" ? fx.approveNote : gate === "round_limit" ? fx.limitNote(max_rounds)
+  const { gate, max_rounds, status } = factory;
+  const delivering = !!factory.deliver_approved_at && status === "active";
+  const choices = gate && !delivering ? GATES[gate] : undefined;
+  const resume = status === "active" && (actions.needsResume || (delivering && !busy));
+  if (!choices && !resume && !delivering && !actions.error) return null;
+  const note = delivering ? (resume ? fx.deliverIdle : fx.delivering)
+    : gate === "plan_approval" ? fx.approveNote : gate === "round_limit" ? fx.limitNote(max_rounds)
     : gate === "pre_commit" ? fx.commitNote : resume ? fx.resumeNote : "";
   return (
-    <div className="fx-gate" data-gate={gate ?? "resume"}>
-      {note && <p>{note}</p>}
+    <div className="fx-gate" data-gate={delivering ? "deliver" : gate ?? "resume"}>
+      {note && <p role="status">{note}</p>}
       <div className="fx-gate-buttons">
         {choices?.map(([action, label, tone]) => (
           <button key={action} type="button" className={`fx-btn ${tone}`} disabled={actions.pending !== null}

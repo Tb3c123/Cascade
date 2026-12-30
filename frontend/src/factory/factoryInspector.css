@@ -1,5 +1,5 @@
 /* Thân Dock: tab vòng, 4 ô KPI và ngăn soi trạm. */
-.fx-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 12px 10px; border-top: 1px solid var(--border); max-height: min(58dvh, 480px); overflow-y: auto; overscroll-behavior: contain; }
+.fx-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 12px 10px; border-top: 1px solid var(--border); max-height: min(62dvh, 640px); overflow-y: auto; overscroll-behavior: contain; }
 .fx-board { padding: 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); min-width: 0; }
 .fx-rounds { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0 0; padding: 8px 2px 2px; border: 0; border-top: 1px solid var(--border); min-width: 0; }
 .fx-rounds button { flex: none; min-height: 28px; padding: 1px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--card); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-xs); }

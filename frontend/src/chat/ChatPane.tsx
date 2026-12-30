@@ -4,6 +4,7 @@ import type { SkillMap } from "../shared/messageSkills";
 import { mergeRunInfo, type RunInfo } from "../shared/observability";
 import { Composer, type ComposerProps } from "../composer/Composer";
 import { FactoryDock } from "../factory/FactoryDock";
+import { useStationWorkers } from "../factory/useStationWorkers";
 import { vi } from "../shared/vi";
 import { ThreadContextBar } from "../topbar/ThreadContextBar";
 import { DashboardHome } from "./DashboardHome";
@@ -29,6 +30,7 @@ export function ChatPane({ threadId, context, list, workersByMsg, live, empty, c
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [dropped, setDropped] = useState<ComposerProps["droppedFiles"]>(null);
+  const stationWorkers = useStationWorkers(list.messages, workersByMsg, live.skillsByMsg, list.streamingMsgId);
   return <div className="chat-drop-zone"
     onDragEnter={(e) => { if (!Array.from(e.dataTransfer.types).includes("Files")) return; e.preventDefault(); dragDepth.current += 1; setDragging(true); }}
     onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
@@ -36,7 +38,7 @@ export function ChatPane({ threadId, context, list, workersByMsg, live, empty, c
     onDrop={(e) => { e.preventDefault(); dragDepth.current = 0; setDragging(false); if (e.dataTransfer.files.length) setDropped({ key: Date.now(), files: e.dataTransfer.files }); }}>
     {dragging && <div className="drop-overlay">{vi.composer.dropHint}</div>}
     <ThreadContextBar {...context} />
-    <FactoryDock threadId={threadId} workersByMsg={workersByMsg ?? {}} busy={!!list.streamingMsgId} onContinue={onContinue} onStopRun={composer.onStop} />
+    <FactoryDock threadId={threadId} workersByMsg={workersByMsg ?? {}} stationWorkers={stationWorkers} busy={!!list.streamingMsgId} onContinue={onContinue} onStopRun={composer.onStop} />
     <LiveContext.Provider value={{ threadId: live.threadId, runInfo: mergeRunInfo(live.listed, live.streamed), skillsByMsg: live.skillsByMsg }}>
     {!threadId && list.messages.length === 0 ? <DashboardHome {...empty} /> : <MessageList {...list} workersByMsg={workersByMsg} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} onRevert={onRevert ?? list.onRevert} />}
     </LiveContext.Provider>

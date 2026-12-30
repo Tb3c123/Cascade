@@ -22,6 +22,12 @@ async fn only_the_po_passes_the_pre_commit_gate() {
         state::act(c, &repo::get_latest(c, "goc")?.unwrap(), "approve", 2)
     }).await.unwrap();
     assert_eq!(gate(&r, json!({ "status": "done" })).await.0, StatusCode::CONFLICT, "agent không tự chốt");
+    r.app.db.run(|c| {
+        let id = repo::get_latest(c, "goc")?.unwrap().session_id;
+        c.execute("INSERT INTO crew_steps (id, session_id, seq, stage, role, permission, worker_id, status, started_at)
+            VALUES ('q', ?1, 1, 'qc', 'dev-qa-tester', 'verify', 'w', 'done', 1)", [&id]).unwrap();
+        Ok(())
+    }).await.unwrap();
     let (_, snap) = gate(&r, json!({ "gate": "pre_commit" })).await;
     assert_eq!(snap["status"], "waiting_po");
     for body in [json!({ "gate": null }), json!({ "status": "done" }), json!({ "gate": "round_limit" })] {

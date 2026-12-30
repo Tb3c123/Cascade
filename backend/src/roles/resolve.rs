@@ -38,8 +38,11 @@ pub fn find<'a>(roles: &'a [RoleItem], key: &str) -> Option<&'a RoleItem> {
         .or_else(|| roles.iter().find(|r| r.def.aliases.iter().any(|a| a.eq_ignore_ascii_case(key))))
 }
 
-pub fn resolve_one(cfg: &AppConfig, ws: &str, role: &str, role_routes: &Routes) -> Option<RoleItem> {
-    find(&list(cfg, ws, role_routes), role).cloned()
+/// Hàm tra vai duy nhất cho giao việc: nhận cả `@vai` và `dev-<bí danh>` (vd `dev-qa`). Gồm cả vai tắt.
+pub fn lookup(cfg: &AppConfig, ws: &str, raw: &str, role_routes: &Routes) -> Option<RoleItem> {
+    let roles = list(cfg, ws, role_routes);
+    let key = raw.trim().trim_start_matches('@').to_ascii_lowercase();
+    find(&roles, &key).or_else(|| key.strip_prefix("dev-").and_then(|short| find(&roles, short))).cloned()
 }
 
 /// Bản sao cấu hình router có CLI của vai đứng đầu; cooldown và đăng nhập vẫn do router xét.
