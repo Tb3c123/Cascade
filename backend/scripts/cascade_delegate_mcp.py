@@ -1,16 +1,11 @@
 """Công cụ delegate_to_cli / wait_delegate: không đụng hard timeout 3 phút của MCP client, và giao song song."""
 import json
 import os
-import threading
-import time
 import urllib.error
 import urllib.request
-import uuid
 
 E = lambda k, d=None: os.environ.get(k) or d
 WAIT_SECS = float(E("CASCADE_DELEGATE_WAIT_SECS", "140"))
-_JOBS = {}
-_LOCK = threading.Lock()
 _STR = {"type": "string"}
 DELEGATE_TOOLS = [
     {"name": "delegate_to_cli", "description": "Giao việc cho thread đúng role trong workspace (nếu có) hoặc worker claude/codex ngầm; stream thinking + kết quả lên UI.",
@@ -46,23 +41,28 @@ def post_internal(path, payload, timeout):
         return None, f"Lỗi gọi {path or 'delegate_to_cli'}: {e}"
 
 
+def _depth():
+    return int(E("CASCADE_DISPATCH_DEPTH", "0") or 0)
+
+
+def _result(data):
+    """Kết quả của một job: xong thì trả đúng nội dung; bị dừng hay lỗi thì nói rõ, không để lẫn với câu trả lời thường."""
+    status, text = data.get("status"), data.get("text") or ""
+    if status == "running":
+        return _running(data.get("job_id"))
+    ok, cancelled = data.get("ok", status in (None, "done")), bool(data.get("cancelled"))
+    if ok:
+        return text
+    status = status or ("cancelled" if cancelled else "error")
+    flags = f"ok=false cancelled={str(cancelled).lower()} status={status}"
+    return f"DELEGATE_FAILED {flags} worker_id={data.get('worker_id') or '?'}\n[{status}] {text}"
+
+
 def start_delegate(payload, wait_secs=None):
-    if not E("CASCADE_INTERNAL_URL", "") or not E("CASCADE_INTERNAL_TOKEN", ""):
-        return "Lỗi: Chưa cấu hình CASCADE_INTERNAL_URL hoặc CASCADE_INTERNAL_TOKEN."
-    job_id = f"dlg_{uuid.uuid4().hex[:8]}"
-    ev = threading.Event()
-    box = {"ev": ev, "result": None}
-    with _LOCK:
-        _JOBS[job_id] = box
-
-    def run():
-        body = {**payload, "dispatch_depth": int(E("CASCADE_DISPATCH_DEPTH", "0") or 0)}
-        data, err = post_internal("", body, 600)
-        box["result"] = err if err else data.get("text", "")
-        ev.set()
-
-    threading.Thread(target=run, daemon=True).start()
-    return wait_delegate(job_id, WAIT_SECS if wait_secs is None else wait_secs)
+    """Máy chủ tự trả `running` kèm job_id khi quá `wait_secs`, trước khi HTTP hết giờ, nên không có lỗi giả."""
+    secs = int(WAIT_SECS if wait_secs is None else wait_secs)
+    data, err = post_internal("", {**payload, "dispatch_depth": _depth(), "wait_secs": secs}, secs + 30)
+    return err if err else _result(data)
 
 
 def delegate_cli(args):
@@ -82,10 +82,10 @@ def delegate_cli(args):
 
 def start_async(payload):
     """Máy chủ trả ngay job_id nên vòng đọc stdin không bị chặn."""
-    body = {**payload, "async": True, "dispatch_depth": int(E("CASCADE_DISPATCH_DEPTH", "0") or 0)}
+    body = {**payload, "async": True, "dispatch_depth": _depth()}
     data, err = post_internal("", body, 60)
     if err or not data.get("job_id"):
-        return err or data.get("text", "")
+        return err or _result(data)
     return (
         f"DELEGATE_STARTED job_id={data['job_id']} worker_id={data.get('worker_id')}. Giao tiếp mảng còn lại (nếu có), "
         "rồi gọi wait_delegate(job_ids=[...]) tới khi đủ mọi job TRƯỚC khi kết thúc lượt (hết lượt sẽ hủy worker). "
@@ -100,40 +100,16 @@ def _running(job_id):
     )
 
 
-def _wait_remote(ids, secs):
-    body = {"job_ids": ids, "thread_id": E("CASCADE_THREAD_ID", ""), "wait_secs": int(min(secs, 140))}
-    data, err = post_internal("delegate/wait", body, secs + 20)
-    if err:
-        return {i: err for i in ids}
-    out = {}
-    for job in data.get("jobs", []):
-        job_id, status, text = job.get("job_id"), job.get("status"), job.get("text", "")
-        out[job_id] = _running(job_id) if status == "running" else text if status == "done" else f"[{status}] {text}"
-    return out
-
-
-def _wait_local(job_id, secs):
-    with _LOCK:
-        box = _JOBS.get(job_id)
-    if not box:
-        return f"Không tìm thấy job_id={job_id}."
-    if not box["ev"].wait(timeout=secs):
-        return _running(job_id)
-    with _LOCK:
-        _JOBS.pop(job_id, None)
-    return box["result"] or ""
-
-
 def wait_delegate(job_id="", wait_secs=None, job_ids=None):
-    """`job_` là job song song trên máy chủ, `dlg_` là lời gọi đồng bộ đang chờ trong tiến trình này."""
+    """Chờ các job `job_...` trên máy chủ (cả giao song song lẫn lời gọi đồng bộ đã trả DELEGATE_RUNNING)."""
     ids = list(dict.fromkeys([*(job_ids or []), *([job_id] if job_id else [])]))
     if not ids:
         return "Thiếu job_id hoặc job_ids."
-    secs = WAIT_SECS if wait_secs is None else wait_secs
-    deadline = time.monotonic() + secs
+    texts = {i: f"Không tìm thấy job_id={i}." for i in ids}
     remote = [i for i in ids if i.startswith("job_")]
-    texts = _wait_remote(remote, secs) if remote else {}
-    for i in ids:
-        if i not in texts:
-            texts[i] = _wait_local(i, max(0, deadline - time.monotonic()))
+    if remote:
+        secs = WAIT_SECS if wait_secs is None else wait_secs
+        body = {"job_ids": remote, "thread_id": E("CASCADE_THREAD_ID", ""), "wait_secs": int(min(secs, 140))}
+        data, err = post_internal("delegate/wait", body, secs + 20)
+        texts.update({i: err for i in remote} if err else {j.get("job_id"): _result(j) for j in data.get("jobs", [])})
     return texts[ids[0]] if len(ids) == 1 else "\n\n".join(f"## {i}\n{texts[i]}" for i in ids)

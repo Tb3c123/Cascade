@@ -4,7 +4,8 @@
 //! Áp dụng như nhau cho cả 3 CLI vì Cascade chỉ nhìn git và thư mục `.ai/`.
 
 use crate::db::{thread_repo::ThreadRow, worker_cleanup::{cancel_running, format_workers_block}};
-use crate::runner::stream::RunChannel;
+use crate::auth::unix_now;
+use crate::runner::{stream::RunChannel, workers::close_timing};
 use crate::error::AppError;
 use crate::history::segments;
 use crate::state::AppState;
@@ -96,7 +97,10 @@ async fn note_changes(st: &AppState, thread_id: &str, cwd: &Path, snap: &Snapsho
 /// Lượt bị Dừng vẫn giữ thẻ worker; worker chưa kịp báo về được ghi là đã dừng.
 pub fn append_stopped_workers(ch: &RunChannel, text: &mut String) {
     let mut workers = ch.snapshot_workers();
-    for w in workers.iter_mut().filter(|w| w["status"] == "running") { w["status"] = json!("cancelled"); }
+    for w in workers.iter_mut().filter(|w| w["status"] == "running") {
+        w["status"] = json!("cancelled");
+        close_timing(w, Some(unix_now()));
+    }
     if !workers.is_empty() { text.push_str(&format!("\n{}", format_workers_block(&workers))); }
 }
 

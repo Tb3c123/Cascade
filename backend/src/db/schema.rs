@@ -11,7 +11,7 @@ mod rooms_chat;
 mod rooms_v2;
 mod schedules;
 mod shares;
-use columns::ensure_column;
+mod skills;
 const CORE_DDL: &str = "
 CREATE TABLE IF NOT EXISTS auth_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -123,19 +123,7 @@ CREATE INDEX IF NOT EXISTS usage_by_cli_time ON cli_usage_events(cli, observed_a
 pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     conn.execute_batch(CORE_DDL).map_err(|e| AppError::Internal(format!("init core ddl: {e}")))?;
     conn.execute_batch(CHAT_DDL).map_err(|e| AppError::Internal(format!("init chat ddl: {e}")))?;
-    ensure_column(conn, "threads", "parent_thread_id", "TEXT")?;
-    ensure_column(conn, "threads", "checkpoint_summary", "TEXT")?;
-    ensure_column(conn, "threads", "preferred_model", "TEXT NOT NULL DEFAULT ''")?;
-    ensure_column(conn, "threads", "preferred_effort", "TEXT NOT NULL DEFAULT ''")?;
-    ensure_column(conn, "thread_cli_sessions", "ctx_hash", "TEXT")?;
-    ensure_column(conn, "cli_usage_events", "model", "TEXT NOT NULL DEFAULT ''")?;
-    ensure_column(conn, "thread_cli_sessions", "ctx_turn", "INTEGER")?;
-    ensure_column(conn, "thread_cli_sessions", "ctx_tokens", "INTEGER")?;
-    ensure_column(conn, "threads", "turn_base_head", "TEXT")?;
-    let _ = conn.execute_batch(
-        "UPDATE threads SET preferred_model = 'gemini-4-hydrogen', preferred_effort = 'medium' \
-         WHERE preferred_model = '' AND preferred_cli IN ('agy', 'auto');",
-    );
+    columns::upgrade(conn)?;
     crate::worktree::store::init(conn)?;
     crate::storage::linked_ws::init(conn)?;
     auth_extra::init(conn)?;
@@ -145,5 +133,6 @@ pub fn init_schema(conn: &Connection) -> Result<(), AppError> {
     schedules::init(conn)?;
     lifecycle::init(conn)?;
     history::init(conn)?;
+    skills::init(conn)?;
     crate::db::ledger_repo::init(conn)
 }

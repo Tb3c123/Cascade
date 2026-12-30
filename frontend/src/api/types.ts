@@ -55,7 +55,7 @@ export interface ThreadRow {
   execution_mode: ExecutionMode; agent_role: string; skills: string[];
   preferred_cli: CliPref; preferred_tier: TierName; preferred_model?: string; preferred_effort?: EffortLevel;
   created_at: number; updated_at: number; parent_thread_id: string | null; checkpoint_summary: string | null;
-  has_active_run?: boolean; worktree_branch?: string | null; worktree_state?: import("../topbar/worktreeModel").WorktreeState | null; kanboard_task_id?: number | null; kanboard_project_id?: number | null; kind?: "personal" | "schedule" | "team_ping" | "team_issue"; archived_at?: number | null; pinned_at?: number | null; is_remote_run?: boolean;
+  has_active_run?: boolean; worktree_branch?: string | null; worktree_state?: import("../topbar/worktreeModel").WorktreeState | null; kanboard_task_id?: number | null; kanboard_project_id?: number | null; kind?: "personal" | "schedule" | "team_ping" | "team_issue"; archived_at?: number | null; pinned_at?: number | null; is_remote_run?: boolean; run_info?: import("../shared/observability").RunInfo;
 }
 // biome-ignore format: compact
 export interface ThreadSegment { id: number; start_seq: number; end_seq: number | null; started_at: number; ended_at: number | null; cli?: CliName | null; reason?: string | null; title?: string | null; meta_json?: string | null }
@@ -108,9 +108,9 @@ export interface SseDoneEvent {
 // biome-ignore format: compact
 export interface SseErrorEvent { message_id: string; code: string; message: string; retryable: boolean }
 // biome-ignore format: compact
-export interface WorkerRunEntry { worker_id: string; cli: CliName; role: string; status: "running" | "done" | "error" | "cancelled"; thinking: string; text: string; prompt?: string; model?: string }
+export type WorkerRunEntry = import("../shared/observability").WorkerTiming & { worker_id: string; cli: CliName; role: string; status: "running" | "done" | "error" | "cancelled"; thinking: string; text: string; prompt?: string; model?: string };
 // biome-ignore format: compact
-export interface SseWorkerEvent { message_id: string; worker_id: string; cli: CliName; role: string; model?: string; phase: "started" | "thinking" | "token" | "done" | "error" | "cancelled"; text?: string }
+export type SseWorkerEvent = import("../shared/observability").WorkerTiming & { message_id: string; worker_id: string; cli: CliName; role: string; model?: string; phase: "started" | "thinking" | "token" | "done" | "error" | "cancelled"; text?: string };
 // biome-ignore format: compact
 export interface SlashItem { name: string; kind: "skill" | "command"; source: string; group: string; description: string; path?: string | null }
 // biome-ignore format: compact

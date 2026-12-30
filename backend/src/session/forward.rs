@@ -6,6 +6,7 @@ use crate::db::{lifecycle_repo, Db};
 use crate::history::segments;
 use crate::runner::process::StreamSignal;
 use crate::runner::stream::RunChannel;
+use crate::skills::record::{save, Owner};
 use serde_json::json;
 use std::sync::Arc;
 use tokio::sync::mpsc;
@@ -35,7 +36,10 @@ pub fn spawn(
     tokio::spawn(async move {
         let cli = turn.cli.clone();
         while let Some(sig) = rx.recv().await {
+            ch.observe(&sig);
             match sig {
+                StreamSignal::Alive => {}
+                StreamSignal::Skill(hit) => save(&db, Some(&ch), Owner { run_id: &rid, message_id: &mid, worker_id: None }, "read", &hit).await,
                 StreamSignal::Session(id) => bind(&db, &turn, id).await,
                 StreamSignal::Token(t) => ch.emit("token", json!({ "message_id": mid, "text": t }), &rid),
                 StreamSignal::Thinking(t) => ch.emit("thinking", json!({ "message_id": mid, "text": t }), &rid),

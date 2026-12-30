@@ -18,7 +18,8 @@ CREW_TOOLS = [
     {"name": "crew_send", "description": (
         "Gửi gói ngắn giữa các ghế (tối đa 1500 byte, phần dư bị cắt). bugfix CHỈ dùng để báo lỗi: "
         "quá 2 vòng bugfix giữa một cặp thì tự leo thang Arthur. Trả bản sửa hoặc giao kết quả thì dùng handoff "
-        "(không tính vòng). Phiên đã done/cancelled không nhận tin."),
+        "(không tính vòng). assign/thinking/handoff bị từ chối (409) khi phiên chưa được người dùng duyệt; "
+        "phiên đã done/cancelled không nhận tin."),
      "inputSchema": {"type": "object", "required": ["from_name", "to_name", "kind", "content"], "properties": {
          "from_name": _STR, "to_name": _STR, "kind": {"type": "string", "enum": KINDS},
          "content": _STR, "session_id": _STR}}},

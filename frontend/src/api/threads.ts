@@ -1,3 +1,4 @@
+import { syncServerClock } from "../shared/observability";
 import type { WorktreeStatus } from "../topbar/worktreeModel";
 import { ApiError, apiFetch, getCsrfToken, jsonBody } from "./client";
 import type {
@@ -44,6 +45,7 @@ function qs(params: Record<string, string | number | boolean | null | undefined>
   return s ? `?${s}` : "";
 }
 
+const synced = <T extends { server_now?: number }>(res: T) => { syncServerClock(res.server_now); return res; };
 const tp = (id: string) => `/api/threads/${encodeURIComponent(id)}`;
 const post = (body?: unknown): RequestInit => ({
   method: "POST",
@@ -51,7 +53,7 @@ const post = (body?: unknown): RequestInit => ({
 });
 
 export function listThreads(q?: string, cursor?: number | null, limit = 50) {
-  return apiFetch<Page<ThreadRow> & { pinned?: ThreadRow[] }>(`/api/threads${qs({ q, cursor, limit })}`);
+  return apiFetch<Page<ThreadRow> & { pinned?: ThreadRow[]; server_now?: number }>(`/api/threads${qs({ q, cursor, limit })}`).then(synced);
 }
 export function setThreadPin(id: string, pinned: boolean): Promise<ThreadRow> {
   return apiFetch<ThreadRow>(`${tp(id)}/pin`, { method: "PUT", body: jsonBody({ pinned }) });
@@ -63,7 +65,7 @@ export function createThread(req: CreateThreadReq): Promise<ThreadRow> {
   return apiFetch<ThreadRow>("/api/threads", post(req));
 }
 export function getThread(id: string): Promise<ThreadDetail> {
-  return apiFetch<ThreadDetail>(tp(id));
+  return apiFetch<ThreadDetail & { server_now?: number }>(tp(id)).then(synced);
 }
 export function patchThread(id: string, req: PatchThreadReq): Promise<ThreadRow> {
   return apiFetch<ThreadRow>(tp(id), { method: "PATCH", body: jsonBody(req) });
@@ -93,6 +95,8 @@ export const retryWorktree = (id: string) => apiFetch<WorktreeStatus>(`${tp(id)}
 export function stopRun(id: string, runId: string): Promise<void> {
   return apiFetch<void>(`${tp(id)}/stop`, post({ run_id: runId }));
 }
+export const stopWorker = (id: string, workerId: string) =>
+  apiFetch<void>(`${tp(id)}/workers/${encodeURIComponent(workerId)}/stop`, post());
 export function compactThread(id: string, cli: CliName) {
   type Res = { cli: CliName; compacted: boolean; ctx_tokens: number | null; message?: string };
   return apiFetch<Res>(`${tp(id)}/compact`, post({ cli }));

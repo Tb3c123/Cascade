@@ -1,15 +1,25 @@
-//! `POST /internal/delegate/wait` và `/cancel` cho job giao việc song song.
-use super::delegate::authorize;
+//! Chờ, hủy job giao việc (nội bộ, cho MCP) và nút Dừng riêng một worker (giao diện).
+use super::delegate::{authorize, delegate_cli};
 use super::delegate_jobs::{Job, LOST_JOB};
+use crate::auth::middleware::AuthSession;
 use crate::error::AppError;
 use crate::state::AppState;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::HeaderMap;
-use axum::Json;
+use axum::routing::post;
+use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::time::Duration;
 use tokio::time::{timeout_at, Instant};
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/internal/delegate", post(delegate_cli))
+        .route("/internal/delegate/wait", post(wait))
+        .route("/internal/delegate/cancel", post(cancel))
+        .route("/api/threads/:id/workers/:worker_id/stop", post(stop_worker))
+}
 
 /// Dưới hard timeout 3 phút của MCP client.
 const MAX_WAIT_SECS: u64 = 140;
@@ -57,4 +67,18 @@ pub async fn cancel(State(st): State<AppState>, headers: HeaderMap, Json(req): J
     let job = st.delegates.get(&req.job_id, &req.thread_id).ok_or_else(|| AppError::NotFound(LOST_JOB.into()))?;
     job.channel.cancel();
     Ok(Json(settle(&job, Instant::now() + CANCEL_WAIT).await))
+}
+
+/// Chỉ dừng run con của worker này; Lead và worker khác chạy tiếp. `stopped: false` = worker đã xong từ trước.
+pub async fn stop_worker(State(st): State<AppState>, AuthSession(_): AuthSession, Path((id, worker_id)): Path<(String, String)>)
+    -> Result<Json<Value>, AppError> {
+    let job = st.delegates.by_worker(&worker_id, &id).ok_or_else(|| AppError::NotFound("Không tìm thấy worker này trong chat.".into()))?;
+    let running = job.done.borrow().is_none();
+    let stopped = running && {
+        job.channel.cancel();
+        // Quá hạn chờ thì lệnh dừng vẫn đã gửi; còn worker vừa kịp xong thì báo đúng là không bị dừng.
+        let out = settle(&job, Instant::now() + CANCEL_WAIT).await;
+        out["status"] == "running" || out["cancelled"] == true
+    };
+    Ok(Json(json!({ "ok": true, "worker_id": worker_id, "stopped": stopped })))
 }

@@ -8,7 +8,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::Json;
-use futures_util::stream::Stream;
+use futures_util::stream::{Stream, StreamExt};
 use serde::Deserialize;
 use std::{convert::Infallible, time::Duration};
 use tokio::sync::broadcast::error::RecvError;
@@ -28,7 +28,10 @@ pub async fn stream_events(
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppError> {
     let last_id = headers.get("last-event-id").and_then(|v| v.to_str().ok()).and_then(|s| s.parse::<u64>().ok());
     let (replay, mut rx, done) = st.runs.subscribe(&id, &q.run_id, last_id)?;
-    Ok(Sse::new(async_stream(replay, &mut rx, done)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
+    // Đọc sau khi đã nối luồng nên không sót sự kiện nào. Không có `id`, để `Last-Event-ID` vẫn trỏ sự kiện thật.
+    let first = st.runs.get(&q.run_id).map(|c| Event::default().event("run_snapshot").data(c.snapshot(&q.run_id).to_string()));
+    let events = futures_util::stream::iter(first.map(Ok)).chain(async_stream(replay, &mut rx, done));
+    Ok(Sse::new(events).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }
 fn async_stream(
     replay: Vec<crate::runner::stream::SseEnvelope>,

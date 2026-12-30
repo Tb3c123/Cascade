@@ -1,4 +1,4 @@
-//! Ghi tin Bàn tròn: tự kích hoạt phiên và áp trần 2 vòng trao đổi ngang hàng.
+//! Ghi tin Bàn tròn: chặn làm việc khi phiên chưa được duyệt và áp trần 2 vòng trao đổi ngang hàng.
 use super::{db_err, one_of, read, CrewMessage, LEAD, cap_content};
 use crate::auth::random_hex;
 use crate::error::AppError;
@@ -19,16 +19,15 @@ fn resolve_name(conn: &Connection, session_id: &str, raw: &str) -> Result<String
 /// Trả về tin đã ghi và cờ `escalated`. Gọi trong `Db::run` nên đếm + ghi không bị chen ngang.
 pub fn post_message(conn: &Connection, session_id: &str, from_name: &str, to_name: &str, kind: &str, content: &str, now: i64) -> Result<(CrewMessage, bool), AppError> {
     one_of(kind, &["assign", "handoff", "bugfix", "escalate", "thinking", "done"], "Loại tin")?;
-    read::ensure_open(conn, session_id)?;
+    let status = read::ensure_open(conn, session_id)?;
+    // Chỉ người dùng được duyệt: tin làm việc không tự chuyển `proposed` sang `active`.
+    if status == "proposed" && matches!(kind, "assign" | "thinking" | "handoff") {
+        return Err(AppError::Conflict("Phiên Bàn tròn chưa được người dùng duyệt. Chờ duyệt rồi mới giao việc.".into()));
+    }
     let from = resolve_name(conn, session_id, from_name)?;
     let mut to = resolve_name(conn, session_id, to_name)?;
     let (mut kind, mut content, mut round_no, mut escalated) = (kind.to_string(), content.to_string(), 1, false);
     let tx = conn.unchecked_transaction().map_err(db_err)?;
-    // Lead đã giao việc/ghế đã làm thì phiên coi như được duyệt, không để kẹt ở `proposed`.
-    if matches!(kind.as_str(), "assign" | "thinking" | "handoff") {
-        tx.execute("UPDATE crew_sessions SET status = 'active', updated_at = ?2 WHERE id = ?1 AND status = 'proposed'",
-            params![session_id, now]).map_err(db_err)?;
-    }
     // Chỉ `bugfix` tính vòng; `handoff` (trả bản sửa) luôn đi thẳng tới người nhận.
     if kind == "bugfix" && from != LEAD && to != LEAD && from != to {
         let count: i64 = tx.query_row(

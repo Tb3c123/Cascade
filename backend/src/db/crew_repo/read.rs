@@ -40,14 +40,14 @@ pub(super) fn members(conn: &Connection, session_id: &str) -> Result<Vec<CrewMem
     list(conn, sql, session_id, member)
 }
 
-/// Phiên đã xong hoặc đã hủy thì không nhận thêm tin.
-pub(super) fn ensure_open(conn: &Connection, session_id: &str) -> Result<(), AppError> {
+/// Phiên đã xong hoặc đã hủy thì không nhận thêm tin; trả về trạng thái hiện tại.
+pub(super) fn ensure_open(conn: &Connection, session_id: &str) -> Result<String, AppError> {
     let status: String = conn.query_row("SELECT status FROM crew_sessions WHERE id = ?1", params![session_id], |r| r.get(0))
         .map_err(db_err)?;
     if matches!(status.as_str(), "done" | "cancelled") {
         return Err(AppError::BadRequest(format!("Phiên Bàn tròn đã đóng ({status}), không nhận thêm tin.")));
     }
-    Ok(())
+    Ok(status)
 }
 
 pub fn get_latest(conn: &Connection, thread_id: &str) -> Result<Option<CrewSnapshot>, AppError> {

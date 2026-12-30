@@ -1,9 +1,16 @@
 //! Process-group runner spawning CLI binary with live NDJSON parsing & Stop kill.
 use crate::config::AppConfig;
 use crate::error::AppError;
-use crate::runner::{build_command, is_side_effect_tool, looks_rate_limited, parse_line, question::QuestionPrompt, CliEvent, RunSpec};
+use crate::runner::{build_command, process_kill::GRACE, process_sink::Sink, question::QuestionPrompt, RunSpec};
+use crate::skills::live::{SkillHit, Watcher};
 use std::{process::Stdio, time::Duration};
-use tokio::{io::{AsyncBufReadExt, AsyncRead, BufReader}, process::Command, sync::{mpsc, watch}};
+use tokio::{io::{AsyncBufReadExt, AsyncRead, BufReader}, process::Command, sync::{mpsc, watch}, task::JoinHandle, time::{sleep_until, timeout, Instant}};
+pub(crate) use crate::runner::process_kill::spawn_kill_group;
+
+/// Sau SIGKILL mà stdout vẫn mở (tiến trình lọt lưới còn giữ ống) thì thôi đọc, để không giữ khóa của lượt.
+const DRAIN: Duration = Duration::from_millis(1000);
+const REAP: Duration = Duration::from_secs(2);
+
 #[derive(Default, Debug)]
 pub struct ProcessOutcome {
     pub cancelled: bool,
@@ -24,6 +31,10 @@ pub enum StreamSignal {
     Tool { tool_id: String, name: String, phase: String, summary: String },
     Question(QuestionPrompt), Session(String),
     Usage { in_tok: i64, out_tok: i64, cost_micro_usd: i64 },
+    /// CLI vừa mở một `SKILL.md`.
+    Skill(SkillHit),
+    /// Có dòng ra nhưng không có gì để hiển thị: chỉ cho đồng hồ biết CLI còn sống.
+    Alive,
 }
 pub async fn run_cli_process(
     config: &AppConfig,
@@ -52,99 +63,51 @@ pub async fn run_cli_process(
     let mut child = cmd.spawn().map_err(|e| AppError::Internal(format!("spawn {bin}: {e}")))?;
     let pid = child.id();
     let (line_tx, mut line_rx) = mpsc::unbounded_channel::<(bool, String)>();
-    if let Some(stdout) = child.stdout.take() { pipe_lines(stdout, false, line_tx.clone()); }
-    if let Some(stderr) = child.stderr.take() { pipe_lines(stderr, true, line_tx.clone()); }
+    let out_reader = child.stdout.take().map(|r| pipe_lines(r, false, line_tx.clone()));
+    let err_reader = child.stderr.take().map(|r| pipe_lines(r, true, line_tx.clone()));
     drop(line_tx);
-    let mut res = ProcessOutcome::default();
-    let mut thinking_buf = String::new();
-    let mut stderr_tail = String::new();
-    let (mut saw_delta, mut kill_started) = (false, false);
+    let mut sink = Sink::new(spec, out_tx);
+    let mut skills = Watcher::new(config, spec);
     let mut stitch = crate::api::integrations::stitch::created::CreateWatch::default();
+    let (mut watching, mut give_up) = (true, None::<Instant>);
     loop {
         tokio::select! {
             maybe = line_rx.recv() => match maybe {
-                Some((is_err, line)) => {
-                    if is_err {
-                        if looks_rate_limited(&line) && res.rate_limited.is_none() {
-                            res.rate_limited = Some((60, line.clone()));
-                        }
-                        if stderr_tail.len() < 512 { stderr_tail.push_str(&line); stderr_tail.push('\n'); }
-                        continue;
-                    }
+                Some((true, line)) => sink.stderr(&line),
+                Some((false, line)) => {
                     stitch.record(config, spec.workspace_id.as_deref(), &line);
-                    for ev in parse_line(&spec.cli, &line) {
-                        match ev {
-                            CliEvent::SessionId(sid) => { if !spec.ephemeral && res.session_id.as_ref() != Some(&sid) { let _ = out_tx.send(StreamSignal::Session(sid.clone())); } res.session_id = Some(sid) }
-                            CliEvent::DeltaText(t) => {
-                                saw_delta = true;
-                                res.had_visible_output = true;
-                                res.full_text.push_str(&t);
-                                let _ = out_tx.send(StreamSignal::Token(t));
-                            }
-                            CliEvent::FallbackText(t) if !saw_delta => {
-                                res.had_visible_output = true;
-                                res.full_text.push_str(&t);
-                                let _ = out_tx.send(StreamSignal::Token(t));
-                            }
-                            CliEvent::FallbackText(_) => {}
-                            CliEvent::Thinking(t) => {
-                                thinking_buf.push_str(&t);
-                                res.had_visible_output = true;
-                                let _ = out_tx.send(StreamSignal::Thinking(t));
-                            }
-                            CliEvent::Question(q) => {
-                                res.had_visible_output = true;
-                                crate::runner::question::append_tag(&mut res.full_text, &q);
-                                let _ = out_tx.send(StreamSignal::Question(q));
-                            }
-                            CliEvent::Tool { tool_id, name, phase, summary } => {
-                                if is_side_effect_tool(&name) { res.had_side_effect = true; }
-                                res.had_visible_output = true;
-                                let _ = out_tx.send(StreamSignal::Tool { tool_id, name, phase, summary });
-                            }
-                            CliEvent::Usage { in_tok, out_tok, cost_micro_usd } => {
-                                res.usage = Some((in_tok, out_tok, cost_micro_usd));
-                                let _ = out_tx.send(StreamSignal::Usage { in_tok, out_tok, cost_micro_usd });
-                            }
-                            CliEvent::Context(n) => res.context_tokens = Some(n),
-                            CliEvent::RateLimited { retry_after, detail } => res.rate_limited = Some((retry_after, detail)),
-                            CliEvent::ErrorText(e) => res.fatal = Some(e),
-                        }
-                    }
+                    // Đọc dòng gốc: phần tóm tắt công cụ đã cắt 120 ký tự nên có thể mất đường dẫn skill.
+                    for hit in skills.record(&line) { sink.skill(hit); }
+                    sink.stdout(&line);
                 }
                 None => break,
             },
-            stopped = async { cancel_rx.wait_for(|&v| v).await.is_ok() }, if !kill_started => {
+            stopped = async { cancel_rx.wait_for(|&v| v).await.is_ok() }, if watching => {
+                watching = false;
                 if stopped {
-                    kill_started = true;
-                    res.cancelled = true;
+                    sink.res.cancelled = true;
                     if let Some(p) = pid { spawn_kill_group(p); }
+                    give_up = Some(Instant::now() + GRACE + DRAIN);
                 }
             }
+            _ = sleep_until(give_up.unwrap_or_else(Instant::now)), if give_up.is_some() => break,
         }
     }
-    let status = child.wait().await.map_err(|e| AppError::Internal(format!("wait {bin}: {e}")))?;
-    res.exit_code = status.code();
-    if !res.cancelled && !status.success() && res.rate_limited.is_none() && res.fatal.is_none() {
-        let msg = stderr_tail.trim();
-        res.fatal = Some(if msg.is_empty() { format!("CLI thoát với mã {}", res.exit_code.unwrap_or(-1)) } else { msg.to_string() });
-    }
+    let lost = |e: std::io::Error| AppError::Internal(format!("wait {bin}: {e}"));
+    let status = if sink.res.cancelled {
+        for reader in [out_reader, err_reader].into_iter().flatten() { reader.abort(); }
+        timeout(REAP, child.wait()).await.ok().transpose().map_err(lost)?
+    } else {
+        Some(child.wait().await.map_err(lost)?)
+    };
+    let mut res = sink.finish(status);
     res.context_tokens = res.context_tokens.or(crate::session::context_size::measure(config, spec, res.session_id.as_deref()).await);
-    if !thinking_buf.is_empty() {
-        res.full_text = format!("[CASCADE_THINKING]{thinking_buf}[/CASCADE_THINKING]\n{}", res.full_text);
-    }
     Ok(res)
 }
-fn pipe_lines<R: AsyncRead + Unpin + Send + 'static>(r: R, is_err: bool, tx: mpsc::UnboundedSender<(bool, String)>) {
+
+fn pipe_lines<R: AsyncRead + Unpin + Send + 'static>(r: R, is_err: bool, tx: mpsc::UnboundedSender<(bool, String)>) -> JoinHandle<()> {
     tokio::spawn(async move {
         let mut lines = BufReader::new(r).lines();
         while let Ok(Some(l)) = lines.next_line().await { let _ = tx.send((is_err, l)); }
-    });
-}
-pub(crate) fn spawn_kill_group(pid: u32) {
-    #[cfg(unix)] tokio::spawn(async move {
-        let pgid = -(pid as libc::pid_t); unsafe { libc::kill(pgid, libc::SIGTERM); }
-        tokio::time::sleep(Duration::from_millis(1500)).await; unsafe { libc::kill(pgid, libc::SIGKILL); }
-    });
-    #[cfg(windows)] tokio::spawn(async move { let _ = tokio::process::Command::new("taskkill").args(["/F", "/T", "/PID", &pid.to_string()]).output().await; });
+    })
 }

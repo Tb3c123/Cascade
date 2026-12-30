@@ -1,4 +1,10 @@
-import type { SseHandlers } from "./types";
+import type { RunInfo, SseSkillEvent } from "../shared/observability";
+import type { SseHandlers, WorkerRunEntry } from "./types";
+
+export interface LiveHandlers {
+  onRunSnapshot?: (e: { server_now: number; run_info?: RunInfo | null; workers?: WorkerRunEntry[] }) => void;
+  onSkill?: (e: SseSkillEvent) => void;
+}
 
 export interface StreamHandle {
   close: () => void;
@@ -13,7 +19,7 @@ function safeJson<T>(raw: string): T | null {
 }
 
 // Mở SSE theo run_id. `done`/`error` do server gửi sẽ tự đóng kết nối (không auto-reconnect).
-export function openThreadStream(threadId: string, runId: string, h: SseHandlers): StreamHandle {
+export function openThreadStream(threadId: string, runId: string, h: SseHandlers & LiveHandlers): StreamHandle {
   const url = `/api/threads/${encodeURIComponent(threadId)}/stream?run_id=${encodeURIComponent(runId)}`;
   const es = new EventSource(url, { withCredentials: true });
   let closed = false;
@@ -29,6 +35,8 @@ export function openThreadStream(threadId: string, runId: string, h: SseHandlers
       if (terminal) close();
     });
   };
+  on("run_snapshot", h.onRunSnapshot);
+  on("skill_used", h.onSkill);
   on("token", h.onToken);
   on("thinking", h.onThinking);
   on("tool", h.onTool);

@@ -1,3 +1,4 @@
+import type { SkillMap } from "../shared/messageSkills";
 import { apiFetch } from "./client";
 import type { MessageRow, ThreadSegment } from "./types";
 
@@ -9,6 +10,7 @@ export interface MessagePage {
   has_older: boolean;
   total_count: number;
   segments?: ThreadSegment[];
+  skills?: SkillMap;
 }
 
 interface Res {
@@ -18,6 +20,7 @@ interface Res {
   has_older?: boolean;
   total_count?: number;
   segments?: ThreadSegment[];
+  skills?: SkillMap;
 }
 
 /** Trang tin mới nhất, hoặc trang ngay trước `beforeSeq`. Gắn tệp đính kèm (theo số thứ tự tin) vào từng tin. */
@@ -27,5 +30,5 @@ export async function listMessages(id: string, beforeSeq?: number, limit = MESSA
   const res = await apiFetch<Res>(`/api/threads/${encodeURIComponent(id)}/messages?${query}`);
   const rows = res.messages ?? res.items ?? [];
   const items = rows.map((m) => ({ ...m, attachments: res.attachments?.[String(m.seq)] })).sort((a, b) => a.seq - b.seq);
-  return { items, has_older: res.has_older === true, total_count: res.total_count ?? items.length, segments: res.segments ?? [] };
+  return { items, has_older: res.has_older === true, total_count: res.total_count ?? items.length, segments: res.segments ?? [], skills: res.skills ?? {} };
 }

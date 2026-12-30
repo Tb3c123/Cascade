@@ -106,10 +106,21 @@ async fn delegate_endpoint_syncs_crew_on_both_paths() {
 }
 
 #[tokio::test]
-async fn assign_message_activates_proposed_session() {
+async fn work_messages_wait_for_approval_and_never_activate_the_session() {
     let app = new_test_app();
     propose(&app.db, "t").await;
-    let sid = snap(&app.db, "t").await.session.id;
-    app.db.run(move |c| crew_repo::post_message(c, &sid, "Arthur", "Marcus", "assign", "Làm API", 2)).await.unwrap();
-    assert_eq!(snap(&app.db, "t").await.session.status, "active");
+    let st = AppState::new(app.config.clone(), app.db.clone());
+    let (token, router) = (st.internal_token.clone(), build_router(st));
+    let send_kind = |kind: &str| {
+        let body = json!({ "thread_id": "t", "from_name": "Arthur", "to_name": "Marcus", "kind": kind, "content": "Làm API" });
+        Request::post("/internal/crew/send").header(header::CONTENT_TYPE, "application/json")
+            .header("x-internal-token", &token).body(Body::from(body.to_string())).unwrap()
+    };
+    for kind in ["assign", "thinking", "handoff"] {
+        assert_eq!(send(&router, send_kind(kind)).await.0, StatusCode::CONFLICT, "{kind}");
+    }
+    let s = snap(&app.db, "t").await;
+    assert_eq!((s.session.status.as_str(), s.messages.len()), ("proposed", 0));
+    approve(&app.db, "t").await;
+    assert_eq!(send(&router, send_kind("assign")).await.0, StatusCode::OK);
 }

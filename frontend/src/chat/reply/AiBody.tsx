@@ -1,10 +1,15 @@
+import { useContext } from "react";
 import type { CliName, MessageRow, QuestionPrompt, ToolLogEntry, WorkerRunEntry } from "../../api/types";
 import { clickedFileRef, extractArtifacts } from "../../shared/fileRefs";
 import { splitMarkdownBlocks } from "../../shared/markdown";
+import { skillsFor } from "../../shared/messageSkills";
+import { RunTimer } from "../../shared/RunTimer";
 import { vi } from "../../shared/vi";
 import { CodeBlock } from "../CodeBlock";
+import { LiveContext } from "../liveContext";
 import { ToolLog } from "../tools/ToolLog";
 import { extractNoReport, extractSolo, QuestionCard, ReportCard, SoloCard, SubAgentCard, ThinkingBox } from "../widgets";
+import { SkillChips } from "../widgets/SkillChips";
 import { extractWorkers, normalizeSettledWorkers } from "../workerRuns";
 
 const T_TAG = /\[CASCADE_THINKING\]([\s\S]*?)\[\/CASCADE_THINKING\]/g;
@@ -40,6 +45,8 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>; onOpenFile?: (path: string) => void;
 }) {
   const cli = msg.cli ?? "agy";
+  const { runInfo, skillsByMsg } = useContext(LiveContext);
+  const skills = skillsByMsg[msg.id];
   const { clean: noSolo, soloFiles } = extractSolo(msg.content);
   const { clean: noTag, commits } = extractNoReport(noSolo);
   const { clean: content, workers: savedWorkers } = extractWorkers(noTag);
@@ -51,6 +58,7 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
   const activeQuestion = question ?? embedded;
   const artifacts = extractArtifacts(text);
   return <>
+    {streaming && runInfo?.run_id === msg.run_id && <RunTimer info={runInfo} detail />}
     {tools.length > 0 && <ToolLog tools={tools} running={streaming} />}
     {(thinkingText || thinkingStreaming) && <ThinkingBox text={thinkingText} streaming={thinkingStreaming} />}
     {/* biome-ignore lint/a11y/useKeyWithClickEvents: Delegate clicks from inner <a> file links. */}
@@ -58,12 +66,13 @@ export function AiBody({ msg, streaming = false, tools = [], workers: liveWorker
       const hit = clickedFileRef(e.target);
       if (hit) { e.preventDefault(); if (hit.ref) onOpenFile?.(hit.ref); }
     }}>
-      {workers.map((w) => <SubAgentCard key={w.worker_id} worker={w} />)}
+      {workers.map((w) => <SubAgentCard key={w.worker_id} worker={w} skills={skillsFor(skills, w.worker_id)} />)}
       {splitMarkdownBlocks(text).map((block, index) => block.kind === "html"
         ? <div key={`${msg.id}-${index}`} className="md-body" dangerouslySetInnerHTML={{ __html: block.html }} />
         : <CodeBlock key={`${msg.id}-${index}`} {...block} />)}
       {streaming && <span className="cursor" />}
     </div>
+    <SkillChips skills={skillsFor(skills, null)} />
     {artifacts.length > 0 && onOpenFile && (
       <div className="artifact-cards" aria-label="Tài liệu liên quan">
         {artifacts.map((a) => (

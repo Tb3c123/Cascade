@@ -1,16 +1,20 @@
 import { type ComponentProps, useRef, useState } from "react";
 import type { CliName } from "../api/types";
+import type { SkillMap } from "../shared/messageSkills";
+import { mergeRunInfo, type RunInfo } from "../shared/observability";
 import { Composer, type ComposerProps } from "../composer/Composer";
 import { vi } from "../shared/vi";
 import { ThreadContextBar } from "../topbar/ThreadContextBar";
 import { DashboardHome } from "./DashboardHome";
 import { MessageList, type MessageListProps } from "./MessageList";
+import { LiveContext } from "./liveContext";
 
 export interface ChatPaneProps {
   threadId: string | null;
   context: ComponentProps<typeof ThreadContextBar>;
   list: MessageListProps;
   workersByMsg: MessageListProps["workersByMsg"];
+  live: { threadId: string | null; listed?: RunInfo; streamed: RunInfo | null; skillsByMsg: SkillMap };
   empty: ComponentProps<typeof DashboardHome>;
   composer: ComposerProps;
   onAnswerQuestion?: (cli: CliName, text: string) => Promise<boolean>;
@@ -18,7 +22,7 @@ export interface ChatPaneProps {
   onRevert?: (seq: number, restoreGit: boolean, content: string) => unknown;
 }
 // biome-ignore format: Keep this component or hook within the agreed file line cap.
-export function ChatPane({ threadId, context, list, workersByMsg, empty, composer, onAnswerQuestion, onOpenFile, onRevert }: ChatPaneProps) {
+export function ChatPane({ threadId, context, list, workersByMsg, live, empty, composer, onAnswerQuestion, onOpenFile, onRevert }: ChatPaneProps) {
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [dropped, setDropped] = useState<ComposerProps["droppedFiles"]>(null);
@@ -29,7 +33,9 @@ export function ChatPane({ threadId, context, list, workersByMsg, empty, compose
     onDrop={(e) => { e.preventDefault(); dragDepth.current = 0; setDragging(false); if (e.dataTransfer.files.length) setDropped({ key: Date.now(), files: e.dataTransfer.files }); }}>
     {dragging && <div className="drop-overlay">{vi.composer.dropHint}</div>}
     <ThreadContextBar {...context} />
+    <LiveContext.Provider value={{ threadId: live.threadId, runInfo: mergeRunInfo(live.listed, live.streamed), skillsByMsg: live.skillsByMsg }}>
     {!threadId && list.messages.length === 0 ? <DashboardHome {...empty} /> : <MessageList {...list} workersByMsg={workersByMsg} onAnswerQuestion={onAnswerQuestion ?? list.onAnswerQuestion} onOpenFile={onOpenFile ?? list.onOpenFile} onRevert={onRevert ?? list.onRevert} />}
+    </LiveContext.Provider>
     <Composer {...composer} droppedFiles={dropped} />
   </div>;
 }

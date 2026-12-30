@@ -10,6 +10,7 @@ pub mod rooms;
 pub mod run_repo;
 pub mod schema;
 pub mod settings_repo;
+pub mod skill_repo;
 pub mod thread_repo;
 pub mod usage_repo;
 pub mod worker_cleanup;

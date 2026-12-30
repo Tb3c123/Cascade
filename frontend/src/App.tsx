@@ -112,6 +112,7 @@ export function App() {
         <Topbar workspaceName={activeWs?.name ?? vi.app.free} workspaceId={activeWsId} threadId={activeId} worktreeBranch={thread?.worktree_branch} running={!!chat.streamingMsgId} threadTitle={thread?.title ?? vi.topbar.untitled} executionMode={mode} activeCli={cli} quotas={data.quotas} theme={theme} menuOpen={menuOpen} sidebarCollapsed={sidebarCollapsed} overviewOpen={overviewOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} onToggleSidebar={toggleSidebar} onToggleOverview={toggleOverview} onOpenCrew={openCrew} onToggleTheme={toggle} onRefreshQuota={data.refreshQuotas} bell={bell} />
         <BwrapBanner needed={!!data.health && !data.health.bwrap_ready && cli === "codex" && (mode === "plan" || mode === "edit")} />
         {data.settings ? <ChatPane threadId={activeId} workersByMsg={workersByMsg}
+          live={{ threadId: activeId, listed: data.threads.find((t) => t.id === activeId)?.run_info, streamed: chat.runInfo, skillsByMsg: chat.skillsByMsg }}
           context={{ threadId: activeId, workspaceId: activeWsId, workspaces: data.workspaces, roles: controller.roles,
             selectedRole: thread?.agent_role ?? controller.draftRole, branch: thread?.worktree_branch, worktree: worktreeHooks({ controller, chat, thread, perform }),
             kanboardProjectId: activeWs?.kanboard_project_id ?? 0,

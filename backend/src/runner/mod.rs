@@ -1,5 +1,6 @@
 //! Multi-CLI non-interactive runner adapters (agy, claude, codex) & SSE hub.
 
+mod activity;
 pub mod agy;
 pub mod agy_project;
 mod cancel;
@@ -7,9 +8,14 @@ pub mod claude;
 mod claude_parse;
 pub mod codex;
 pub mod process;
+mod process_kill;
+mod process_sink;
 pub mod question;
 pub mod stop_wait;
 pub mod stream;
+pub mod workers;
+
+pub use activity::{Activity, RunInfo};
 
 use crate::config::AppConfig;
 use crate::error::AppError;

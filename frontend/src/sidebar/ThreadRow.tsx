@@ -3,6 +3,7 @@ import type { ThreadRow } from "../api";
 import { Modal } from "../shared/Modal";
 import { IconArchive } from "../shared/icons";
 import { relTime } from "../shared/format";
+import { RunTimer } from "../shared/RunTimer";
 import { vi } from "../shared/vi";
 import { ThreadMenu } from "./ThreadMenu";
 
@@ -86,7 +87,7 @@ export function ThreadItem(p: ThreadItemProps) {
         >
           <span className="thread-name">{t.title}{t.worktree_branch && <small className="thread-branch" title={t.worktree_branch}>⎇ {t.worktree_branch}</small>}</span>
           {unread && <span className={`dot c-${cli}`} aria-label={vi.sidebar.unread} />}
-          {!showMore &&
+          {isRunning && t.run_info ? <RunTimer info={t.run_info} /> : !showMore &&
             (isRunning ? (
               <span className={`thread-loading c-${cli}`} aria-label={vi.sidebar.running}>
                 <i />

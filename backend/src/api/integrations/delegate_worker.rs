@@ -1,6 +1,6 @@
 //! Chạy một job giao việc: xếp hàng, chạy CLI, và luôn đóng thẻ worker kể cả khi lỗi hay panic.
 use super::delegate::DelegateReq;
-use super::delegate_card::{card, close_failed, publish};
+use super::delegate_card::{begin, card, close_failed, publish};
 use super::delegate_jobs::Job;
 use super::delegate_scope::{self, ScopeGuard};
 use super::{crew_bridge, delegate_forward, delegate_route, delegate_usage, target_dispatch};
@@ -39,13 +39,12 @@ pub(super) async fn supervise(t: Task) -> Result<Value, AppError> {
     if let Err(e) = &res {
         close_failed(&st, (&run_id, &message_id), &parent, meta, &e.to_string()).await;
     }
+    let res = res.map(|mut v| {
+        v["status"] = json!(if v["cancelled"] == true { "cancelled" } else if v["ok"] == true { "done" } else { "error" });
+        v
+    });
     let outcome = match &res {
-        Ok(v) => {
-            let status = if v["cancelled"] == true { "cancelled" } else if v["ok"] == true { "done" } else { "error" };
-            let mut v = v.clone();
-            v["status"] = json!(status);
-            v
-        }
+        Ok(v) => v.clone(),
         Err(e) => json!({"ok": false, "cancelled": false, "status": "error", "worker_id": job.worker_id, "text": e.to_string()}),
     };
     job.done.send_replace(Some(outcome));
@@ -61,7 +60,8 @@ async fn run(t: Task) -> Result<Value, AppError> {
         let mut queued = card(&req, &job.worker_id, "running", "", "");
         queued["cli"] = json!(cli);
         publish(&st, &req, &parent, queued).await;
-        let _slot = st.delegates.acquire(&cli, &job.channel).await;
+        let slot = st.delegates.acquire(&cli, &job.channel).await;
+        if slot.is_some() { begin(&req, &parent, &job.worker_id); }
         if orphaned(&req) {
             job.channel.cancel();
         }
@@ -71,7 +71,8 @@ async fn run(t: Task) -> Result<Value, AppError> {
     let effort = delegate_route::resolve(&st, &mut req).await?;
     let wid = job.worker_id.as_str();
     publish(&st, &req, &parent, card(&req, wid, "running", "", "")).await;
-    let _slot = st.delegates.acquire(&req.cli, &job.channel).await;
+    let slot = st.delegates.acquire(&req.cli, &job.channel).await;
+    if slot.is_some() { begin(&req, &parent, wid); }
     let seat = if job.channel.is_cancelled() { None } else {
         crew_bridge::on_delegate_start(&st, &req.thread_id, &req.role, &req.cli, &req.prompt).await
     };
@@ -96,7 +97,7 @@ async fn run(t: Task) -> Result<Value, AppError> {
         message_id: String::new(), strict_read_only: false,
     };
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
-    let fwd = delegate_forward::spawn(sig_rx, parent.clone(), &req, wid, crew_bridge::LiveSeat::new(&st, seat.clone()));
+    let fwd = delegate_forward::spawn(sig_rx, parent.clone(), st.db.clone(), &req, wid, crew_bridge::LiveSeat::new(&st, seat.clone()));
     if orphaned(&req) {
         job.channel.cancel();
     }

@@ -1,5 +1,7 @@
 //! Active SSE run hub with bounded replay buffer, Last-Event-ID, and Stop cancel.
 
+use super::Activity;
+use crate::auth::unix_now;
 use crate::error::AppError;
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
@@ -23,7 +25,8 @@ pub struct RunChannel {
     pub(super) cancel_tx: watch::Sender<bool>,
     pub(super) children: Mutex<Vec<Weak<RunChannel>>>,
     finished: AtomicBool,
-    workers: Mutex<Vec<Value>>,
+    pub(super) workers: Mutex<Vec<Value>>,
+    pub(super) activity: Mutex<Activity>,
     question: Mutex<Option<Value>>,
 }
 
@@ -33,26 +36,12 @@ impl RunChannel {
         let (cancel_tx, _) = watch::channel(false);
         Self {
             thread_id, buffer: Mutex::new(VecDeque::with_capacity(128)), next_id: Mutex::new(1),
-            tx, cancel_tx, finished: AtomicBool::new(false), workers: Mutex::new(Vec::new()), question: Mutex::new(None), children: Mutex::default(),
+            tx, cancel_tx, finished: AtomicBool::new(false), workers: Mutex::default(), activity: Mutex::new(Activity::new(unix_now())), question: Mutex::new(None), children: Mutex::default(),
         }
     }
-    pub fn upsert_worker(&self, w: Value) {
-        let mut g = self.workers.lock().unwrap_or_else(|e| e.into_inner());
-        let wid = w.get("worker_id").and_then(Value::as_str).unwrap_or("");
-        if let Some(slot) = g.iter_mut().find(|x| x.get("worker_id").and_then(Value::as_str) == Some(wid)) { *slot = w; }
-        else { g.push(w); }
-    }
-    pub fn append_worker_delta(&self, wid: &str, thinking: bool, delta: &str) {
-        let mut g = self.workers.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(slot) = g.iter_mut().find(|x| x.get("worker_id").and_then(Value::as_str) == Some(wid)) {
-            let key = if thinking { "thinking" } else { "text" };
-            let cur = slot.get(key).and_then(Value::as_str).unwrap_or("");
-            slot[key] = Value::String(format!("{cur}{delta}"));
-        }
-    }
-    pub fn snapshot_workers(&self) -> Vec<Value> { self.workers.lock().unwrap_or_else(|e| e.into_inner()).clone() }
     pub fn set_question(&self, q: Value) { *self.question.lock().unwrap_or_else(|e| e.into_inner()) = Some(q); }
     pub fn take_question(&self) -> Option<Value> { self.question.lock().unwrap_or_else(|e| e.into_inner()).take() }
+    pub fn thread_id(&self) -> &str { &self.thread_id }
     pub fn is_finished(&self) -> bool { self.finished.load(Ordering::SeqCst) }
 
     pub fn emit(&self, event: &str, mut data: Value, run_id: &str) {
@@ -104,6 +93,10 @@ impl RunHub {
     /// Còn lượt hoặc worker nào chưa xong.
     pub fn any_active(&self) -> bool {
         self.runs.lock().unwrap_or_else(|e| e.into_inner()).values().any(|c| !c.is_finished())
+    }
+
+    pub(super) fn all(&self) -> Vec<(String, Arc<RunChannel>)> {
+        self.runs.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|(id, c)| (id.clone(), c.clone())).collect()
     }
 
     pub fn get(&self, run_id: &str) -> Option<Arc<RunChannel>> {

@@ -24,6 +24,8 @@ export function upsertRow(old: ThreadRow[], thread: ThreadRow): ThreadRow[] {
     ...thread,
     has_active_run: thread.has_active_run ?? prev?.has_active_run,
     pinned_at: prev ? prev.pinned_at : thread.pinned_at,
+    // Phản hồi sửa/đọc một chat không kèm `run_info`: giữ đồng hồ tới lần tải danh sách kế tiếp.
+    run_info: thread.run_info ?? (thread.has_active_run === false ? undefined : prev?.run_info),
   };
   let rest = old.filter((t) => t !== prev);
   // Chat tiếp nối vừa tạo đã nhận ghim từ chat cha (máy chủ chuyển ghim sang chat mới).

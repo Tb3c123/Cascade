@@ -1,0 +1,8 @@
+/* Chip Skill: nền xanh đậm viền = đã đọc; viền mảnh nét đứt = được giao. */
+.skill-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; min-width: 0; }
+.skill-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; padding: 2px 8px; border: 1px dashed var(--border-strong); border-radius: 999px; color: var(--text-2); font: var(--fs-xs) var(--font-mono); }
+.skill-chip.read { border: 1px solid #2b7de9; background: #2b7de92e; color: var(--text); font-weight: 600; }
+.skill-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skill-chip small { flex: none; color: var(--text-3); font: 11px var(--font-sans, inherit); }
+.skill-chip.read small { color: var(--text-2); }
+.skill-chip .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -11,6 +11,10 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::path::Path;
+use std::time::Duration;
+
+/// Trần của `wait_secs`.
+const MAX_SYNC_SECS: u64 = 600;
 
 #[derive(Deserialize)]
 pub struct DelegateReq {
@@ -36,6 +40,8 @@ pub struct DelegateReq {
     pub async_mode: bool,
     /// Xem `delegate_scope`: bỏ trống = cả repo, `[]` = chỉ đọc.
     pub scope: Option<Vec<String>>,
+    /// Lời gọi đồng bộ chờ tối đa bấy nhiêu giây rồi trả `running` kèm `job_id`; bỏ trống = chờ tới khi xong.
+    pub wait_secs: Option<u64>,
 }
 
 pub(super) fn authorize(st: &AppState, headers: &HeaderMap) -> Result<(), AppError> {
@@ -69,7 +75,7 @@ async fn start(st: AppState, req: DelegateReq) -> Result<Json<Value>, AppError> 
     let parent = (!req.run_id.is_empty()).then(|| st.runs.get(&req.run_id)).flatten();
     let job = st.delegates.create(&req.thread_id)?;
     if parent.as_ref().is_some_and(|c| c.is_cancelled()) {
-        return Ok(Json(json!({ "ok": false, "cancelled": true, "worker_id": job.worker_id, "text": "Đã dừng theo yêu cầu." })));
+        return Ok(Json(json!({ "ok": false, "cancelled": true, "status": "cancelled", "worker_id": job.worker_id, "text": "Đã dừng theo yêu cầu." })));
     }
     // Không có lượt đang chạy thì không ai Dừng được worker chạy nền.
     if req.async_mode && !parent.as_ref().is_some_and(|c| !c.is_finished()) {
@@ -80,13 +86,23 @@ async fn start(st: AppState, req: DelegateReq) -> Result<Json<Value>, AppError> 
     if let Some(c) = &parent {
         c.attach_child(&job.channel);
     }
+    // Cả job đồng bộ cũng vào sổ: để dừng riêng được, và chờ tiếp được khi lời gọi hết giờ.
+    st.delegates.register(job.clone());
+    let wait = req.wait_secs.map(|s| Duration::from_secs(s.min(MAX_SYNC_SECS)));
     let task = Task { st: st.clone(), req, target, job: job.clone(), parent, hold };
     if !task.req.async_mode {
-        return delegate_worker::supervise(task).await.map(Json);
+        let work = tokio::spawn(delegate_worker::supervise(task));
+        let done = match wait {
+            None => work.await,
+            Some(limit) => match tokio::time::timeout(limit, work).await {
+                Ok(done) => done,
+                Err(_) => return Ok(Json(json!({ "status": "running", "job_id": job.id, "worker_id": job.worker_id }))),
+            },
+        };
+        return done.map_err(|e| AppError::Internal(format!("Worker bị gián đoạn: {e}")))?.map(Json);
     }
     // Thẻ phải có trên lượt của Lead trước khi trả ID, để hết lượt hay Dừng đều thấy worker này.
     delegate_worker::announce(&task).await;
-    st.delegates.register(job.clone());
     tokio::spawn(delegate_worker::supervise(task));
     Ok(Json(json!({ "ok": true, "job_id": job.id, "worker_id": job.worker_id })))
 }

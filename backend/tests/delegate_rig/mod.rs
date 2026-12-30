@@ -21,7 +21,7 @@ echo '{"type":"stream_event","event":{"delta":{"text":"xong"}}}'
 pub struct Rig {
     pub app: TestApp,
     pub st: AppState,
-    router: Router,
+    pub router: Router,
 }
 
 pub async fn rig() -> Rig {
@@ -66,6 +66,7 @@ impl Rig {
         let body = json!({ "job_ids": ids, "thread_id": "goc", "wait_secs": 10 });
         self.post("/internal/delegate/wait", body).await.1["jobs"].as_array().unwrap().clone()
     }
+    #[allow(dead_code)]
     pub async fn cancel(&self, job_id: &str) -> (StatusCode, Value) {
         self.post("/internal/delegate/cancel", json!({ "job_id": job_id, "thread_id": "goc" })).await
     }

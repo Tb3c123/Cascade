@@ -6,6 +6,7 @@ use crate::orchestrator::router::RouteCandidate;
 use crate::orchestrator::turn_end;
 use crate::session::{context_size::{self, ContextGuardConfig}, forward, gate, rotate, store};
 use crate::runner::{process::{run_cli_process, StreamSignal}, stream::RunChannel, RunSpec};
+use crate::skills::record::{save_assigned, Owner};
 use crate::state::AppState;
 use serde_json::json;
 use std::path::PathBuf;
@@ -60,6 +61,7 @@ async fn run_turn_loop(st: AppState, job: TurnJob) {
             internal_token: st.internal_token.clone(), run_id: run_id.clone(), message_id: msg_id.clone(), strict_read_only,
         };
         spec.restrict(thread.is_remote_run);
+        if !strict_read_only { save_assigned(&st, Some(&ch), Owner { run_id: &run_id, message_id: &msg_id, worker_id: None }, &cand.cli, &thread).await; }
         let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
         let turn = forward::Turn { thread_id: thread.id.clone(), cli: cand.cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none(), rotated };
         let fwd = forward::spawn(sig_rx, Arc::clone(&ch), st.db.clone(), turn, run_id.clone(), msg_id.clone());

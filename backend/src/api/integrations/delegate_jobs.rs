@@ -1,4 +1,4 @@
-//! Sổ việc `delegate_to_cli` trong bộ nhớ: job chạy song song và hạn mức worker.
+//! Sổ việc `delegate_to_cli` trong bộ nhớ: mọi job (đồng bộ lẫn song song) và hạn mức worker.
 use super::delegate_scope::ScopeLocks;
 use crate::auth::random_hex;
 use crate::error::AppError;
@@ -55,7 +55,7 @@ impl DelegateJobs {
         }))
     }
 
-    /// Ghi job song song vào sổ, tiện thể dọn job đã xong và cũ hơn 1 giờ.
+    /// Ghi job vào sổ, tiện thể dọn job đã xong và cũ hơn 1 giờ.
     pub(super) fn register(&self, job: Arc<Job>) {
         let mut jobs = self.jobs.lock().unwrap_or_else(|e| e.into_inner());
         jobs.retain(|_, j| j.created.elapsed() < KEEP || j.done.borrow().is_none());
@@ -66,6 +66,11 @@ impl DelegateJobs {
     pub(super) fn get(&self, job_id: &str, thread_id: &str) -> Option<Arc<Job>> {
         let jobs = self.jobs.lock().unwrap_or_else(|e| e.into_inner());
         jobs.get(job_id).filter(|j| j.thread_id == thread_id).cloned()
+    }
+
+    pub(super) fn by_worker(&self, worker_id: &str, thread_id: &str) -> Option<Arc<Job>> {
+        let jobs = self.jobs.lock().unwrap_or_else(|e| e.into_inner());
+        jobs.values().find(|j| j.worker_id == worker_id && j.thread_id == thread_id).cloned()
     }
 
     /// Xếp hàng chờ chỗ chạy; `None` nếu bị Dừng trong lúc chờ.

@@ -1,0 +1,5 @@
+/* Đồng hồ chạy ở Sidebar và đầu tin đang trả lời. */
+.run-timer { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--primary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.run-timer.detail { display: flex; min-width: 0; margin-bottom: 8px; }
+.run-step { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-family: var(--font-mono); }
+.run-timer.stalled, .run-timer.stalled .run-step { color: var(--warn); font-weight: 600; }

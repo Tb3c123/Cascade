@@ -1,7 +1,7 @@
 //! Lịch sử tin nhắn: trang mới nhất, đi tới theo `cursor`, hoặc lùi theo `before_seq`.
 use crate::api::attachment_routes::by_message_between;
 use crate::auth::middleware::AuthSession;
-use crate::db::{settings_repo, thread_repo};
+use crate::db::{settings_repo, skill_repo, thread_repo};
 use crate::error::AppError;
 use crate::history::segments;
 use crate::state::AppState;
@@ -49,15 +49,15 @@ pub async fn list_messages(
         };
         let range = items.first().zip(items.last()).map(|(a, b)| (a.seq, b.seq));
         let (has_older, total_count) = thread_repo::page_meta(conn, &id, range.map(|r| r.0))?;
-        let attachments = match range {
-            Some((from, to)) => by_message_between(conn, &id, from, to)?,
+        let (attachments, skills) = match range {
+            Some((from, to)) => (by_message_between(conn, &id, from, to)?, skill_repo::by_message_between(conn, &id, from, to)?),
             None => Default::default(),
         };
         let segments = segments::list_recent(conn, &id, MAX_SEGMENTS)?;
         let mut items = items;
         items.iter_mut().filter(|m| m.role == "assistant")
             .for_each(|m| m.content = crate::runner::question::normalize_content(&m.content));
-        Ok(json!({ "items": items, "next_cursor": next_cursor, "attachments": attachments,
+        Ok(json!({ "items": items, "next_cursor": next_cursor, "attachments": attachments, "skills": skills,
             "has_older": has_older, "total_count": total_count, "segments": segments }))
     }).await?;
     Ok(Json(body))

@@ -8,6 +8,7 @@ use crate::orchestrator::{handshake, settings::load_settings};
 use crate::runner::process::{run_cli_process, StreamSignal};
 use crate::runner::{stream::RunChannel, RunSpec};
 use crate::session::{forward, gate, rotate, store};
+use crate::skills::record::{save_assigned, Owner};
 use crate::state::AppState;
 use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc};
@@ -79,6 +80,9 @@ pub async fn run_in_target_thread(
         dispatch_depth: 1, internal_token: st.internal_token.clone(), run_id: target_run_id.clone(), message_id: asst_id.clone(), strict_read_only: false,
     };
     spec.restrict(target.is_remote_run);
+    // Skill gắn ở Thread đích hiện ở cả hai nơi: tin của Thread đó và thẻ worker trên tin của Lead.
+    save_assigned(st, Some(&target_ch), Owner { run_id: &target_run_id, message_id: &asst_id, worker_id: None }, &eff_cli, &target).await;
+    save_assigned(st, caller_ch.as_deref(), Owner { run_id: &req.run_id, message_id: &req.message_id, worker_id: Some(worker_id) }, &eff_cli, &target).await;
     let (sig_tx, sig_rx) = mpsc::unbounded_channel::<StreamSignal>();
     let db_turn = (st.db.clone(), forward::Turn { thread_id: target.id.clone(), cli: eff_cli.clone(), seq: asst_seq - 1, fresh: spec.native_session_id.is_none(), rotated });
     let fwd = target_forward::spawn(sig_rx, Arc::clone(&target_ch), caller_ch.clone(), req, worker_id, db_turn, &target_run_id, &asst_id, crew_bridge::LiveSeat::new(st, seat.clone()));

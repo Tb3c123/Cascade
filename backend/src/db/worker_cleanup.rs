@@ -1,6 +1,7 @@
 //! Chốt thẻ worker còn ghi `running` khi lượt chính đã kết thúc.
 
 use crate::error::AppError;
+use crate::runner::workers::close_timing;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
@@ -13,6 +14,8 @@ pub fn cancel_running(workers: &mut [Value]) -> usize {
     let mut n = 0;
     for w in workers.iter_mut().filter(|w| w["status"] == "running") {
         w["status"] = json!("cancelled");
+        let last = w["last_event_at"].as_i64().or(w["started_at"].as_i64());
+        close_timing(w, last);
         if w["text"].as_str().unwrap_or("").is_empty() {
             w["text"] = json!(ORPHAN_NOTE);
         }

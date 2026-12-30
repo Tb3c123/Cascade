@@ -1,0 +1,10 @@
+/* Đồng hồ, bước và nút Dừng riêng của thẻ worker. */
+.worker-card > summary { flex-wrap: wrap; row-gap: 2px; }
+.worker-clock { flex: none; color: var(--primary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.worker-clock.stalled { color: var(--warn); font-weight: 600; }
+.worker-queued { flex: none; font-size: var(--fs-xs); color: var(--text-3); }
+.worker-step { order: 1; flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 4px; color: var(--text-2); font: var(--fs-xs) var(--font-mono); }
+.worker-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 4px 0 8px; font-size: var(--fs-xs); color: var(--danger); }
+.worker-stop { min-height: 32px; padding: 0 14px; border: 1px solid var(--danger); border-radius: var(--r-sm); background: var(--danger-bg); color: var(--danger); font-size: var(--fs-sm); }
+.worker-stop:disabled { opacity: 0.55; cursor: progress; }
+@media (max-width: 768px) { .worker-stop { min-height: 40px; min-width: 96px; } }

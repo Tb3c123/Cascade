@@ -1,8 +1,10 @@
 import type { Dispatch, SetStateAction } from "react";
 import { listMessages, openThreadStream } from "../api";
 import type { SwitchBannerInfo } from "../api/types";
+import { mergeSkillMaps } from "../shared/messageSkills";
 import { vi } from "../shared/vi";
 import type { ChatState } from "./chatState";
+import { liveHandlers, touchRun } from "./liveStream";
 import { mergeLatest } from "./messagePaging";
 import { mergeSegments } from "./segmentModel";
 import { mergeTool } from "./tools/toolTiming";
@@ -24,20 +26,23 @@ interface RunCtx {
 export function openRunStream({ thread, id, msg, set, finish, current, viewing }: RunCtx) {
   let replay = "";
   let failure: { from: SwitchBannerInfo["from"]; reason: string } | null = null;
+  const extra = liveHandlers(msg, set, current);
+  const touch = (info: ChatState["runInfo"]) => (extra.live() ? touchRun(info) : info);
   return openThreadStream(thread, id, {
+    ...extra.handlers,
     onToken: (e) => {
       if (!current()) return;
       replay += e.text;
-      set((s) => ({ ...s, messages: s.messages.map((m) => m.id === e.message_id ? { ...m, content: replay } : m) }));
+      set((s) => ({ ...s, runInfo: touch(s.runInfo), messages: s.messages.map((m) => m.id === e.message_id ? { ...m, content: replay } : m) }));
     },
     onThinking: (e) => {
-      if (current()) set((s) => ({ ...s, thinkingByMsg: { ...s.thinkingByMsg, [e.message_id]: (s.thinkingByMsg[e.message_id] ?? "") + e.text } }));
+      if (current()) set((s) => ({ ...s, runInfo: touch(s.runInfo), thinkingByMsg: { ...s.thinkingByMsg, [e.message_id]: (s.thinkingByMsg[e.message_id] ?? "") + e.text } }));
     },
     onTool: (e) => {
-      if (current()) set((s) => ({ ...s, toolsByMsg: { ...s.toolsByMsg, [msg]: mergeTool(s.toolsByMsg[msg], e) } }));
+      if (current()) set((s) => ({ ...s, runInfo: touch(s.runInfo), toolsByMsg: { ...s.toolsByMsg, [msg]: mergeTool(s.toolsByMsg[msg], e) } }));
     },
     onWorker: (e) => {
-      if (current()) set((s) => ({ ...s, workersByMsg: updateWorkers(s.workersByMsg, e) }));
+      if (current()) set((s) => ({ ...s, workersByMsg: updateWorkers(s.workersByMsg, e, extra.live()) }));
     },
     onQuestion: (e) => {
       if (current()) set((s) => ({ ...s, questionsByMsg: { ...s.questionsByMsg, [e.message_id]: e.question } }));
@@ -70,7 +75,7 @@ export function openRunStream({ thread, id, msg, set, finish, current, viewing }
       finish();
       // Phiên CLI có thể vừa được làm mới trong lượt này: chỉ lấy lại mốc chặng.
       void listMessages(thread).then((page) => {
-        if (current() && viewing()) set((s) => ({ ...s, segments: mergeSegments(s.segments, page.segments) }));
+        if (current() && viewing()) set((s) => ({ ...s, segments: mergeSegments(s.segments, page.segments), skillsByMsg: mergeSkillMaps(s.skillsByMsg, page.skills) }));
       }).catch(() => {});
       if (hasRunning) setTimeout(() => {
         if (current() && viewing()) void listMessages(thread).then((page) => {

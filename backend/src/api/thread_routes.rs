@@ -1,7 +1,7 @@
 //! Thread CRUD routes (list, create, get). Mutations live in thread_actions.rs, creation in thread_create.rs.
 
 use crate::api::thread_create::{create_row_rest, CreateThreadReq};
-use crate::auth::middleware::AuthSession;
+use crate::auth::{middleware::AuthSession, unix_now};
 use crate::db::{cli_session_repo, thread_repo::{self, Scope, ThreadRow}};
 use crate::error::AppError;
 use crate::{orchestrator::settings::load_settings, session::context_size, state::AppState, worktree::state as wt_state};
@@ -37,18 +37,20 @@ pub async fn list_threads(
     } else {
         None
     };
+    let live = st.runs.live_infos();
     let view = |rows: Vec<ThreadRow>| -> Vec<Value> {
         rows.into_iter()
             .map(|t| {
                 let active = running.contains(&t.id);
                 let mut v = json!(t);
                 v["has_active_run"] = json!(active);
+                v["run_info"] = json!(live.get(&t.id).filter(|_| active));
                 if let Some(state) = states.get(&t.id) { v["worktree_state"] = json!(state); }
                 v
             })
             .collect()
     };
-    Ok(Json(json!({ "items": view(items), "pinned": view(pinned), "next_cursor": next_cursor })))
+    Ok(Json(json!({ "server_now": unix_now(), "items": view(items), "pinned": view(pinned), "next_cursor": next_cursor })))
 }
 
 pub async fn create_thread(
@@ -82,5 +84,7 @@ pub async fn get_thread(
         .await?;
     let mut thread = json!(thread);
     if let Some(state) = wt { thread["worktree_state"] = json!(state); }
-    Ok(Json(json!({ "thread": thread, "native_sessions": sessions, "has_active_run": run_id.is_some(), "active_run_id": run_id })))
+    let live = run_id.as_deref().and_then(|r| st.runs.get(r).filter(|c| !c.is_finished()).map(|c| c.info(r)));
+    thread["run_info"] = json!(live);
+    Ok(Json(json!({ "server_now": unix_now(), "thread": thread, "native_sessions": sessions, "has_active_run": run_id.is_some(), "active_run_id": run_id })))
 }

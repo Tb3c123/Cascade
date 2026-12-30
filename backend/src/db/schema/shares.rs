@@ -18,7 +18,7 @@ pub fn init(conn: &Connection) -> Result<(), AppError> {
     )
     .map_err(|e| AppError::Internal(format!("init shared_reports: {e}")))?;
     // Nâng cấp từ 0.21.2: bảng cũ chưa có cột lưu token mã hóa.
-    super::ensure_column(conn, "shared_reports", "token_enc", "TEXT")
+    super::columns::ensure_column(conn, "shared_reports", "token_enc", "TEXT")
 }
 
 #[cfg(test)]
